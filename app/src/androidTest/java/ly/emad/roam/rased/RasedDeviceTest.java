@@ -62,6 +62,8 @@ public class RasedDeviceTest {
     static UiAutomation ui;
     static Context ctx;
     static final Map<String, String> replies = new ConcurrentHashMap<>();
+    /** قائمة *000# الحقيقية (24 ديسمبر): النقطتين بعد الرقم، والحصة هي الخيار 0. */
+    static final String HIS_000 = "1:باقات\n2:بجوك\n3:نت لغيرك\n4:ترقية 4G\n5:نت في وقته\n6:الإعدادات\n0:الحصة الحالية";
     static final String HIS_121 = "1.الرصيد والصلاحية\n2.الإنترنت\n3.خدمات اخرى\n4.اللغة";
 
     static String date(int plusDays) {
@@ -475,31 +477,46 @@ public class RasedDeviceTest {
     }
 
     @Test public void t13_madarDataFallsBackToQuotaMenu() throws Exception {
+        waitIdle();
         Ussd.sent.clear();
         Store.forget(ctx, "s2", Codes.DATA);
-        String keep = replies.remove("*000*0#");
-        replies.put("*000#", "1. العروض\n2. الحصة الحالية\n3. نت لغيرك\n4. نت في وقته");
-        replies.put("*000*2#", "حصتك الحالية: متبقي 5 GB من 20 GB");
+        replies.put("*000#", HIS_000);
+        // الكود المباشر يفشل أول مرة: نمشوا للقائمة، ونختاروا 0 (*000*0#)
+        Ussd.Fake old = Ussd.fake;
+        AtomicReference<Integer> asked = new AtomicReference<>(0);
+        Ussd.fake = (sub, code) -> {
+            if (code.equals("*000*0#")) { asked.set(asked.get() + 1); return asked.get() == 1 ? null : "حصتك الحالية: متبقي 5 GB من 20 GB"; }
+            return old.reply(sub, code);
+        };
         try {
-            CountDownLatch done = new CountDownLatch(1);
-            ins.runOnMainSync(() -> Refresh.line(ctx, Lines.fake.get(1), done::countDown));
-            assertTrue(done.await(20, TimeUnit.SECONDS));
-            for (String x : new String[]{"2|*000*0#", "2|*000#", "2|*000*2#"}) assertTrue(x, sent(x));
-            for (String x : new String[]{"2|*000*1#", "2|*000*3#", "2|*000*4#"}) assertFalse(x, sent(x));
+            refreshLine(1);
+            assertEquals("مباشر، وبعدين من القائمة: " + Ussd.sent, 2, count("2|*000*0#"));
+            assertTrue(sent("2|*000#"));
+            for (int i = 1; i <= 6; i++) assertFalse("ما يختارش " + i, sentAny("2|*000*" + i));
             assertEquals(5 * 1024, Store.snap(ctx, "s2").r.dataMb, 1e-6);
-            assertEquals("*000*2#", Store.learned(ctx, "s2", Codes.DATA));
-            // المرة الجاية يبدا بالطريق اللي لقاه
+            assertEquals("", Store.snap(ctx, "s2").error);
+            // المرة الجاية المباشر يكفي
             Ussd.sent.clear();
-            CountDownLatch again = new CountDownLatch(1);
-            ins.runOnMainSync(() -> Refresh.line(ctx, Lines.fake.get(1), again::countDown));
-            assertTrue(again.await(20, TimeUnit.SECONDS));
-            assertTrue(sent("2|*000*2#"));
+            refreshLine(1);
+            assertEquals(1, count("2|*000*0#"));
             assertFalse(sent("2|*000#"));
+            // والطريق اللي تعلمه من قائمة ليبيانا يبدا بيه على طول
+            Store.learn(ctx, "s3", Codes.BAL, "*121*1#");
+            Ussd.sent.clear();
+            refreshLine(0);
+            assertTrue(sent("3|*121*1#"));
+            assertFalse(sent("3|*121#"));
         } finally {
-            replies.put("*000*0#", keep);
-            replies.remove("*000#"); replies.remove("*000*2#");
+            Ussd.fake = old;
+            replies.remove("*000#");
             Store.forget(ctx, "s2", Codes.DATA);
         }
+    }
+
+    static void refreshLine(int i) throws Exception {
+        CountDownLatch done = new CountDownLatch(1);
+        ins.runOnMainSync(() -> Refresh.line(ctx, Lines.fake.get(i), done::countDown));
+        assertTrue(done.await(30, TimeUnit.SECONDS));
     }
 
     @Test public void t14_screensForReview() {
@@ -1069,11 +1086,11 @@ public class RasedDeviceTest {
     @Test public void t32_madarQuotaFromMenuWindowNeverPicksMoney() {
         String keep = replies.get("*000*0#");
         replies.remove("*000*0#");
-        replies.put("*000#", "1. الباقات\n2. الحصة الحالية\n3. نت لغيرك\n4. نت في وقته");
-        replies.put("*000*2#", "متبقي 3.2 GB من 20 GB، تنتهي في " + date(15));
+        replies.put("*000#", HIS_000);
         Store.forget(ctx, "s2", Codes.DATA);
         try {
             companyWindowOn();
+            ly.emad.roam.FakeUssdActivity.tree.put("*000#|0", "متبقي 3.2 GB من 20 GB، تنتهي في " + date(15));
             try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
                 waitIdle();
                 Ussd.sent.clear();
@@ -1084,15 +1101,16 @@ public class RasedDeviceTest {
                 String d = waitText(s, "line.data.s2", "3.2", 45000);
                 assertTrue(d, d.contains("3.2"));
                 assertTrue(sent("2|*000*0#"));
-                assertTrue(sent("2|*000# > 2"));
-                assertEquals(List.of("2"), typed());
-                for (String x : new String[]{"*000#|1", "*000#|3", "*000#|4"}) assertFalse("ما يختارش " + x, visited(x));
+                assertTrue(sent("2|*000# > 0"));
+                assertEquals("0 بس", List.of("0"), typed());
+                assertEquals("القائمة انطلبت مرة وحدة: " + Ussd.sent, 1, count("2|*000#"));
+                for (int i = 1; i <= 6; i++) assertFalse("ما يختارش " + i, visited("*000#|" + i));
                 shot("32-madar-window");
             }
         } finally {
             companyWindowOff();
             replies.put("*000*0#", keep);
-            replies.remove("*000#"); replies.remove("*000*2#");
+            replies.remove("*000#");
             Store.forget(ctx, "s2", Codes.DATA);
         }
     }
@@ -1101,13 +1119,13 @@ public class RasedDeviceTest {
     @Test public void t34_menuChangedNothingTyped() {
         String keep = replies.get("*000*0#");
         replies.remove("*000*0#");
-        replies.put("*000#", "1. الباقات\n2. الحصة الحالية\n3. نت لغيرك");
-        ly.emad.roam.FakeUssdActivity.second.put("*000#", "1. الباقات\n2. نت لغيرك\n3. الحصة الحالية");
+        replies.put("*000#", HIS_000);
+        ly.emad.roam.FakeUssdActivity.second.put("*000#", "1:باقات\n2:بجوك\n7:الحصة الحالية\n0:ترقية 4G");
         Store.forget(ctx, "s2", Codes.DATA);
         Ussd.sameWindow = false;     // الطريقة البديلة (نعاودوا نطلبوا الكود): هي اللي ممكن القائمة تتغيّر فيها
         try {
             companyWindowOn();
-            ly.emad.roam.FakeUssdActivity.second.put("*000#", "1. الباقات\n2. نت لغيرك\n3. الحصة الحالية");
+            ly.emad.roam.FakeUssdActivity.second.put("*000#", "1:باقات\n2:بجوك\n7:الحصة الحالية\n0:ترقية 4G");
             try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
                 waitIdle();
                 ly.emad.roam.UssdWin.typed.clear();
@@ -1117,8 +1135,7 @@ public class RasedDeviceTest {
                 String e = waitText(s, "line.error.s2", "تغيّرت قائمة", 45000);
                 assertTrue(e, e.contains("لم أكتب"));
                 assertTrue("ما كتبش شي", typed().isEmpty());
-                assertFalse(visited("*000#|2"));
-                assertFalse(visited("*000#|3"));
+                for (int i = 0; i <= 7; i++) assertFalse("ما يختارش " + i, visited("*000#|" + i));
             }
         } finally {
             Ussd.sameWindow = true;
@@ -1271,7 +1288,7 @@ public class RasedDeviceTest {
     /** قائمة ما فيها خيار يناسب: ما يختارش شي، ويوري خياراتها كاملة في الكرت. */
     @Test public void t40_unknownMenuShowsAllItsOptions() {
         String keep = replies.remove("*000*0#");
-        replies.put("*000#", "1. الباقات\n2. بجوك\n3. سوشيال\n4. الإعدادات");
+        replies.put("*000#", HIS_000.replace("\n0:الحصة الحالية", ""));
         Store.forget(ctx, "s2", Codes.DATA);
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
             waitIdle();
@@ -1279,8 +1296,8 @@ public class RasedDeviceTest {
             waitView(s, "line.refresh.s2", 8000);
             click(s, "line.refresh.s2");
             String e = waitText(s, "line.error.s2", "بجوك", 30000);
-            assertTrue(e, e.contains("1 الباقات") && e.contains("4 الإعدادات"));
-            for (int i = 1; i <= 4; i++) assertFalse("ما يختارش " + i, sent("2|*000*" + i + "#"));
+            assertTrue(e, e.contains("1 باقات") && e.contains("6 الإعدادات"));
+            for (int i = 1; i <= 6; i++) assertFalse("ما يختارش " + i, sent("2|*000*" + i + "#"));
         } finally {
             replies.put("*000*0#", keep);
             replies.remove("*000#");
@@ -1753,5 +1770,63 @@ public class RasedDeviceTest {
             assertFalse(sent("3|*222#"));
             assertFalse(ly.emad.roam.GuardService.self.ussdHeld());
         });
+    }
+
+    /** *000*0# نفسه يفتح القائمة (الشركة ما قبلتش الكود المتسلسل): يكتب 0 في نفس النافذة، بلا طلب ثاني. */
+    @Test public void t65_directCodeOpensMenuTypesZeroOnce() {
+        String keep = replies.put("*000*0#", HIS_000);
+        try {
+            reading(s -> {
+                ly.emad.roam.FakeUssdActivity.tree.put("*000*0#|0", "حصتك الحالية: متبقي 6.1 GB من 20 GB، تنتهي في " + date(8));
+                waitView(s, "line.refresh.s2", 8000);
+                click(s, "line.refresh.s2");
+                waitCover("الإنترنت المتبقي=6.1 ج.ب", 30000);
+                save(ui.takeScreenshot(), "65-madar-quota");
+                waitRefreshDone("s2");
+                waitText(s, "line.data.s2", "6.1 ج.ب من 20 ج.ب", 8000);
+                assertEquals(List.of("0"), typed());
+                assertEquals("مرة وحدة: " + Ussd.sent, 1, count("2|*000*0#"));
+                assertFalse("ما احتاجش القائمة البديلة", sent("2|*000#"));
+                assertEquals("", Store.snap(ctx, "s2").error);
+            });
+        } finally { replies.put("*000*0#", keep); }
+    }
+
+    /** الشركة رفضت 0 في نفس النافذة: يعاود يطلب القائمة ويكتب 0 بس، ولا خيار ثاني. */
+    @Test public void t66_zeroRefusedThenTypedAgain() {
+        String keep = replies.remove("*000*0#");
+        replies.put("*000#", HIS_000);
+        try {
+            reading(s -> {
+                ly.emad.roam.FakeUssdActivity.tree.put("*000#|0", "خطأ في الاتصال أو رمز MMI غير صالح.");
+                ly.emad.roam.FakeUssdActivity.second.put("*000#|0", "حصتك الحالية: متبقي 4.5 GB من 20 GB");
+                waitView(s, "line.refresh.s2", 8000);
+                click(s, "line.refresh.s2");
+                waitRefreshDone("s2");
+                waitText(s, "line.data.s2", "4.5", 8000);
+                assertEquals(List.of("0", "0"), typed());
+                for (int i = 1; i <= 6; i++) assertFalse("ما يختارش " + i, visited("*000#|" + i));
+            });
+        } finally { replies.put("*000*0#", keep); replies.remove("*000#"); }
+    }
+
+    /** قائمة *000# في صفحة الخدمات: زر الخيار 0 يخدم، و«ترقية 4G» ما تنبعتش إلا بتأكيد. */
+    @Test public void t67_menuScreenOptionZeroAndUpgradeAsks() {
+        replies.put("*000#", HIS_000);
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            openServicesOn(s, "s2");
+            Ussd.sent.clear();
+            click(s, "svc.قائمة الإنترنت");
+            waitText(s, "sess.reply", "الحصة الحالية");
+            for (int i = 0; i <= 6; i++) assertNotNull("الخيار " + i, find(s, "sess.opt." + i));
+            click(s, "sess.opt.4");
+            assertNotNull("ترقية 4G: تأكيد", find(s, "sess.confirm"));
+            click(s, "sess.cancel");
+            assertFalse(sentAny("2|*000*4"));
+            shot("67-menu-zero");
+            click(s, "sess.opt.0");
+            waitText(s, "sess.reply", "7.4 GB");
+            assertTrue(sent("2|*000*0#"));
+        } finally { replies.remove("*000#"); }
     }
 }
