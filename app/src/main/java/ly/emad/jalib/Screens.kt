@@ -425,7 +425,13 @@ object Cookies {
 }
 
 /** للاختبار: حالة صفحة الدخول (تحميل، بانت، نسبة، فشل). */
-object LoginProbe { @Volatile var loading = false; @Volatile var visible = false; @Volatile var progress = 0; @Volatile var failed: String? = null; @Volatile var kb = 0L }
+object LoginProbe { @Volatile var loading = false; @Volatile var visible = false; @Volatile var progress = 0; @Volatile var failed: String? = null; @Volatile var kb = 0L; @Volatile var js = "" }
+
+/** كم عنصر تضغطه باين فعلاً في الصفحة | كم عنصر في الكل | طول النص الباين. */
+private const val READY_JS = "(function(){var a=document.querySelectorAll('input,button,a[href],[role=button]'),v=0;" +
+    "for(var i=0;i<a.length;i++){var e=a[i],r=e.getBoundingClientRect(),st=getComputedStyle(e);" +
+    "if(r.width>8&&r.height>8&&r.bottom>0&&r.top<innerHeight&&st.visibility!='hidden'&&st.display!='none'&&st.opacity!='0')v++}" +
+    "return v+'|'+a.length+'|'+(document.body?document.body.innerText.trim().length:0)})()"
 
 /**
  * صفحة دخول الموقع داخل جالب. البيانات فوق، والأزرار تحت قريبة من الصبع. ترجع وحدها أول ما الدخول يكمل.
@@ -463,7 +469,9 @@ fun LoginPage(s: Site, why: String? = null, onDone: (Boolean) -> Unit) {
             if (!visible && failed == null) {
                 kb = ((android.net.TrafficStats.getUidRxBytes(uid) - rx0) / 1024).coerceAtLeast(0)
                 // الصفحة جاهزة لما يكون فيها خانات أو أزرار حقيقية (الشعار الأبيض ما فيه شي)
-                web?.evaluateJavascript("document.querySelectorAll('input,button,a[href],[role=button]').length") { n -> if ((n?.trim('"')?.toIntOrNull() ?: 0) >= 3 && failed == null) visible = true }
+                // نعدّوا بس اللي باين فعلاً على الشاشة (الشعار الأبيض فيه عناصر مخفية)
+                web?.evaluateJavascript(READY_JS) { n -> val r = n?.trim('"') ?: ""; LoginProbe.js = r
+                    if ((r.substringBefore("|").toIntOrNull() ?: 0) >= 3 && failed == null) visible = true }
             }
         }
     }

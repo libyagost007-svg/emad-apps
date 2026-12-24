@@ -36,14 +36,14 @@ class LoginTest : TestKit("login") {
             open()
             // نت 30 ك.ب في الثانية (part.sh): من أول ثواني شاشة التحميل باينة و«دخلت» مقفول (في 1.3 كانت الصفحة بيضا بلا شي)
             see("يفتح صفحة الدخول", 5000); shot("loading")
-            assertFalse("«دخلت» لازم يكون مقفول قبل ما الصفحة تجهز", see("زر دخلت").isEnabled)
+            assertFalse("«دخلت» لازم يكون مقفول قبل ما الصفحة تجهز (js=${LoginProbe.js} ready=${LoginProbe.visible})", see("زر دخلت").isEnabled)
             note("loading shown at ${System.currentTimeMillis() - t0}ms")
             // دقيقة ونص: الصفحة لسه على الشعار الأبيض، فالتحميل لازم يقعد باين بكم نزل، ثم رسالة النت الضعيف وزر الإعادة
             see("ك.ب في الثانية", 30000)
             see("النت ضعيف جداً", 120000); shot("slow")
             assertTrue("شاشة التحميل لازم تقعد والصفحة مش جاهزة", find("يفتح صفحة الدخول", 1000) != null)
-            assertFalse("«دخلت» لازم يقعد مقفول", see("زر دخلت").isEnabled)
-            note("slow note at ${(System.currentTimeMillis() - t0) / 1000}s after ${LoginProbe.kb} KB, ready=${LoginProbe.visible}")
+            assertFalse("«دخلت» لازم يقعد مقفول (js=${LoginProbe.js})", see("زر دخلت").isEnabled)
+            note("slow note at ${(System.currentTimeMillis() - t0) / 1000}s after ${LoginProbe.kb} KB, ready=${LoginProbe.visible} js=${LoginProbe.js}")
 
             // يرجع النت العادي: «حاول مرة ثانية» تفتح خانات الدخول الحقيقية
             sh("settings put global http_proxy :0"); Thread.sleep(3000)
