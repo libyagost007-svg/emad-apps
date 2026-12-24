@@ -36,7 +36,7 @@ for n in TXT:
     for tag,db in[('clean',None),('music-15dB',-15),('music-8dB',-8)]:
         y=x if db is None else x+music(len(x))*rv*10**(db/20); y=y/max(1,abs(y).max()*1.02); wf=f'{n}_{tag}.wav'; sf.write(wf,y,sr)
         for mn,(mf,dtw) in M.items():
-            t=time.time(); sh('./b/bin/whisper-cli','-m',mf,'-f',wf,'-l','ar','-t','4','-bs','1','-bo','1','-np','-sns','--prompt',P,'-ojf','-of','o','-dtw',dtw,'-nfa'); el=time.time()-t
+            t=time.time(); sh('./b/bin/whisper-cli','-m',mf,'-f',wf,'-l','ar','-t','4','-bs','1','-bo','1','-np','-sns','--prompt',P,'-ojf','-of','o','-dtw',dtw); el=time.time()-t
             j=json.loads(open('o.json','rb').read().decode('utf-8','replace')); txt=' '.join(s['text'] for s in j['transcription']); r,h=norm(TXT[n][1]),norm(txt)
             # words with their times: a token that opens with a space opens a word
             W=[]
