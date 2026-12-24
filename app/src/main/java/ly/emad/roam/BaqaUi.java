@@ -272,10 +272,10 @@ final class BaqaUi {
         TextView ic = Ui.text(c, "▮▮▮", 18, Ui.bold, Ui.GOLD1);
         ic.setGravity(Gravity.CENTER);
         k.addView(ic);
-        TextView t1 = Ui.text(c, "باش حارس يحسب استهلاك كل تطبيق", 16, Ui.bold, Ui.TEXT);
+        TextView t1 = Ui.text(c, "باش إدارة تحسب استهلاك كل تطبيق", 16, Ui.bold, Ui.TEXT);
         t1.setGravity(Gravity.CENTER); t1.setPadding(0, dp(c, 8), 0, dp(c, 6));
         k.addView(t1, new LinearLayout.LayoutParams(-1, -2));
-        TextView t2 = Ui.text(c, "أندرويد يبي منك تفتح «الوصول للاستخدام» لحارس. يشوف الأرقام بس، ما يشوفش شن فيها، وما يبعت حتى شي برا جوالك.", 12.5f, Ui.reg, Ui.MUTED);
+        TextView t2 = Ui.text(c, "أندرويد يبي منك تفتح «الوصول للاستخدام» لإدارة. يشوف الأرقام بس، ما يشوفش شن فيها، وما يبعت حتى شي برا جوالك.", 12.5f, Ui.reg, Ui.MUTED);
         t2.setGravity(Gravity.CENTER);
         k.addView(t2, new LinearLayout.LayoutParams(-1, -2));
         long boot = BaqaStats.mobileSinceBoot();
@@ -378,7 +378,7 @@ final class BaqaUi {
         wifi.addView(wv);
         k.addView(wifi);
         if (d.estimated) {
-            TextView e = Ui.text(c, "قبل ما تنصّب 1.27 حارس ما يعرفش أي خط حمل البيانات، فحسبها على أول خط عرفه.", 10.5f, Ui.reg, Ui.MUTED);
+            TextView e = Ui.text(c, "قبل ما تنصّب إدارة كانت ما تعرفش أي خط حمل البيانات، فحسبها على أول خط عرفه.", 10.5f, Ui.reg, Ui.MUTED);
             e.setPadding(0, dp(c, 8), 0, 0);
             k.addView(e);
         }

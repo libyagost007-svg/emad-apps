@@ -145,6 +145,10 @@ final class Store {
         return s;
     }
 
+    /** «إدارة» 1.2: أوقات آخر قراءة للخط (الكلي، رد الشركة، وقتنا) — تبان تحت الكرت. */
+    static void putTiming(Context c, String key, String t) { p(c).edit().putString("timing." + key, t == null ? "" : t).apply(); }
+    static String timing(Context c, String key) { return p(c).getString("timing." + key, ""); }
+
     static void putSnap(Context c, String key, Snap s) {
         try {
             JSONObject o = new JSONObject();

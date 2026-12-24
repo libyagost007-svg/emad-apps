@@ -71,6 +71,32 @@ public final class UssdWin {
 
     public static void disarm() { pending = null; replay.clear(); }
 
+    /** «إيقاف» من الغطاء: ننسوا الطلب ونسكّروا نافذة الشركة لو مفتوحة. */
+    public static void abort() {
+        pending = null;
+        replay.clear();
+        GuardService s = GuardService.self;
+        if (s == null) return;
+        Win w = find(s);
+        if (w != null && w.close != null) { click(s, w.close); closes++; }
+        else if (phoneWindowOpen(s)) s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+    }
+
+    /** فيه نافذة من تطبيق الهاتف (نافذة الشركة ولا «جاري التشغيل») قدامك توا؟ */
+    public static boolean phoneWindowOpen(GuardService s) {
+        List<AccessibilityWindowInfo> ws;
+        try { ws = s.getWindows(); } catch (RuntimeException e) { return false; }
+        for (AccessibilityWindowInfo wi : ws) {
+            if (wi.getType() == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) continue;
+            AccessibilityNodeInfo r = wi.getRoot();
+            if (r == null || r.getPackageName() == null) continue;
+            String pkg = r.getPackageName().toString();
+            if (allowOwnForTest && pkg.equals(s.getPackageName()) && hasTag(r)) return true;
+            for (String p : PHONE_PKGS) if (pkg.equals(p)) return true;
+        }
+        return false;
+    }
+
     public static boolean armed() { return pending != null; }
 
     private static final Runnable pollR = UssdWin::poll;

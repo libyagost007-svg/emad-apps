@@ -504,6 +504,13 @@ public class RasedActivity extends Activity {
             er.setTag("line.error." + l.key());
             b.addView(er, Ui.margins(this, -1, -2, 0, 6, 0, 0));
         }
+        // «إدارة» 1.2: قداش خذت آخر قراءة، ومنه رد الشركة ووقتنا
+        String tm = Store.timing(this, l.key());
+        if (!tm.isEmpty() && s.error.isEmpty()) {
+            TextView tv = Ui.text(this, tm, 11, Ui.reg, Ui.SUB);
+            tv.setTag("line.timing." + l.key());
+            b.addView(tv, Ui.margins(this, -1, -2, 0, 4, 0, 0));
+        }
         if (l.foreign() && !Store.hasForeign(this, l.mccmnc)) {
             TextView fd = Ui.text(this, "خط " + l.opName() + " جديد · لقّي أكواده", 13, Ui.bold, Ui.INK);
             fd.setTag("line.finder." + l.key());
@@ -807,7 +814,7 @@ public class RasedActivity extends Activity {
 
     // ------------------------------------------------------------------ التعبئة
     private void charge() {
-        page.addView(header("تعبئة كرت", "بكرت ليبيانا ولا المدار، من داخل حارس", true));
+        page.addView(header("تعبئة كرت", "بكرت ليبيانا ولا المدار، من داخل إدارة", true));
         if (!Ussd.allowed(this) || (Lines.fake == null && !Lines.canRead(this))) {
             page.addView(permCard(), Ui.margins(this, -1, -2, 0, 16, 0, 0));
             return;
@@ -1741,7 +1748,7 @@ public class RasedActivity extends Activity {
                 v -> { l.minutes = Math.round(v); }, l.minutes, "بالدقايق"), Ui.margins(this, -1, -2, 0, 0, 0, 8));
 
         section("التحديث");
-        TextView man = Ui.text(this, "حارس ما يطلب حتى كود وحده: الرصيد والنت يتحدثوا لما تضغط ↻ بس، والتنبيهات تشتغل بعدها.", 13, Ui.reg, Ui.SUB);
+        TextView man = Ui.text(this, "إدارة ما تطلب حتى كود وحده: الرصيد والنت يتحدثوا لما تضغط ↻ بس، والتنبيهات تشتغل بعدها.", 13, Ui.reg, Ui.SUB);
         man.setTag("refresh.manual");
         page.addView(man, Ui.margins(this, -1, -2, 2, 0, 2, 4));
 
@@ -2067,7 +2074,7 @@ public class RasedActivity extends Activity {
                 if (fits) { Store.setCode(this, chkOp, k, r[0]); changed++; break; }
             }
         }
-        toast(changed == 0 ? "أكواد حارس خدموا، ما تغيرش شي" : "اعتمدت " + changed + " كود خدموا على خطك");
+        toast(changed == 0 ? "أكواد إدارة خدموا، ما تغيرش شي" : "اعتمدت " + changed + " كود خدموا على خطك");
         java.util.Arrays.fill(draft, null);
         render();
     }

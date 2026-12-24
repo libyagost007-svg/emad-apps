@@ -1315,6 +1315,121 @@ public class RasedDeviceTest {
         }
     }
 
+    /** سطر يبان في ملخص التجارب (أوقات القراءة). */
+    static void note(String n) {
+        android.os.Bundle b = new android.os.Bundle();
+        b.putString("note", n);
+        ins.sendStatus(2, b);
+    }
+
+    private static ly.emad.idara.ReadCover cover() {
+        java.util.concurrent.atomic.AtomicReference<ly.emad.idara.ReadCover> r = new java.util.concurrent.atomic.AtomicReference<>();
+        ins.runOnMainSync(() -> { if (ly.emad.roam.GuardService.self != null) r.set(ly.emad.roam.GuardService.self.readCover()); });
+        return r.get();
+    }
+
+    /** «إدارة» 1.2: غطاء القراءة باسم إدارة، الشركة في الحلقة، كل رقم يبان أول ما يتقرا، وأوقات القراءة تنحفظ وتبان. */
+    @Test public void t43_coverShowsOperatorValuesAndTiming() {
+        String keep1 = replies.get("*121*1#");
+        replies.put("*121*1#", "رصيدك 9.350 د.ل صالح حتى " + date(40));
+        Store.forget(ctx, "s3", Codes.BAL);
+        try {
+            companyWindowOn();
+            try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+                waitIdle();
+                SystemClock.sleep(1000);
+                Ussd.sent.clear();
+                waitView(s, "line.refresh.s3", 8000);
+                click(s, "line.refresh.s3");
+                long end = SystemClock.uptimeMillis() + 15000;
+                ly.emad.idara.ReadCover rc = null;
+                while (rc == null && SystemClock.uptimeMillis() < end) { rc = cover(); SystemClock.sleep(100); }
+                assertNotNull("غطاء القراءة ما طلعش", rc);
+                final ly.emad.idara.ReadCover cv = rc;
+                // الرصيد ينزل في الغطاء قبل ما القراءة تكمل
+                end = SystemClock.uptimeMillis() + 40000;
+                while (cv.values() == 0 && SystemClock.uptimeMillis() < end) SystemClock.sleep(100);
+                assertTrue("ولا رقم نزل في الغطاء", cv.values() >= 1);
+                Refresh.Progress pr = Refresh.progressOf("s3");
+                assertNotNull(pr);
+                waitText(s, "line.balance.s3", "9.350", 45000);
+                end = SystemClock.uptimeMillis() + 30000;
+                while (pr.running() && SystemClock.uptimeMillis() < end) SystemClock.sleep(100);
+                assertFalse("القراءة ما كملتش", pr.running());
+                assertTrue("الرصيد والإنترنت في الغطاء: " + cv.values(), cv.values() >= 2);
+                assertEquals(ly.emad.idara.ReadCover.OK, cv.state());
+                assertTrue(pr.totalMs > 0 && pr.opMs > 0 && pr.opMs <= pr.totalMs);
+                long ours = pr.totalMs - pr.opMs;
+                note("قراءة ليبيانا (3 أكواد، نافذة الشركة المقلّدة): الكل " + pr.totalMs + "ms · الشركة " + pr.opMs + "ms · إدارة " + ours
+                        + "ms · فواصل كل كود " + Ussd.steps);
+                // 1.0 كان يستنى 1.5 ثانية ثابتة بعد كل كود (4.5 ثانية لثلاث أكواد) غير الباقي
+                assertTrue("وقتنا كبير: " + ours + "ms", ours < 3500);
+                SystemClock.sleep(2500);
+                assertNull("الغطاء انشال", cover());
+                int f0 = ly.emad.idara.ReadCover.frames;
+                SystemClock.sleep(1200);
+                assertEquals("الرسم وقف بعد ما الغطاء انشال", f0, ly.emad.idara.ReadCover.frames);
+                assertFalse(cv.animating);
+                // الأوقات تبان تحت الكرت
+                String tm = waitText(s, "line.timing.s3", "رد الشركة", 8000);
+                assertTrue(tm, tm.contains("خذت") && tm.contains("إدارة"));
+                assertTrue(Store.timing(ctx, "s3").contains("رد الشركة"));
+            }
+        } finally {
+            companyWindowOff();
+            replies.put("*121*1#", keep1);
+            Store.forget(ctx, "s3", Codes.BAL);
+        }
+    }
+
+    /** الشركة بطيئة: الغطاء يقول «الشبكة بطيئة»، و«إيقاف» يوقف القراءة على طول، وما ينطلب حتى كود زيادة. */
+    @Test public void t44_slowNetworkThenStop() {
+        long keepDelay = Ussd.fakeDelay;
+        try {
+            companyWindowOn();
+            Ussd.fakeDelay = 25000;
+            try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+                waitIdle();
+                SystemClock.sleep(1000);
+                Ussd.sent.clear();
+                waitView(s, "line.refresh.s3", 8000);
+                click(s, "line.refresh.s3");
+                long end = SystemClock.uptimeMillis() + 15000;
+                ly.emad.idara.ReadCover rc = null;
+                while (rc == null && SystemClock.uptimeMillis() < end) { rc = cover(); SystemClock.sleep(100); }
+                assertNotNull("غطاء القراءة ما طلعش", rc);
+                final ly.emad.idara.ReadCover cv = rc;
+                end = SystemClock.uptimeMillis() + ly.emad.idara.ReadCover.SLOW_MS + 6000;
+                while (!cv.slow() && SystemClock.uptimeMillis() < end) SystemClock.sleep(200);
+                assertTrue("ما قالش الشبكة بطيئة", cv.slow());
+                SystemClock.sleep(400);
+                android.graphics.RectF b = cv.stopBox();
+                assertFalse("زر «إيقاف» مش ظاهر", b.isEmpty());
+                long t0 = SystemClock.uptimeMillis();
+                ins.runOnMainSync(() -> {
+                    long t = SystemClock.uptimeMillis();
+                    cv.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, b.centerX(), b.centerY(), 0));
+                    cv.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 60, android.view.MotionEvent.ACTION_UP, b.centerX(), b.centerY(), 0));
+                });
+                Refresh.Progress pr = Refresh.progressOf("s3");
+                end = SystemClock.uptimeMillis() + 6000;
+                while (pr.running() && SystemClock.uptimeMillis() < end) SystemClock.sleep(100);
+                assertFalse("القراءة ما وقفتش", pr.running());
+                assertTrue("وقفت بعد " + (SystemClock.uptimeMillis() - t0) + "ms", SystemClock.uptimeMillis() - t0 < 6000);
+                assertEquals(Ussd.CANCELLED, pr.err);
+                assertEquals(ly.emad.idara.ReadCover.FAIL, cv.state());
+                SystemClock.sleep(Ussd.fakeDelay > 0 ? 3000 : 0);
+                assertEquals("ما انطلبش كود بعد الإيقاف: " + Ussd.sent, 1, Ussd.sent.size());
+                assertNull("الغطاء انشال", cover());
+                String e = waitText(s, "line.error.s3", "وقّفت", 8000);
+                assertTrue(e, e.contains("وقّفت القراءة"));
+            }
+        } finally {
+            Ussd.fakeDelay = keepDelay;
+            companyWindowOff();
+        }
+    }
+
     /** البطارية: حارس قاعد ما يسمعش أحداث الشاشات، ويسمعها بس وقت يقرا نافذة الشركة، وبعدها يطفيها. */
     @Test public void t42_eventsOnlyWhileWorking() {
         try {

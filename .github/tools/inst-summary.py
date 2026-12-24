@@ -14,7 +14,9 @@ for line in txt.splitlines():
     m = re.match(r"INSTRUMENTATION_STATUS_CODE: (-?\d+)", line)
     if m:
         code = int(m.group(1))
-        if code != 1:
+        if "note" in cur:
+            print("NOTE " + cur["note"])
+        elif code != 1:
             results.append((cur.get("class", "?").split(".")[-1], cur.get("test", "?"), code, cur.get("stack", "")))
         cur, key = {}, None
         continue

@@ -6,6 +6,7 @@ import android.content.pm.PackageManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.telephony.TelephonyManager;
+import android.os.SystemClock;
 import android.util.Log;
 
 import java.util.ArrayDeque;
@@ -40,18 +41,57 @@ final class Ussd {
     static final String NO_REPLY = "الشركة ما ردتش";
     static final String LOCKED = "الجوال مقفول · نكملوا لما تفتحه";
     static final String CHANGED = "قائمة الشركة تغيّرت، وما كتبتش فيها شي";
-    static final String MENU_NEEDS_WIN = "الشركة ردت بقائمة · شغّل إمكانية الوصول لحارس باش يقراها (-1)";
+    static final String CANCELLED = "وقّفت القراءة";
+    static final String MENU_NEEDS_WIN = "الشركة ردت بقائمة · شغّل إمكانية الوصول لإدارة باش تقراها (-1)";
     /** للاختبار: كأن الجوال مقفول (شاشة القفل). */
     static volatile boolean fakeLocked;
 
     /** أخطاء تعني إن الطلبات الباقية لنفس الخط بتفشل زيها: نوقفوا ما نعلقوش. */
     static boolean stops(String err) {
-        return err != null && (err.startsWith(NO_NET) || err.startsWith(AIRPLANE) || err.startsWith(NO_REPLY) || err.startsWith(LOCKED));
+        return err != null && (err.startsWith(NO_NET) || err.startsWith(AIRPLANE) || err.startsWith(NO_REPLY) || err.startsWith(LOCKED) || err.startsWith(CANCELLED));
     }
 
     /** ما فيش شبكة ولا وضع طيران: باقي أكواد الخط بتفشل زيها. (الشركة ما ردتش على كود: نكملوا الباقي.) */
     static boolean stopsLine(String err) {
-        return err != null && (err.startsWith(NO_NET) || err.startsWith(AIRPLANE) || err.startsWith(LOCKED));
+        return err != null && (err.startsWith(NO_NET) || err.startsWith(AIRPLANE) || err.startsWith(LOCKED) || err.startsWith(CANCELLED));
+    }
+
+    // «إدارة» 1.2: وقت كل طلب (من ما يطلع الكود لين يوصل الرد) — وقت الشركة. الباقي من الوقت الكلي هو وقتنا.
+    static volatile long opMs;
+    static volatile int jobs;
+    /** آخر طلب: أوقات {انتظار قبل الطلب، الشركة، بعد الرد لين الطلب الجاي} بالملي ثانية. */
+    static final List<long[]> steps = Collections.synchronizedList(new ArrayList<>());
+    private static volatile Cb current;
+
+    /** «إيقاف» من الغطاء: الطلب الحالي يرجع «وقّفت القراءة» والطابور يتمسح. */
+    static void cancel() {
+        synchronized (queue) { queue.clear(); }
+        Cb c = current;
+        if (h == null) h = new Handler(Looper.getMainLooper());
+        h.post(() -> {
+            ly.emad.roam.UssdWin.abort();
+            if (c != null) c.done(null, CANCELLED);
+        });
+    }
+
+    /**
+     * بعد نافذة الشركة: كان يستنى 1.5 ثانية ثابتة قبل الكود الجاي. توا يكمّل أول ما نافذة الهاتف تتسكّر
+     * (+150ms لين سامسونج ترتاح)، وحد أقصى 1.5 ثانية زي قبل لو ما قدرناش نشوف النوافذ.
+     */
+    static final long GAP_MAX = 1500, GAP_SETTLE = 150, GAP_POLL = 80;
+
+    private static void afterWin(long since) {
+        long el = SystemClock.uptimeMillis() - since;
+        ly.emad.roam.GuardService s = ly.emad.roam.GuardService.self;
+        boolean open = s != null && ly.emad.roam.UssdWin.phoneWindowOpen(s);
+        if (el >= GAP_MAX || (!open && el >= GAP_SETTLE)) { gapDone(); return; }
+        h.postDelayed(() -> afterWin(since), GAP_POLL);
+    }
+
+    private static long gapStart;
+    private static void gapDone() {
+        synchronized (steps) { if (!steps.isEmpty()) steps.get(steps.size() - 1)[2] = SystemClock.uptimeMillis() - gapStart; }
+        next();
     }
 
     /**
@@ -125,15 +165,28 @@ final class Ussd {
         }
         final boolean[] over = {false};
         final Job job = j;
-        // بعد نافذة الشركة نستنوا شوية زيادة لين سامسونج تسكّرها قبل الكود الجاي
-        Runnable finish = () -> h.postDelayed(Ussd::next, fake != null ? 300 : ly.emad.roam.UssdWin.ready(job.c) ? 1500 : 700);
+        final long t0 = SystemClock.uptimeMillis();
+        final long[] st = {0, 0, 0};
+        synchronized (steps) { steps.add(st); while (steps.size() > 30) steps.remove(0); }
+        // بعد الرد: من الهاتف نكمّلوا أول ما نافذة سامسونج تتسكّر؛ من ورا (بلا نافذة) شوية صغيرة
+        Runnable finish = () -> {
+            gapStart = SystemClock.uptimeMillis();
+            if (fake != null && !ly.emad.roam.UssdWin.ready(job.c)) h.postDelayed(Ussd::gapDone, 300);
+            else if (ly.emad.roam.UssdWin.ready(job.c)) afterWin(gapStart);
+            else h.postDelayed(Ussd::gapDone, 700);
+        };
         Cb once = (reply, err) -> {
             if (over[0]) return;
             over[0] = true;
+            current = null;
+            st[1] = SystemClock.uptimeMillis() - t0;
+            opMs += st[1];
+            jobs++;
             ly.emad.roam.UssdWin.disarm();
             try { job.cb.done(reply, err); } catch (RuntimeException e) { Log.w(TAG, "cb", e); }
             finish.run();
         };
+        current = once;
         final boolean win = ly.emad.roam.UssdWin.ready(j.c);
         h.postDelayed(() -> once.done(null, NO_REPLY + " خلال " + (TIMEOUT_MS / 1000) + " ثانية"), TIMEOUT_MS);
         if (airplane(j.c)) { once.done(null, AIRPLANE); return; }
@@ -150,6 +203,7 @@ final class Ussd {
             }), j.picks, true);
             if (fake != null) {
                 h.postDelayed(() -> {
+                    if (over[0]) return;   // انوقفت قبل ما «الشركة» ترد
                     try {
                         android.content.Intent i = new android.content.Intent().setClassName(job.c.getPackageName(), "ly.emad.roam.FakeUssdActivity")
                                 .putExtra("code", job.code).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -162,7 +216,7 @@ final class Ussd {
             if (e != null) once.done(null, e);
             return;
         }
-        if (j.picks != null && !j.picks.isEmpty()) { once.done(null, "الشركة ردت بقائمة، وحارس يحتاج إمكانية الوصول باش يختار فيها"); return; }
+        if (j.picks != null && !j.picks.isEmpty()) { once.done(null, "الشركة ردت بقائمة، وإدارة تحتاج إمكانية الوصول باش تختار فيها"); return; }
         Fake f = fake;
         if (f != null) {
             h.postDelayed(() -> {

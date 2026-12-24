@@ -744,7 +744,6 @@ public class GuardService extends AccessibilityService {
         if (this.ussdHeld) return;
         try { getSystemService(WindowManager.class).removeView(cover); } catch (RuntimeException ignored) { }
         cover = null;
-        this.ussdText = null;
     };
 
     /** غطاء معتم قصير فوق صفحة سامسونج المتأخرة وهي تتقفل. */
@@ -765,39 +764,45 @@ public class GuardService extends AccessibilityService {
         h.postDelayed(uncover, 450);
     }
 
-    /** غطاء معتم فوق نافذة الشركة وحارس يقراها ويكتب فيها. */
-    private android.widget.TextView ussdText;
+    /** غطاء معتم فوق نافذة الشركة وإدارة تقراها وتكتب فيها. */
     /** للاختبار: كم مرة طلع غطاء نافذة الشركة من جديد. */
     public static volatile int ussdCovers;
     private boolean ussdHeld;
 
     private void ussdShow(String text) {
         h.removeCallbacks(uncover);
+        // «إدارة» 1.2: غطاء القراءة الجديد (حلقة ذهبية وأرقام تنزل)؛ لو فيه غطاء لحظي عادي، نبدّلوه
+        if (cover != null && !(cover instanceof ly.emad.idara.ReadCover)) {
+            try { getSystemService(WindowManager.class).removeView(cover); } catch (RuntimeException ignored) { }
+            cover = null;
+        }
         if (cover == null) {
-            android.widget.FrameLayout v = new android.widget.FrameLayout(this);
-            v.setBackgroundColor(0xFF0B0F1A);
-            android.widget.TextView t = new android.widget.TextView(this);
-            t.setTextColor(0xFFE8C26A);
-            t.setTextSize(16);
-            t.setLineSpacing(0, 1.3f);
-            t.setGravity(android.view.Gravity.CENTER);
-            v.addView(t, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            ly.emad.idara.ReadCover v = new ly.emad.idara.ReadCover(this);
+            // ياخذ اللمس (زر «إيقاف»، ونافذة الشركة تحته ما تنلمسش بالغلط)؛ ما ياخذش الكيبورد
             WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                     WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
                     WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                             | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                     android.graphics.PixelFormat.OPAQUE);
             lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
-            try { getSystemService(WindowManager.class).addView(v, lp); cover = v; ussdText = t; ussdCovers++; } catch (RuntimeException ignored) { }
+            try { getSystemService(WindowManager.class).addView(v, lp); cover = v; ussdCovers++; } catch (RuntimeException ignored) { }
         }
-        if (ussdText != null && text != null) ussdText.setText(text);
+        if (cover instanceof ly.emad.idara.ReadCover && text != null) ((ly.emad.idara.ReadCover) cover).note(text);
+        // أمان: غطاء ماسك بلا أي تحديث 3 دقايق ينشال وحده (ما يقعدش فوق الجوال)
+        h.removeCallbacks(heldGuard);
+        if (ussdHeld) h.postDelayed(heldGuard, 180_000);
     }
+
+    private final Runnable heldGuard = () -> { ussdHeld = false; uncover.run(); };
+
+    /** غطاء القراءة الحالي (للتحديث يكتب فيه الشركة والخطوة والأرقام)، أو null. */
+    public ly.emad.idara.ReadCover readCover() { return cover instanceof ly.emad.idara.ReadCover ? (ly.emad.idara.ReadCover) cover : null; }
 
     /** غطاء معتم فوق نافذة قوائم الشركة وحارس يقراها ويكتب فيها. لو التحديث ماسكه (ussdHold) يقعد لين يخلص. */
     void ussdCover(long ms) {
         if (ussdHeld) return;
-        ussdShow(ussdText == null || cover == null ? "حارس يقرا رد الشركة…" : null);
+        ussdShow(readCover() == null ? "إدارة تقرا رد الشركة…" : null);
         h.postDelayed(uncover, ms);
     }
 
@@ -807,10 +812,14 @@ public class GuardService extends AccessibilityService {
         ussdShow(text);
     }
 
-    public void ussdRelease() {
+    public void ussdRelease() { ussdRelease(600); }
+
+    /** يشيل الغطاء بعد ms (يخلّي حالة النجاح/الفشل تبان لحظة). */
+    public void ussdRelease(long ms) {
         ussdHeld = false;
+        h.removeCallbacks(heldGuard);
         h.removeCallbacks(uncover);
-        h.postDelayed(uncover, 600);
+        h.postDelayed(uncover, ms);
     }
 
     public boolean ussdHeld() { return ussdHeld; }

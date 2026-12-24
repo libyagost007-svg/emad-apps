@@ -23,6 +23,16 @@ final class Refresh {
         int step, total;
         long startAt, stepAt, doneAt;
         boolean ok;
+        /** «إدارة» 1.2: الوقت الكلي، ومنه وقت الشركة (من طلب الكود لين ردها)، وعدد الطلبات، والأكواد اللي ما احتجناهاش. */
+        long totalMs, opMs;
+        int asks, skipped;
+
+        /** «خذت 9 ث · رد الشركة 7 ث · إدارة 2 ث» */
+        String timing() {
+            if (totalMs <= 0) return "";
+            return "خذت " + sec(totalMs) + " · رد الشركة " + sec(opMs) + " · إدارة " + sec(Math.max(0, totalMs - opMs))
+                    + (skipped > 0 ? " · وفّرنا " + skipped + " كود" : "");
+        }
 
         /** من 0 لين 1: الخطوات اللي خلصت، والخطوة الحالية تمشي بشوية لين 90% منها. */
         double fraction(long now) {
@@ -43,6 +53,28 @@ final class Refresh {
 
     static Progress progressOf(String key) { return progress.get(key); }
 
+    static String sec(long ms) { return String.format(java.util.Locale.US, ms < 10_000 ? "%.1f ث" : "%.0f ث", ms / 1000.0); }
+
+    /** «إيقاف» من الغطاء. */
+    static volatile boolean cancelled;
+    private static volatile boolean inAll;
+    /** القراءة الجديدة في التحديث هذا بس (باش نعرفوا شن جا من رد سابق ونتخطّوا كوده). */
+    private static final Map<String, Parser.Reading> fresh = new ConcurrentHashMap<>();
+    private static final Map<String, Long> opAtStart = new ConcurrentHashMap<>();
+
+    /** النوع هذا جا رقمه من رد كود ثاني في نفس التحديث؟ */
+    static boolean already(Parser.Reading r, int kind) {
+        if (r == null) return false;
+        // الإنترنت ما نتخطّوهش أبدًا: رد الرصيد ممكن يذكر ميقات هدية مش الباقة، والرقم لازم يجي من كوده.
+        // الدقايق والرسايل بس: لو جوا كاملين في رد سابق، كودهم ما يزيدش شي.
+        return kind == Codes.MIN && r.minutes != null && r.sms != null;
+    }
+
+    static void cancel() {
+        cancelled = true;
+        Ussd.cancel();
+    }
+
     private static void tell() {
         if (main == null) main = new Handler(Looper.getMainLooper());
         Listener li = listener;
@@ -58,6 +90,9 @@ final class Refresh {
         }
         Store.Snap s = Store.snap(c, l.key());
         s.error = "";
+        if (!inAll) cancelled = false;
+        fresh.put(l.key(), new Parser.Reading());
+        opAtStart.put(l.key(), Ussd.opMs);
         if (!kinds.isEmpty() && Ussd.dialing(c)) hold(l, "", 0, kinds.size());
         Progress p = new Progress();
         p.total = kinds.size();
@@ -70,20 +105,32 @@ final class Refresh {
         step(c, l, s, kinds, 0, done);
     }
 
-    private static void step(Context c, Lines.Line l, Store.Snap s, List<Integer> kinds, int i, Done done) {
+    private static void step(Context c, Lines.Line l, Store.Snap s, List<Integer> kinds, int i0, Done done) {
+        int i = i0;
         Progress p = progress.get(l.key());
         // ما فيش شبكة، وضع الطيران، ولا الشركة ما ردتش: ما نكملوش باقي الأكواد (ما يعلقش)، وآخر قراية تقعد
-        boolean stop = i > 0 && Ussd.stopsLine(s.error);
+        if (cancelled && !Ussd.CANCELLED.equals(s.error)) s.error = Ussd.CANCELLED;
+        boolean stop = (i > 0 && Ussd.stopsLine(s.error)) || cancelled;
+        // «إدارة» 1.2: الرقم جا في رد كود سابق (نفس التحديث)؟ ما نطلبوش كوده (رحلة شبكة كاملة أقل)
+        while (!stop && i < kinds.size() && already(fresh.get(l.key()), kinds.get(i))) {
+            if (p != null) { p.skipped++; p.step = Math.max(i + 1, p.step + 1); }
+            i++;
+        }
         if (stop || i >= kinds.size()) {
-            release();
-            Store.putSnap(c, l.key(), s);
-            after(c, l, s);
+            boolean ok = s.error.isEmpty() && !kinds.isEmpty();
             if (p != null) {
                 p.doneAt = System.currentTimeMillis();
-                p.ok = s.error.isEmpty() && !kinds.isEmpty();
+                p.totalMs = p.doneAt - p.startAt;
+                Long o0 = opAtStart.get(l.key());
+                p.opMs = Math.min(p.totalMs, Ussd.opMs - (o0 == null ? Ussd.opMs : o0));
+                p.ok = ok;
                 p.err = s.error;
-                tell();
+                Store.putTiming(c, l.key(), p.timing());
             }
+            finishCover(ok, ok ? (p == null ? "" : p.timing()) : s.error);
+            Store.putSnap(c, l.key(), s);
+            after(c, l, s);
+            if (p != null) tell();
             if (done != null) done.done();
             return;
         }
@@ -103,7 +150,8 @@ final class Refresh {
         // لو الكود هذا جاب رقمه، نرجّعوا الخطأ اللي كان قبله (متاع كود ثاني) وما نمسحوهش:
         // كل رقم ما وصلش يقعد سببه ظاهر في الكرت
         String before = s.error;
-        Ok next = got -> { if (got) s.error = before; step(c, l, s, kinds, i + 1, done); };
+        final int at = i;
+        Ok next = got -> { if (got) s.error = before; step(c, l, s, kinds, at + 1, done); };
         if (!learned.isEmpty() && !learned.equals(code)) {
             // الطريق اللي لقيناه في القائمة قبل: نجربوه أول، ولو ما نفعش نرجعوا للكود الأصلي
             ask(c, l, s, kind, learned, 0, ok -> { if (ok || Ussd.stops(s.error)) next.ok(ok); else { Store.forget(c, l.key(), kind); ask(c, l, s, kind, code, 0, ok2 -> fallback(c, l, s, kind, code, fb, ok2, next)); } });
@@ -114,13 +162,49 @@ final class Refresh {
 
     interface Ok { void ok(boolean got); }
 
-    /** غطاء واحد طول تحديث الخط (ما يطلعش ويختفي مع كل كود)، ومكتوب فيه الخط والخطوة. */
+    /** غطاء واحد طول تحديث الخط (ما يطلعش ويختفي مع كل كود): الشركة والخطوة، والأرقام تنزل لما توصل. */
     private static void hold(Lines.Line l, String what, int step, int total) {
         ly.emad.roam.GuardService g = ly.emad.roam.GuardService.self;
         if (g == null) return;
-        String t = "حارس يقرا رصيد خطوطك\n" + l.opName() + (what.isEmpty() ? "" : " · " + what) + (step > 0 ? "\nالخطوة " + step + " من " + total : "");
         if (main == null) main = new Handler(Looper.getMainLooper());
-        main.post(() -> g.ussdHold(t));
+        String text = "إدارة تقرا رصيد خطوطك\n" + l.opName() + (what.isEmpty() ? "" : " · " + what) + (step > 0 ? "\nالخطوة " + step + " من " + total : "");
+        main.post(() -> {
+            g.ussdHold(null);
+            ly.emad.idara.ReadCover rc = g.readCover();
+            if (rc == null) { g.ussdHold(text); return; }
+            rc.title("إدارة تقرا رصيد خطوطك");
+            rc.op(l.opName());
+            rc.step(what, step, total);
+            rc.onCancel(Refresh::cancel);
+        });
+    }
+
+    /** رقم وصل: يبان في الغطاء على طول. */
+    private static void show(Context c, Parser.Reading r) {
+        ly.emad.roam.GuardService g = ly.emad.roam.GuardService.self;
+        if (g == null || !Ussd.dialing(c)) return;
+        if (main == null) main = new Handler(Looper.getMainLooper());
+        main.post(() -> {
+            ly.emad.idara.ReadCover rc = g.readCover();
+            if (rc == null) return;
+            if (r.balance != null) rc.value("الرصيد", Alerts.money(r.balance) + " د.ل");
+            if (r.dataMb != null) rc.value("الإنترنت الباقي", Alerts.size(r.dataMb));
+            if (r.minutes != null) rc.value("الدقايق", r.minutes + " دقيقة");
+            if (r.sms != null) rc.value("الرسايل", r.sms + " رسالة");
+            if (r.expiry != null) rc.value("الصلاحية", r.expiry);
+        });
+    }
+
+    private static void finishCover(boolean ok, String msg) {
+        ly.emad.roam.GuardService g = ly.emad.roam.GuardService.self;
+        if (g == null) return;
+        if (main == null) main = new Handler(Looper.getMainLooper());
+        main.post(() -> {
+            ly.emad.idara.ReadCover rc = g.readCover();
+            if (rc != null && g.ussdHeld()) rc.done(ok, msg);
+            // النجاح يبان لحظة قصيرة، والفشل شوية أطول باش تقرا السبب
+            if (g.ussdHeld()) g.ussdRelease(rc == null ? 600 : ok ? 700 : 1600);
+        });
     }
 
     private static void release() {
@@ -169,6 +253,9 @@ final class Refresh {
         Parser.Reading r = Parser.parse(reply);
         if (!r.empty()) {
             s.r.merge(r);
+            Parser.Reading fr = fresh.get(l.key());
+            if (fr != null) fr.merge(r);
+            show(c, r);
             s.raw = reply.trim();
             s.rawCode = code;
             s.at = System.currentTimeMillis();
@@ -245,7 +332,12 @@ final class Refresh {
                 if (g.mb != null) { sum += g.mb; anyMb = true; if (g.total != null) tot += g.total; else allTot = false; }
                 if (g.expiry != null && (exp == null || g.expiry.compareTo(exp) < 0)) exp = g.expiry;
             }
-            if (anyMb) { s.r.dataMb = sum; s.r.dataTotalMb = allTot && tot > 0 ? tot : null; }
+            if (anyMb) {
+                s.r.dataMb = sum; s.r.dataTotalMb = allTot && tot > 0 ? tot : null;
+                Parser.Reading fr = fresh.get(l.key());
+                if (fr != null) fr.dataMb = sum;
+                Parser.Reading one = new Parser.Reading(); one.dataMb = sum; show(c, one);
+            }
             if (exp != null) s.r.expiry = exp;
             s.raw = reply.trim();
             s.rawCode = code;
@@ -306,11 +398,13 @@ final class Refresh {
 
     static void all(Context c, Done done) {
         List<Lines.Line> ls = Lines.all(c);
-        next(c, ls, 0, done);
+        cancelled = false;
+        inAll = true;
+        next(c, ls, 0, () -> { inAll = false; if (done != null) done.done(); });
     }
 
     private static void next(Context c, List<Lines.Line> ls, int i, Done done) {
-        if (i >= ls.size()) { if (done != null) done.done(); return; }
+        if (i >= ls.size() || cancelled) { if (done != null) done.done(); return; }
         line(c, ls.get(i), () -> next(c, ls, i + 1, done));
     }
 }
