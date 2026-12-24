@@ -172,10 +172,6 @@ jobs:
       - name: Collect results
         run: |
           rm -rf out; mkdir -p out; for d in arts/out-*; do [ -d "$d" ] && cp -r "$d"/. out/; done; ls -R out | head -80
-          sudo rm -f /var/lib/man-db/auto-update  # بدون تحديث فهارس man: تثبيت apt من دقايق لثواني
-          sudo apt-get install -y -q libreoffice-writer-nogui fonts-noto-core poppler-utils > /dev/null 2>&1 || true
-          mkdir -p out/word; for f in out/engine/*.docx out/unit/*.docx out/pic/*.docx; do [ -f "$f" ] && cp "$f" out/word/; done
-          (cd out/word && for f in *.docx; do timeout 120 soffice --headless --convert-to pdf "$f" > /dev/null 2>&1; pdftoppm -r 70 -png "${f%.docx}.pdf" "${f%.docx}" || true; done) || true
       - name: Release guard (نفس المفتاح، رقم أعلى)
         if: needs.build.result == 'success' && needs.test.result == 'success' && needs.battery.result == 'success' && contains(github.event.head_commit.message, '[apk]') && !contains(github.event.head_commit.message, '[part:') && github.ref_name == 'khana'
         env: { GH_TOKEN: "${{ github.token }}", V: "${{ needs.build.outputs.v }}" }
@@ -186,6 +182,16 @@ jobs:
           gh release delete "khana-v$V" -y --cleanup-tag || true
           gh release create "khana-v$V" "arts/apks-phone/Khana-$V.apk" arts/battery-json/battery.json --target khana --title "خانة $V" --notes "اجتاز كل الاختبارات. ملف التثبيت: Khana-$V.apk" --latest=false
           echo "PUBLISHED khana-v$V" > out/published.txt
+      # صور ملفات Word للمراجعة: بعد النشر، باش ما تأخرش الرابط
+      - name: Pictures of the Word files
+        if: always()
+        timeout-minutes: 4
+        continue-on-error: true
+        run: |
+          sudo rm -f /var/lib/man-db/auto-update  # بدون تحديث فهارس man: تثبيت apt من دقايق لثواني
+          sudo apt-get install -y -q libreoffice-writer-nogui fonts-noto-core poppler-utils > /dev/null 2>&1 || true
+          mkdir -p out/word; for f in out/engine/*.docx out/unit/*.docx out/pic/*.docx; do [ -f "$f" ] && cp "$f" out/word/; done
+          (cd out/word && for f in *.docx; do timeout 40 soffice --headless --convert-to pdf "$f" > /dev/null 2>&1; pdftoppm -r 70 -png "${f%.docx}.pdf" "${f%.docx}" || true; done) || true
       - name: Keep results on this branch
         if: always()
         run: |

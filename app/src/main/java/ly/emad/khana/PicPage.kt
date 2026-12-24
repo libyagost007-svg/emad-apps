@@ -681,7 +681,7 @@ class PicPage(private val c: Context, src: Bitmap, private val ptW: Float? = nul
             for (i in 1 until n) { val a = (0 until i).filter { v[it] > -1f }; val z = (i until n).filter { v[it] > -1f }; if (a.isEmpty() || z.isEmpty()) continue; fun m(l: List<Int>): Float { val w = l.sumOf { t.words[it].text.length }; return l.sumOf { (v[it] * t.words[it].text.length).toDouble() }.toFloat() / w }
                 val d = m(a) - m(z) + if (t.words[i - 1].text.endsWith(':')) .12f else 0f; if (abs(d) > abs(best) + .01f) { best = d; at = i } }
             if (DEBUG) println("HEAVY b=$b0 best=$best at=$at ${t.words.indices.map { t.words[it].text.length.toString() + "=" + "%.2f".format(v[it]) }}")
-            if (at < 0 || abs(best) < .55f) return o
+            if (at < 0 || abs(best) < if (paper.warped) .85f else .55f) return o
             for (i in 0 until n) o[i] = (i < at) == (best > 0); return o
         }
 
