@@ -2818,7 +2818,7 @@ def copy_timing_checks():
     st = kb.wait_state(lambda s: s.clips and s.clips[0]["text"] == "foxtrot6open", 6)
     dt = time.time() - t0
     say("   copy → top of the open clipboard: %.2f s" % dt)
-    check(st and dt < 1.5, "a copy shows at the top of the open clipboard in %.2f s (limit 1.5 s)" % dt, repr([c["text"] for c in kb.state().clips[:2]]))
+    check(st and dt < 0.8, "a copy shows at the top of the open clipboard in %.2f s (limit 0.8 s)" % dt, repr([c["text"] for c in kb.state().clips[:2]]))
     close_panel()
     clear_field()
     ui.text_input("golf7hidden")
@@ -3704,6 +3704,7 @@ def s_emoji_button():
         check(len(places) == 1, "(%s) the emoji button stays in one place as he types (%r)" % (what, places))
         st = kb.state()
         if st.xy("bar_emoji"):
+            shot("emoji-button-words-" + ("pills" if pills else "nopills"))      # the button beside the words, before the tap
             kb.tap(*st.xy("bar_emoji"))
             s2 = kb.wait_state(lambda s: s.panel == "emoji" and s.emojis, 5)
             if check(s2, "(%s) one tap on it opens the emoji" % what, repr(kb.state().panel)):

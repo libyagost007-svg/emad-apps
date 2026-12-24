@@ -150,6 +150,9 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     String touchLast = "-";
     /** The touchable area the service last gave Android (test lines only). */
     public String insetsLine = "-";
+    /** Android's last «show the keys?» answer and its configuration (test lines only). */
+    public String showLine = "-";
+    public void writeTestLines() { out.schedule(); }
 
     /** The keyboard's own area (bar + keys) inside {@link #view()}: the IME's content and touch region. */
     public View contentView() { return column; }
@@ -1251,6 +1254,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         s.append("touch_bar ").append(bar.downs).append('\n');
         s.append("touch_keys ").append(kv.downs).append('\n');
         s.append("insets ").append(insetsLine).append('\n');
+        s.append("show ").append(showLine).append('\n');
         s.append("accent ").append(String.format("%06X", look.accent & 0xFFFFFF)).append('\n');
         s.append("font phone\n");
         s.append("look ").append(look.tamam ? "tamam" : look.themed() ? "theme" : "default").append('\n');  // the keys always draw with the phone's font (3.1.2)

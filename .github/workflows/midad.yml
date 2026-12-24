@@ -101,30 +101,31 @@ jobs:
     needs: build
     if: github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]')
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     # two full runs on two emulators at once: a fault that shows only now and then has two chances to show
     strategy:
       fail-fast: false
       # joint = every code section in one keyboard session; stress = 20 cycles of taps while the bar changes, then typing;
       # 3.1.5 = the same stress on the build on his phone (reports only); control = the emulator's own keyboard (reports only)
+      # sentence = 20 whole sentences typed fast in one session, every letter checked (blocking on each Android version);
+      # old = 3.1.5, the build on his phone (reports only); noinline = no autofill request (reports only)
       matrix:
         include:
           - { run: joint1, mode: joint, api: 34, apk: new }
           - { run: joint2, mode: joint, api: 34, apk: new }
           - { run: joint-a16, mode: joint, api: 36, apk: new }
+          - { run: joint-a17, mode: joint, api: 37, apk: new }
           - { run: stress1, mode: stress, api: 34, apk: new }
-          - { run: stress2, mode: stress, api: 34, apk: new }
           - { run: stress-a16, mode: stress, api: 36, apk: new }
-          - { run: stress-315-1, mode: stress-old, api: 34, apk: old }
-          - { run: stress-315-2, mode: stress-old, api: 34, apk: old }
-          - { run: stress-315-3, mode: stress-old, api: 34, apk: old }
-          - { run: control, mode: control, api: 34, apk: new }
+          - { run: stress-a17, mode: stress, api: 37, apk: new }
+          - { run: sentence, mode: sentence, api: 34, apk: new }
+          - { run: sentence-a16, mode: sentence, api: 36, apk: new }
+          - { run: sentence-a17, mode: sentence, api: 37, apk: new }
+          - { run: sentence-315, mode: sentence-old, api: 34, apk: old }
+          - { run: sentence-noinline, mode: sentence-old, api: 34, apk: new, noinline: "1" }
           - { run: stress-315-a16, mode: stress-old, api: 36, apk: old }
-          - { run: stress-noinline-a16, mode: stress-old, api: 36, apk: new, noinline: "1" }
-          - { run: stress-noinline-1, mode: stress-old, api: 34, apk: new, noinline: "1" }
-          - { run: stress-noinline-2, mode: stress-old, api: 34, apk: new, noinline: "1" }
-          - { run: stress3, mode: stress, api: 34, apk: new }
-    env: { OTP_MODE: "${{ matrix.mode }}", NO_INLINE: "${{ matrix.noinline }}" }
+          - { run: stress-315-a17, mode: stress-old, api: 37, apk: old }
+    env: { OTP_MODE: "${{ matrix.mode }}", NO_INLINE: "${{ matrix.noinline }}", RUN_NAME: "${{ matrix.run }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -152,7 +153,11 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Code check on Android 17 emulator
+        if: matrix.api == 37
+        run: bash .github/tools/emu-img.sh 37.0 bash -c 'python3 -u .github/otp_joint.py "Midad-${{ needs.build.outputs.v }}.apk" Rasaili.apk OtpHost.apk 2>&1 | tee otp.log; grep -q "ALL TESTS PASSED" otp.log'
       - name: Code check on Android ${{ matrix.api }} emulator
+        if: matrix.api != 37
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}

@@ -84,7 +84,8 @@ def probe():
                     " | head -30", timeout=30)
         for l in ims.splitlines():
             print("   ims: " + " ".join(l.split())[:230], flush=True)
-        cfg = ui.sh("dumpsys window | grep -E 'mHardKeyboardAvailable|keyboard=|hardKeyboardHidden' | head -3", timeout=30)
+        cfg = ui.sh("am get-config | head -2; echo show_ime_with_hard_keyboard=$(settings get secure show_ime_with_hard_keyboard);"
+                    " echo release=$(getprop ro.build.version.release)", timeout=30)
         for l in cfg.splitlines():
             print("   cfg: " + " ".join(l.split())[:230], flush=True)
         ilog = ui.sh("logcat -d -t 2000 -v brief | grep -iE 'inline|autofill|InputMethodService|ImeTracker' | tail -15", timeout=30)
@@ -111,7 +112,8 @@ def diag():
         st = kb.cat("state.tsv")
         keep = [l for l in st.splitlines() if l.split(" ")[0] in ("panel", "page", "lang", "otp_field", "otp", "otp_chip", "sug_for",
                                                                  "cursor", "lens", "popup", "bar_emoji", "touch_root", "touch_bar",
-                                                                 "touch_keys", "insets", "bar_box")]
+                                                                 "touch_keys", "insets", "show", "bar_box", "autofill", "keys_area",
+                                                                 "shift", "smart", "press", "space_last")]
         print("   state: " + " | ".join(keep)[:600], flush=True)
         print("   state file age: " + ui.sh("stat -c %Y " + kb.D + "state.tsv; date +%s").replace("\n", " "), flush=True)
         top = ui.sh("dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | head -2")
@@ -372,6 +374,8 @@ def stress(name, cycles=20):
     got = text_is("plain", sentence, 4)
     ok2 = got == sentence
     print("%s: %s — a whole sentence typed fast arrived letter for letter (%r)" % ("PASS" if ok2 else "FAIL", name, got), flush=True)
+    if not ok2:
+        diag()
     picks = 0
     for _ in range(10):
         ui.sh("input keycombination 113 29; input keyevent 67")
@@ -385,6 +389,35 @@ def stress(name, cycles=20):
     ok3 = picks == 10
     print("%s: %s — a suggestion tapped as soon as it shows is taken: %d of 10" % ("PASS" if ok3 else "FAIL", name, picks), flush=True)
     return ok and ok2 and ok3
+
+
+SENTENCES = ["مرحبا يا صديقي كيف الحال اليوم", "السلام عليكم نتقابلوا بكرة الساعة عشرة", "شكرا على المساعدة وصلت الرسالة"]
+
+
+def sentences(name, reps=20):
+    """His typing, his way: whole sentences typed key by key at a fast pace in one keyboard session, each checked letter for
+    letter. A keyboard that drops one letter in twenty sentences is not ready."""
+    ui.sh("ime enable " + IME)
+    ui.sh("ime set " + IME)
+    host()
+    focus("plain")
+    good, shown = 0, 0
+    for i in range(reps):
+        want = SENTENCES[i % len(SENTENCES)]
+        ui.sh("input keycombination 113 29; input keyevent 67")
+        time.sleep(0.4)
+        kb.type_text(want, pause=0.12)
+        got = text_is("plain", want, 4)
+        if got == want:
+            good += 1
+        else:
+            print("   sentence %d: %r" % (i + 1, got), flush=True)
+            if shown < 3:
+                shown += 1
+                diag()
+    ok = good == reps
+    print("%s: %s — %d of %d whole sentences arrived letter for letter" % ("PASS" if ok else "FAIL", name, good, reps), flush=True)
+    return ok
 
 
 def control(cycles=20):
@@ -471,6 +504,11 @@ def main_stress(mode):
     time.sleep(4)
     if mode == "control":
         control()
+    elif mode in ("sentence", "sentence-old"):
+        ok = sentences(os.environ.get("RUN_NAME", "this build"))
+        if mode == "sentence":
+            print("ALL TESTS PASSED" if ok else "TESTS FAILED")
+            return 0 if ok else 1
     else:
         name = "this build, autofill request off" if os.environ.get("NO_INLINE") == "1" else "3.1.5" if mode == "stress-old" else "this build"
         ok = stress(name)
@@ -483,7 +521,7 @@ def main_stress(mode):
 
 if __name__ == "__main__":
     mode = os.environ.get("OTP_MODE", "joint")
-    if mode in ("stress", "stress-old", "control") and len(sys.argv) >= 4:
+    if mode in ("stress", "stress-old", "control", "sentence", "sentence-old") and len(sys.argv) >= 4:
         sys.exit(main_stress(mode))
     if len(sys.argv) == 3 and sys.argv[1] == "--conf":
         print(CONF.get(sys.argv[2], ""))

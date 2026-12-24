@@ -154,6 +154,17 @@ public class MidadIME extends InputMethodService {
 
     @Override public boolean onEvaluateFullscreenMode() { return false; }
 
+    /** Android asks this before it shows the keys; the answer and the configuration behind it go in the test lines. */
+    @Override public boolean onEvaluateInputViewShown() {
+        boolean r = super.onEvaluateInputViewShown();
+        if (kb != null) {
+            android.content.res.Configuration c = getResources().getConfiguration();
+            kb.showLine = (r ? 1 : 0) + " kb " + c.keyboard + " hkh " + c.hardKeyboardHidden;
+            kb.writeTestLines();
+        }
+        return r;
+    }
+
     /** The window is as tall as the screen (room above the keys for previews, long-press lists and the lens); only the bar +
      *  keys are content and touchable, so the app above stays usable and resizes to the keyboard's top. */
     @Override public void onComputeInsets(Insets out) {
