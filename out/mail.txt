@@ -1,16 +1,16 @@
 
 ly.emad.nasikh.MailTest:.......................
 Error in m24_stateRowsArabicComma(ly.emad.nasikh.MailTest):
-java.lang.AssertionError: العنوان تحت شريط الحالة: Rect(581, 111 - 685, 156)
+java.lang.AssertionError: الغطاء يبدا تحت شريط الحالة: Rect(0, 0 - 720, 1600)
 	at org.junit.Assert.fail(Assert.java:89)
 	at org.junit.Assert.assertTrue(Assert.java:42)
 	at ly.emad.nasikh.MailTest.m24_stateRowsArabicComma(MailTest.kt:221)
 ..
 
-Time: 405.774
+Time: 413.534
 There was 1 failure:
 1) m24_stateRowsArabicComma(ly.emad.nasikh.MailTest)
-java.lang.AssertionError: العنوان تحت شريط الحالة: Rect(581, 111 - 685, 156)
+java.lang.AssertionError: الغطاء يبدا تحت شريط الحالة: Rect(0, 0 - 720, 1600)
 	at org.junit.Assert.fail(Assert.java:89)
 	at org.junit.Assert.assertTrue(Assert.java:42)
 	at ly.emad.nasikh.MailTest.m24_stateRowsArabicComma(MailTest.kt:221)
