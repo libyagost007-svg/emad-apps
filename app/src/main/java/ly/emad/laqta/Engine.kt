@@ -48,6 +48,11 @@ object Engine {
     }
 
     private fun sound(c: Clip, fades: List<Triple<Long, Long, Boolean>>): List<AudioProcessor> = listOf(stereo(), SonicAudioProcessor().apply { setOutputSampleRateHz(48000) }, gain(c.volume.coerceIn(0f, 2f), fades))
+    /** A stretch of one row where the other row must be seen. The library's own gap is black, which would hide what lies under it. */
+    private fun nothing(ctx: Context, ms: Long, w: Int, h: Int): EditedMediaItem {
+        val f = java.io.File(ctx.cacheDir, "clear.png"); if (f.length() == 0L) f.outputStream().use { android.graphics.Bitmap.createBitmap(16, 16, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        return EditedMediaItem.Builder(MediaItem.Builder().setUri(Uri.fromFile(f)).setImageDurationMs(ms).setMimeType(MimeTypes.IMAGE_PNG).build()).setDurationUs(ms * 1000).setFrameRate(FPS).setEffects(Effects(emptyList(), listOf(ClearLook(w, h)))).build()
+    }
     /** Sound crosses over with the picture. */
     private fun fades(s: Timeline.Slot, next: Timeline.Slot?): List<Triple<Long, Long, Boolean>> { val f = ArrayList<Triple<Long, Long, Boolean>>(); if (s.transMs > 0) f += Triple(0L, s.transMs * 1000, true); if (next != null && next.transMs > 0) f += Triple((s.clip.playMs - next.transMs) * 1000, next.transMs * 1000, false); return f }
 
@@ -87,10 +92,10 @@ object Engine {
         for (r in 0 until rows) {
             val b = EditedMediaItemSequence.Builder(both); var at = 0L
             for (s in tl.slots) if (s.i % rows == r) {
-                val gap = s.start * 1000 - at; if (rows == 2 && gap > 0) { b.addGap(gap); at += gap }
+                val gap = s.start * 1000 - at; if (rows == 2 && gap >= 1000) { b.addItem(nothing(ctx, gap / 1000, w, h)); at += gap / 1000 * 1000 }
                 b.addItem(item(live, s, w, h, tl.slots.getOrNull(s.i + 1))); at += if (s.clip.photo) s.clip.playMs * 1000 else ((s.clip.outMs - s.clip.inMs) * 1000 / s.clip.speed).toLong()
             }
-            val left = tl.total * 1000 - at; if (rows == 2 && left > 1000) b.addGap(left)
+            val left = tl.total * 1000 - at; if (rows == 2 && left > 1000) b.addItem(nothing(ctx, left / 1000, w, h))
             seqs += b.build()
         }
         music(tl)?.let { seqs += it }
@@ -128,7 +133,7 @@ class Preview(private val ctx: Context, val live: Live, private val short: Int, 
     var player: CompositionPlayer? = null; private set
     var error: String? = null; private set
     var ready = false; private set
-    private var nudge = 1; private val h = android.os.Handler(Looper.getMainLooper()); private var waiting = false; private val coming = Coming(ctx); private var key = ""; private var attach: ((CompositionPlayer) -> Unit)? = null; private var hdr = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL
+    private var aim = 0L; private val h = android.os.Handler(Looper.getMainLooper()); private var waiting = false; private val coming = Coming(ctx); private var key = ""; private var attach: ((CompositionPlayer) -> Unit)? = null; private var hdr = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL
     val playing get() = player?.isPlaying == true
     val posMs get() = player?.currentPosition ?: 0L
 
@@ -140,7 +145,7 @@ class Preview(private val ctx: Context, val live: Live, private val short: Int, 
         p.addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) { ready = p.playbackState == Player.STATE_READY || p.playbackState == Player.STATE_ENDED; onState(this@Preview) }
             override fun onPlayerError(e: PlaybackException) {
-                if (hdr == Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL && live.tl.p.clips.any { it.hdr }) { hdr = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC; load(true, p.currentPosition); return }
+                if (hdr == Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL && live.tl.p.clips.any { it.hdr }) { hdr = Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC; val at = p.currentPosition; h.post { drop(); load(true, at) }; return }
                 error = if (live.tl.p.clips.any { it.hdr }) "تعذّر عرض مقطع HDR على هذا الهاتف" else "تعذّر عرض أحد المقاطع"; lastCause = e; onState(this@Preview)
             }
         })
@@ -154,16 +159,16 @@ class Preview(private val ctx: Context, val live: Live, private val short: Int, 
         var p = player; val was = p?.playWhenReady == true && p.playbackState != Player.STATE_ENDED
         if (p == null || error != null) { drop(); p = make(); player = p; attach?.invoke(p) }
         error = null; key = k; ready = false
-        p.setComposition(Engine.preview(ctx, live, short, coming, hdr), atMs.coerceIn(0, maxOf(0, tl.total - 40))); p.prepare(); p.playWhenReady = was; near(atMs); onState(this)
+        aim = atMs.coerceIn(0, maxOf(0, tl.total - 40)); p.setComposition(Engine.preview(ctx, live, short, coming, hdr), aim); p.prepare(); p.playWhenReady = was; near(atMs); onState(this)
     }
     /** Prepares the openings of the clips that come next. */
     fun near(ms: Long = posMs) { coming.ready(live.tl, ms) { h.post { val at = posMs; if (live.tl.slots.any { it.transMs > 0 && at in it.start..it.start + it.transMs }) redraw() } } }
-    /** Draws the paused frame again with its present looks. A seek to the very same place does nothing, so it steps one thousandth aside and back. */
+    /** Draws the paused frame again with its present looks. A seek to the very same place does nothing, so it goes one thousandth of a second aside, never into another clip, and back the next time. */
     fun redraw() { val p = player ?: return; if (p.isPlaying || waiting) return; waiting = true
-        h.postDelayed({ waiting = false; val q = player; if (q != null && !q.isPlaying && q.playbackState != Player.STATE_IDLE) { nudge = -nudge; q.seekTo((q.currentPosition + nudge).coerceIn(0, maxOf(1, live.tl.total - 40)).let { if (it == q.currentPosition) it + 1 else it }) } }, 40) }
+        h.postDelayed({ waiting = false; val q = player; if (q != null && !q.isPlaying && q.playbackState != Player.STATE_IDLE) { if (Math.abs(q.currentPosition - aim) > 1) aim = q.currentPosition; aim = aim.coerceIn(0, maxOf(0, live.tl.total - 41)); val aside = if ((live.tl.at(aim)?.end ?: Long.MAX_VALUE) > aim + 1) aim + 1 else aim - 1; q.seekTo(if (q.currentPosition == aim) aside else aim) } }, 40) }
     fun play() { val p = player ?: return; if (p.playbackState == Player.STATE_ENDED || p.currentPosition >= live.tl.total - 60) p.seekTo(0); p.play() }
-    fun pause() { player?.pause() }
-    fun seek(ms: Long) { near(ms); player?.seekTo(ms.coerceIn(0, maxOf(0, live.tl.total - 40))) }
+    fun pause() { player?.pause(); aim = posMs }
+    fun seek(ms: Long) { near(ms); aim = ms.coerceIn(0, maxOf(0, live.tl.total - 40)); player?.seekTo(aim) }
     fun scrub(on: Boolean) { player?.isScrubbingModeEnabled = on }
     private fun drop() { player?.release(); player = null; ready = false; key = "" }
     fun release() { drop(); h.removeCallbacksAndMessages(null); coming.close() }

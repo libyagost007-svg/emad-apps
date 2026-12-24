@@ -158,6 +158,14 @@ class ClipLook(private val live: Live, private val clipId: String, private val w
     companion object { @Volatile var lastUs = 0L; @Volatile var frames = 0 }
 }
 
+/** Draws nothing at all: see-through from edge to edge. */
+class ClearLook(private val w: Int, private val h: Int) : GlEffect {
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = object : BaseGlShaderProgram(useHdr, 1) {
+        override fun configure(a: Int, b: Int) = Size(w, h)
+        override fun drawFrame(tex: Int, us: Long) { GLES20.glClearColor(0f, 0f, 0f, 0f); GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT) }
+    }
+}
+
 /** Lays the words over the finished picture. Its bitmap is redrawn only when a word or its movement changes. */
 class WordsLook(private val live: Live, private val ctx: Context) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram = object : BaseGlShaderProgram(useHdr, 1) {

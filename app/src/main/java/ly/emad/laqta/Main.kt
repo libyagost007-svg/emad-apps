@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
@@ -62,6 +63,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable fun Screens(vm: Vm) {
+    KeyboardLeaves()
     when (vm.screen) { Screen.Home -> Home(vm); Screen.Video -> VideoScreen(vm); Screen.Photo -> PhotoScreen(vm); Screen.Card -> CardScreen(vm); Screen.About -> About(vm) }
     vm.busy?.let { Box(Modifier.fillMaxSize().background(Color(0x99000000)).pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }, Alignment.Center) { Column(Modifier.clip(round).background(C.panel).padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) { CircularProgressIndicator(color = C.ember); T(it, size = 14) } } ; BackHandler {} }
     vm.say?.let { Box(Modifier.fillMaxSize().statusBarsPadding().padding(12.dp), Alignment.TopCenter) { Box(Modifier.clip(round).background(C.gold).clickable { vm.say = null }.padding(horizontal = 16.dp, vertical = 11.dp)) { T(it, size = 13, color = Color(0xFF2A1512), bold = true, lines = 4) } } }
@@ -110,8 +112,13 @@ val anyMedia = PickVisualMediaRequest(PickVisualMedia.ImageAndVideo); val onlyPh
 
 fun ago(t: Long): String { val m = (System.currentTimeMillis() - t) / 60000; return when { m < 1 -> "الآن"; m < 60 -> "قبل $m د"; m < 1440 -> "قبل ${m / 60} س"; else -> "قبل ${m / 1440} ي" } }
 
-@Composable fun Field(v: String, hint: String, m: Modifier = Modifier, single: Boolean = true, set: (String) -> Unit) = androidx.compose.foundation.text.BasicTextField(v, set, m.fillMaxWidth().clip(round).background(C.bg).padding(horizontal = 14.dp, vertical = 13.dp), singleLine = single, maxLines = if (single) 1 else 3,
-    textStyle = androidx.compose.ui.text.TextStyle(color = C.ink, fontFamily = Alex, fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp)), cursorBrush = androidx.compose.ui.graphics.SolidColor(C.ember)) { f -> Box { if (v.isEmpty()) T(hint, size = 15, color = C.soft); f() } }
+/** How many text boxes are on the screen. */
+private val fields = mutableIntStateOf(0)
+/** When the last box goes while the keyboard is still rising, Android leaves the keyboard over the buttons: ask again until it is down. */
+@Composable private fun KeyboardLeaves() { val v = androidx.compose.ui.platform.LocalView.current; val none = fields.intValue == 0; var used by remember { mutableStateOf(false) }
+    LaunchedEffect(none) { if (!none) used = true else if (used) { used = false; repeat(4) { delay(300); (v.context as? android.app.Activity)?.let { a -> androidx.core.view.WindowCompat.getInsetsController(a.window, v).hide(androidx.core.view.WindowInsetsCompat.Type.ime()) } } } } }
+@Composable fun Field(v: String, hint: String, m: Modifier = Modifier, single: Boolean = true, set: (String) -> Unit) { DisposableEffect(Unit) { fields.intValue++; onDispose { fields.intValue-- } }; androidx.compose.foundation.text.BasicTextField(v, set, m.fillMaxWidth().clip(round).background(C.bg).padding(horizontal = 14.dp, vertical = 13.dp), singleLine = single, maxLines = if (single) 1 else 3,
+    textStyle = androidx.compose.ui.text.TextStyle(color = C.ink, fontFamily = Alex, fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp)), cursorBrush = androidx.compose.ui.graphics.SolidColor(C.ember)) { f -> Box { if (v.isEmpty()) T(hint, size = 15, color = C.soft); f() } } }
 
 @Composable fun About(vm: Vm) {
     val c = LocalContext.current; BackHandler { vm.screen = Screen.Home }; var open by remember { mutableStateOf<String?>(null) }

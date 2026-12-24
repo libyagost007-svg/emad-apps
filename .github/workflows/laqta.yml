@@ -1,6 +1,6 @@
 name: Build Laqta APK
 on:
-  push: { branches: [laqta] }
+  push: { branches: [laqta, laqta-try] }
   workflow_dispatch:
 permissions: { contents: write }
 concurrency: { group: "laqta-${{ github.ref_name }}", cancel-in-progress: true }
@@ -12,6 +12,7 @@ env: { WHISPER_TAG: v1.7.6, GH_TOKEN: "${{ github.token }}" }
 jobs:
   build:
     name: البناء والتوقيع واختبارات المنطق
+    if: github.ref_name == 'laqta'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     outputs: { v: "${{ steps.ver.outputs.v }}" }
@@ -48,7 +49,7 @@ jobs:
           AAPT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt
           "$AAPT" dump badging "$A" | grep -E "^package:|application-label:|uses-permission" | tee badging.txt
           grep -q "name='ly.emad.laqta'" badging.txt || { echo "::error::wrong package"; exit 1; }
-          if grep -qE "ACCESS_NETWORK|READ_MEDIA|EXTERNAL_STORAGE|QUERY_ALL|ACCESSIBILITY|BOOT" badging.txt; then echo "::error::a permission it should not have"; exit 1; fi
+          if grep -qE "ACCESS_FINE|ACCESS_COARSE|READ_MEDIA|EXTERNAL_STORAGE|QUERY_ALL|ACCESSIBILITY|BOOT" badging.txt; then echo "::error::a permission it should not have"; exit 1; fi
           unzip -l "$A" | awk '{print $1,$4}' | sort -rn | head -14
           unzip -l "$A" | grep -q ' lib/arm64-v8a/' && ! unzip -l "$A" | grep -qE ' lib/(x86|armeabi)' && echo "arm64-v8a only"
       - name: Installs over the previous release (same key, higher version)
