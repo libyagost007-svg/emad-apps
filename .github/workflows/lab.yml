@@ -2,13 +2,16 @@ name: marsam-lab
 on: { push: { branches: [marsam-lab3] } }
 permissions: { contents: write }
 jobs:
-  cc:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+  mob:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
     env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
       - run: |
-          mkdir o; cd o; i=0
-          for t in "Sand_and_Stone_Garden_-_Portland_Japanese_Garden_-_Portland,_Oregon_-_DSC08344.jpg" "Pagoda_lantern_and_stones-_Portland_Japanese_Garden_-_Portland,_Oregon_-_DSC08252.jpg" "Lan_Su_Chinese_Garden_-_Portland,_Oregon_-_DSC01296.jpg" "Flowers_-_Lan_Su_Chinese_Garden_-_Portland,_Oregon_-_DSC01252.jpg" "Sand_and_Stone_Garden_-_Portland_Japanese_Garden_-_Portland,_Oregon_-_DSC08222.jpg" "Courtyard_Zappeion_Athens,_Greece.jpg" "Lantern_-_Portland_Japanese_Garden_-_Portland,_Oregon_-_DSC08308.jpg"; do curl -sL -m 90 --retry 4 --retry-delay 15 -A "image-lab/1.0 (automated test)" -o $i.jpg "https://commons.wikimedia.org/wiki/Special:FilePath/$t?width=1920"; ls -la $i.jpg; i=$((i+1)); sleep 6; done
-          cd ..; bash lab/push.sh cc o
+          pip install -q numpy opencv-python-headless onnxruntime onnx pycocotools; bash lab/get.sh coco mob; mkdir -p o; sha256sum m/mob_*.onnx
+          python lab/half.py m/mob_enc.onnx o/mob_enc_h.onnx; python lab/half.py m/mob_dec.onnx o/mob_dec_h.onnx; ls -la m o
+          python lab/mob.py 2>&1 | tee o/log-mob.txt
+          bash lab/push.sh mob o
