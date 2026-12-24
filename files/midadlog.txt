@@ -1,0 +1,2 @@
+12-24 14:02:02.428   674  2060 I AppsFilter: interaction: PackageSetting{567552a ly.emad.docslab/10216} -> PackageSetting{61002f1 ly.emad.midad/10218} BLOCKED
+12-24 14:02:02.428   674  2060 W FillRequestEventLogger: Couldn't find packageName: ly.emad.midad

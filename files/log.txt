@@ -1,0 +1,9 @@
+api36 MIDAD default=ly.emad.midad/.MidadIME
+api36 MIDAD edit shown=true mCurId=ly.emad.midad/.MidadIME mImeWindowVis=1 mInputShown=true mServedView=null} mServedView=android.widget.EditText{b3f055 mDecorViewVisible=false mWindowVisible=false mIsInputViewShown=false
+api36 MIDAD edit typed «»
+api36 MIDAD ed shown=true mCurId=ly.emad.midad/.MidadIME mImeWindowVis=1 mInputShown=true mServedView=null} mServedView=androidx.compose.ui.platform.AndroidComposeView{7c336f4 mDecorViewVisible=false mWindowVisible=false mIsInputViewShown=false
+api36 MIDAD ed typed «»
+api36 MIDAD field shown=true mCurId=ly.emad.midad/.MidadIME mImeWindowVis=1 mInputShown=true mServedView=null} mServedView=androidx.compose.ui.platform.AndroidComposeView{7578e36 mDecorViewVisible=false mWindowVisible=false mIsInputViewShown=false
+api36 MIDAD field typed «»
+api36 MIDAD ed shown=true mCurId=ly.emad.midad/.MidadIME mImeWindowVis=1 mInputShown=true mServedView=null} mServedView=androidx.compose.ui.platform.AndroidComposeView{2917d33 mDecorViewVisible=false mWindowVisible=false mIsInputViewShown=false
+api36 MIDAD ed typed «»
