@@ -16,8 +16,15 @@ jobs:
       - run: |
           chmod +x gradlew; mkdir -p out apks; set -o pipefail
           keytool -genkeypair -keystore app/app.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 30 -dname "CN=test"
+          # باب للتجربة في النسخة المضغوطة، في هذا البناء فقط ولا يدخل المستودع
+          python3 - <<'P'
+          p='app/src/main/java/ly/emad/khana/MainActivity.kt'; s=open(p).read(); a='        incoming(intent)\n        setContent'; assert a in s
+          s=s.replace(a,'''        if (intent.getBooleanExtra("w2p", false)) kotlin.concurrent.thread { val d = getExternalFilesDir(null)!!
+                      try { val r = kotlinx.coroutines.runBlocking { WordRender.toPdf(applicationContext, java.io.File(d, "t.docx"), java.io.File(d, "t.pdf")) }; android.util.Log.e("W2P", "W2P OK ${r.pages} ${r.replaced}") } catch (e: Throwable) { android.util.Log.e("W2P", "W2P BAD $e", e) } }
+          '''+a); open(p,'w').write(s)
+          P
           ./gradlew --no-daemon -Pemu assembleDebug assembleDebugAndroidTest assembleRelease 2>&1 | tee out/build.txt
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk app/build/outputs/apk/release/app-release.apk apks/; ls -la apks | tee -a out/build.txt
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk apks/; cp app/build/outputs/apk/release/app-release.apk apks/app-release-hook.apk; ls -la apks | tee -a out/build.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: apks, path: apks/, retention-days: 1 }
