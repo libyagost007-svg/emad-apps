@@ -1,0 +1,23 @@
+LAB refused case=SAFETY asked=1 phone_ran=false
+LAB refused case=IMAGE_SAFETY asked=1 phone_ran=false
+LAB refused case=PROHIBITED_CONTENT asked=1 phone_ran=false
+LAB refused case=IMAGE_PROHIBITED_CONTENT asked=1 phone_ran=false
+LAB refused case=RECITATION asked=1 phone_ran=false
+LAB refused case=IMAGE_RECITATION asked=1 phone_ran=false
+LAB refused case=SPII asked=1 phone_ran=false
+LAB refused case=BLOCKLIST asked=1 phone_ran=false
+LAB refused case=blocked_prompt asked=1 phone_ran=false
+LAB refused case=blocked_prompt_2 asked=1 phone_ran=false
+LAB refused case=blocked_prompt_3 asked=1 phone_ran=false
+LAB refused case=says_no_in_words asked=1 phone_ran=false
+LAB refused case=error_with_policy asked=1 phone_ran=false
+LAB fault case=no_network by=PHONE
+LAB fault case=timeout by=PHONE
+LAB fault case=quota by=PHONE
+LAB fault case=free_tier_has_none by=PHONE
+LAB fault case=server_500 by=PHONE
+LAB fault case=server_503 by=PHONE
+LAB fault case=504 by=PHONE
+LAB fault case=bad_key by=PHONE
+LAB fault case=403 by=PHONE
+LAB offline why=OFFLINE
