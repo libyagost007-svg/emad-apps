@@ -74,7 +74,7 @@ open class Base {
     /** نبداو من الصفر، وأوتلوك = الشاشة المزيّفة. */
     fun fresh(keepData: Boolean = false) {
         if (Mail.on) { ins.runOnMainSync { Mail.end(c, 0) }; until(15000, "البريد ما سكّرش") { !Mail.on && !Overlay.shown } }
-        FakeData.reset(); ins.runOnMainSync { Mail.lastProblem = null; Probe.report = null }; Probe.under = null; Outlook.inboxActivity = "ly.emad.nasikh.FakeInbox"
+        FakeData.reset(); ins.runOnMainSync { Mail.lastProblem = null; Probe.report = null }; Mail.why = ""; Probe.under = null; Outlook.inboxActivity = "ly.emad.nasikh.FakeInbox"
         ins.runOnMainSync { if (!keepData) { M.reset(c); M.account = "" }; Nav.home(); MTabs.cur = 0; MSend.confirm = null; MSend.ask = null; MSend.wrong = null; MSend.noOutlook = false; MSend.pending = null; AutoSend.cancel(); Prefs.init(c); Prefs.auto = true; Prefs.modeBtn = true; Prefs.askEach = false; Prefs.multi = false }
         FakeCompose.reset(); Outlook.pkg = c.packageName; Outlook.activity = "ly.emad.nasikh.FakeCompose"; AutoSend.limitMs = 15000; MSend.maxMb = 20
         c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))

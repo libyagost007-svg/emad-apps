@@ -144,13 +144,14 @@ class SendService : AccessibilityService() {
     override fun onServiceConnected() { me = this; only(AutoSend.job?.pkg ?: Outlook.pkg); if (AutoSend.job != null) kick() }
     /** أندرويد ما يبعتلناش إلا أحداث أوتلوك: صفر شغل وصفر بطارية وقت أي تطبيق ثاني. */
     fun only(pkg: String) { runCatching { serviceInfo = serviceInfo.apply { packageNames = arrayOf(pkg) } } }
-    override fun onDestroy() { if (me === this) me = null; h.removeCallbacks(tick); h.removeCallbacks(changed); h.removeCallbacks(guard); if (Mail.on) Mail.leave(this); Overlay.hide(this); super.onDestroy() }
+    override fun onDestroy() { if (me === this) me = null; h.removeCallbacks(tick); h.removeCallbacks(changed); h.removeCallbacks(guard); h.removeCallbacks(confirm); if (Mail.on) Mail.leave(this); Overlay.hide(this); super.onDestroy() }
     override fun onInterrupt() {}
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
         val pkg = e?.packageName?.toString()
         // البريد مفتوح وطلعت لتطبيق ثاني (الرئيسية، التطبيقات الأخيرة، مكالمة…): الغطاء ينشال على طول.
         // ما نقروش محتوى التطبيقات الثانية: اسم التطبيق اللي قدّام بس.
-        if (watching && e?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pkg != null && !allowed(pkg) && fullApp(e.windowId)) { Mail.why = "تطبيق قدّام: $pkg"; Mail.leave(this); return }
+        // نتأكدوا بعد لحظة إنه فعلاً قدّام (حركة الانتقال بين شاشتين ممكن تبعت حدث من الشاشة الرئيسية وهي مش قدّام)
+        if (watching && e?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pkg != null && !allowed(pkg) && fullApp(e.windowId)) { h.removeCallbacks(confirm); h.postDelayed(confirm, 600); return }
         if (watching && pkg == Outlook.pkg) { h.removeCallbacks(changed); h.postDelayed(changed, 1200) }
         val j = AutoSend.job ?: return; if (e?.packageName?.toString() == j.pkg) kick()
     }
@@ -177,14 +178,18 @@ class SendService : AccessibilityService() {
         val ime = runCatching { android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.DEFAULT_INPUT_METHOD) }.getOrNull()?.substringBefore('/')
         return pkg == ime
     }
+    private fun front(): String? = runCatching { windows.firstOrNull { it.isActive && it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }?.root?.packageName?.toString() }.getOrNull()
+    private var away = 0
+    private val confirm = Runnable { if (watching) front()?.takeIf { !allowed(it) }?.let { Mail.why = "تطبيق قدّام: $it"; Mail.leave(this) } }
     /** حارس كل ثانية وقت البريد بس: مكالمة، تطبيق ثاني قدّام، أوتلوك ما يردّش، ولا غطاء بلا بريد. */
     private val guard = object : Runnable { override fun run() {
         if (!watching) return
         if (Overlay.shown && !Mail.on) { Overlay.hide(this@SendService); return }
         val mode = runCatching { (getSystemService(AUDIO_SERVICE) as android.media.AudioManager).mode }.getOrDefault(0)
         if (mode == android.media.AudioManager.MODE_RINGTONE || mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION) { Mail.why = "مكالمة"; Mail.leave(this@SendService); return }
-        val front = runCatching { windows.firstOrNull { it.isActive && it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }?.root?.packageName?.toString() }.getOrNull()
-        if (front != null && !allowed(front)) { Mail.why = "النافذة النشطة: $front"; Mail.leave(this@SendService); return }
+        val front = front()
+        // مرتين ورا بعض (ثانيتين) باش ما نسكّروش في نص حركة انتقال
+        if (front != null && !allowed(front)) { if (++away >= 2) { away = 0; Mail.why = "النافذة النشطة: $front"; Mail.leave(this@SendService); return } } else away = 0
         if (Mail.busy != null && System.currentTimeMillis() - Mail.busySince > Mail.MAX_WAIT) { Mail.fail(this@SendService, "أوتلوك ما ردّش. سكّرنا البريد باش ما يغطيش الشاشة."); return }
         h.postDelayed(this, 1000)
     } }
