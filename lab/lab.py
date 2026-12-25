@@ -29,11 +29,12 @@ def one(tag,x,off,**k):
     ev=[a for a in l if a.startswith(("S ","APP"))]
     say(f"{tag} off={off} x={int(x/D)}dp", "| strip:",";".join(e for e in ev if e[0]=="S") or "nothing","| app:",";".join(e for e in ev if e[0]=="A") or "-","| top:", "app" if P in t else t)
 def main(part):
+    global MODES; MODES={'0':(False,),'1':(True,)}.get(part[-1],(True,False))
     adb("install -r a.apk"); sh(f"appops set {P} SYSTEM_ALERT_WINDOW allow"); sh(f"appops set {P} WRITE_SETTINGS allow"); sh(f"cmd notification allow_dnd {P}"); sh(f"pm grant {P} android.permission.POST_NOTIFICATIONS"); sh(f"pm grant {P} android.permission.BLUETOOTH_CONNECT")
     sh("settings put secure immersive_mode_confirmations confirmed"); sh("svc power stayon true"); act(); sh(f"am start-foreground-service -n {P}/.Fg"); sh(f"settings put secure enabled_accessibility_services {P}/{P}.A11y"); time.sleep(3); say(log())
-    {"map":mapping,"rest":rest,"ctl":ctl}[part]()
+    {"map":mapping,"rest":rest,"ctl":ctl}[part[:4].strip("01")]()
 def mapping():
-    for g in (True,False):
+    for g in MODES:
         nav(g)
         for host in ("fgs","a11y"):
             cmd(cmd="off",host="fgs"); cmd(cmd="off",host="a11y"); act(); clear(); cmd(cmd="strip",host=host,h=100); time.sleep(1); say("--",host,log())
@@ -50,7 +51,7 @@ def mapping():
                     for off in (60,140): one(f"{host} side excl={ex}",W-1-xo*D,off,up=250)
                 cmd(cmd="off",host=host)
 def rest():
-    for g in (True,False):
+    for g in MODES:
         nav(g)
         for host in ("fgs","a11y"):
             for alt in (False,True):

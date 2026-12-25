@@ -22,7 +22,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [34, 36, 37.2]
-        what: [map, rest, ctl28, ctl36]
+        what: [map0, map1, rest0, rest1, ctl28, ctl36]
         exclude: [ { api: 36, what: ctl36 } ]
     steps:
       - uses: actions/checkout@v4
