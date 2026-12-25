@@ -1,0 +1,36 @@
+API 34 release 14 size 1080 2400 d 2.625
+['I/MADDLAB ( 4385): ACT resume', 'I/MADDLAB ( 4385): FG up', 'I/MADDLAB ( 4385): A11Y up']
+== nav mode 0
+## fgs alt False ['I/MADDLAB ( 4385): STRIP on', 'I/MADDLAB ( 4385): INSETS ime=false/0 nav=true/126 status=true mand=126 tap=126', 'I/MADDLAB ( 4385): STRIP at 0,2164 1080x236']
+keyboard: []
+tap over keyboard bottom row: ['I/MADDLAB ( 4385): S DOWN 540,2242', 'I/MADDLAB ( 4385): S UP moves=0 dy=0']
+## fgs alt True ['I/MADDLAB ( 4385): STRIP on', 'I/MADDLAB ( 4385): INSETS ime=false/0 nav=true/126 status=true mand=126 tap=126', 'I/MADDLAB ( 4385): STRIP at 0,2164 1080x236']
+keyboard: ['I/MADDLAB ( 4385): INSETS ime=true/236 nav=true/126 status=true mand=126 tap=126']
+tap over keyboard bottom row: []
+full screen: ['I/MADDLAB ( 4385): INSETS ime=false/0 nav=false/0 status=false mand=126 tap=126']
+full screen swipe off=2: ['I/MADDLAB ( 4385): S DOWN 540,2393', 'I/MADDLAB ( 4385): S UP moves=15 dy=786'] top ly.emad.maddlab/.Act
+full screen swipe off=12: ['I/MADDLAB ( 4385): S DOWN 540,2367', 'I/MADDLAB ( 4385): S UP moves=16 dy=786'] top ly.emad.maddlab/.Act
+full screen swipe off=30: ['I/MADDLAB ( 4385): S DOWN 540,2320', 'I/MADDLAB ( 4385): S UP moves=15 dy=787'] top ly.emad.maddlab/.Act
+bank-like window hides overlays: isVisible ['false'] policyVis ['false', 'true']
+   swipe there: ['I/MADDLAB ( 4385): APP 0 540,2243', 'I/MADDLAB ( 4385): APP 1 540,1507']
+## a11y alt False ['I/MADDLAB ( 4385): STRIP on', 'I/MADDLAB ( 4385): INSETS ime=false/0 nav=false/0 status=false mand=126 tap=0', 'I/MADDLAB ( 4385): STRIP at 0,2164 1080x236']
+keyboard: []
+tap over keyboard bottom row: ['I/MADDLAB ( 4385): S DOWN 540,2242', 'I/MADDLAB ( 4385): S UP moves=0 dy=0']
+## a11y alt True ['I/MADDLAB ( 4385): STRIP on', 'I/MADDLAB ( 4385): INSETS ime=false/0 nav=false/0 status=false mand=126 tap=0', 'I/MADDLAB ( 4385): STRIP at 0,2164 1080x236']
+keyboard: ['I/MADDLAB ( 4385): INSETS ime=true/236 nav=false/0 status=false mand=126 tap=0']
+tap over keyboard bottom row: ['I/MADDLAB ( 4385): S DOWN 540,2242', 'I/MADDLAB ( 4385): S UP moves=0 dy=0']
+full screen: []
+full screen swipe off=2: ['I/MADDLAB ( 4385): S DOWN 540,2393', 'I/MADDLAB ( 4385): S UP moves=15 dy=786'] top ly.emad.maddlab/.Act
+full screen swipe off=12: ['I/MADDLAB ( 4385): S DOWN 540,2367', 'I/MADDLAB ( 4385): S UP moves=15 dy=786'] top ly.emad.maddlab/.Act
+full screen swipe off=30: ['I/MADDLAB ( 4385): S DOWN 540,2320', 'I/MADDLAB ( 4385): S UP moves=16 dy=787'] top ly.emad.maddlab/.Act
+bank-like window hides overlays: isVisible ['true'] policyVis ['true', 'true']
+   swipe there: ['I/MADDLAB ( 4385): S DOWN 540,2294', 'I/MADDLAB ( 4385): S UP moves=16 dy=787']
+tap passed on: ['I/MADDLAB ( 4385): S DOWN 540,2255', 'I/MADDLAB ( 4385): S UP moves=0 dy=0', 'I/MADDLAB ( 4385): S DOWN 540,2255', 'I/MADDLAB ( 4385): S UP moves=1 dy=0', 'I/MADDLAB ( 4385): REPLAY done 72ms', 'I/MADDLAB ( 4385): APP 0 541,2255', 'I/MADDLAB ( 4385): APP 1 542,2255', 'I/MADDLAB ( 4385): REPLAY done 72ms']
+tap passed on: ['I/MADDLAB ( 4385): S DOWN 540,2216', 'I/MADDLAB ( 4385): S UP moves=0 dy=0', 'I/MADDLAB ( 4385): S DOWN 540,2216', 'I/MADDLAB ( 4385): S UP moves=1 dy=0', 'I/MADDLAB ( 4385): REPLAY done 73ms', 'I/MADDLAB ( 4385): S DOWN 541,2216', 'I/MADDLAB ( 4385): S UP moves=1 dy=0', 'I/MADDLAB ( 4385): REPLAY done 76ms', 'I/MADDLAB ( 4385): S DOWN 542,2216', 'I/MADDLAB ( 4385): REPLAY done 71ms', 'I/MADDLAB ( 4385): S UP moves=1 dy=0', 'I/MADDLAB ( 4385): S DOWN 543,2216', 'I/MADDLAB ( 4385): S UP moves=1 dy=0', 'I/MADDLAB ( 4385): REPLAY done 71ms', 'I/MADDLAB ( 4385): S DOWN 544,2216', 'I/MADDLAB ( 4385): S UP moves=1 dy=0', 'I/MADDLAB ( 4385): REPLAY done 73ms', 'I/MADDLAB ( 4385): S DOWN 545,2216', 'I/MADDLAB ( 4385): REPLAY done 72ms', 'I/MADDLAB ( 4385): S UP moves=1 dy=0', 'I/MADDLAB ( 4385): S DOWN 546,2216', 'I/MADDLAB ( 4385): REPLAY done 72ms', 'I/MADDLAB ( 4385): S UP moves=1 dy=0', 'I/MADDLAB ( 4385): APP 0 547,2216', 'I/MADDLAB ( 4385): APP 1 548,2216', 'I/MADDLAB ( 4385): REPLAY done 70ms']
+landscape a11y off=2: ['I/MADDLAB ( 4385): S DOWN 1200,1073', 'I/MADDLAB ( 4385): S UP moves=15 dy=524'] ly.emad.maddlab/.Act
+landscape a11y off=12: ['I/MADDLAB ( 4385): S DOWN 1200,1047', 'I/MADDLAB ( 4385): S UP moves=16 dy=524'] ly.emad.maddlab/.Act
+landscape a11y off=30: ['I/MADDLAB ( 4385): S DOWN 1200,1000', 'I/MADDLAB ( 4385): S UP moves=16 dy=524'] ly.emad.maddlab/.Act
+landscape a11y off=50: ['I/MADDLAB ( 4385): S DOWN 1200,947', 'I/MADDLAB ( 4385): S UP moves=16 dy=524'] ly.emad.maddlab/.Act
+lock screen fgs [] ['mDreamingLockscreen=true', 'isKeyguardShowing=true']
+lock screen a11y ['I/MADDLAB ( 4385): S DOWN 540,2346', 'I/MADDLAB ( 4385): S UP moves=15 dy=786'] ['mDreamingLockscreen=true', 'isKeyguardShowing=true']
+disableSelf: ['I/MADDLAB ( 4385): A11Y down'] null
