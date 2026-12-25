@@ -68,7 +68,7 @@ class Kit {
     /** A clean start: permissions given, defaults, the wanted mode running, another app on the screen. */
     static void start(boolean gestures, boolean fullMode) {
         sh("settings put secure immersive_mode_confirmations confirmed"); sh("settings put system screen_off_timeout 1800000"); sh("input keyevent 224"); sh("wm dismiss-keyguard");
-        nav(gestures); perms(true);
+        ui(() -> { if (Dock.active() != null) Dock.active().shade.drop(); return 0; }); nav(gestures); perms(true);
         ui(() -> { P.sp(C).edit().clear().putBoolean("on", true).commit(); return 0; });
         // the service may be started only while the app is seen
         app("home"); must("light host", 9000, () -> Dock.light != null);

@@ -745,7 +745,7 @@ final class Shade implements Ctl.Watcher {
                 if (v != null) v.recycle();
                 v = VelocityTracker.obtain();
             }
-            if (v != null) { MotionEvent m = MotionEvent.obtain(e); m.setLocation(e.getRawX(), e.getRawY()); v.addMovement(m); m.recycle(); }
+            if (v != null) { MotionEvent m = MotionEvent.obtain(e); m.offsetLocation(e.getRawX() - e.getX(), e.getRawY() - e.getY()); v.addMovement(m); m.recycle(); }
             return super.dispatchTouchEvent(e);
         }
 

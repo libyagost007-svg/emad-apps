@@ -33,9 +33,9 @@ time.sleep(20); sh("sync"); restart(); ok("comes back after a restart by itself"
 adb("root"); time.sleep(3); adb("wait-for-device"); pid=sh(f"pidof {P}").strip(); sh(f"kill -9 {pid}"); time.sleep(1); ok("comes back after being killed",until(lambda: sh(f"pidof {P}").strip() not in ("",pid) and win("madd-strip"),60)); time.sleep(2); opens("after a kill",3)
 print(adb(f"install -r {apk}",200)[-100:]); ok("comes back after an update",until(lambda: win("madd-strip"),40)); time.sleep(2); opens("after an update",3)
 sh("settings delete secure enabled_accessibility_services"); time.sleep(3); ok("light mode takes over",until(lambda: win("madd-strip"))); opens("light mode",52)
-sh("input keyevent 3"); time.sleep(1); swipe(52); time.sleep(1.5); sh("uiautomator dump /sdcard/u.xml"); u=sh("cat /sdcard/u.xml"); m=re.search(r'content-desc="واي فاي[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',u) or re.search(r'text="واي فاي"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',u)
+sh("input keyevent 3"); time.sleep(1); swipe(52); time.sleep(1.5); sh("uiautomator dump --windows /sdcard/u.xml"); u=sh("cat /sdcard/u.xml"); m=re.search(r'content-desc="واي فاي[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',u) or re.search(r'text="واي فاي"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',u)
 if m:
     x=[int(v) for v in m.groups()]; was="is enabled" in sh("cmd wifi status"); sh(f"input tap {(x[0]+x[2])//2} {(x[1]+x[3])//2}"); ok("Wi-Fi button changes Wi-Fi in the shrunk build",until(lambda: ("is enabled" in sh("cmd wifi status"))!=was,12)); shot("wifi-pressed")
-else: ok("Wi-Fi button found",False); print(u[:1500])
+else: ok("Wi-Fi button found",False); print(len(u), [x for x in re.findall(r'package="([^"]+)"',u)][:1], re.findall(r'content-desc="([^"]+)"',u)[:20])
 log=adb("logcat -d -b crash"); ok("no crash",P not in log); print(log[-1500:] if P in log else "")
 open("dev/code","w").write(str(1 if bad else 0)); sys.exit(1 if bad else 0)

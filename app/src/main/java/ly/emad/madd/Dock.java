@@ -281,11 +281,14 @@ final class Dock {
             k.drawRoundRect(cx - w / 2, y, cx + w / 2, y + t, t / 2, t / 2, ink);
         }
 
+        /** السرعة تُحسب من مكان الإصبع على الشاشة في كل الأحداث، ومنها الأول. */
+        private void track(MotionEvent e) { MotionEvent m = MotionEvent.obtain(e); m.offsetLocation(e.getRawX() - e.getX(), e.getRawY() - e.getY()); speed.addMovement(m); m.recycle(); }
+
         @Override public boolean onTouchEvent(MotionEvent e) {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     x0 = e.getRawX(); y0 = e.getRawY(); pulling = false; dead = shade.shown();
-                    speed = VelocityTracker.obtain(); speed.addMovement(e);
+                    speed = VelocityTracker.obtain(); track(e);
                     if (!dead) shade.prepare();     // نجهز النافذة من أول لمسة حتى لا يتأخر ظهورها
                     return true;
                 case MotionEvent.ACTION_POINTER_DOWN:
@@ -294,7 +297,7 @@ final class Dock {
                 case MotionEvent.ACTION_MOVE: {
                     if (dead || speed == null) return true;
                     float up = y0 - e.getRawY(), side = Math.abs(e.getRawX() - x0);
-                    MotionEvent m = MotionEvent.obtain(e); m.setLocation(e.getRawX(), e.getRawY()); speed.addMovement(m); m.recycle();
+                    track(e);
                     if (!pulling) {
                         if (up > slop && up > side * .8f) { pulling = true; shade.grab(); }
                         else if (side > slop * 3) { dead = true; shade.settle(false, 0); return true; }

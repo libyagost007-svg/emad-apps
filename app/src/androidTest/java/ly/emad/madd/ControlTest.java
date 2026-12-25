@@ -83,7 +83,7 @@ public class ControlTest {
     static String page() { for (android.view.View v : roots()) if (v.getContext() instanceof MainActivity) return ((MainActivity) v.getContext()).page; for (android.view.View v : roots()) { android.content.Context c = v.getContext(); while (c instanceof android.content.ContextWrapper) { if (c instanceof MainActivity) return ((MainActivity) c).page; c = ((android.content.ContextWrapper) c).getBaseContext(); } } return "?"; }
 
     @Test public void g_missingPermissions() {
-        start(false, true); grant("WRITE_SETTINGS", false); sh("cmd notification disallow_dnd " + ME); nap(500);
+        start(false, true); grant("WRITE_SETTINGS", false); sh("cmd notification disallow_listener " + NOTES); sh("cmd notification disallow_dnd " + ME); nap(500);
         int r = sys("accelerometer_rotation"); open(); tile("rot"); must("asks for system settings", 5000, () -> top().contains("settings")); gone("rot"); assertEquals(r, sys("accelerometer_rotation")); log("write page: " + top()); other();
         open(); tile("dnd"); must("asks for do not disturb", 5000, () -> top().contains("settings")); log("dnd page: " + top()); other();
         A.setRingerMode(2); open(); tile("ring"); must("vibrate needs no permission", 3000, () -> A.getRingerMode() != 2 || top().contains("settings")); if (!top().contains("settings")) { tile("ring"); must("skips silent, back to ringing", 3000, () -> A.getRingerMode() == 2); } shut(); other();
