@@ -1,0 +1,17 @@
+name: matn-pic (throwaway timing)
+on: { push: { branches: [matn-lab-pic] } }
+permissions: { contents: write }
+env: { GH_TOKEN: "${{ github.token }}" }
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p /tmp/src /tmp/t /tmp/o; for b in khana marsam; do git clone -q --depth 1 -b $b https://github.com/$GITHUB_REPOSITORY /tmp/src/$b; done
+          cp lab/* /tmp/t/; S=/tmp/src/marsam/app/src/main; ln -s $S/assets/m/reader.onnx $S/assets/m/lines.onnx /tmp/t/
+          g++ -O2 -std=c++17 -shared -fPIC -I$S/cpp lab/wrap.cpp $S/cpp/page.cpp -o /tmp/t/page.so -lz -lpthread
+          sudo apt-get install -y -q libraqm0 > /dev/null; pip install -q --break-system-packages onnxruntime opencv-python-headless numpy pillow
+          cd /tmp/t && python3 arm.py 2>&1 | tail -20 | tee /tmp/o/log.txt; lscpu | grep -E "Model name|^CPU\(s\)" >> /tmp/o/log.txt
+      - run: bash push.sh pic /tmp/o
