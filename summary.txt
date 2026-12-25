@@ -1,0 +1,15 @@
+PASS CaseTest.a_keyboard
+PASS CaseTest.b_fullScreen
+PASS CaseTest.c_landscape
+PASS CaseTest.d_lockScreen
+PASS CaseTest.e_bankSwitch
+PASS CaseTest.f_appThatHidesOverlays
+PASS CaseTest.g_excludedApp
+PASS CaseTest.h_bigFontAndSmallScreen
+PASS CaseTest.i_pauseFromTheNotification
+PASS CaseTest.j_permissionTakenAway
+PASS CaseTest.k_splitScreen
+PASS CaseTest.l_screenOffCloses
+PASS CaseTest.m_overTheSystemShade
+PASS CaseTest.n_turnedOff
+DEVICE 14 tests, 14 passed, 0 failed, 0 skipped
