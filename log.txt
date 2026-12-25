@@ -1,0 +1,83 @@
+API 36 release 16 size 1080 2400 d 2.625
+['I/MADDLAB ( 2754): ACT resume', 'I/MADDLAB ( 2754): FG up', 'I/MADDLAB ( 2754): A11Y up']
+== nav mode 0
+-- fgs ['I/MADDLAB ( 2754): STRIP on', 'I/MADDLAB ( 2754): INSETS ime=false/0 nav=true/126 status=true mand=126 tap=126', 'I/MADDLAB ( 2754): STRIP at 0,2137 1080x263']
+fgs off=1 x=205dp | strip: nothing | app: - | top: app
+fgs off=6 x=205dp | strip: nothing | app: - | top: app
+fgs off=12 x=205dp | strip: nothing | app: - | top: app
+fgs off=18 x=205dp | strip: nothing | app: - | top: app
+fgs off=24 x=205dp | strip: nothing | app: - | top: app
+fgs off=30 x=205dp | strip: nothing | app: - | top: app
+fgs off=36 x=205dp | strip: nothing | app: - | top: app
+fgs off=42 x=205dp | strip: nothing | app: - | top: app
+fgs off=50 x=205dp | strip: nothing | app: - | top: app
+fgs off=60 x=205dp | strip: nothing | app: - | top: app
+fgs off=80 x=205dp | strip: nothing | app: - | top: app
+fgs off=1 x=391dp | strip: nothing | app: - | top: app
+fgs off=6 x=391dp | strip: nothing | app: - | top: app
+fgs off=12 x=391dp | strip: nothing | app: - | top: app
+fgs off=18 x=391dp | strip: nothing | app: - | top: app
+fgs off=24 x=391dp | strip: nothing | app: - | top: app
+fgs off=30 x=391dp | strip: nothing | app: - | top: app
+fgs off=36 x=391dp | strip: nothing | app: - | top: app
+fgs off=42 x=391dp | strip: nothing | app: - | top: app
+fgs off=50 x=391dp | strip: nothing | app: - | top: app
+fgs off=60 x=391dp | strip: nothing | app: - | top: app
+fgs off=80 x=391dp | strip: nothing | app: - | top: app
+fgs slow off=12 x=205dp | strip: nothing | app: - | top: app
+fgs slow off=30 x=205dp | strip: nothing | app: - | top: app
+fgs short 60dp off=6 x=205dp | strip: nothing | app: - | top: app
+fgs short 60dp off=12 x=205dp | strip: nothing | app: - | top: app
+fgs short 60dp off=24 x=205dp | strip: nothing | app: - | top: app
+-- a11y ['I/MADDLAB ( 2754): STRIP on', 'I/MADDLAB ( 2754): INSETS ime=false/0 nav=false/0 status=false mand=126 tap=0', 'I/MADDLAB ( 2754): STRIP at 0,2137 1080x263']
+a11y off=1 x=205dp | strip: nothing | app: - | top: app
+a11y off=6 x=205dp | strip: nothing | app: - | top: app
+a11y off=12 x=205dp | strip: nothing | app: - | top: app
+a11y off=18 x=205dp | strip: nothing | app: - | top: app
+a11y off=24 x=205dp | strip: nothing | app: - | top: app
+a11y off=30 x=205dp | strip: nothing | app: - | top: app
+a11y off=36 x=205dp | strip: nothing | app: - | top: app
+a11y off=42 x=205dp | strip: nothing | app: - | top: app
+a11y off=50 x=205dp | strip: nothing | app: - | top: app
+a11y off=60 x=205dp | strip: nothing | app: - | top: app
+a11y off=80 x=205dp | strip: nothing | app: - | top: app
+a11y off=1 x=391dp | strip: nothing | app: - | top: app
+a11y off=6 x=391dp | strip: nothing | app: - | top: app
+a11y off=12 x=391dp | strip: nothing | app: - | top: app
+a11y off=18 x=391dp | strip: nothing | app: - | top: app
+a11y off=24 x=391dp | strip: nothing | app: - | top: app
+a11y off=30 x=391dp | strip: nothing | app: - | top: app
+a11y off=36 x=391dp | strip: nothing | app: - | top: app
+a11y off=42 x=391dp | strip: nothing | app: - | top: app
+a11y off=50 x=391dp | strip: nothing | app: - | top: app
+a11y off=60 x=391dp | strip: nothing | app: - | top: app
+a11y off=80 x=391dp | strip: nothing | app: - | top: app
+a11y slow off=12 x=205dp | strip: nothing | app: - | top: app
+a11y slow off=30 x=205dp | strip: nothing | app: - | top: app
+a11y short 60dp off=6 x=205dp | strip: nothing | app: - | top: app
+a11y short 60dp off=12 x=205dp | strip: nothing | app: - | top: app
+a11y short 60dp off=24 x=205dp | strip: nothing | app: - | top: app
+fgs side excl=False off=60 x=409dp | strip: nothing | app: - | top: app
+fgs side excl=False off=140 x=409dp | strip: nothing | app: - | top: app
+fgs side excl=False off=60 x=401dp | strip: nothing | app: - | top: app
+fgs side excl=False off=140 x=401dp | strip: nothing | app: - | top: app
+fgs side excl=False off=60 x=391dp | strip: nothing | app: - | top: app
+fgs side excl=False off=140 x=391dp | strip: nothing | app: - | top: app
+fgs side excl=True off=60 x=409dp | strip: nothing | app: - | top: app
+fgs side excl=True off=140 x=409dp | strip: nothing | app: - | top: app
+fgs side excl=True off=60 x=401dp | strip: nothing | app: - | top: app
+fgs side excl=True off=140 x=401dp | strip: nothing | app: - | top: app
+fgs side excl=True off=60 x=391dp | strip: nothing | app: - | top: app
+fgs side excl=True off=140 x=391dp | strip: nothing | app: - | top: app
+a11y side excl=False off=60 x=409dp | strip: nothing | app: - | top: app
+a11y side excl=False off=140 x=409dp | strip: nothing | app: - | top: app
+a11y side excl=False off=60 x=401dp | strip: nothing | app: - | top: app
+a11y side excl=False off=140 x=401dp | strip: nothing | app: - | top: app
+a11y side excl=False off=60 x=391dp | strip: nothing | app: - | top: app
+a11y side excl=False off=140 x=391dp | strip: nothing | app: - | top: app
+a11y side excl=True off=60 x=409dp | strip: nothing | app: - | top: app
+a11y side excl=True off=140 x=409dp | strip: nothing | app: - | top: app
+a11y side excl=True off=60 x=401dp | strip: nothing | app: - | top: app
+a11y side excl=True off=140 x=401dp | strip: nothing | app: - | top: app
+a11y side excl=True off=60 x=391dp | strip: nothing | app: - | top: app
+a11y side excl=True off=140 x=391dp | strip: nothing | app: - | top: app
