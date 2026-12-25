@@ -13,6 +13,7 @@ import org.junit.runners.MethodSorters;
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 public class HandTest {
     @org.junit.Rule public org.junit.rules.Timeout limit = org.junit.rules.Timeout.seconds(300);
+    @org.junit.Before public void look() { Hand.debug = true; }
     static boolean plane() { return sh("settings get global airplane_mode_on").trim().equals("1"); }
     static boolean real(String id) { return ui(() -> shade().ctl.real(id)); }
     static void ways() { ui(() -> { for (String s : Hand.IDS) P.way(C, s, 0); return 0; }); }
@@ -43,8 +44,8 @@ public class HandTest {
     }
 
     @Test public void b_planeNotInThePanel() {
-        start(true, true); all("wifi,plane,loc"); tiles("internet,bt,flashlight"); ways();
-        try { press("plane", false); assertTrue(Hand.trace, Hand.trace.contains("page press")); press("plane", false); assertFalse("goes to the page at once now: " + Hand.trace, Hand.trace.contains("panel")); assertFalse(plane()); other(); open(); shut(); } finally { tiles(QS); }
+        start(true, true); all("wifi,plane,loc"); ways(); ui(() -> { P.way(C, "plane", Hand.PAGE); return 0; });
+        try { press("plane", false); assertTrue(Hand.trace, Hand.trace.contains("page press")); press("plane", false); assertFalse("goes to the page at once now: " + Hand.trace, Hand.trace.contains("panel")); assertFalse(plane()); other(); open(); shut(); } finally { ways(); }
     }
 
     @Test public void c_sisters() {

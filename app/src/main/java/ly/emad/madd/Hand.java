@@ -34,6 +34,7 @@ final class Hand {
     static final Set<String> IDS = new LinkedHashSet<>(Arrays.asList("plane", "data", "hot", "loc", "saver", "nfc"));
     /** آخر ما جرى، للتجارب وحدها. */
     static String trace = "";
+    static boolean debug;
 
     private final FullService s;
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -132,7 +133,7 @@ final class Hand {
     private boolean there() { for (AccessibilityNodeInfo r : roots()) if (r.getWindowId() == window) return true; return false; }
 
     private void lose(boolean pressed) {
-        trace += pressed ? " no-change" : " not-found";
+        trace += pressed ? " no-change" : " not-found" + (debug ? look() : "");
         if (way == PANEL) { shutPanel(); h.postDelayed(this::page, 250); return; }
         Intent other = second || pressed ? null : Ctl.second(it.id);
         if (other != null && Ctl.go(s, other)) { second = true; begin(PAGE); trace += " second"; h.postDelayed(tick, 200); return; }
@@ -154,6 +155,13 @@ final class Hand {
         String k = String.valueOf(p);
         if (way == PANEL) return k.equals("com.android.systemui");
         return k.equals("com.android.settings") || k.equals("com.android.systemui") || k.startsWith("com.samsung.android.app.telephonyui") || k.equals("com.android.phone") || k.startsWith("com.samsung.android.lool") || k.startsWith("com.samsung.android.sm");
+    }
+
+    /** للتجارب وحدها: ماذا ظهر لنا. */
+    private String look() {
+        StringBuilder b = new StringBuilder(" [");
+        try { for (AccessibilityWindowInfo w : s.getWindows()) { AccessibilityNodeInfo r = w.getRoot(); b.append(w.getType()).append('/').append(r == null ? "-" : r.getPackageName() + "#" + all(r).size()); if (r != null && ours(r.getPackageName(), way)) for (AccessibilityNodeInfo n : all(r)) { if (isSwitch(n)) b.append("|S:").append(n.getClassName()).append(n.isCheckable()).append(n.isVisibleToUser()); if (is(n.getText())) { AccessibilityNodeInfo q = n; for (int k = 0; k < 6 && q != null; k++, q = q.getParent()) b.append("|^").append(q.getClassName()).append(q.isCheckable() ? "c" : "").append(switches(q).size()); } CharSequence t = n.getContentDescription() != null ? n.getContentDescription() : n.getText(); if (t != null) b.append(n.isVisibleToUser() ? "|" : "|~").append(t.length() > 24 ? t.subSequence(0, 24) : t); } b.append(' '); } } catch (RuntimeException e) { b.append(e); }
+        return b.append(']').toString();
     }
 
     private List<AccessibilityNodeInfo> roots() {
