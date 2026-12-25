@@ -25,7 +25,7 @@ class Keep : VoiceInteractionService() {
         @Volatile var me: Keep? = null; private set
         fun held(c: Context) = c.getSystemService(RoleManager::class.java).let { it.isRoleAvailable(RoleManager.ROLE_ASSISTANT) && it.isRoleHeld(RoleManager.ROLE_ASSISTANT) }
         /** From Android 17 the phone asks once whether the assistant may see the screen. true / false, or null where there is no such question. */
-        fun sees(c: Context): Boolean? = if (Build.VERSION.SDK_INT < 37) null else runCatching { val k = Class.forName("android.app.voiceinteraction.VoiceInteractionManager"); k.getMethod("canReadScreenContext").invoke(c.getSystemService(k)) as Boolean }.getOrNull()
+        fun sees(c: Context): Boolean? = if (Build.VERSION.SDK_INT < 37) null else runCatching { val k = Class.forName("android.app.voiceinteraction.VoiceInteractionManager"); k.getMethod("canReadScreenContext").invoke(c.getSystemService(k)) as Boolean || listOf("assist_screenshot_enabled", "assist_structure_enabled").all { android.provider.Settings.Secure.getInt(c.contentResolver, it, 0) == 1 } }.getOrNull()
         fun ask(c: Context): Intent? = runCatching { val k = Class.forName("android.app.voiceinteraction.VoiceInteractionManager"); k.getMethod("createRequestReadScreenContextIntent").invoke(c.getSystemService(k)) as Intent }.getOrNull()
     }
 }

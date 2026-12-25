@@ -44,8 +44,13 @@ object Reader {
         val p = IntArray(n); shrink(im, w, h).getPixels(p, 0, w, 0, 0, w, h); val f = FloatArray(3 * n)
         for (i in 0 until n) { f[i] = ((p[i] and 255) / 255f - .485f) / .229f; f[n + i] = ((p[i] shr 8 and 255) / 255f - .456f) / .224f; f[2 * n + i] = ((p[i] shr 16 and 255) / 255f - .406f) / .225f }
         val o = use(c, Net.LINES) { s -> OnnxTensor.createTensor(env, FloatBuffer.wrap(f), longArrayOf(1, 3, h.toLong(), w.toLong())).use { t -> s.run(mapOf(s.inputNames.first() to t)).use { r -> (r[0] as OnnxTensor).floatBuffer.let { b -> FloatArray(b.remaining()).also { b.get(it) } } } } }
-        return blobs(o, w, h, im.width / w.toFloat(), im.height / h.toFloat()).filter { it.width() >= 6 && it.height() >= 8 }.onEach { it.intersect(0f, 0f, im.width.toFloat(), im.height.toFloat()) }.sortedBy { it.centerY() }
+        return whole(blobs(o, w, h, im.width / w.toFloat(), im.height / h.toFloat())).filter { it.width() >= 6 && it.height() >= 8 }.onEach { it.intersect(0f, 0f, im.width.toFloat(), im.height.toFloat()) }.sortedBy { it.centerY() }
     }
+    /** The finder may break one line between two words: pieces that all but touch on the same height are one line again. */
+    internal fun whole(z: List<RectF>): List<RectF> { val o = z.sortedBy { it.left }.map { RectF(it) }.toMutableList(); var i = 0
+        while (i < o.size) { val a = o[i]; val j = o.indices.firstOrNull { it != i && o[it].let { b -> val h = min(a.height(), b.height()); val g = max(a.left, b.left) - min(a.right, b.right); min(a.bottom, b.bottom) - max(a.top, b.top) > h * .62f && max(a.height(), b.height()) < h * 1.7f && g < h * .3f } }
+            if (j == null) i++ else { a.union(o[j]); o.removeAt(j); i = 0 } }
+        return o }
     private fun blobs(o: FloatArray, w: Int, h: Int, kx: Float, ky: Float): List<RectF> {
         val seen = BooleanArray(o.size); val q = IntArray(o.size); val out = ArrayList<RectF>()
         for (s in o.indices) { if (seen[s] || o[s] <= .3f) continue; var a = 0; var e = 0; q[e++] = s; seen[s] = true; var sum = 0f; var x0 = w; var x1 = 0; var y0 = h; var y1 = 0

@@ -25,7 +25,7 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
     init { contentDescription = "الشاشة المجمّدة" }
 
     private fun run(ms: Long, a: Float, b: Float, end: () -> Unit = {}, f: (Float) -> Unit) { val v = ValueAnimator.ofFloat(a, b); v.duration = ms; v.interpolator = DecelerateInterpolator(1.6f); v.addUpdateListener { f(it.animatedValue as Float); invalidate() }; v.addListener(object : android.animation.AnimatorListenerAdapter() { override fun onAnimationEnd(x: android.animation.Animator) { f(b); runs -= v; end(); invalidate() } }); runs += v; v.start() }
-    fun rise() { run(260, 0f, .42f) { dim = it }; run(620, 0f, 1f) { light = it } }
+    fun rise() { run(260, 0f, .3f) { dim = it }; run(620, 0f, 1f) { light = it } }
     fun calm() { if (light > 0f) run(180, light, 0f) { light = it } }
     fun stop() { runs.toList().forEach { it.cancel() }; runs.clear() }
     override fun onDetachedFromWindow() { stop(); super.onDetachedFromWindow() }
@@ -70,13 +70,15 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
     @Suppress("ClickableViewAccessibility") override fun onTouchEvent(e: MotionEvent): Boolean {
         val a = floatArrayOf(e.x, e.y); back.mapPoints(a); val x = a[0].coerceIn(0f, pic.width - 1f); val y = a[1].coerceIn(0f, pic.height - 1f)
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { calm(); held = near(e.x, e.y); hx = x; hy = y; start = frame; if (held == 0) { trail.reset(); trail.moveTo(e.x, e.y); xs.clear(); ys.clear(); xs += x; ys += y; to.began() } }
-            MotionEvent.ACTION_MOVE -> { if (held == 0) { for (i in 0 until e.historySize) point(e.getHistoricalX(i), e.getHistoricalY(i)); point(e.x, e.y); invalidate() } else if (held < 5) { frame = moved(x, y); invalidate() } else to.handle(held == 5, x, y - lift(), false) }
-            MotionEvent.ACTION_UP -> { if (held == 0) { trail.reset(); invalidate(); to.drew(xs.toFloatArray(), ys.toFloatArray()) } else if (held < 5) moved(x, y)?.let { to.framed(it) } else to.handle(held == 5, x, y - lift(), true); held = 0 }
+            MotionEvent.ACTION_DOWN -> { calm(); held = near(e.x, e.y); hx = x; hy = y; start = frame; far = false; tx = e.x; ty = e.y; if (held == 0) { trail.reset(); trail.moveTo(e.x, e.y); xs.clear(); ys.clear(); xs += x; ys += y; to.began() } }
+            MotionEvent.ACTION_MOVE -> { if (!far && kotlin.math.hypot(e.x - tx, e.y - ty) > 7 * d) far = true; if (held != 0 && !far) return true; if (held == 0) { for (i in 0 until e.historySize) point(e.getHistoricalX(i), e.getHistoricalY(i)); point(e.x, e.y); invalidate() } else if (held < 5) { frame = moved(x, y); invalidate() } else to.handle(held == 5, x, y - lift(), false) }
+            MotionEvent.ACTION_UP -> { if (held == 0) { trail.reset(); invalidate(); to.drew(xs.toFloatArray(), ys.toFloatArray()) } else if (!far) { frame = start; to.began(); to.drew(floatArrayOf(x), floatArrayOf(y)) } else if (held < 5) moved(x, y)?.let { to.framed(it) } else to.handle(held == 5, x, y - lift(), true); held = 0 }
             MotionEvent.ACTION_CANCEL -> { if (held in 1..4) frame = start; trail.reset(); held = 0; invalidate() }
         }
         return true
     }
+    /** A touch near a handle that never moves is a touch on the writing there. */
+    private var far = false; private var tx = 0f; private var ty = 0f
     /** The finger holds the drop under the line, the choice is made on the line itself. */
     private fun lift() = endH * .5f + 8 * d / k
     private fun point(x: Float, y: Float) { val a = floatArrayOf(x, y); back.mapPoints(a); trail.lineTo(x, y); xs += a[0]; ys += a[1] }

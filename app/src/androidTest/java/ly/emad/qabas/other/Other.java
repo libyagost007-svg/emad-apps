@@ -20,6 +20,8 @@ public class Other extends Activity {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); set(i); }
     @Override protected void onPause() { super.onPause(); log("pause"); }
     @Override protected void onResume() { super.onResume(); log("resume"); }
+    /** What was copied, as an app he goes back to sees it. */
+    @Override public void onWindowFocusChanged(boolean y) { super.onWindowFocusChanged(y); if (y) try { android.content.ClipData c = getSystemService(android.content.ClipboardManager.class).getPrimaryClip(); String v = c == null ? "" : String.valueOf(c.getItemAt(0).getUri() != null ? c.getItemAt(0).getUri() : c.getItemAt(0).getText()); log("CLIP " + android.util.Base64.encodeToString(v.getBytes("UTF-8"), android.util.Base64.NO_WRAP)); } catch (Exception e) { log("CLIPFAIL " + e); } }
     Typeface face(boolean bold) { return getResources().getFont(bold ? ly.emad.qabas.test.R.font.tajawal_bold : ly.emad.qabas.test.R.font.tajawal_regular); }
     int col(String k) { return k.equals("w") ? -1 : k.equals("g") ? 0xFF6B6F86 : 0xFF1F2A6B; }
 

@@ -55,7 +55,8 @@ class Kit {
     static void done() { must("answer after the stroke", 25000, () -> ui(() -> board0() != null && board0().getReady() && (!board0().getTarget().isEmpty() || find0(board0(), "نسخ الصورة") != null || find0(board0(), "لا يوجد نص هنا") != null))); nap(350); }
     static String chosen() { return ui(() -> board0().getChosen()); }
     static String target() { return ui(() -> board0().getTarget()); }
-    static String clip() { return ui(() -> { android.content.ClipData c = C.getSystemService(ClipboardManager.class).getPrimaryClip(); return c == null ? "" : String.valueOf(c.getItemAt(0).getUri() != null ? c.getItemAt(0).getUri() : c.getItemAt(0).getText()); }); }
+    /** Only the app in front may look at what was copied, so the other app tells it. */
+    static String clip() { if (!top().contains("other.Other")) { sh("am start -n " + ME + ".test/" + ME + ".other.Other --es k empty"); until(6000, () -> top().contains("other.Other")); } nap(600); String r = ""; for (String l : sh("logcat -d -s OTHERAPP:I -v raw").split("\n")) if (l.startsWith("CLIP ")) r = new String(android.util.Base64.decode(l.substring(5).trim(), 0), java.nio.charset.StandardCharsets.UTF_8); return r; }
     static String mail(String action) { return sh("dumpsys activity activities"); }
 
     static View find(View r, String d) { return ui(() -> find0(r, d)); }

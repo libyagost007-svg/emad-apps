@@ -40,13 +40,18 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, whole: 
         dock.background = Look.round(Look.DEEP, c.dp(28f), Look.HAIR, c.dp(1)); dock.setPadding(c.dp(12), c.dp(11), c.dp(12), c.dp(9)); addView(dock, LayoutParams(Look.FULL, Look.WRAP, Gravity.BOTTOM).apply { setMargins(g, 0, g, g) })
         bubble.background = Look.round(0xF2303358.toInt(), c.dp(22f)); bubble.setPadding(c.dp(22), c.dp(12), c.dp(22), c.dp(11)); bubble.visibility = GONE; addView(bubble, LayoutParams(Look.WRAP, Look.WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = c.dp(180) })
         banner.isClickable = true; dock.isClickable = true
-        setOnApplyWindowInsetsListener { _, i -> val s = i.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout()); val k = i.getInsets(android.view.WindowInsets.Type.ime()).bottom
+        setOnApplyWindowInsetsListener { _, i -> val s = i.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout()); if (i.getInsets(android.view.WindowInsets.Type.tappableElement()).bottom == 0) edges(); val k = i.getInsets(android.view.WindowInsets.Type.ime()).bottom
             (banner.layoutParams as LayoutParams).topMargin = s.top + c.dp(6); (dock.layoutParams as LayoutParams).bottomMargin = maxOf(s.bottom + c.dp(6), if (k > 0) k + c.dp(6) else 0); banner.requestLayout(); dock.requestLayout(); i }
         val l = OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> if (height > 0) ice.room(banner.bottom, height - dock.top) }; banner.addOnLayoutChangeListener(l); dock.addOnLayoutChangeListener(l)
         idle(); scene.fail = { busy = false; pending = null; if (!gone) { empty("تعذّرت قراءة النص", "ما زال بإمكانك نسخ الصورة أو حفظها أو مشاركتها.") } }
         scene.find { pending?.let { pending = null; take(it) } }
     }
     fun start() = ice.rise()
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); requestApplyInsets() }
+    override fun onLayout(z: Boolean, l: Int, t: Int, r: Int, b: Int) { super.onLayout(z, l, t, r, b); if (z) systemGestureExclusionRects = listOf(android.graphics.Rect(0, 0, r - l, b - t)) }
+    private var edged = false
+    /** With the phone's swipe navigation, a stroke that starts at the edge would count as "back" and close everything. The phone honours a whole-height exclusion only while its bar is hidden. */
+    private fun edges() { if (edged) return; edged = true; windowInsetsController?.let { it.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; it.hide(android.view.WindowInsets.Type.navigationBars()) } }
     fun say(n: List<Node>) { if (n.isNotEmpty()) scene.say(n) { if (!busy && !moved && fixed == null && scene.rows != null) goal?.let { take(it, quiet = true) } } }
     fun end() { gone = true; ice.stop(); scene.end(); Scene.pool.execute { } }
 

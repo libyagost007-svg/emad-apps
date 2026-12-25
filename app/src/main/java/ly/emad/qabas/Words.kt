@@ -22,6 +22,7 @@ class Notice(c: Context, val w: Words, host: Board.Host) : FrameLayout(c) {
         b.addView(Look.row(c).apply { addView(Look.icon(c, w.res, Look.EMBER), lp(c.dp(26), c.dp(26))); addView(Look.text(c, w.title, 18f, Look.bold, Look.PEARL), lp(0, Look.WRAP, 1f).apply { marginStart = c.dp(10) }) }); b.addView(Look.text(c, w.body, 15f, Look.reg, Look.MUTED).apply { setLineSpacing(0f, 1.15f) }, lp(Look.FULL, Look.WRAP, 0f, 0, c.dp(10)))
         b.addView(Look.row(c).apply { if (w.step.isNotEmpty()) addView(Look.button(c, w.step, 0, 2) { host.go(if (w == Words.SEES) (Keep.ask(c) ?: Setup.assistant()) else Setup.assistant()) }, lp(0, c.dp(50), 1.3f).apply { marginEnd = c.dp(9) }); addView(Look.button(c, "إغلاق", 0, 0) { host.close() }, lp(0, c.dp(50), 1f)) }, lp(Look.FULL, Look.WRAP, 0f, 0, c.dp(18)))
         addView(b, LayoutParams(Look.FULL, Look.WRAP, Gravity.BOTTOM).apply { setMargins(c.dp(12), 0, c.dp(12), c.dp(12)) }); setOnApplyWindowInsetsListener { _, i -> (b.layoutParams as LayoutParams).bottomMargin = i.getInsets(android.view.WindowInsets.Type.systemBars()).bottom + c.dp(12); b.requestLayout(); i } }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); requestApplyInsets() }
 }
 
 object Setup {

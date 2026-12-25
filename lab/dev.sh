@@ -7,4 +7,4 @@ CL=""; for c in ${1//,/ }; do CL="$CL,$A.$c"; done
 timeout ${2:-1500} adb shell am instrument -w -r -e class ${CL#,} $A.test/androidx.test.runner.AndroidJUnitRunner > dev/inst.txt 2>&1 || echo "TIME UP" >> dev/inst.txt
 grep -E "AndroidRuntime|QABASTEST|F DEBUG|F libc|ANR in" dev/logcat.txt | head -400 > dev/crash.txt
 timeout 90 adb pull /sdcard/Android/data/$A/files dev/ | tail -1
-python3 .github/tools/inst-summary.py dev/inst.txt | tee dev/summary.txt; test ${PIPESTATUS[0]} = 0; echo $? > dev/code
+cp emu.log dev/ 2>/dev/null; free -m | tail -2; python3 .github/tools/inst-summary.py dev/inst.txt | tee dev/summary.txt; test ${PIPESTATUS[0]} = 0; echo $? > dev/code
