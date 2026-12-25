@@ -19,7 +19,7 @@ W,H=map(int,re.findall(r"(\d+)x(\d+)",sh("wm size"))[-1]); D=int(re.findall(r"de
 win=lambda n: n in sh("dumpsys window windows")
 def swipe(off): sh(f"input swipe {W//2} {int(H-1-off*D)} {W//2} {int(H-off*D-330*D)} 260")
 def opens(n,off):
-    sh("input keyevent 3"); time.sleep(1.2); swipe(off); r=until(lambda: win("madd-shade"),5); time.sleep(.6); ok(n+": a swipe opens the shade",r and win("madd-shade")); shot(re.sub(r"\W+","-",n)); sh("input keyevent 4"); ok(n+": back closes it",until(lambda: not win("madd-shade"),5))
+    sh("input keyevent 3"); time.sleep(1.2); swipe(off); r=until(lambda: win("madd-shade"),5); time.sleep(1.8); ok(n+": a swipe opens the shade",r and win("madd-shade")); shot(re.sub(r"\W+","-",n)); sh("input keyevent 4"); ok(n+": back closes it",until(lambda: not win("madd-shade"),5))
 def restart():
     adb("reboot"); time.sleep(15); adb("wait-for-device",200); until(lambda: sh("getprop sys.boot_completed").strip()=="1",240); time.sleep(12); sh("input keyevent 82"); sh("wm dismiss-keyguard"); time.sleep(3)
 apk=sys.argv[1]; print(adb(f"install -r {apk}",200)[-200:])
@@ -35,7 +35,7 @@ print(adb(f"install -r {apk}",200)[-100:]); ok("comes back after an update",unti
 sh("settings delete secure enabled_accessibility_services"); time.sleep(3); ok("light mode takes over",until(lambda: win("madd-strip"))); opens("light mode",52)
 sh("input keyevent 3"); time.sleep(1); swipe(52); time.sleep(1.5); sh("uiautomator dump --windows /sdcard/u.xml"); u=sh("cat /sdcard/u.xml"); m=re.search(r'content-desc="واي فاي[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',u) or re.search(r'text="واي فاي"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',u)
 if m:
-    x=[int(v) for v in m.groups()]; was="is enabled" in sh("cmd wifi status"); sh(f"input tap {(x[0]+x[2])//2} {(x[1]+x[3])//2}"); ok("Wi-Fi button changes Wi-Fi in the shrunk build",until(lambda: ("is enabled" in sh("cmd wifi status"))!=was,12)); shot("wifi-pressed")
+    x=[int(v) for v in m.groups()]; was="Wifi is enabled" in sh("cmd wifi status"); sh(f"input tap {(x[0]+x[2])//2} {(x[1]+x[3])//2}"); ok("Wi-Fi button changes Wi-Fi in the shrunk build",until(lambda: ("Wifi is enabled" in sh("cmd wifi status"))!=was,12)); shot("wifi-pressed")
 else: ok("Wi-Fi button found",False); print(len(u), [x for x in re.findall(r'package="([^"]+)"',u)][:1], re.findall(r'content-desc="([^"]+)"',u)[:20])
 log=adb("logcat -d -b crash"); ok("no crash",P not in log); print(log[-1500:] if P in log else "")
 open("dev/code","w").write(str(1 if bad else 0)); sys.exit(1 if bad else 0)
