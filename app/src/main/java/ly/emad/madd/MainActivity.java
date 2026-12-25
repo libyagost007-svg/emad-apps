@@ -150,7 +150,7 @@ public class MainActivity extends Activity {
 
         boolean choose = !full && !over;
         LinearLayout need = card();
-        need.setPadding(dp(16), dp(6), dp(8), dp(6));
+        need.setPaddingRelative(dp(16), dp(6), dp(8), dp(6));
         int n = 0;
         if (!choose) {
             if (!full) n += perm(need, "الوضع الكامل", "سحب من الحافة نفسها", "full");
@@ -305,7 +305,7 @@ public class MainActivity extends Activity {
                 Apps.App a = known.get(i);
                 LinearLayout r = Ui.row(MainActivity.this);
                 r.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-                r.setPadding(dp(4), dp(7), dp(8), dp(7));
+                r.setPaddingRelative(dp(4), dp(7), dp(8), dp(7));
                 ImageView m = new ImageView(MainActivity.this); m.setImageDrawable(Apps.icon(MainActivity.this, a.pkg));
                 r.addView(m, Ui.lp(dp(38), dp(38)));
                 LinearLayout.LayoutParams q = Ui.lp(0, Ui.WRAP, 1); q.setMarginStart(dp(13));
@@ -337,7 +337,7 @@ public class MainActivity extends Activity {
         root.addView(seg("المكان", new String[]{"اليمين", "الوسط", "اليسار"}, now == P.RIGHT ? 0 : now == P.CENTER ? 1 : 2, i -> P.set(this, "place", i == 0 ? P.RIGHT : i == 1 ? P.CENTER : P.LEFT)));
         root.addView(seg("العرض", new String[]{"ضيق", "متوسط", "واسع"}, P.width(this), i -> P.set(this, "width", i)));
         root.addView(seg("الارتفاع", new String[]{"رفيع", "متوسط", "مرتفع"}, P.reach(this), i -> P.set(this, "reach", i)));
-        LinearLayout w = card(); w.setPadding(dp(16), dp(4), dp(14), dp(4));
+        LinearLayout w = card(); w.setPaddingRelative(dp(16), dp(4), dp(14), dp(4));
         w.addView(sw("الخط الدال على المكان", null, P.line(this), "line"));
         w.addView(sw("في ملء الشاشة", "الفيديو والألعاب", P.full(this), "full"));
         w.addView(sw("على شاشة القفل", "في الوضع الكامل، والإشعارات مخفية", P.lock(this), "lock"));

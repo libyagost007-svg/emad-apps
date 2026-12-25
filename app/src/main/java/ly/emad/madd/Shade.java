@@ -227,7 +227,7 @@ final class Shade implements Ctl.Watcher {
     private View media() {
         LinearLayout r = Ui.row(c);
         r.setBackground(Ui.round(c, Ui.FAINT, 20 * k));
-        r.setPadding(d(9), d(8), d(4), d(8));
+        r.setPaddingRelative(d(9), d(8), d(4), d(8));
         art = new ImageView(c); art.setScaleType(ImageView.ScaleType.CENTER_CROP);
         art.setClipToOutline(true);
         art.setBackground(Ui.round(c, Ui.TEAL, 13 * k));
@@ -359,7 +359,7 @@ final class Shade implements Ctl.Watcher {
         if (attached) return;
         downAt = SystemClock.uptimeMillis(); firstFrame = 0;
         build();
-        p = new WindowManager.LayoutParams(Ui.MATCH, Ui.MATCH, dock.type(), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        p = new WindowManager.LayoutParams(Ui.MATCH, Ui.MATCH, dock.type(), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE     // لا نجعلها «لا تُلمس»: أندرويد يبهت نوافذ التطبيقات التي لا تُلمس
             | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, PixelFormat.TRANSLUCENT);
         p.setTitle("madd-shade");
         p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
@@ -436,7 +436,7 @@ final class Shade implements Ctl.Watcher {
     /** عند الفتح تستقبل اللمس وزر الرجوع. */
     private void flags(boolean on) {
         int f = p.flags;
-        if (on) f &= ~(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE); else f |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        if (on) f &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE; else f |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
         if (on) f |= WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
         if (f == p.flags) return;
         p.flags = f;
@@ -637,7 +637,7 @@ final class Shade implements Ctl.Watcher {
     private View note(Notes.Note n) {
         LinearLayout r = Ui.row(c);
         r.setBackground(Ui.press(c, Ui.FAINT, 18));
-        r.setPadding(d(9), 0, d(2), 0);
+        r.setPaddingRelative(d(9), 0, d(2), 0);
         ImageView i = new ImageView(c); i.setImageDrawable(Apps.icon(c, n.n.getPackageName()));
         r.addView(i, Ui.lp(d(36), d(36)));
         LinearLayout x = Ui.col(c);
