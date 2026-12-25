@@ -24,9 +24,8 @@ public class Txt extends TextView {
             size = p.getTextSize();
             face = p.getTypeface();
             Rect r = new Rect();
-            // الهمزة والمدة («الآن») أعلى حاجة في الخط، وبكسل زيادة للتنعيم
-            p.getTextBounds("أآٱ", 0, 3, r);
-            rise = Math.max(0, (int) Math.ceil(p.getFontMetrics().ascent - r.top) + 1);
+            p.getTextBounds("أ", 0, 1, r);
+            rise = Math.max(0, (int) Math.ceil(p.getFontMetrics().ascent - r.top));
         }
         return rise;
     }
