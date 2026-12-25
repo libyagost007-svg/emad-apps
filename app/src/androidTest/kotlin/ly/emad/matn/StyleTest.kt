@@ -87,6 +87,15 @@ class StyleTest {
         e.select(0); e.list(ListKind.BULLET); assertEquals("•", marks(e)[0]); e.list(ListKind.BULLET); assertNull(marks(e)[0]); val f = engine("one\ntwo"); f.selectAll(); f.list(ListKind.NUMBER); f.indent(1); assertEquals(listOf("a.", "b."), marks(f)); assertTrue(f.lay(0).dx > 0); repeat(20) { f.indent(1) }; assertEquals(8, f.current().style.level); assertFalse(f.current().canIndent); assertTrue(f.lay(0).layout!!.width >= 400)
         val big = engine(List(3000) { "بند" }.joinToString("\n")); big.selectAll(); big.list(ListKind.NUMBER); assertEquals("3000.", marks(big).last()); big.select(0); big.enter(); val t = System.nanoTime(); assertEquals("3001.", big.marker(3000)); assertTrue((System.nanoTime() - t) / 1e6 < 200)
     }
+    @Test fun f16_deletingAnItemRenumbersTheRest() = ui {
+        fun marks(x: EditorEngine) = x.paragraphs.indices.map { x.lay(it); x.marker(it) }
+        val e = engine("أول\nثانٍ\nثالث\nرابع\nفقرة\nأول الثانية\nثانيها"); e.select(0, 19); e.list(ListKind.NUMBER); e.select(25, e.text.length); e.list(ListKind.NUMBER); assertEquals(listOf("1.", "2.", "3.", "4.", null, "1.", "2."), marks(e))
+        e.select(4, 9); e.backspace(); assertEquals("أول\nثالث\nرابع\nفقرة\nأول الثانية\nثانيها", e.text.toString()); assertEquals(listOf("1.", "2.", "3.", null, "1.", "2."), marks(e)); e.undo(); assertEquals(listOf("1.", "2.", "3.", "4.", null, "1.", "2."), marks(e))
+        // حذف الفقرة الفاصلة يجعل القائمتين قائمة واحدة
+        val at = e.text.indexOf("فقرة"); e.select(at, at + 5); e.backspace(); assertEquals(listOf("1.", "2.", "3.", "4.", "5.", "6."), marks(e))
+        // بند إنجليزي داخل قائمة عربية: رقمه على يساره
+        val f = engine("عربي\nEnglish item\nعربي"); f.selectAll(); f.list(ListKind.NUMBER); assertEquals(listOf("1.", "2.", "3."), marks(f)); assertEquals(0, f.lay(0).dx); assertTrue(f.lay(1).dx > 0); assertTrue(f.caretAt(5)!!.x > 40)
+    }
     @Test fun f05_headings() = ui {
         val e = engine("عنوان\nنص"); e.select(2); e.paragraph { it.copy(look = Look.TITLE) }; assertTrue(e.current().bold && e.current().headings); assertEquals(22, e.current().size); e.select(5); e.enter(); assertEquals(listOf(Look.TITLE, Look.BODY, Look.BODY), e.stylesOf(0, e.text.length).map { it.look }); assertFalse(e.current().bold)
         val h = e.lay(0).layout!!.height; assertTrue("the title is not larger", h > e.lay(2).layout!!.height * 1.3f)
