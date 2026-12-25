@@ -26,7 +26,10 @@ public class Other extends Activity {
     Typeface face(boolean bold) { return getResources().getFont(bold ? ly.emad.qabas.test.R.font.tajawal_bold : ly.emad.qabas.test.R.font.tajawal_regular); }
     int col(String k) { return k.equals("w") ? -1 : k.equals("g") ? 0xFF6B6F86 : 0xFF1F2A6B; }
 
+    @Override public void onMultiWindowModeChanged(boolean y, android.content.res.Configuration c) { super.onMultiWindowModeChanged(y, c); log("MULTI " + y); }
     void set(Intent i) {
+        // opens another app beside this one, the way a side panel set to split the screen does
+        String w = i.getStringExtra("beside"); if (w != null) { Intent q = w.contains("/") ? new Intent().setComponent(android.content.ComponentName.unflattenFromString(w)) : new Intent(android.provider.Settings.ACTION_SETTINGS); startActivity(q.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT | Intent.FLAG_ACTIVITY_MULTIPLE_TASK)); return; }
         page(i); getWindow().getDecorView().getViewTreeObserver().registerFrameCommitCallback(() -> getWindow().getDecorView().post(() -> log("DRAWN"))); getWindow().getDecorView().invalidate();
     }
     void page(Intent i) {

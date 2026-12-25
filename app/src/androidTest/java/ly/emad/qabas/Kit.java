@@ -74,8 +74,9 @@ class Kit {
     static void stays(String what, Ok o) { must(what, 9000, o); nap(2500); must(what + " and stays", 100, o); }
     static Point real() { Point z = new Point(); C.getSystemService(WindowManager.class).getDefaultDisplay().getRealSize(z); return z; }
     /** The icon pressed in the side panel of a phone that opens apps in half a screen. */
-    static void half(String who) { sh("am start -f 0x18001000 -n " + ME + "/." + who); }
-    static String modes() { StringBuilder b = new StringBuilder(); java.util.regex.Matcher q = java.util.regex.Pattern.compile("#\\d+ (Task=\\d+)[^\\n]*mode=(\\S+)[^\\n]*bounds=(\\S+)|(ActivityRecord\\{[^}]*\\})").matcher(sh("dumpsys activity containers")); while (q.find()) b.append(q.group(1) != null ? "\n" + q.group(1) + " " + q.group(2) + " " + q.group(3) + " " : q.group(4).replaceAll("ActivityRecord\\{\\S+ \\S+ ", "")); return b.toString(); }
+    static void half(String who) { sh("am start -n " + ME + ".test/" + ME + ".other.Other --es beside " + (who.isEmpty() ? "settings" : ME + "/" + ME + "." + who)); }
+    /** Whether the other app was made to share the screen since it was opened. */
+    static boolean split() { return sh("logcat -d -s OTHERAPP:I -v raw").contains("MULTI true"); }
     /** How much of the screen, without the status and navigation bars, two pictures have in common. */
     static float same(Bitmap a, Bitmap b) { if (a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight()) return -1; int n = 0, k = 0; for (int y = Math.round(40 * D); y < a.getHeight() - 60 * D; y += 9) for (int x = 4; x < a.getWidth(); x += 9) { int p = a.getPixel(x, y), q = b.getPixel(x, y); n++; if (Math.abs(Color.red(p) - Color.red(q)) + Math.abs(Color.green(p) - Color.green(q)) + Math.abs(Color.blue(p) - Color.blue(q)) < 40) k++; } return (float) k / n; }
     static Bitmap now() { return U.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false); }

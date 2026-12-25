@@ -30,7 +30,7 @@ object Setup {
     const val PATH = "إعدادات الهاتف، ثم التطبيقات، ثم اختيار التطبيقات الافتراضية، ثم تطبيق المساعد الرقمي"
     fun assistant(): Intent = Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS)
     /** Opens the nearest page this phone has, and says over it what to press there. */
-    fun open(c: Context): Boolean { for (i in listOf(assistant(), Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS), Intent(android.provider.Settings.ACTION_SETTINGS))) if (runCatching { c.startActivity(if (c is android.app.Activity) i else i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) { android.widget.Toast.makeText(c, "اضغط «تطبيق المساعد الرقمي»، ثم اختر «قَبَس».", android.widget.Toast.LENGTH_LONG).show(); return true }; return false }
+    fun open(c: Context): Boolean { for (i in listOf(assistant(), Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS), Intent(android.provider.Settings.ACTION_SETTINGS))) if (runCatching { c.startActivity(if (c is android.app.Activity) i else i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) { android.widget.Toast.makeText(c, "اختر «قَبَس» في تطبيق المساعد الرقمي.", android.widget.Toast.LENGTH_LONG).show(); return true }; return false }
 }
 
 /** Asks for the screen's content. When the phone shuts its own question at once, as if it had been answered, the settings page opens instead, so a press never leads nowhere. */

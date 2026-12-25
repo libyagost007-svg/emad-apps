@@ -52,8 +52,8 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
         // with the phone's switch off no picture will come: that is said soon, otherwise the picture gets its time
         root.postDelayed(late, if (Keep.off(context) || Keep.sees(context) == false) 900 else 4000)
     }
-    override fun onHandleScreenshot(b: Bitmap?) { Go.leave(); root.removeCallbacks(late); if (!shown || root.childCount > 0) return; if (b == null) { say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }; // the phone's own copy lives on the graphics chip: one plain copy is taken and that one is given back at once
-        val s = Reader.soft(b); if (s !== b) b.recycle(); if (blocked || Scene.dark(s)) { say(Words.SHUT); return }
+    override fun onHandleScreenshot(b: Bitmap?) { if (!careful || b == null) Go.leave(); root.removeCallbacks(late); if (!shown || root.childCount > 0) return; if (b == null) { careful = false; say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }; // the phone's own copy lives on the graphics chip: one plain copy is taken and that one is given back at once
+        val s = Reader.soft(b); if (s !== b) b.recycle(); if (careful) { if (moving(s)) { hide(); Go.more(); return }; Go.leave() }; if (blocked || Scene.dark(s)) { say(Words.SHUT); return }
         val v = Board(context, s, this); board = v; root.addView(v, FrameLayout.LayoutParams(-1, -1)); v.start(); if (nodes.isNotEmpty()) v.say(nodes) }
     override fun onHandleAssist(s: AssistState) { val t = s.assistStructure ?: return; if (t.activityComponent?.packageName == context.packageName && t.activityComponent.className.endsWith(".Go")) return; val o = ArrayList<Node>(); var shut = false
         fun walk(n: AssistStructure.ViewNode, x: Float, y: Float, d: Int) { if (n.isAssistBlocked) { shut = true; return }; if (n.visibility != View.VISIBLE || d > 200 || o.size > 3000) return; val l = x + n.left; val u = y + n.top; val q = n.text; if (!q.isNullOrBlank() && n.width > 0 && n.height > 0) o += Node(q.toString().take(6000), l, u, l + n.width, u + n.height); for (i in 0 until n.childCount) walk(n.getChildAt(i), l - n.scrollX, u - n.scrollY, d + 1) }
@@ -70,6 +70,15 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     override fun close() = hide()
     override fun go(i: Intent): Boolean = try { context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); hide(); true } catch (e: Exception) { false }
     companion object { @Volatile var live: Sess? = null; private set
+        /** After half a screen: a picture counts only when the screen stands still and no half of it is empty. */
+        @Volatile var careful = false; private var before: IntArray? = null; private var tries = 0
+        /** For the tests: how many pictures were put aside the last time. */
+        @Volatile var aside = 0; private set
+        private fun moving(s: Bitmap): Boolean { val w = 36; val h = 80; val q = IntArray(w * h); Bitmap.createScaledBitmap(s, w, h, true).getPixels(q, 0, w, 0, 0, w, h); for (i in q.indices) q[i] = ((q[i] shr 16 and 255) + (q[i] shr 8 and 255) + (q[i] and 255)) / 3
+            val p = before; val same = p != null && (w * 5 until w * h).count { kotlin.math.abs(p[it] - q[it]) > 14 } < w * h * .02f
+            fun dark(a: Int, e: Int) = (a * w until e * w).all { q[it] < 7 }
+            val empty = dark(h * 62 / 100, h * 96 / 100) || dark(h * 6 / 100, h * 40 / 100)
+            if (same && (!empty || tries >= 4) || tries >= 8) { careful = false; before = null; aside = tries; tries = 0; return false }; before = q; tries++; return true }
         /** How often the frozen screen has come up. */
         @Volatile var shows = 0; private set }
 }
