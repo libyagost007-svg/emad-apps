@@ -59,7 +59,7 @@ class Ask : Activity() {
     override fun onCreate(b: Bundle?) { super.onCreate(b); Lab.mark("ask"); val m = getSystemService(MediaProjectionManager::class.java); startActivityForResult(if (Build.VERSION.SDK_INT >= 34) m.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay()) else m.createScreenCaptureIntent(), 1) }
     @Deprecated("") override fun onActivityResult(q: Int, r: Int, d: Intent?) { Lab.mark("answer"); if (r == RESULT_OK) startForegroundService(Intent(this, Shoot::class.java).putExtra("d", d)) else Lab.err += " refused"; finish(); overridePendingTransition(0, 0) }
 }
-class Shoot : Service() {
+class Shoot : android.app.Service() {
     override fun onBind(i: Intent?) = null
     override fun onStartCommand(i: Intent, f: Int, id: Int): Int {
         getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("s", "s", NotificationManager.IMPORTANCE_LOW))
