@@ -16,6 +16,8 @@ public interface Suggester {
         public static final int OTP = 7;
         /** 3.1.9: the newest picture (copied or a screenshot) in the bar's chip (data = its id; tap sends it). */
         public static final int PIC = 8;
+        /** 3.1.10: a code he copied himself that was marked secret (data = the code; memory only, gone once used or after 5 minutes). */
+        public static final int SECRET = 9;
         public final String text;
         public final int kind;
         /** EMOJI_X: the emoji and its count; CLIP: the item id and the full text. */

@@ -496,6 +496,48 @@ def screenshot():
     return None
 
 
+def tap_desc(desc):
+    n = ui.find("desc:" + desc)
+    if n is None:
+        return False
+    ui.tap_xy((n.x1 + n.x2) // 2, (n.y1 + n.y2) // 2)
+    return True
+
+
+def secret_code():
+    """3.1.10: a code copied as secret (made up: 735190) shows in the pill of a code field and a text field, never in a
+    password field; one tap types it, then it is gone and it isn't in the clipboard history (the pill doesn't fall back to it)."""
+    code = "735190"
+    focus("code")
+    if not check(tap_desc("copy_secret"), "the test screen's «انسخ رمزًا» button"):
+        return
+    st = kb.wait_state(lambda s: s.get("code_chip"), 6)
+    p = pill_line(st, "code_chip")
+    check(p and p[0] == "6", "copied code: it shows in the pill of the code field (%r)" % (p,))
+    if p:
+        kb.tap(p[1], p[2])
+        time.sleep(0.8)
+        check(text("code") == code, "copied code: one tap types it (%r)" % text("code"))
+        st = kb.wait_state(lambda s: not s.get("code_chip"), 3)
+        check(st, "copied code: once used it leaves the pill")
+        c = (kb.state().get("clip_chip") or "")
+        check(code not in c, "copied code: it is not kept in the clipboard history (pill now %r)" % c[:12])
+    # a password field never shows it; a text field does
+    tap_desc("copy_secret")
+    time.sleep(1.0)
+    if focus("pass"):
+        time.sleep(1.0)
+        check(not kb.state().get("code_chip"), "copied code: a password field shows no code (%r)" % kb.state().get("code_chip"))
+    if focus("plain"):
+        st = kb.wait_state(lambda s: s.get("code_chip"), 4)
+        p = pill_line(st, "code_chip")
+        check(p, "copied code: it shows in a text field too")
+        if p and kb.state().xy("clip_close"):
+            kb.tap(*kb.state().xy("clip_close"))
+            check(kb.wait_state(lambda s: not s.get("code_chip"), 3) and text("plain") in ("", None),
+                  "copied code: × drops it and types nothing (%r)" % text("plain"))
+
+
 def pills():
     """3.1.9 his words «صورة منسوخة حتي هي تقعد ف ايقونة الشريط بعد التقاط شاشة وبمجرد نستعملها معش تقعد ف الحافظة»:
     a copied picture and a new screenshot show in the bar's pill; a field that takes no pictures keeps it (with a word why);
@@ -516,6 +558,8 @@ def pills():
         st = kb.state()
         check(not st.get("clip_chip") and not st.get("pic_chip"), "pill: a password field shows no copy at all (%r %r)"
               % (st.get("clip_chip"), st.get("pic_chip")))
+    # 3.1.10 his video: a code he copies himself in رسائلي («نسخ الرمز», marked secret) reaches the pill, in memory only
+    secret_code()
     # a picture copied in an app («copy image»)
     b = ui.find("desc:copy_pic")
     if not check(b is not None, "the test screen's «انسخ صورة» button"):

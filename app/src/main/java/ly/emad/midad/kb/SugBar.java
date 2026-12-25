@@ -170,7 +170,9 @@ public final class SugBar extends View {
             // the pill: as wide as its text needs, at most a quarter of the bar (half of 3.1.8's), first at the reading start
             text.setTextSize(look.dp(14.5f));
             float want = (chip.kind == Suggester.Sug.PIC ? look.dp(40) : text.measureText(chip.text)) + look.dp(30 + 34);
-            float pw = Math.max(look.dp(84), Math.min(w * CHIP_PART, want));
+            // a copied code shows whole (up to about a third of the bar): a cut-off code is no use
+            float part = chip.kind == Suggester.Sug.SECRET ? 0.36f : CHIP_PART;
+            float pw = Math.max(look.dp(84), Math.min(w * part, want));
             float ph = h - look.dp(10);
             float l = startX(w, used, pw);
             chipCell.set(l, (h - ph) / 2f, l + pw, (h + ph) / 2f);

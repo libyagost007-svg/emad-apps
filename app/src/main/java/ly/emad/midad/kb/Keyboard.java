@@ -562,6 +562,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
      *  password field (noSuggest), with the clipboard locked, or (a picture) on the lock screen. */
     private Suggester.Sug chipItem() {
         chipPic = null;
+        Suggester.Sug sec = secretItem();
+        if (sec != null) return sec;
         if (!src.b(Prefs.CLIP_CHIP, true) || noSuggest || ly.emad.midad.clip.ClipTabs.locked(ctx)) return null;
         ly.emad.midad.clip.ClipRules.Item it = null;
         try { it = ly.emad.midad.clip.ClipStore.latest(ctx); } catch (Throwable ignored) { }
@@ -584,6 +586,50 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             android.app.KeyguardManager km = ctx.getSystemService(android.app.KeyguardManager.class);
             return km != null && km.isKeyguardLocked();
         } catch (Throwable t) { return false; }
+    }
+
+    // ------------------------------------------------------------------ 3.1.10 a code he copied himself
+    /** His video (Dec 25): «نسخ الرمز» under a bank's code in رسائلي, then a payment page with nothing to paste. رسائلي marks
+     *  that copy secret, and مِداد dropped every secret copy (and every copy equal to the handed-over code), so it reached
+     *  neither the bar nor the clipboard. Now a secret copy that is a code is kept here, in memory only (never in the history,
+     *  a file or a log), for 5 minutes from the copy: it shows in the pill in any field that may take a code (a code, number or
+     *  text field, and a password field only when it says it is for a code), one tap types it, then it is gone. */
+    private String secretCode;
+    private long secretAt;
+    private final Runnable secretExpire = () -> { secretCode = null; if (!destroyed) updateSuggestions(); };
+
+    public void secretCopied(String text, long at) {
+        h.removeCallbacks(secretExpire);
+        String code = ly.emad.midad.otp.Otp.pastableCode(text);
+        long now = System.currentTimeMillis();
+        long t = at > 0 && at <= now + 5_000 ? Math.min(at, now) : now;
+        if (code == null || now - t >= ly.emad.midad.otp.Otp.FIVE_MIN) { secretCode = null; secretAt = 0; }
+        else {
+            secretCode = code;
+            secretAt = t;
+            clipClosed = null;
+            h.postDelayed(secretExpire, ly.emad.midad.otp.Otp.FIVE_MIN - (now - t) + 100);
+        }
+        if (!destroyed) updateSuggestions();
+    }
+
+    private Suggester.Sug secretItem() {
+        String c = secretCode;
+        if (c == null) return null;
+        if (System.currentTimeMillis() - secretAt >= ly.emad.midad.otp.Otp.FIVE_MIN) { secretCode = null; return null; }
+        if (otpKind == ly.emad.midad.otp.Otp.NONE || screenLocked() || live) return null;
+        return new Suggester.Sug(c, Suggester.Sug.SECRET, c, null, 0);
+    }
+
+    private void useSecret() {
+        String c = secretCode;
+        secretCode = null;
+        h.removeCallbacks(secretExpire);
+        if (c == null) { updateSuggestions(); return; }
+        acArmed = false;
+        smartUndo = null;
+        typeCodePart(c);
+        afterEdit();
     }
 
     /** 3.1.9: a copy or a picture came in while the keyboard shows: the pill follows at once. */
@@ -1077,6 +1123,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     @Override public void onClipClose(Suggester.Sug s) {
         if (s == null) return;
         if (s.kind == Suggester.Sug.EMOJI_X) { emojiOne = null; afterEdit(); return; }
+        if (s.kind == Suggester.Sug.SECRET) { secretCode = null; h.removeCallbacks(secretExpire); afterEdit(); return; }
         clipClosed = s.data;
         afterEdit();
     }
@@ -1147,6 +1194,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             return;
         }
         if (s.kind == Suggester.Sug.PIC) { sendPic(); return; }
+        if (s.kind == Suggester.Sug.SECRET) { useSecret(); return; }
         if (s.kind == Suggester.Sug.CLIP) {
             editor.commit(s.full == null ? s.text : s.full);
             try { ly.emad.midad.clip.ClipStore.onPasted(ctx, s.data); } catch (Throwable ignored) { }
@@ -1500,6 +1548,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             if (ch != null && chs != null) {
                 // 3.1.9: the pill apart from the words; a picture by its kind only
                 if (chs.kind == Suggester.Sug.PIC) s.append("pic_chip ").append(chs.data.charAt(0) == 's' ? "shot" : "copied");
+                else if (chs.kind == Suggester.Sug.SECRET) s.append("code_chip ").append(chs.data.length());   // never the code
                 else s.append("clip_chip ").append(KeyboardView.clean(chs.text));
                 s.append(' ').append(Math.round(loc[0] + ch.centerX())).append(' ').append(Math.round(loc[1] + ch.centerY()))
                         .append(' ').append(Math.round(ch.height())).append('\n');

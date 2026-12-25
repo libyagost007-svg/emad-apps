@@ -64,4 +64,17 @@ public class OtpTest {
         assertEquals("", Otp.leftAfter("4821", ""));                     // the field took nothing: nothing more is typed
         assertEquals("", Otp.leftAfter(null, "4"));
     }
+
+    /** 3.1.10: what a secret copy may become in the pill (invented values). */
+    @Test public void pastableCode() {
+        assertEquals("735190", Otp.pastableCode("735190"));
+        assertEquals("735190", Otp.pastableCode(" 735 190 "));
+        assertEquals("12345678", Otp.pastableCode("1234-5678"));
+        assertEquals("735190", Otp.pastableCode("\u0667\u0663\u0665\u0661\u0669\u0660"));   // Arabic-Indic digits
+        assertEquals(null, Otp.pastableCode("123"));                // too short
+        assertEquals(null, Otp.pastableCode("pass1234"));           // a password: letters
+        assertEquals(null, Otp.pastableCode("1234567890123456789012345"));  // too long
+        assertEquals(null, Otp.pastableCode(""));
+        assertEquals(null, Otp.pastableCode(null));
+    }
 }

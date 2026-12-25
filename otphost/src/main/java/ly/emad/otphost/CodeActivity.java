@@ -69,6 +69,18 @@ public class CodeActivity extends Activity {
                     .setPrimaryClip(android.content.ClipData.newUri(getContentResolver(), "صورة", u));
         });
         col.addView(cp);
+        // 3.1.10: «copy_secret» copies a made-up code marked secret, as رسائلي's «نسخ الرمز» does
+        android.widget.Button cs = new android.widget.Button(this);
+        cs.setText("انسخ رمزًا");
+        cs.setContentDescription("copy_secret");
+        cs.setOnClickListener(v -> {
+            android.content.ClipData clip = android.content.ClipData.newPlainText("رمز", "735190");
+            android.os.PersistableBundle ex = new android.os.PersistableBundle();
+            ex.putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true);
+            clip.getDescription().setExtras(ex);
+            getSystemService(android.content.ClipboardManager.class).setPrimaryClip(clip);
+        });
+        col.addView(cs);
         setContentView(col);
     }
 

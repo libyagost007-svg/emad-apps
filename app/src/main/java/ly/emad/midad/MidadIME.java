@@ -253,8 +253,13 @@ public class MidadIME extends InputMethodService {
             ClipDescription desc = d.getDescription();
             if (desc != null && Build.VERSION.SDK_INT >= 33) {
                 PersistableBundle ex = desc.getExtras();
-                // a copied password (marked sensitive by the app) is never kept or shown
-                if (ex != null && ex.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false)) return;
+                // a copied password (marked sensitive by the app) is never kept or shown. 3.1.10 (his video: «نسخ الرمز» in
+                // رسائلي, then nothing to paste): a sensitive copy that is a code goes to the bar's pill, in memory only
+                if (ex != null && ex.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false)) {
+                    CharSequence st = d.getItemAt(0).getText();
+                    if (kb != null && st != null) kb.secretCopied(st.toString(), stamp);
+                    return;
+                }
             }
             CharSequence t = d.getItemAt(0).getText();
             if (t == null || t.length() == 0) {
@@ -270,8 +275,9 @@ public class MidadIME extends InputMethodService {
         } catch (Throwable t) {
             return;
         }
-        // 3.1.6: a verification code (رسائلي copies it too) stays out of the clipboard history
-        if (kb != null && kb.isOtp(text)) return;
+        // 3.1.6: a verification code (رسائلي copies it too) stays out of the clipboard history; 3.1.10: but it reaches the pill
+        if (kb != null && kb.isOtp(text)) { kb.secretCopied(text, System.currentTimeMillis()); return; }
+        if (kb != null) kb.secretCopied(null, 0);   // a newer copy: a code copied before it is dropped
         try { ly.emad.midad.clip.ClipStore.onCopied(this, text); } catch (Throwable ignored) { }
         if (kb != null) kb.clipRefresh();   // 3.1.9: a new copy replaces the chip at once
         if (notice) try { ly.emad.midad.clip.CopyBubble.onCopied(this, text, Prefs.real(this)); } catch (Throwable ignored) { }

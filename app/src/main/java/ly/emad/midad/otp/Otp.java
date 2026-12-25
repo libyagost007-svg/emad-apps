@@ -29,6 +29,24 @@ public final class Otp {
 
     public static final long FIVE_MIN = 5 * 60_000L;
 
+    /** 3.1.10: a copy marked «secret» (رسائلي's «نسخ الرمز» / «نسخ الكرت», or a code equal to the handed-over one) that is a
+     *  code he can paste: 4 to 24 digits, with spaces or dashes between them. Then the digits alone, else null (a copied
+     *  password, which has letters, is never kept or shown). */
+    public static String pastableCode(String text) {
+        if (text == null) return null;
+        String t = text.trim();
+        if (t.isEmpty() || t.length() > 40) return null;
+        StringBuilder d = new StringBuilder();
+        for (int i = 0; i < t.length(); i++) {
+            char c = t.charAt(i);
+            if (c >= '0' && c <= '9') d.append(c);
+            else if (c >= '\u0660' && c <= '\u0669') d.append((char) ('0' + (c - '\u0660')));
+            else if (c == ' ' || c == '-' || c == '\u00a0') continue;
+            else return null;
+        }
+        return d.length() >= 4 && d.length() <= 24 ? d.toString() : null;
+    }
+
     /** The bar's words: «الرمز 4821 · Libyana». */
     public String label() {
         String s = sender.trim();
