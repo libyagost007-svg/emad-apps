@@ -104,6 +104,8 @@ object Reader {
         val d = IntArray(256); var n = 0; for (r in 0 until h) for (c in 1 until w) { d[abs(g[r * w + c] - g[r * w + c - 1])]++; n++ }; var k = n / 100; for (i in 255 downTo 0) { k -= d[i]; if (k < 0) return i / (hi - lo).toFloat() }; return 0f }
 
     /** A number is trusted when three looks at it agree and no digit was weak in all of them. Gives the places to be checked. */
+    /** For the tests: the looks behind the last doubt. */
+    var why = ""; private set
     private fun doubt(c: Context, im: Bitmap, box: RectF, t: Tok, firm: Boolean = false): Pair<Set<Int>, String?> {
         // a blurred picture is never trusted with a number, however much the looks agree
         if (sharp(im, box) < .335f) return t.g.indices.toSet() to null
@@ -112,8 +114,9 @@ object Reader {
         // all three the same, and one of them firm throughout: a single soft digit is then no reason to stop him (0 wrong in 1,927 clear and poor numbers)
         if (t.g.minOf { it.p } > .45f && looks.all { Order.digits(str(mend(it))) == Order.digits(t.s) } && looks.any { l -> l.any { it.c.isDigit() } && l.filter { it.c.isDigit() }.minOf { it.p } >= .85f }) return emptySet<Int>() to null
         // the Arabic reader, which learnt from other writing, read the very same digits without hesitation: one firm look beside it is enough, though the line above or the next word disturbed the other
-        if (firm && t.g.minOf { it.p } > .45f && looks.any { l -> Order.digits(str(mend(l))) == Order.digits(t.s) && l.filter { it.c.isDigit() }.minOf { it.p } >= .9f }) return emptySet<Int>() to null
+        if (firm) { val same = looks.filter { l -> Order.digits(str(mend(l))) == Order.digits(t.s) }; if (same.size == looks.size || same.any { l -> l.filter { it.c.isDigit() }.minOf { it.p } >= .9f }) return emptySet<Int>() to null }
         for (l in looks) { val s = str(mend(l)).replace(" ", ""); if (s != t.s && Order.digits(s) != Order.digits(t.s)) { alt = alt ?: s; weak += Match.differ(t.s, s) } }
+        why = "${t.s} [${t.g.joinToString("") { "${it.c}%.2f ".format(it.p) }}] firm=$firm " + looks.joinToString(" | ") { l -> str(l) + " %.2f".format(l.minOfOrNull { it.p } ?: 0f) }
         return weak to alt
     }
 

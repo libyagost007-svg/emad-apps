@@ -36,9 +36,10 @@ class Go : Activity() {
         // two quick presses are one: the second would only throw away the screen that was just frozen
         if (now() - last < 1300 || Sess.live?.shown == true) { finish(); return }; last = now(); live = this; val wait = P.wait(app) + if (intent.getBooleanExtra("tile", false)) 250 else 0
         if (P.way(app) == "ask" || !Keep.held(app)) { finish(); startActivity(Intent(app, if (P.way(app) == "ask") Ask::class.java else Main::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)); return }
-        if (Build.VERSION.SDK_INT < 37) { finish(); call(wait.toLong(), now()); return }
+        if (Build.VERSION.SDK_INT < 37) { finish(); call(wait.toLong(), now(), app); return }
         window.setDecorFitsSystemWindows(false); window.statusBarColor = 0; window.navigationBarColor = 0; window.isNavigationBarContrastEnforced = false; setContentView(View(this)); ask(wait.toLong(), now()) }
-    private fun ask(ms: Long, since: Long) { h.postDelayed({ if (!isFinishing && !called) { if (Keep.me != null && showAssist(Bundle())) { called = true; h.postDelayed({ finish() }, 2500) } else if (now() - since < 4000) ask(100, since) else finish() } }, ms) }
+    /** Asks until the frozen screen is really there: right after an update the phone can say yes and then show nothing. */
+    private fun ask(ms: Long, since: Long) { h.postDelayed({ if (!isFinishing && !called) { val n = Sess.shows; if (Keep.me != null && showAssist(Bundle())) { called = true; h.postDelayed({ if (Sess.shows != n || now() - since > PATIENCE) finish() else { called = false; ask(0, since) } }, 2500) } else if (now() - since < PATIENCE) ask(100, since) else { sorry(applicationContext); finish() } } }, ms) }
     override fun onStop() { super.onStop(); finish() }
     override fun onDestroy() { if (live === this) live = null; h.removeCallbacksAndMessages(null); super.onDestroy() }
     override fun finish() { super.finish(); @Suppress("DEPRECATION") overridePendingTransition(0, 0) }
@@ -46,7 +47,9 @@ class Go : Activity() {
         /** The picture is here: the empty page has done its work. */
         fun leave() { live?.finish() }
         /** Right after an update or a restart the phone may still be starting the assistant: it is waited for, not missed. */
-        private fun call(ms: Long, since: Long) { Handler(Looper.getMainLooper()).postDelayed({ val k = Keep.me; if (k != null) k.call() else if (now() - since < 4000) call(80, since) }, ms) } }
+        private fun call(ms: Long, since: Long, app: android.content.Context) { val h = Handler(Looper.getMainLooper()); h.postDelayed({ val k = Keep.me; if (k != null) { val n = Sess.shows; k.call(); h.postDelayed({ if (Sess.shows == n && now() - since < PATIENCE) Keep.me?.call() }, 2500) } else if (now() - since < PATIENCE) call(80, since, app) else sorry(app) }, ms) }
+        private const val PATIENCE = 10_000L
+        private fun sorry(c: android.content.Context) { runCatching { android.widget.Toast.makeText(c, "لم يجهز «قَبَس» بعد. أعد المحاولة بعد لحظات.", android.widget.Toast.LENGTH_LONG).show() } } }
 }
 
 class Quick : TileService() {

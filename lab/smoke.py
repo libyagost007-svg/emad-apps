@@ -32,7 +32,7 @@ def allow():
     """From Android 17: the phone's own question, answered the way he will."""
     sh(f"am start -n {P}/.Main"); time.sleep(3); press("مباشرة"); time.sleep(1.5); shot("before-the-question"); a=press("السماح بمحتوى الشاشة"); time.sleep(3); shot("the-phones-question"); b=press("Allow","Turn on","Yes","OK"); time.sleep(2.5); shot("after-the-question"); print("   switches after his yes:",switches()); ok("the phone's own question was answered",a and b and switches()=="11"); sh("input keyevent 3")
 def role(): sh(f"cmd role add-role-holder android.app.role.ASSISTANT {P}"); time.sleep(2); allow() if API>=37 else (sh("settings put secure assist_screenshot_enabled 1"),sh("settings put secure assist_structure_enabled 1"))
-def other(k): sh("logcat -c"); sh(f"am start -n {P}.test/{P}.other.Other --es k {k}"); time.sleep(3.5); return {a[1]:list(map(int,a[2:])) for a in (l.split() for l in sh("logcat -d -s OTHERAPP:I -v raw").split("\n")) if a and a[0]=="POS"}
+def other(k): sh("logcat -c"); sh(f"am start -n {P}.test/{P}.other.Other --es k {k}"); until(lambda: "DRAWN" in sh("logcat -d -s OTHERAPP:I -v raw"),45); time.sleep(3.5); return {a[1]:list(map(int,a[2:])) for a in (l.split() for l in sh("logcat -d -s OTHERAPP:I -v raw").split("\n")) if a and a[0]=="POS"}
 def copy(n):
     pos=other("text"); 
     if "a1" not in pos: ok(n+": other app",False); return
@@ -41,7 +41,7 @@ def copy(n):
     for _ in range(3):
         if not press("نسخ الرقم") and up(): D=int(re.findall(r"density: (\d+)",sh("wm density"))[-1])/160; sh(f"input tap {int(x+w-71*D)} {int(y+h/2-41*D)}") # by its place, when the phone gives no list of what is on the screen
         if until(lambda: not up(),4): break
-    other("edit"); sh("input keyevent 279"); time.sleep(1.5); got=re.findall(r"PASTED (.*)",sh("logcat -d -s OTHERAPP:I -v raw")); ok(n+": the number is on the clipboard, digit for digit",bool(got) and got[-1].strip()=="099123456780012"); print("   pasted:",got[-1:] )
+    other("edit"); sh("input keyevent 279"); time.sleep(1.5); got=re.findall(r"PASTED (.*)",sh("logcat -d -s OTHERAPP:I -v raw")); ok(n+": the number is on the clipboard, digit for digit",r and bool(got) and got[-1].strip()=="099123456780012"); print("   pasted:",got[-1:] )
 def restart(): adb("reboot"); time.sleep(15); adb("wait-for-device",200); until(lambda: sh("getprop sys.boot_completed").strip()=="1",240); time.sleep(12); sh("input keyevent 82"); sh("wm dismiss-keyguard"); time.sleep(3)
 apk,test=sys.argv[1:3]; print(adb(f"install -r {apk}",300)[-120:],adb(f"install -r {test}",200)[-120:]); sh("svc power stayon true")
 sh(f"am start -n {P}/.Main"); time.sleep(4); ok("settings open",f"{P}/.Main" in sh("dumpsys activity activities")); role(); copy("first time")

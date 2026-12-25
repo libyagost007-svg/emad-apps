@@ -43,7 +43,7 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     override fun onCreateContentView(): View = FrameLayout(context).also { root = it; it.layoutDirection = View.LAYOUT_DIRECTION_RTL }
     override fun onComputeInsets(o: Insets) { super.onComputeInsets(o); o.contentInsets.set(0, 0, 0, 0); o.touchableInsets = Insets.TOUCHABLE_INSETS_FRAME }
     override fun onShow(a: Bundle?, f: Int) {
-        super.onShow(a, f); clear(); shown = true; setKeepAwake(false)
+        super.onShow(a, f); shows++; clear(); shown = true; setKeepAwake(false)
         // over the lock screen nothing is taken
         if (context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) { say(Words.LOCKED); return }
         if (f and SHOW_WITH_SCREENSHOT == 0) { say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }
@@ -67,5 +67,7 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     override fun onConfigurationChanged(n: android.content.res.Configuration) { super.onConfigurationChanged(n); if (shown && board != null) { val s = context.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds; val p = board!!.scene.shown; if ((s.width() > s.height()) != (p.width > p.height)) hide() } }
     override fun close() = hide()
     override fun go(i: Intent): Boolean = try { context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); hide(); true } catch (e: Exception) { false }
-    companion object { @Volatile var live: Sess? = null; private set }
+    companion object { @Volatile var live: Sess? = null; private set
+        /** How often the frozen screen has come up. */
+        @Volatile var shows = 0; private set }
 }

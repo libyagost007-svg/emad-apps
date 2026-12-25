@@ -59,13 +59,14 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     override fun drawing(y: Boolean) { for (v in listOf(pills, bar, card)) v?.animate()?.alpha(if (y) 0f else 1f)?.setDuration(if (y) 90 else 160)?.start(); if (y) cross.visibility = GONE else if (frame == null && !waiting) cross.visibility = VISIBLE }
     // A stroke may begin on a button or on the strip: what lies under it can be meant too. A press that starts to travel becomes a stroke.
     private var sx = 0f; private var sy = 0f; private var over = false; private var eat = false
-    override fun onInterceptTouchEvent(e: android.view.MotionEvent): Boolean { when (e.actionMasked) { 0 -> { eat = false
-            // beside an open menu or the correction a touch only closes that, and what he chose stays
-            if (menu.let { it != null && !under(it, e.x, e.y) }) { unmenu(); eat = true; return true }; if (field != null && card.let { it != null && !under(it, e.x, e.y) }) { hideKeys(); draw(); eat = true; return true }
+    override fun onInterceptTouchEvent(e: android.view.MotionEvent): Boolean { when (e.actionMasked) { 0 -> { eat = false; shut = false; sx = e.x; sy = e.y
+            // beside an open menu or the correction a touch only closes that, and what he chose stays; a stroke over the picture is a new choice
+            if (menu.let { it != null && !under(it, e.x, e.y) }) { unmenu(); eat = true; return true }; if (field != null && card.let { it != null && !under(it, e.x, e.y) }) { hideKeys(); draw(); eat = true; shut = true; return true }
             sx = e.x; sy = e.y; over = field == null && listOf(pills, bar, card).any { it != null && it.visibility == VISIBLE && under(it, e.x, e.y) } }
         2 -> if (over && kotlin.math.hypot(e.x - sx, e.y - sy) > c.dp(9f)) { over = false; val i = (0 until pills.childCount).map { pills.getChildAt(it) }.firstOrNull { sy >= pills.translationY + it.top && sy < pills.translationY + it.bottom }; if (kotlin.math.abs(e.x - sx) > kotlin.math.abs(e.y - sy) && under(pills, sx, sy) && i is HorizontalScrollView && (i.canScrollHorizontally(1) || i.canScrollHorizontally(-1))) return false; val q = android.view.MotionEvent.obtain(e.downTime, e.eventTime, 0, sx, sy, 0); ice.onTouchEvent(q); q.recycle(); return true } }; return false }
     private fun under(v: View, x: Float, y: Float) = x >= v.left + v.translationX && x < v.right + v.translationX && y >= v.top + v.translationY && y < v.bottom + v.translationY
-    @Suppress("ClickableViewAccessibility") override fun onTouchEvent(e: android.view.MotionEvent) = eat || ice.onTouchEvent(e)
+    @Suppress("ClickableViewAccessibility") override fun onTouchEvent(e: android.view.MotionEvent): Boolean { if (eat) { if (e.actionMasked != 2 || field != null || shut || kotlin.math.hypot(e.x - sx, e.y - sy) < c.dp(9f)) return true; eat = false; val q = android.view.MotionEvent.obtain(e.downTime, e.eventTime, 0, sx, sy, 0); ice.onTouchEvent(q); q.recycle() }; return ice.onTouchEvent(e) }
+    private var shut = false
     private val waiting get() = busy || pending != null
     override fun began() { turn++; moved = false; goal = null; pending = null; fixed = null; frame = null; from = 0; till = -1; offers = emptyList(); textual = false; ice.text(false); ice.select(null, emptyList(), emptyList(), null, true, 0f); hideKeys(); clear() }
     /** Takes everything he could press off the screen. */
@@ -126,7 +127,7 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     /** Reading takes a moment; only when it takes longer than that is it worth a word. */
     private fun reading() { clear(); cross.visibility = GONE; val me = turn; postDelayed({ if (!gone && waiting && me == turn) { flash("جارٍ القراءة…"); bubble.removeCallbacks(hush); wait(me) } }, 700) }
     private fun wait(me: Int) { postDelayed({ if (waiting && me == turn && !gone) wait(me) else if (bubble.text == "جارٍ القراءة…") hush.run() }, 60) }
-    private fun empty(t: String) { offers = emptyList(); clear(); none = true; cross.visibility = GONE; val a = line(); a.addView(dots()); pills.addView(a); pills.visibility = VISIBLE; tools(); flash(t); place(true) }
+    private fun empty(t: String) { offers = emptyList(); clear(); none = true; cross.visibility = GONE; val a = line(); a.pill(dots()); pills.addView(a); pills.visibility = VISIBLE; tools(); flash(t); place(true) }
     private fun line() = Look.row(c).apply { layoutDirection = LAYOUT_DIRECTION_RTL; clipChildren = false }
     /** Pills that may be wider than the screen slide under the finger. */
     private fun slide(l: LinearLayout, at: Int, up: Boolean) { val v = HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; layoutDirection = LAYOUT_DIRECTION_RTL; clipToPadding = false; addView(l); post { l.getChildAt(at)?.let { scrollTo(if (at == 0) maxOf(0, l.width - width) else (it.left + it.width / 2 - width / 2).coerceIn(0, maxOf(0, l.width - width)), 0) } } }; pills.addView(v, LinearLayout.LayoutParams(Look.WRAP, Look.WRAP).apply { if (up) bottomMargin = -c.dp(7) }) }
