@@ -35,6 +35,8 @@ final class Hand {
     /** آخر ما جرى، للتجارب وحدها. */
     static String trace = "";
     static boolean debug;
+    private boolean again;      // أُعيد فتح اللوحة في هذه الضغطة
+    private long shut;         // متى أغلقنا اللوحة آخر مرة
     private boolean warm;      // فُتحت لوحة النظام من قبل وظهرت أزرارها كاملة
 
     private final FullService s;
@@ -61,10 +63,11 @@ final class Hand {
     /** @param leaving ما يُفعل قبل أن نغادر إلى الصفحة (إغلاق الستارة). */
     boolean run(Ctl.Item it, boolean want, State state, Runnable leaving, End end) {
         if (busy) return false;
-        busy = true; wide = true; this.it = it; this.want = want; this.state = state; this.leaving = leaving; this.end = end; second = missing = false;
+        busy = true; wide = true; this.it = it; this.want = want; this.state = state; this.leaving = leaving; this.end = end; second = missing = again = false;
         names = names(s, it.id); trace = it.id + ">" + want + ":";
         s.listen();
-        if (P.way(s, it.id) == PAGE) page(); else panel();
+        if (P.way(s, it.id) == PAGE) page();
+        else { long rest = shut + 700 - SystemClock.uptimeMillis(); if (rest > 0) h.postDelayed(() -> { if (busy) panel(); }, rest); else panel(); }      // لا نفتحها وهي تُغلق
         return true;
     }
 
@@ -90,6 +93,7 @@ final class Hand {
     }
 
     private void shutPanel() {
+        shut = SystemClock.uptimeMillis();
         if (Build.VERSION.SDK_INT >= 31) s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE);
         else try { s.sendBroadcast(new Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)); } catch (RuntimeException ignored) { }
     }
@@ -125,8 +129,8 @@ final class Hand {
             if (!roots.isEmpty() && scrolls == 0 && now - began > 1300) { scrolls = 1; trace += " again"; s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS); }
             else if (scrolls > 0 && scrolls < 4 && now - began > 1700 + 500 * scrolls) { scrolls++; AccessibilityNodeInfo sc = scroller(roots); if (sc != null) { trace += " turn"; sc.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD); } }
             boolean tiles = tiles(roots);
-            // أول فتح للوحة منذ عمل الخدمة قد تنقصه أزرار الصفحة الظاهرة، ويكتمل إن أُغلقت وفُتحت مرة ثانية
-            if (!warm && now - began > (tiles ? 3800 : 6500)) { warm = true; trace += " reopen"; shutPanel(); h.postDelayed(() -> { if (!busy) return; if (state.on() == want) { step(); return; } begin(PANEL); if (s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)) h.postDelayed(tick, 120); else page(); }, 700); return; }
+            // أول فتح للوحة منذ عمل الخدمة قد تنقصه أزرار الصفحة الظاهرة، ويكتمل إن أُغلقت وفُتحت مرة ثانية. وكذلك زر وجدناه فيها من قبل
+            if (!again && (!warm || P.way(s, it.id) == PANEL) && now - began > (tiles ? 3800 : 6500)) { again = warm = true; trace += " reopen"; shutPanel(); h.postDelayed(() -> { if (!busy) return; if (state.on() == want) { step(); return; } begin(PANEL); if (s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)) h.postDelayed(tick, 120); else page(); }, 700); return; }
             // هاتف بطيء لم تظهر فيه أزرار اللوحة بعد: نصبر عليه أكثر
             if (now - began > (tiles ? 4000 : 7000)) { lose(false); return; }
         } else {

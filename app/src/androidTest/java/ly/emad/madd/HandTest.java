@@ -77,7 +77,7 @@ public class HandTest {
         start(false, true); all("wifi,plane"); tiles(QS); other("call"); must("a call", 5000, () -> A.getMode() == 3); try {
             open(); tile("plane"); nap(3000); assertFalse("asks first", plane()); assertFalse(busy()); shot("call-asks"); nap(2500);
             tile("plane"); nap(700); tile("plane"); must("on after the second press", 16000, () -> plane()); until(6000, () -> !busy());
-            tile("plane"); must("off needs no question", 16000, () -> !plane()); until(6000, () -> !busy()); shut(); } finally { other("hang"); }
+            tile("plane"); boolean off = until(20000, () -> !plane()); assertTrue("off needs no question: " + Hand.trace, off); until(6000, () -> !busy()); shut(); } finally { other("hang"); }
     }
 
     @Test public void f_lockedDoesNothing() {
