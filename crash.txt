@@ -1,0 +1,20 @@
+12-25 15:11:44.965  3787  3787 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 15:11:44.970  3787  3787 I AndroidRuntime: Using default boot image
+12-25 15:11:44.970  3787  3787 I AndroidRuntime: Leaving lock profiling enabled
+12-25 15:11:45.119  3787  3787 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-25 15:12:02.232  3813  3978 I MADDTEST: 34 buttons-full swipe 120 ms: first picture after 764 ms
+12-25 15:12:04.320  3813  3978 I MADDTEST: 34 buttons-full swipe 260 ms: first picture after 135 ms
+12-25 15:12:06.201  3813  3978 I MADDTEST: 34 buttons-full swipe 700 ms: first picture after 222 ms
+12-25 15:12:27.202  3813  5330 I MADDTEST: 34 buttons-light swipe 120 ms: first picture after 788 ms
+12-25 15:12:28.969  3813  5330 I MADDTEST: 34 buttons-light swipe 260 ms: first picture after 435 ms
+12-25 15:12:31.211  3813  5330 I MADDTEST: 34 buttons-light swipe 700 ms: first picture after 427 ms
+12-25 15:12:53.031  3813  6278 I MADDTEST: 34 gestures-full swipe 120 ms: first picture after 274 ms
+12-25 15:12:54.677  3813  6278 I MADDTEST: 34 gestures-full swipe 260 ms: first picture after 97 ms
+12-25 15:12:56.643  3813  6278 I MADDTEST: 34 gestures-full swipe 700 ms: first picture after 84 ms
+12-25 15:13:09.539  3813  6278 I MADDTEST: long press handed on: --------- beginning of main T0 963,2268 flags=0 T1 963,2268 flags=0 
+12-25 15:13:16.452  3813  6745 I MADDTEST: 34 gestures-light swipe 120 ms: first picture after 231 ms
+12-25 15:13:18.482  3813  6745 I MADDTEST: 34 gestures-light swipe 260 ms: first picture after 180 ms
+12-25 15:13:20.343  3813  6745 I MADDTEST: 34 gestures-light swipe 700 ms: first picture after 161 ms
+12-25 15:15:34.692  3813  7965 I MADDTEST: 34 30 openings, first picture after 85 ms on average
+12-25 15:15:34.809  3813  7965 I MADDTEST: 34 after 30 openings:           TOTAL PSS:    55377            TOTAL RSS:   178844      TOTAL SWAP (KB):        0
+12-25 15:15:51.081  3787  3787 I AndroidRuntime: VM exiting with result code 0.

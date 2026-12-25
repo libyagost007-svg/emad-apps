@@ -1,0 +1,10 @@
+PASS SwipeTest.a_buttonsFull
+PASS SwipeTest.b_buttonsLight
+PASS SwipeTest.c_gesturesFull
+PASS SwipeTest.d_gesturesLight
+PASS SwipeTest.e_homeStillWorks
+PASS SwipeTest.f_sidesAndSizes
+PASS SwipeTest.g_outsideTheZoneNothingHappens
+PASS SwipeTest.h_manyTimes
+PASS SwipeTest.i_navigationChangesLive
+DEVICE 9 tests, 9 passed, 0 failed, 0 skipped

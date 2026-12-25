@@ -1,0 +1,16 @@
+34 buttons-full swipe 120 ms: first picture after 764 ms
+34 buttons-full swipe 260 ms: first picture after 135 ms
+34 buttons-full swipe 700 ms: first picture after 222 ms
+34 buttons-light swipe 120 ms: first picture after 788 ms
+34 buttons-light swipe 260 ms: first picture after 435 ms
+34 buttons-light swipe 700 ms: first picture after 427 ms
+34 gestures-full swipe 120 ms: first picture after 274 ms
+34 gestures-full swipe 260 ms: first picture after 97 ms
+34 gestures-full swipe 700 ms: first picture after 84 ms
+handed on: --------- beginning of main T0 962,2268 flags=0 T1 962,2268 flags=0 
+long press handed on: --------- beginning of main T0 963,2268 flags=0 T1 963,2268 flags=0 
+34 gestures-light swipe 120 ms: first picture after 231 ms
+34 gestures-light swipe 260 ms: first picture after 180 ms
+34 gestures-light swipe 700 ms: first picture after 161 ms
+34 30 openings, first picture after 85 ms on average
+34 after 30 openings:           TOTAL PSS:    55377            TOTAL RSS:   178844      TOTAL SWAP (KB):        0
