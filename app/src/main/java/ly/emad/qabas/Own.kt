@@ -53,7 +53,7 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
         root.postDelayed(late, if (Keep.off(context) || Keep.sees(context) == false) 900 else 4000)
     }
     override fun onHandleScreenshot(b: Bitmap?) { if (!careful || b == null) Go.leave(); root.removeCallbacks(late); if (!shown || root.childCount > 0) return; if (b == null) { careful = false; say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }; // the phone's own copy lives on the graphics chip: one plain copy is taken and that one is given back at once
-        val s = Reader.soft(b); if (s !== b) b.recycle(); if (careful) { if (moving(s)) { hide(); Go.more(); return }; Go.leave() }; if (blocked || Scene.dark(s)) { say(Words.SHUT); return }
+        val s = Reader.soft(b); if (s !== b) b.recycle(); if (careful) { if (moving(s)) { if (shade) runCatching { closeSystemDialogs() }; hide(); Go.more(); return }; Go.leave() }; if (blocked || Scene.dark(s)) { say(Words.SHUT); return }
         val v = Board(context, s, this); board = v; root.addView(v, FrameLayout.LayoutParams(-1, -1)); v.start(); if (nodes.isNotEmpty()) v.say(nodes) }
     override fun onHandleAssist(s: AssistState) { val t = s.assistStructure ?: return; if (t.activityComponent?.packageName == context.packageName && t.activityComponent.className.endsWith(".Go")) return; val o = ArrayList<Node>(); var shut = false
         fun walk(n: AssistStructure.ViewNode, x: Float, y: Float, d: Int) { if (n.isAssistBlocked) { shut = true; return }; if (n.visibility != View.VISIBLE || d > 200 || o.size > 3000) return; val l = x + n.left; val u = y + n.top; val q = n.text; if (!q.isNullOrBlank() && n.width > 0 && n.height > 0) o += Node(q.toString().take(6000), l, u, l + n.width, u + n.height); for (i in 0 until n.childCount) walk(n.getChildAt(i), l - n.scrollX, u - n.scrollY, d + 1) }
@@ -71,7 +71,9 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     override fun go(i: Intent): Boolean = try { context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); hide(); true } catch (e: Exception) { false }
     companion object { @Volatile var live: Sess? = null; private set
         /** After half a screen: a picture counts only when the screen stands still and no half of it is empty. */
-        @Volatile var careful = false; private var before: IntArray? = null; private var tries = 0
+        @Volatile var careful = false
+        /** Called from the quick settings: their panel is asked to close before the picture that counts. */
+        @Volatile var shade = false; private var before: IntArray? = null; private var tries = 0
         /** For the tests: how many pictures were put aside the last time. */
         @Volatile var aside = 0; private set
         private fun moving(s: Bitmap): Boolean { val w = 36; val h = 80; val q = IntArray(w * h); Bitmap.createScaledBitmap(s, w, h, true).getPixels(q, 0, w, 0, 0, w, h); for (i in q.indices) q[i] = ((q[i] shr 16 and 255) + (q[i] shr 8 and 255) + (q[i] and 255)) / 3

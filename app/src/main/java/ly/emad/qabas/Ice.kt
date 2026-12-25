@@ -32,13 +32,13 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
     override fun onSizeChanged(w: Int, h: Int, a: Int, b: Int) { fit() }
     /** The space above and under the frame that the buttons need: the picture moves so that they never lie on what was chosen. */
     fun room(t: Int, b: Int) { top = t; low = b; if (!whole) { fit(); return }; frame?.let { slide(shiftFor(it, t, b)) } }
-    fun shiftFor(b: Box, t0: Int, b0: Int): Float { if (!whole) return 0f; val q = height / pic.height.toFloat(); val t = b.t * q; val e = b.b * q; val hi = t0.toFloat(); val lo = (height - b0).toFloat(); return when { e > lo -> max(lo - e, hi - t).coerceAtMost(0f); t < hi -> min(hi - t, max(0f, lo - e)); else -> 0f } }
+    fun shiftFor(b: Box, t0: Int, b0: Int): Float { if (!whole) return 0f; val q = k; val t = b.t * q; val e = b.b * q; val hi = t0.toFloat(); val lo = (height - b0).toFloat(); return when { e > lo -> max(lo - e, hi - t).coerceAtMost(0f); t < hi -> min(hi - t, max(0f, lo - e)); else -> 0f } }
     /** Where the frame and the picture stand once they have stopped moving. */
-    fun rest(): Matrix = Matrix().apply { setScale(k, if (whole) height / pic.height.toFloat() else k); postTranslate(x0, y0 + aim) }
+    fun rest(): Matrix = Matrix().apply { setScale(k, k); postTranslate(x0, y0 + aim) }
     fun spot(b: Box) = RectF(b.l, b.t, b.r, b.b).also { rest().mapRect(it) }
     private fun slide(s: Float) { if (abs(s - aim) < 1) return; aim = s; val f = shift; run(210, 0f, 1f) { q -> shift = f + (aim - f) * q; place() } }
-    private fun fit() { if (width == 0) return; if (whole) { k = width / pic.width.toFloat(); x0 = 0f; y0 = 0f } else { val h = height - top - low; k = min(width / pic.width.toFloat(), max(1, h) / pic.height.toFloat()); x0 = (width - pic.width * k) / 2; y0 = top + (h - pic.height * k) / 2 }; place() }
-    private fun place() { m.setScale(k, if (whole) height / pic.height.toFloat() else k); m.postTranslate(x0, y0 + shift); m.invert(back) }
+    private fun fit() { if (width == 0) return; if (whole) { /* beside two halves the window can end above the bar at the bottom: the picture keeps its size and only its last strip is hidden */ k = width / pic.width.toFloat(); x0 = 0f; y0 = 0f } else { val h = height - top - low; k = min(width / pic.width.toFloat(), max(1, h) / pic.height.toFloat()); x0 = (width - pic.width * k) / 2; y0 = top + (h - pic.height * k) / 2 }; place() }
+    private fun place() { m.setScale(k, k); m.postTranslate(x0, y0 + shift); m.invert(back) }
     fun still() = runs.isEmpty()
     fun onScreen(x: Float, y: Float): PointF { val a = floatArrayOf(x, y); m.mapPoints(a); return PointF(a[0], a[1]) }
 
@@ -56,7 +56,7 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
             val q = show; val u = RectF(f); u.inset(f.width() * .36f * (1 - q), f.height() * .36f * (1 - q)); val r = round(u); val hole = Path(); hole.fillType = Path.FillType.EVEN_ODD; hole.addRect(0f, 0f, width.toFloat(), height.toFloat(), Path.Direction.CW); hole.addRoundRect(u, r, r, Path.Direction.CW); p.style = Paint.Style.FILL; p.color = alpha(0xFF000000.toInt(), dim); c.drawPath(hole, p); if (q < 1f) { p.color = alpha(-1, .75f * (1 - q)); c.drawRoundRect(u, r, r, p) }
             if (textual) for (w in marks) { val a = RectF(w); m.mapRect(a); p.color = 0x8080CDEB.toInt(); c.drawRect(a, p) }
             halo(c, u, r, q); if (textual) { for (w in doubts) { val a = RectF(w); m.mapRect(a); p.style = Paint.Style.FILL; p.color = Skin.RED; c.drawRoundRect(a.left, a.bottom - 1.6f * d, a.right, a.bottom + .4f * d, d, d, p) }
-                ends?.let { (a, b) -> val h = endH * (if (whole) height / pic.height.toFloat() else k); val s = onScreen(a.x, a.y); val e = onScreen(b.x, b.y); knob(c, s.x, s.y + h, rtl); knob(c, e.x, e.y + h, !rtl) } } else corners(c, u, r, q)
+                ends?.let { (a, b) -> val h = endH * (k); val s = onScreen(a.x, a.y); val e = onScreen(b.x, b.y); knob(c, s.x, s.y + h, rtl); knob(c, e.x, e.y + h, !rtl) } } else corners(c, u, r, q)
         } else if (dim > 0) c.drawColor(alpha(0xFF000000.toInt(), dim))
         if (light > 0) { wash(c); rim(c) }; if (stars > 0f) twinkle(c)
         if (!trail.isEmpty && wet > 0f) ink(c)
@@ -89,7 +89,7 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
     private val dust = ArrayList<PointF>(); private var lastDust = PointF(); private var down = false
     private fun dust(x: Float, y: Float) { if (dust.size < 60 && hypot(x - lastDust.x, y - lastDust.y) > 15 * d) { lastDust = PointF(x, y); val i = dust.size; dust += PointF(x + ((i * 37 % 23) - 11) * d, y + ((i * 53 % 25) - 12) * d) } }
 
-    private fun near(x: Float, y: Float): Int { val f = frame?.let { box(it) } ?: return 0; val h = endH * (if (whole) height / pic.height.toFloat() else k)
+    private fun near(x: Float, y: Float): Int { val f = frame?.let { box(it) } ?: return 0; val h = endH * (k)
         if (textual) ends?.let { (a, b) -> val s = onScreen(a.x, a.y); val e = onScreen(b.x, b.y); val q = 9 * d; val ds = hypot(x - (s.x + if (rtl) q else -q), y - (s.y + h + q)); val de = hypot(x - (e.x + if (rtl) -q else q), y - (e.y + h + q)); if (min(ds, de) < 16 * d) /* wider would swallow a stroke that starts on the next line */ return if (ds <= de) 5 else 6 }
         val all = listOf(hypot(x - f.right, y - f.top), hypot(x - f.right, y - f.bottom), hypot(x - f.left, y - f.bottom), hypot(x - f.left, y - f.top)); val i = all.indices.minByOrNull { all[it] }!!; val beside = y >= f.top - 4 * d && y <= f.bottom + 4 * d; return if (all[i] < (if (beside) 24 else 14) * d) i + 1 else 0 /* above and under the frame other lines are near, and a stroke that starts there means them */ }
     @Suppress("ClickableViewAccessibility") override fun onTouchEvent(e: MotionEvent): Boolean {

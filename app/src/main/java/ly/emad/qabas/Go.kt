@@ -34,11 +34,11 @@ class Go : Activity() {
     private val h = Handler(Looper.getMainLooper()); private var called = false
     override fun onCreate(b: Bundle?) { super.onCreate(b); val app = applicationContext
         // two quick presses are one: the second would only throw away the screen that was just frozen
-        val n = intent.getIntExtra("again", 0); if (n == 0 && now() - last < 1300 || Sess.live?.shown == true) { finish(); return }; last = now(); live = this; val wait = P.wait(app) + if (intent.getBooleanExtra("tile", false)) 250 else 0; val held = Keep.held(app); val asks = P.way(app) == "ask"
+        val n = intent.getIntExtra("again", 0); if (n == 0 && now() - last < 1300 || Sess.live?.shown == true) { finish(); return }; last = now(); live = this; val wait = P.wait(app) + if (intent.getBooleanExtra("tile", false)) 150 else 0; val held = Keep.held(app); val asks = P.way(app) == "ask"
         if (n > 0) seen = n
         // opened in half a screen all the same: the half is given back first, and only when the app under it has the whole screen again is it frozen
         val half = isInMultiWindowMode || windowManager.let { val c = it.currentWindowMetrics.bounds; val m = it.maximumWindowMetrics.bounds; c.height() < m.height() * .92f || c.width() < m.width() * .92f }
-        if (n == 0) Sess.careful = false; if (half) { halves++; Sess.careful = held && !asks; if (n < 3) { finishAndRemoveTask(); again(app, n + 1, held && !asks); return } }
+        val tile = intent.getBooleanExtra("tile", false); if (n == 0) { Sess.careful = tile && held && !asks; Sess.shade = tile }; if (half) { halves++; Sess.careful = held && !asks; if (n < 3) { finishAndRemoveTask(); again(app, n + 1, held && !asks); return } }
         if (asks || !held) { finish(); startActivity(Intent(app, if (asks) Ask::class.java else Main::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)); return }
         if (Build.VERSION.SDK_INT < 37) { finish(); call(if (n > 0) 120 else wait.toLong(), now(), app); return }
         window.setDecorFitsSystemWindows(false); window.statusBarColor = 0; window.navigationBarColor = 0; window.isNavigationBarContrastEnforced = false; setContentView(View(this)); ask(if (n > 0) 120 else wait.toLong(), now()) }
@@ -52,7 +52,7 @@ class Go : Activity() {
         fun leave() { live?.finish() }
         /** Right after an update or a restart the phone may still be starting the assistant: it is waited for, not missed. */
         private fun call(ms: Long, since: Long, app: android.content.Context) { val h = Handler(Looper.getMainLooper()); h.postDelayed({ val k = Keep.me; if (k != null) { val n = Sess.shows; k.call(); h.postDelayed({ if (Sess.shows == n && now() - since < PATIENCE) Keep.me?.call() }, 2500) } else if (now() - since < PATIENCE) call(80, since, app) else sorry(app) }, ms) }
-        private const val PATIENCE = 10_000L
+        private const val PATIENCE = 14_000L
         private var seen = 0
         /** For the tests: how often it was put into half a screen. */
         @Volatile var halves = 0; private set
@@ -102,7 +102,9 @@ class Shoot : android.app.Service() {
             fun end(b: Bitmap?) { if (got) return; got = true; v?.release(); r?.close(); runCatching { p.stop() }; stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); done?.invoke(b); done = null }
             // the question itself needs a moment to leave the screen
             h.postDelayed({ try { val q = ImageReader.newInstance(w, e, PixelFormat.RGBA_8888, 2); r = q; q.setOnImageAvailableListener({ val g = it.acquireLatestImage(); if (g != null) { val a = g.planes[0]; val b = Bitmap.createBitmap(a.rowStride / a.pixelStride, e, Bitmap.Config.ARGB_8888); b.copyPixelsFromBuffer(a.buffer); g.close(); end(if (b.width == w) b else Bitmap.createBitmap(b, 0, 0, w, e)) } }, h); v = p.createVirtualDisplay("qabas", w, e, resources.displayMetrics.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, q.surface, null, h) } catch (x: Exception) { end(null) } }, 900)
-            h.postDelayed({ end(null) }, 5000) } catch (e: Exception) { runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }; stopSelf(); done?.invoke(null); done = null }
+            // a screen that stands quite still can send no picture by itself: its surface is handed over anew
+            for (z in longArrayOf(2400, 4000, 5600)) h.postDelayed({ if (!got) runCatching { val o = r?.surface; v?.surface = null; v?.surface = o } }, z)
+            h.postDelayed({ end(null) }, 8000) } catch (e: Exception) { runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }; stopSelf(); done?.invoke(null); done = null }
         return START_NOT_STICKY }
     companion object { var done: ((Bitmap?) -> Unit)? = null }
 }

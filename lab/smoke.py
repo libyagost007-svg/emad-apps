@@ -37,10 +37,11 @@ def role():
     ok("the assistant was chosen by pressing alone",a and b and c and P in sh("cmd role get-role-holders android.app.role.ASSISTANT"))
     if API>=37: allow()
 def other(k): sh("logcat -c"); sh(f"am start -n {P}.test/{P}.other.Other --es k {k}"); until(lambda: "DRAWN" in sh("logcat -d -s OTHERAPP:I -v raw"),45); time.sleep(3.5); return {a[1]:list(map(int,a[2:])) for a in (l.split() for l in sh("logcat -d -s OTHERAPP:I -v raw").split("\n")) if a and a[0]=="POS"}
+def why(n): open("dev/why-"+re.sub(r"\W+","-",n)+".txt","w").write(sh("dumpsys voiceinteraction")[:6000]+"\n=====\n"+sh("logcat -d")[-900000:])
 def copy(n,half=False):
     pos=other("text"); 
     if "a1" not in pos: ok(n+": other app",False); return
-    x,y,w,h=pos["a1"]; sh(f"am start -n {P}.test/{P}.other.Other --es beside {P}/{P}.Go" if half else f"am start -n {P}/.Go"); r=until(up,20); time.sleep(6); shot("board-"+re.sub(r"\W+","-",n)); print("   switches:",switches()); y0=y+h//2; X=[x+w+14-(w+28)*k//10 for k in range(11)]
+    x,y,w,h=pos["a1"]; sh(f"am start -n {P}.test/{P}.other.Other --es beside {P}/{P}.Go" if half else f"am start -n {P}/.Go"); r=until(up,20); r or why(n); time.sleep(6); shot("board-"+re.sub(r"\W+","-",n)); print("   switches:",switches()); y0=y+h//2; X=[x+w+14-(w+28)*k//10 for k in range(11)]
     sh("'"+";".join(f"input motionevent {'DOWN' if k==0 else 'MOVE'} {v} {y0+k//3}" for k,v in enumerate(X))+f";input motionevent UP {X[-1]} {y0+3}'"); time.sleep(5); ok(n+": frozen and read",r)
     for _ in range(3):
         if not press("نسخ الرقم") and up(): D=int(re.findall(r"density: (\d+)",sh("wm density"))[-1])/160; sh(f"input tap {int(x+w-71*D)} {int(y+h/2-41*D)}") # by its place, when the phone gives no list of what is on the screen

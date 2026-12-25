@@ -4,8 +4,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
     <uses-permission android:name="android.permission.CALL_PHONE"/>
     <uses-feature android:name="android.hardware.telephony" android:required="false"/>
-    <application android:label="@string/app" android:icon="@mipmap/ic_launcher" android:theme="@style/App" android:supportsRtl="true" android:allowBackup="false" android:resizeableActivity="false" android:dataExtractionRules="@xml/no_backup">
-        <!-- لا تنقسم الشاشة: لوحة سامسونج الجانبية قد تفتح التطبيق في نصف الشاشة، فيتغيّر ما كان يراه قبل أن تُلتقط صورته -->
+    <application android:label="@string/app" android:icon="@mipmap/ic_launcher" android:theme="@style/App" android:supportsRtl="true" android:allowBackup="false" android:dataExtractionRules="@xml/no_backup">
         <!-- الأيقونة: تجمّد الشاشة فورًا، ولا تُظهر صفحة -->
         <activity android:name=".Go" android:exported="true" android:theme="@style/Clear" android:excludeFromRecents="true" android:taskAffinity="ly.emad.qabas.go">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
