@@ -1,0 +1,8 @@
+plugins { id "com.android.application" }
+android {
+    namespace "ly.emad.maddlab"
+    compileSdk 35
+    defaultConfig { applicationId "ly.emad.maddlab"; minSdk 29; targetSdk (project.findProperty("t") ?: "28").toInteger(); versionCode 1; versionName "0" }
+    lint { checkReleaseBuilds false; abortOnError false }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

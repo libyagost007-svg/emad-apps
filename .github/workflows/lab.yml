@@ -1,0 +1,35 @@
+name: madd lab
+on: { push: { branches: [madd-lab] } }
+permissions: { contents: write }
+concurrency: { group: madd-lab, cancel-in-progress: true }
+env: { GH_TOKEN: "${{ github.token }}" }
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: |
+          mkdir -p a dev; for t in 28 36; do ./gradlew --no-daemon -q assembleDebug -Pt=$t 2>&1 | tee dev/build-$t.txt | tail -30; cp app/build/outputs/apk/debug/app-debug.apk a/t$t.apk; done; bash lab/push.sh build dev; ls -la a
+      - uses: actions/upload-artifact@v4
+        with: { name: a, path: a/, retention-days: 3 }
+  run:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 36, 37.2]
+        what: [map, rest, ctl28, ctl36]
+        exclude: [ { api: 36, what: ctl36 } ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: a }
+      - run: bash lab/emu.sh ${{ matrix.api }}
+      - run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"; mkdir -p dev; W=${{ matrix.what }}; T=28; case $W in ctl*) T=${W#ctl}; W=ctl;; esac; cp t$T.apk a.apk; timeout 2100 python3 lab/lab.py $W
+      - if: always()
+        run: bash lab/push.sh ${{ matrix.what }}-${{ matrix.api }} dev
