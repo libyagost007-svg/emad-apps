@@ -98,6 +98,8 @@ data class FindState(val query: String, val count: Int = 0, val at: Int = -1, va
     fun closeFind() { finding?.cancel(); _find.value = null; val e = engine ?: return; val f = e.found; val at = e.foundAt; e.showFound(null); if (f != null && at in 0 until f.size) e.select(f.at[at], f.end[at]) }
     fun retry() = saver.retry()
     suspend fun flush(): Boolean = saver.flush()
+    /** أول لحظة من الخروج: يُحفظ ما كُتب قبل أن تختفي الشاشة، فقد يتأخر اختفاؤها على جهاز مشغول. */
+    fun leaving() { if (saver.pending) app.launch { flush() } }
     /** التطبيق لم يعد ظاهرًا. */
     fun hidden() { app.launch { saver.sleep(); keepCursor(); repo.settle() } }
     fun visible() = saver.wake()

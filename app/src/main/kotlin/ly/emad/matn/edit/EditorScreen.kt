@@ -94,7 +94,7 @@ import ly.emad.matn.ui.tones
     BackHandler { if (touch.close()) Unit else if (panel != null) panel = null else if (find != null) vm.closeFind() else leave() }
     LaunchedEffect(keys) { if (keys) panel = null }   // لمس النص يعيد لوحة المفاتيح مكان اللوحة
     LaunchedEffect(find != null) { if (find != null) { panel = null; touch.close() } }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.hidden() }; LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { (state as? EditState.Ready)?.engine?.paused(panel == null && find == null) }; LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.visible() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.hidden() }; LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { (state as? EditState.Ready)?.engine?.paused(panel == null && find == null); vm.leaving() }; LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.visible() }
     LaunchedEffect(doc?.trashedAt) { if (doc?.trashedAt != null) exit() }
 
     Column(Modifier.fillMaxSize().background(tones.surface)) {

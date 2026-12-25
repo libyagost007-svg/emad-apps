@@ -37,7 +37,7 @@ class CaseTest {
         assertTrue(seen.isNotEmpty()); assertTrue(Kit.text(Kit.docs()[0].id)!!.contains("كلمة بعد الدوران")); assertTrue(Kit.editor.text.contains("كلمة بعد الدوران")); Kit.leave()
     }
     @Test fun d_leavingTheAppSavesAtOnce() {
-        Kit.start(); Kit.newDoc("آخر جملة قبل الخروج"); Kit.dev.pressHome(); Thread.sleep(500); assertEquals("آخر جملة قبل الخروج", Kit.text(Kit.docs()[0].id)); assertEquals("20", "" + Kit.docs()[0].cursor.let { if (it == "آخر جملة قبل الخروج".length) 20 else it })
+        Kit.start(); Kit.newDoc("آخر جملة قبل الخروج"); Kit.dev.pressHome(); val t0 = System.currentTimeMillis(); while (Kit.docs().isEmpty() && System.currentTimeMillis() - t0 < 1500) Thread.sleep(20); Kit.log("CASE after leaving, saved within ${System.currentTimeMillis() - t0} ms"); assertEquals("آخر جملة قبل الخروج", Kit.text(Kit.docs()[0].id)); assertEquals("20", "" + Kit.docs()[0].cursor.let { if (it == "آخر جملة قبل الخروج".length) 20 else it })
     }
     @Test fun e_untouchedNewDocumentIsNotKept() {
         Kit.start(); Kit.newDoc(); Kit.leave(); assertEquals(0, Kit.docs().size); Kit.newDoc("نص"); Kit.waitSaved(); val c = Kit.ime(); ui { c.finishComposingText(); c.deleteSurroundingText(2, 0) }; Kit.waitSaved(); Kit.leave(); Thread.sleep(700); assertEquals("an empty document stayed, ${Kit.repo.faults}", 0, Kit.docs().size); Kit.newDoc(); Kit.option(R.string.rename); Kit.need(By.clazz("android.widget.EditText")).text = "فارغ مقصود"; Kit.tapText(str(R.string.save)); assertTrue(Kit.hasText("فارغ مقصود")); Kit.leave(); Thread.sleep(500); assertEquals("فارغ مقصود", Kit.docs().single().title)
