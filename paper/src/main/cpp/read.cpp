@@ -22,7 +22,10 @@ struct Sign { U c; float x, p; };
 struct Raw { U text; float x0, x1, p; };
 static std::vector<Raw> wordsOf(const std::vector<Sign>& o) {
     std::vector<Raw> out; std::vector<Sign> cur;
-    auto put = [&](size_t a, size_t b) { if (a >= b) return; Raw r{U(), cur[a].x, cur[b - 1].x, 0}; for (size_t k = a; k < b; k++) { r.text += cur[k].c; r.p += cur[k].p; } r.p /= (b - a); r.text = mend(logical(r.text)); out.push_back(r); };
+    auto put = [&](size_t a, size_t b) { if (a >= b) return; Raw r{U(), cur[a].x, cur[b - 1].x, 0}; for (size_t k = a; k < b; k++) { r.text += cur[k].c; r.p += cur[k].p; } r.p /= (b - a); r.text = mend(logical(r.text));
+        // رقم واحد لا يجمع بين «4» و«٤»: يُكتب بنوع واحد ويبقى مشكوكًا فيه
+        { bool west = false, east = false; for (char32_t c : r.text) { west |= c >= '0' && c <= '9'; east |= c >= 0x660 && c <= 0x669; } if (west && east) { for (char32_t& c : r.text) { if (c >= 0x660 && c <= 0x669) c = '0' + (c - 0x660); else if (c == 0x66b) c = '.'; else if (c == 0x66a) c = '%'; } r.p = std::min(r.p, .9f); } }
+        out.push_back(r); };
     auto flush = [&] { // رقم ملتصق بكلمة: يُفصلان
         size_t a = 0; const size_t n = cur.size(); auto kind = [&](size_t k) { char32_t c = cur[k].c[0]; return dg(c) || c == '%' ? 1 : ar(c) ? 2 : 0; };
         for (size_t k = 1; k < n; k++) { int p = kind(k - 1), q = kind(k); if ((p == 1 && q == 2 && k + 1 < n && kind(k + 1) == 2) || (p == 2 && q == 1 && k >= 2 && kind(k - 2) == 2)) { put(a, k); a = k; } } put(a, n); cur.clear(); };
