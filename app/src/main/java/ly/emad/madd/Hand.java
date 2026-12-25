@@ -35,6 +35,7 @@ final class Hand {
     /** آخر ما جرى، للتجارب وحدها. */
     static String trace = "";
     static boolean debug;
+    private boolean lost;       // ضُغط الزر ولم يصل
     private boolean again;      // أُعيد فتح اللوحة في هذه الضغطة
     private long shut;         // متى أغلقنا اللوحة آخر مرة
     private boolean warm;      // فُتحت لوحة النظام من قبل وظهرت أزرارها كاملة
@@ -63,7 +64,7 @@ final class Hand {
     /** @param leaving ما يُفعل قبل أن نغادر إلى الصفحة (إغلاق الستارة). */
     boolean run(Ctl.Item it, boolean want, State state, Runnable leaving, End end) {
         if (busy) return false;
-        busy = true; wide = true; this.it = it; this.want = want; this.state = state; this.leaving = leaving; this.end = end; second = missing = again = false;
+        busy = true; wide = true; this.it = it; this.want = want; this.state = state; this.leaving = leaving; this.end = end; second = missing = again = lost = false;
         names = names(s, it.id); trace = it.id + ">" + want + ":";
         s.listen();
         if (P.way(s, it.id) == PAGE) page();
@@ -119,6 +120,8 @@ final class Hand {
             Rect r = new Rect(); n.getBoundsInScreen(r);
             // ننتظر حتى تستقر اللوحة في مكانها. وزر في صفحة أخرى من اللوحة يُضغط من مكانه من غير تقليبها
             if (n.isVisibleToUser() ? r.equals(seen) || now - began > 1500 : now - began > 1100) {
+                // ضغطناه قبل قليل وها هو على ما نريد، والنظام يعمل عليه: ننتظر ولا نضغط
+                if (lost && n.isCheckable() && n.isChecked() == want) { lost = false; presses = 1; pressedAt = now; window = n.getWindowId(); was = !want; taken = true; trace += " already"; again(80); return; }
                 presses = 1; pressedAt = now; window = n.getWindowId(); was = n.isChecked(); taken = false;
                 trace += n.isVisibleToUser() ? " press" : " press-aside";
                 if (!press(n) && n.isVisibleToUser()) touch(n);
@@ -130,7 +133,7 @@ final class Hand {
             else if (scrolls > 0 && scrolls < 4 && now - began > 1700 + 500 * scrolls) { scrolls++; AccessibilityNodeInfo sc = scroller(roots); if (sc != null) { trace += " turn"; sc.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD); } }
             boolean tiles = tiles(roots);
             // أول فتح للوحة منذ عمل الخدمة قد تنقصه أزرار الصفحة الظاهرة، ويكتمل إن أُغلقت وفُتحت مرة ثانية. وكذلك زر وجدناه فيها من قبل
-            if (!again && (!warm || P.way(s, it.id) == PANEL) && now - began > (tiles ? 3800 : 6500)) { again = warm = true; trace += " reopen"; shutPanel(); h.postDelayed(() -> { if (!busy) return; if (state.on() == want) { step(); return; } begin(PANEL); if (s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)) h.postDelayed(tick, 120); else page(); }, 700); return; }
+            if (!again && (!warm || P.way(s, it.id) == PANEL) && now - began > (tiles ? 3800 : 6500)) { reopen(); return; }
             // هاتف بطيء لم تظهر فيه أزرار اللوحة بعد: نصبر عليه أكثر
             if (now - began > (tiles ? 4000 : 7000)) { lose(false); return; }
         } else {
@@ -164,7 +167,15 @@ final class Hand {
     /** نرجع من الصفحة التي فتحناها وحدها. */
     private boolean there() { for (AccessibilityNodeInfo r : roots()) if (r.getWindowId() == window) return true; return false; }
 
+    /** نغلق اللوحة ونفتحها مرة واحدة أخرى: لم يظهر الزر، أو ضاعت الضغطة وهي تتحرك. */
+    private void reopen() {
+        again = warm = true; trace += " reopen"; shutPanel();
+        h.removeCallbacks(tick);
+        h.postDelayed(() -> { if (!busy) return; if (state.on() == want) { win(SystemClock.uptimeMillis()); return; } panel(); }, 900);
+    }
+
     private void lose(boolean pressed) {
+        if (pressed && way == PANEL && !taken && !again) { lost = true; trace += " lost"; reopen(); return; }
         trace += pressed ? " no-change" : " not-found" + (debug ? look() : "");
         if (way == PANEL) { missing = !pressed; shutPanel(); h.postDelayed(this::page, 250); return; }
         Intent other = second || pressed ? null : Ctl.second(it.id);
@@ -186,7 +197,8 @@ final class Hand {
     private static boolean ours(CharSequence p, int way) {
         String k = String.valueOf(p);
         if (way == PANEL) return k.equals("com.android.systemui");
-        return k.equals("com.android.settings") || k.equals("com.android.systemui") || k.startsWith("com.samsung.android.app.telephonyui") || k.equals("com.android.phone") || k.startsWith("com.samsung.android.lool") || k.startsWith("com.samsung.android.sm");
+        // لوحة النظام قد تكون ما زالت تُغلق فوق الصفحة، فلا نضغط فيها
+        return k.equals("com.android.settings") || k.startsWith("com.samsung.android.app.telephonyui") || k.equals("com.android.phone") || k.startsWith("com.samsung.android.lool") || k.startsWith("com.samsung.android.sm");
     }
 
     /** للتجارب وحدها: ماذا ظهر لنا. */
@@ -235,7 +247,7 @@ final class Hand {
     private boolean is(CharSequence t) { return t != null && t.length() < 160 && match(t.toString(), names); }
 
     /** المفتاح الذي في صف هذا الاسم؛ أو المفتاح الرئيس في صفحة لها مفتاح واحد. */
-    private static AccessibilityNodeInfo rowSwitch(AccessibilityNodeInfo n, AccessibilityNodeInfo root) {
+    private AccessibilityNodeInfo rowSwitch(AccessibilityNodeInfo n, AccessibilityNodeInfo root) {
         AccessibilityNodeInfo a = n;
         for (int i = 0; i < 6 && a != null; i++, a = a.getParent()) {
             List<AccessibilityNodeInfo> l = switches(a);
@@ -243,7 +255,15 @@ final class Hand {
             if (l.size() > 1) return null;
         }
         List<AccessibilityNodeInfo> l = switches(root);
-        return l.size() == 1 ? l.get(0) : null;
+        return l.size() == 1 && !another(l.get(0)) ? l.get(0) : null;
+    }
+
+    /** في صف هذا المفتاح اسم زر آخر من أزرار النظام، فليس لنا. */
+    private boolean another(AccessibilityNodeInfo k) {
+        AccessibilityNodeInfo a = k;
+        for (int i = 0; i < 3 && a.getParent() != null && all(a.getParent()).size() < 14; i++) a = a.getParent();
+        for (AccessibilityNodeInfo n : all(a)) for (CharSequence t : new CharSequence[]{n.getText(), n.getContentDescription()}) if (t != null && !is(t)) for (String id : IDS) if (!id.equals(it.id) && match(t.toString(), names(s, id))) return true;
+        return false;
     }
 
     private static List<AccessibilityNodeInfo> switches(AccessibilityNodeInfo r) { List<AccessibilityNodeInfo> l = new ArrayList<>(); for (AccessibilityNodeInfo n : all(r)) if (isSwitch(n) && n.isVisibleToUser() && !inside(n, l)) l.add(n); return l; }

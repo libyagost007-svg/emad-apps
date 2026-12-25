@@ -38,8 +38,7 @@ def plane(n):
     on=lambda: sh("settings get global airplane_mode_on").strip()=="1"; there=lambda: "com.android.settings" in "".join(l for l in sh("dumpsys activity activities").split("\n") if "ResumedActivity" in l)
     print(n,"service capabilities",caps())
     for want in (True,False):
-        sh("input keyevent 3"); time.sleep(1.2); swipe(3); until(lambda: win("madd-shade"),6); time.sleep(2.5); sh(f"input tap {W//2} {int(H*.806)}"); y=until(lambda: on()==want,8 if "over" in n else 25)
-        if not y and "over" in n: time.sleep(1); shot("needs-a-restart"); ok(n+": the service kept its old rights, so the page opens and says so",caps().isdigit() and not int(caps())&1 and there()); break
+        sh("input keyevent 3"); time.sleep(1.2); swipe(3); until(lambda: win("madd-shade"),6); time.sleep(2.5); sh(f"input tap {W//2} {int(H*.806)}"); y=until(lambda: on()==want,25)
         ok(f"{n}: airplane mode {'on' if want else 'off'} with one press",y); time.sleep(3); shot(re.sub(r"\W+","-",f"plane-{n}-{want}")); ok(f"{n}: no page of the settings",not there()); sh("input keyevent 4"); time.sleep(1)
     sh("cmd connectivity airplane-mode disable"); sh("input keyevent 3")
 if prev:

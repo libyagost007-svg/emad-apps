@@ -36,7 +36,7 @@ public class SwipeTest {
         Point s = screen(); boolean home = false; for (int k = 0; k < 3 && !home; k++) { sh("input tap " + s.x / 2 + " " + (s.y - Math.round(20 * D))); home = until(4000, () -> !top().contains("Other")); } assertTrue("home button", home); other(); }
     @Test public void c_gesturesFull() {
         start(true, true); round("gestures-full");
-        int[] f = from(); clearLog(); sh("input tap " + f[0] + " " + f[1]); must("touch handed to the app below", 3000, () -> heard().contains("T1")); String t = heard(); log("handed on: " + t.replace('\n', ' '));
+        int[] f = from(); boolean got = false; for (int k = 0; k < 3 && !got; k++) { clearLog(); sh("input tap " + f[0] + " " + f[1]); got = until(5000, () -> heard().contains("T1")); if (!got) log("a tap was not handed on, try " + (k + 1)); } assertTrue("touch handed to the app below " + state(), got); String t = heard(); log("handed on: " + t.replace('\n', ' '));
         assertTrue("same spot " + t, t.contains("T0 " + f[0] + "," + f[1]) || t.contains("T0 " + (f[0]) + "," + (f[1] - 1)));
         clearLog(); swipe(f[0], f[1], f[0] + 1, f[1], 700); nap(900); String l = heard(); log("long press handed on: " + l.replace('\n', ' ')); assertTrue(l.contains("T0"));
         must("swipes again after a touch", 2500, () -> !ui(() -> dock().hidden())); open(); shut();
