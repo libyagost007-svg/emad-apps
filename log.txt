@@ -1,0 +1,2 @@
+wide scrollW=1360 h=5696 err=
+phone scrollW=390 h=5797 err=
