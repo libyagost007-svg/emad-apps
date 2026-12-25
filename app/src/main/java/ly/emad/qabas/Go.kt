@@ -66,7 +66,10 @@ class Go : Activity() {
         /** For the tests: how often it was put into half a screen. */
         @Volatile var halves = 0; private set
         /** Once more from the start, on its own and without the half. Should the phone not let it, the assistant is called directly. */
-        private fun again(app: android.content.Context, n: Int, direct: Boolean) { val h = Handler(Looper.getMainLooper()); seen = 0; h.postDelayed({ runCatching { app.startActivity(Intent(app, Go::class.java).putExtra("again", n).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) }; if (direct) h.postDelayed({ if (seen < n) call(0, now(), app) }, 1200) }, 350) }
+        /** Not before the split has finished closing: a page opened in the middle of that is put behind his app, and Android 14's own screen stumbled over it. Up to Android 16 no page is needed at all. */
+        private const val CLOSING = 600L
+        private fun again(app: android.content.Context, n: Int, direct: Boolean) { val h = Handler(Looper.getMainLooper()); seen = 0; if (direct && Build.VERSION.SDK_INT < 37) { call(CLOSING, now(), app); return }
+            h.postDelayed({ runCatching { app.startActivity(Intent(app, Go::class.java).putExtra("again", n).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) }; if (direct) h.postDelayed({ if (seen < n) call(0, now(), app) }, 1200) }, CLOSING) }
         /** The picture was taken while the screen was still moving: another one. */
         fun more() { val g = live; if (g != null && !g.isFinishing) { g.called = false; g.h.removeCallbacksAndMessages(null); g.ask(340, now()) } else Handler(Looper.getMainLooper()).postDelayed({ Keep.me?.call() }, 340) }
         private fun sorry(c: android.content.Context) { runCatching { android.widget.Toast.makeText(c, "لم يجهز «قَبَس» بعد. أعد المحاولة بعد لحظات.", android.widget.Toast.LENGTH_LONG).show() } } }
