@@ -1,0 +1,30 @@
+12-25 15:12:36.608  2881  2881 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 15:12:36.615  2881  2881 I AndroidRuntime: Using default boot image
+12-25 15:12:36.615  2881  2881 I AndroidRuntime: Leaving lock profiling enabled
+12-25 15:12:36.807  2881  2881 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-25 15:13:11.028  2952  3077 I MADDTEST: 37 plane false>true in 6776 ms |plane>true: panel press ok 6226ms
+12-25 15:13:17.244  1319  1319 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 15:13:20.362  2952  3077 I MADDTEST: 37 plane true>false in 6108 ms |plane>false: panel press ok 5175ms
+12-25 15:13:31.896  2952  3077 I MADDTEST: 37 plane false>true in 6650 ms |plane>true: panel press ok 5747ms
+12-25 15:13:34.299  4862  4862 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 15:13:38.439  2952  3077 I MADDTEST: 37 plane true>false in 4114 ms |plane>false: panel press ok 3955ms
+12-25 15:13:48.726  2952  3077 I MADDTEST: 37 plane false>true in 8620 ms |plane>true: panel press ok 8518ms
+12-25 15:13:50.940  5273  5273 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 15:13:54.847  2952  3077 I MADDTEST: 37 plane true>false in 3153 ms |plane>false: panel press ok 3092ms
+12-25 15:14:03.226  2952  3077 I MADDTEST: 37 plane false>true in 4984 ms |plane>true: panel press ok 4115ms
+12-25 15:14:04.410  5632  5632 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 15:14:11.738  2952  3077 I MADDTEST: 37 plane true>false in 3176 ms |plane>false: panel press ok 3090ms
+12-25 15:14:48.548  2952  6248 I MADDTEST: 37 plane by its page: false, hidden from services: true |plane>true: page not-found [4/ly.emad.madd#1 3/com.android.systemui#31 1/com.android.settings#68|Network & internet|Navigate up|~Network & internet|Internet|AndroidWifi|SIMs|T-Mobile|Hotspot & tethering|Off|Data Saver|Off|VPN|None|Private DNS|Automatic|Adaptive connectivity|On|Mobile network security|Network type, encryption ] | com.android.settings/.Settings$NetworkDashboardActivity
+12-25 15:15:18.468  2952  8395 I MADDTEST: 37 loc true>false ok |loc>false: panel again turn not-found [4/ly.emad.madd#79 4/ly.emad.madd#1 3/com.google.android.apps.nexuslauncher#11 3/com.android.systemui#141|~Silent|~Expand|~مَدّ is displaying over |~•|~now|~Expand|~Collapse|~اسحب من أسفل الشاشة لفتح|~Serial console enabled|~•|~2 minutes ago|3:15|Fri, Dec 25|Cellular, three bars|Wifi signal full.|Display brightness|Power menu|~مَدّ|~إيقاف مؤقت|~Performance is impacted.|T-Mobile|Battery charging, 100 pe|Edit order of Quick Sett|Alarm, No alarm set|Device controls|Cast|Screen record, Start ] page press ok 3625ms | com.google.android.gms/.location.settings.LocationOffWarningActivity
+12-25 15:15:25.401  2952  8395 I MADDTEST: 37 loc false>true ok |loc>true: page press ok 2542ms | ly.emad.madd.test/ly.emad.madd.other.Other
+12-25 15:15:46.104  2952  8395 I MADDTEST: 37 saver false>true NOT |saver>true: panel press question | ly.emad.madd.test/ly.emad.madd.other.Other
+12-25 15:15:50.361  2952  8395 I MADDTEST: 37 data true>false ok |data>false: panel press ok 698ms | ly.emad.madd.test/ly.emad.madd.other.Other
+12-25 15:16:09.386  2952  8395 I MADDTEST: 37 data false>true NOT |data>true: panel press question | ly.emad.madd.test/ly.emad.madd.other.Other
+12-25 15:16:24.161  2952  8395 I MADDTEST: 37 hot false>true ok |hot>true: panel again turn not-found [4/ly.emad.madd#79 4/ly.emad.madd#1 3/com.google.android.apps.nexuslauncher#11 3/com.android.systemui#149|~Silent|~Expand|~مَدّ is displaying over |~•|~now|~Expand|~Collapse|~اسحب من أسفل الشاشة لفتح|~Serial console enabled|~•|~4 minutes ago|3:16|Fri, Dec 25|Cellular, signal full|Wifi signal full.|Display brightness|Signed in as Owner|Open settings.|Power menu|~مَدّ|~إيقاف مؤقت|~Performance is impacted.|T-Mobile|Battery charging, 100 pe|Edit order of Quick Sett|1 app is active|Alarm, No alarm set|Device controls|Cast|Screen record, Start ] page press ok 3269ms | ly.emad.madd.test/ly.emad.madd.other.Other
+12-25 15:16:30.826  2952  8395 I MADDTEST: 37 hot true>false ok |hot>false: page press ok 2415ms | ly.emad.madd.test/ly.emad.madd.other.Other
+12-25 15:16:31.328  2952  8395 I MADDTEST: 37 nfc: not on this emulator
+12-25 15:16:31.329  2952  8395 I MADDTEST: 37 sisters that need his hand here: saver data 
+12-25 15:16:50.531  2952  9718 I MADDTEST: not found |zzz>true: panel again turn not-found [4/ly.emad.madd#1 3/com.google.android.apps.nexuslauncher#11 3/com.android.systemui#155|~Silent|~Expand|~مَدّ is displaying over |~•|~now|~Expand|~Collapse|~اسحب من أسفل الشاشة لفتح|~Serial console enabled|~•|~4 minutes ago|3:16|Fri, Dec 25|Cellular, signal full|Wifi signal full.|Display brightness|Signed in as Owner|Open settings.|Power menu|~مَدّ|~إيقاف مؤقت|~Performance is impacted.|T-Mobile|Battery charging, 100 pe|Edit order of Quick Sett|1 app is active|S:android.view.Viewtruetrue|Alarm, No alarm set|Device controls|Cast|Screen record, Start|Hotspot ] page not-found [4/ly.emad.madd#1 3/com.google.android.apps.nexuslauncher#11 3/com.android.systemui#31 1/com.android.settings#69|Network & internet|Navigate up|~Network & internet|Internet|AndroidWifi|SIMs|T-Mobile|Hotspot & tethering|Off|Data Saver|Off|VPN|None|Private DNS|Automatic|Adaptive connectivity|On|Mobile network security|Network type, encryption ]
+12-25 15:17:11.456  6081  6081 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 15:17:57.076 10538 10538 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 15:18:16.909  2881  2881 I AndroidRuntime: VM exiting with result code 0.
