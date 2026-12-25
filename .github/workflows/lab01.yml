@@ -1,4 +1,4 @@
-name: matn-lab01 (throwaway: the 0.1 build for the emulator, to test the upgrade)
+name: matn-lab01
 on: { push: { branches: [matn-lab01] } }
 permissions: { contents: write }
 env: { GH_TOKEN: "${{ github.token }}" }
