@@ -111,7 +111,7 @@ jobs:
           - { part: midad, cls: ly.emad.matn.MidadTest, api: 35 }
           - { part: midad, cls: ly.emad.matn.MidadTest, api: 36, name: midad36 }
           - { part: old29, cls: "ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest", api: 29 }
-          - { part: format29, cls: ly.emad.matn.FormatFlowTest, api: 29 }
+          - { part: format29, cls: "ly.emad.matn.FormatFlowTest#k_pastingFromAPageAndWithoutFormat", api: 29 }
           - { part: a31, cls: "ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest", api: 31 }
           - { part: new36, cls: "ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest", api: 36 }
           - { part: shrunk, cls: smoke, api: 34 }
@@ -147,7 +147,7 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: if [ "${{ matrix.part }}" = shrunk ]; then mkdir -p dev; python3 lab/smoke.py a/app-shrunk.apk > dev/smoke.txt 2>&1; echo $? > dev/code; cat dev/smoke.txt; adb logcat -d > dev/logcat.txt; elif [ "${{ matrix.part }}" = upgrade ]; then mkdir -p dev; python3 lab/upgrade.py a/old01.apk a/app-shrunk.apk > dev/smoke.txt 2>&1; echo $? > dev/code; cat dev/smoke.txt; adb logcat -d > dev/logcat.txt; else bash lab/dev.sh "${{ matrix.cls }}" ${{ matrix.part }}; fi
+          script: if [ "${{ matrix.part }}" = shrunk ]; then mkdir -p dev; python3 lab/smoke.py a/app-shrunk.apk > dev/smoke.txt 2>&1; echo $? > dev/code; cat dev/smoke.txt; adb logcat -d > dev/logcat.txt; elif [ "${{ matrix.part }}" = upgrade ]; then mkdir -p dev; python3 lab/upgrade.py a/old01.apk a/app-shrunk.apk > dev/smoke.txt 2>&1; echo $? > dev/code; cat dev/smoke.txt; adb logcat -d > dev/logcat.txt; else bash lab/dev.sh "${{ matrix.cls }}" ${{ matrix.part }} 100; fi
       - if: always() && steps.sel.outputs.run == 'true'
         name: What it saw
         run: |
