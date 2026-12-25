@@ -1,0 +1,104 @@
+API 37 release 17 size 1080 2400 d 2.625
+['I/MADDLAB ( 3187): ACT resume', 'I/MADDLAB ( 3187): FG up', 'I/MADDLAB ( 3187): A11Y up']
+target ['28']
+-- controls service started from the app
+   ['I/MADDLAB ( 3187): CTL wifi=0 now false ret true was true']
+   ['I/MADDLAB ( 3187): CTL wifi=1 now true ret true was false']
+   ['I/MADDLAB ( 3187): CTL bt=0 now 10 ret true was 12']
+   ['I/MADDLAB ( 3187): CTL bt=1 now 10 ret true was 10']
+   ['I/MADDLAB ( 3187): CTL bt=0 now 10 ret true was 12']
+   ['I/MADDLAB ( 3187): CTL bt=1 now 12 ret true was 10']
+   ['I/MADDLAB ( 3187): CTL torch=1 now true ret -']
+   ['I/MADDLAB ( 3187): CTL torch=0 now false ret -']
+   ['I/MADDLAB ( 3187): CTL auto=0 now 0 ret true']
+   ['I/MADDLAB ( 3187): CTL bright=40 now 40 ret true']
+   ['I/MADDLAB ( 3187): CTL bright=200 now 200 ret true']
+   ['I/MADDLAB ( 3187): CTL rot=1 now 1 ret true']
+   ['I/MADDLAB ( 3187): CTL rot=0 now 0 ret true']
+   ['I/MADDLAB ( 3187): CTL timeout=120000 now 120000 ret true']
+   ['I/MADDLAB ( 3187): CTL vol3=2 now 2 ret was 5/15']
+   ['I/MADDLAB ( 3187): CTL vol3=9 now 9 ret was 2/15']
+   ['I/MADDLAB ( 3187): CTL vol2=2 now 2 ret was 5/7']
+   ['I/MADDLAB ( 3187): CTL vol2=5 now 5 ret was 2/7']
+   ['I/MADDLAB ( 3187): CTL vol4=3 now 3 ret was 6/7']
+   ['I/MADDLAB ( 3187): CTL vol5=3 now 3 ret was 5/7']
+   ['I/MADDLAB ( 3187): CTL vol0=3 now 3 ret was 3/15']
+   ['I/MADDLAB ( 3187): CTL ringer=1 now 1 ret was 2']
+   ['I/MADDLAB ( 3187): CTL ringer=2 now 2 ret was 1']
+   ['I/MADDLAB ( 3187): CTL ringer=0 now 0 ret was 2']
+   ['I/MADDLAB ( 3187): CTL ringer=2 now 2 ret was 0']
+   ['I/MADDLAB ( 3187): CTL dnd=2 now 2 ret was 1']
+   ['I/MADDLAB ( 3187): CTL dnd=3 now 3 ret was 2']
+   ['I/MADDLAB ( 3187): CTL dnd=1 now 1 ret was 3']
+   ['I/MADDLAB ( 3187): CTL key=85 now sent ret -']
+audio notes: []
+open fgs INTERNET_CONNECTIVITY ['I/MADDLAB ( 3187): OPEN sent'] com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+open a11y INTERNET_CONNECTIVITY ['I/MADDLAB ( 3187): OPEN sent'] com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+open fgs WIFI ['I/MADDLAB ( 3187): OPEN sent'] com.android.settings/.panel.SettingsPanelActivity
+open a11y WIFI ['I/MADDLAB ( 3187): OPEN sent'] com.android.settings/.panel.SettingsPanelActivity
+open fgs AIRPLANE_MODE_SETTINGS ['I/MADDLAB ( 3187): OPEN sent'] com.android.settings/.Settings$NetworkDashboardActivity
+open a11y AIRPLANE_MODE_SETTINGS ['I/MADDLAB ( 3187): OPEN sent'] com.android.settings/.Settings$NetworkDashboardActivity
+open fgs TETHER_SETTINGS ['I/MADDLAB ( 3187): OPEN sent'] com.android.settings/.Settings$TetherSettingsActivity
+open a11y TETHER_SETTINGS ['I/MADDLAB ( 3187): OPEN sent'] com.android.settings/.Settings$TetherSettingsActivity
+open fgs WIFI_TETHERING_SETTING ['I/MADDLAB ( 3187): CMD open null threw android.content.ActivityNotFoundException: No Activity found to handle Intent { act=android.settings.WIFI_TETHERING_SETTING flg=0x10000000 xflg=0x4 }'] com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+open a11y WIFI_TETHERING_SETTING ['I/MADDLAB ( 3187): CMD open null threw android.content.ActivityNotFoundException: No Activity found to handle Intent { act=android.settings.WIFI_TETHERING_SETTING flg=0x10000000 xflg=0x4 }'] com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+open fgs LOCATION_SOURCE_SETTINGS ['I/MADDLAB ( 3187): OPEN sent'] com.android.settings/.Settings$LocationSettingsActivity
+open a11y LOCATION_SOURCE_SETTINGS ['I/MADDLAB ( 3187): OPEN sent'] com.android.settings/.Settings$LocationSettingsActivity
+open fgs BATTERY_SAVER_SETTINGS ['I/MADDLAB ( 3187): OPEN sent'] com.android.settings/.Settings$BatterySaverSettingsActivity
+open a11y BATTERY_SAVER_SETTINGS ['I/MADDLAB ( 3187): OPEN sent'] com.android.settings/.Settings$BatterySaverSettingsActivity
+open fgs NFC_SETTINGS ['I/MADDLAB ( 3187): OPEN sent'] com.android.settings/.Settings$NfcSettingsActivity
+open a11y NFC_SETTINGS ['I/MADDLAB ( 3187): OPEN sent'] com.android.settings/.Settings$NfcSettingsActivity
+open fgs BLUETOOTH_SETTINGS ['I/MADDLAB ( 3187): OPEN sent'] com.android.settings/.Settings$ConnectedDeviceDashboardActivity
+open a11y BLUETOOTH_SETTINGS ['I/MADDLAB ( 3187): OPEN sent'] com.android.settings/.Settings$ConnectedDeviceDashboardActivity
+open fgs DATA_USAGE_SETTINGS ['I/MADDLAB ( 3187): OPEN sent'] com.android.settings/.Settings$DataUsageSummaryActivity
+open a11y DATA_USAGE_SETTINGS ['I/MADDLAB ( 3187): OPEN sent'] com.android.settings/.Settings$DataUsageSummaryActivity
+open fgs NETWORK_OPERATOR_SETTINGS ['I/MADDLAB ( 3187): OPEN sent'] com.android.settings/.Settings$MobileNetworkActivity
+open a11y NETWORK_OPERATOR_SETTINGS ['I/MADDLAB ( 3187): OPEN sent'] com.android.settings/.Settings$DataUsageSummaryActivity
+global 5 ['I/MADDLAB ( 3187): GLOBAL true']
+global 6 ['I/MADDLAB ( 3187): GLOBAL true']
+global 8 ['I/MADDLAB ( 3187): GLOBAL true']
+global 9 ['I/MADDLAB ( 3187): GLOBAL true']
+0
+-- controls accessibility service alone
+   ['I/MADDLAB ( 3187): CTL wifi=0 now false ret true was true']
+   ['I/MADDLAB ( 3187): CTL wifi=1 now true ret true was false']
+   ['I/MADDLAB ( 3187): CTL bt=0 now 10 ret true was 12']
+   ['I/MADDLAB ( 3187): CTL bt=1 now 12 ret true was 10']
+   ['I/MADDLAB ( 3187): CTL bt=0 now 10 ret true was 12']
+   ['I/MADDLAB ( 3187): CTL bt=1 now 12 ret true was 10']
+   ['I/MADDLAB ( 3187): CTL torch=1 now true ret -']
+   ['I/MADDLAB ( 3187): CTL torch=0 now false ret -']
+   ['I/MADDLAB ( 3187): CTL auto=0 now 0 ret true']
+   ['I/MADDLAB ( 3187): CTL bright=40 now 40 ret true']
+   ['I/MADDLAB ( 3187): CTL bright=200 now 200 ret true']
+   ['I/MADDLAB ( 3187): CTL rot=1 now 1 ret true']
+   ['I/MADDLAB ( 3187): CTL rot=0 now 0 ret true']
+   ['I/MADDLAB ( 3187): CTL timeout=120000 now 120000 ret true']
+   ['I/MADDLAB ( 3187): CTL vol3=2 now 2 ret was 9/15']
+   ['I/MADDLAB ( 3187): CTL vol3=9 now 9 ret was 2/15']
+   ['I/MADDLAB ( 3187): CTL vol2=2 now 2 ret was 5/7']
+   ['I/MADDLAB ( 3187): CTL vol2=5 now 5 ret was 2/7']
+   ['I/MADDLAB ( 3187): CTL vol4=3 now 3 ret was 3/7']
+   ['I/MADDLAB ( 3187): CTL vol5=3 now 3 ret was 3/7']
+   ['I/MADDLAB ( 3187): CTL vol0=3 now 3 ret was 3/15']
+   ['I/MADDLAB ( 3187): CTL ringer=1 now 1 ret was 2']
+   ['I/MADDLAB ( 3187): CTL ringer=2 now 2 ret was 1']
+   ['I/MADDLAB ( 3187): CTL ringer=0 now 0 ret was 2']
+   ['I/MADDLAB ( 3187): CTL ringer=2 now 2 ret was 0']
+   ['I/MADDLAB ( 3187): CTL dnd=2 now 2 ret was 1']
+   ['I/MADDLAB ( 3187): CTL dnd=3 now 3 ret was 2']
+   ['I/MADDLAB ( 3187): CTL dnd=1 now 1 ret was 3']
+   ['I/MADDLAB ( 3187): CTL key=85 now sent ret -']
+audio notes: []
+after restart: ['I/MADDLAB ( 3370): BOOT', 'I/MADDLAB ( 3370): FG up'] foreground 1
+-- controls after restart
+   ['I/MADDLAB ( 3370): CTL vol3=3 now 3 ret was 9/15']
+   ['I/MADDLAB ( 3370): CTL vol3=10 now 10 ret was 3/15']
+   ['I/MADDLAB ( 3370): CTL vol2=3 now 3 ret was 5/7']
+   ['I/MADDLAB ( 3370): CTL vol2=6 now 6 ret was 3/7']
+   ['I/MADDLAB ( 3370): CTL ringer=1 now 1 ret was 2']
+   ['I/MADDLAB ( 3370): CTL ringer=2 now 2 ret was 1']
+   ['I/MADDLAB ( 3370): CTL wifi=0 now false ret true was true']
+   ['I/MADDLAB ( 3370): CTL wifi=1 now true ret true was false']
+   ['I/MADDLAB ( 3370): CTL bright=90 now 90 ret true']
+audio notes: ['12-25 10:05:49:820 AudioHardening volume control for api 100 would be ignored for ly.emad.maddlab (10237), level: full usage: 0 exemption: 6', '12-25 10:05:52:985 AudioHardening volume control for api 100 would be ignored for ly.emad.maddlab (10237), level: full usage: 0 exemption: 6', '12-25 10:05:56:139 AudioHardening volume control for api 200 would be ignored for ly.emad.maddlab (10237), level: full usage: 0 exemption: 6', '12-25 10:05:59:307 AudioHardening volume control for api 200 would be ignored for ly.emad.maddlab (10237), level: full usage: 0 exemption: 6']
