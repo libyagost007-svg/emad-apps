@@ -56,15 +56,17 @@ restart(); copy("after a restart")
 adb("root"); time.sleep(3); adb("wait-for-device"); pid=sh(f"pidof {P}").strip(); sh(f"kill -9 {pid}"); time.sleep(3); copy("after being killed")
 print(adb(f"install -r {apk}",300)[-120:]); time.sleep(4); ok("still the phone's assistant after an update",P in sh("cmd role get-role-holders android.app.role.ASSISTANT")); copy("after an update")
 def on(): return "No active implementation" not in sh("dumpsys voiceinteraction")
+def mark(): # the app itself tells the phone that its assistant part has changed: the phone's own list of the parts shows it
+    d=sh(f"dumpsys package {P}"); i=d.find("enabledComponents:"); return i>=0 and f"{P}.Keep" in d[i:i+400]
 left=0; back=0
 for i in range(12): # killed first, as the phone does with an app that was long unused: that is when it was seen to leave the assistant off
-    sh(f"kill -9 {sh(f'pidof {P}').strip()}"); time.sleep(0 if i%3==0 else 3 if i%3==1 else 1); sh("logcat -c"); adb(f"install -r {apk}",300); s=[]
+    sh(f"kill -9 {sh(f'pidof {P}').strip()}"); time.sleep(0 if i%3==0 else 3 if i%3==1 else 1); m=mark(); adb(f"install -r {apk}",300); s=[]
     if i%2: # pressed at once
         sh(f"am start -n {P}/.Go"); r=until(up,20); r or why(f"update {i}"); ok(f"update {i}: pressed at once",r)
     else:
         for _ in range(8): s.append(int(on())); time.sleep(1)
         ok(f"update {i}: the assistant runs again by itself",s[-1]==1); s[-1] or why(f"update {i}")
-    w="started again" in sh("logcat -d -s QABAS:I -v raw"); left+=w or 0 in s; back+=w; print("   seconds after the update:",s,"started again by the app:",w)
+    w=mark()!=m; left+=w or 0 in s; back+=w; print("   seconds after the update:",s,"started again by the app:",w)
     sh("input keyevent 4"); time.sleep(1.5)
 print("   started again by the app:",back)
 print("   left off by the phone after an update:",left,"of 12")
