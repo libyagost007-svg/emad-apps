@@ -725,7 +725,7 @@ public class IdaraTest {
                         if (l.getLineRight(0) < edge - 3) bad.add(cn + " «" + n + "»: يبدا عند " + l.getLineRight(0) + " من " + edge);
                         if (t.getRight() < w - 100 - 2) bad.add(cn + " «" + n + "»: الاسم مش جنب الأيقونة");
                         if (l.getLineLeft(0) < -1) bad.add(cn + " «" + n + "»: يطلع على النسبة");
-                        if (n.length() > 40 && l.getEllipsisCount(0) == 0) bad.add(cn + " «" + n + "»: الطويل ما تقصّش");
+                        if (n.length() > 40 && l.getEllipsisCount(0) == 0 && t.getPaint().measureText(n) > t.getWidth() - t.getPaddingLeft() - t.getPaddingRight()) bad.add(cn + " «" + n + "»: الطويل ما تقصّش");
                         if (n.equals("Snap!") && !t.getText().toString().equals("Snap!")) bad.add("النص نفسه تبدّل");
                     }
                 }
