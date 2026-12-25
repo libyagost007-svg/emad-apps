@@ -85,6 +85,7 @@ class FormatTest {
         val o = Runs.Builder().add(2, b).add(3, Fmt.PLAIN).build()
         assertEquals("a letter added at the end", listOf(b, b, Fmt.PLAIN, Fmt.PLAIN, Fmt.PLAIN, Fmt.PLAIN), list(Rules.runs("abcde", o, "abcdef", Fmt.PLAIN, null))); assertEquals(listOf(b, b, b, Fmt.PLAIN, Fmt.PLAIN, Fmt.PLAIN), list(Rules.runs("abcde", o, "abXcde", Fmt.PLAIN, null)))
         assertEquals(listOf(b), list(Rules.runs("", Runs.of(0), "x", b, null))); assertEquals(listOf(all), list(Rules.runs("", Runs.of(0), "x", b, all))); assertEquals(listOf(b, b, b), list(Rules.runs("م", Runs.of(1, b), "مرح", Fmt.PLAIN, null)))
+        assertTrue("a plain paste kept pieces of what it replaced", Rules.runs("a bold", Runs.Builder().add(2, Fmt.PLAIN).add(4, b).build(), "my bold", Fmt.PLAIN, null, false).plain)
         assertTrue(Rules.runs("نص", Runs.of(2), "نصوص", Fmt.PLAIN, null).plain)
     }
 

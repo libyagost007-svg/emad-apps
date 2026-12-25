@@ -84,7 +84,7 @@ object Kit {
     /** يغلق لوحة المفاتيح إن كانت ظاهرة ثم يخرج من المستند. */
     fun leave() { tap(By.pkg(app.packageName).desc(str(R.string.back))); check(gone(By.desc(str(R.string.doc_label)))) { "the editor stayed open" }; Thread.sleep(300) }
     /** ورقة خيارات المستند المفتوح، ثم أحد سطورها. */
-    fun option(id: Int) { tapText(str(R.string.options)); need(By.text(str(R.string.duplicate))); Thread.sleep(400); tapText(str(id)) }
+    fun option(id: Int) { tapText(str(R.string.options)); need(By.text(str(R.string.duplicate))); Thread.sleep(400); tapText(str(id)); Thread.sleep(900) }
     fun engine() = ime().let { c -> val f = c.javaClass.declaredMethods.first { it.name.startsWith("getEngine") }; f.isAccessible = true; f.invoke(c) as ly.emad.matn.editor.EditorEngine }
     fun newDoc(text: String? = null) { tapText(str(R.string.new_doc)); need(By.desc(str(R.string.doc_label))); ime(); Thread.sleep(500); if (text != null) type(text) }
     fun center(o: UiObject2): Point = o.visibleCenter

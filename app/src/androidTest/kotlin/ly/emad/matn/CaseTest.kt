@@ -32,9 +32,9 @@ class CaseTest {
         io { Kit.repo.raw("PRAGMA max_page_count = 30") }; Kit.type("آخر ما كُتب ".repeat(9000)); assertTrue(Kit.hasText(str(R.string.no_space))); Kit.tapDesc(str(R.string.back)); Kit.tapText(str(R.string.leave_go)); assertTrue(Kit.gone(By.desc(str(R.string.doc_label)))); assertTrue(Kit.text(id)!!.contains("كلام يملأ")); assertFalse(Kit.text(id)!!.contains("آخر ما كُتب"))
     }
     @Test fun c_rotationAndRecreationKeepEverything() {
-        io { Kit.make("طويل", Kit.paragraphs(60)) }; Kit.start(); Kit.tapText("طويل"); Kit.openEditor(); val c = Kit.ime(); ui { c.setSelection(3000, 3010) }; Thread.sleep(400); val seen = Kit.editor.text.take(60)
+        io { Kit.make("طويل", Kit.paragraphs(60)) }; Kit.start(); Kit.tapText("طويل"); Kit.openEditor(); val c = Kit.ime(); ui { c.setSelection(3000, 3010) }; Thread.sleep(400); val seen = Kit.editor.text.take(60); val eng = Kit.engine(); ui { eng.sizes.addLast("— turned —") }
         try { Kit.dev.setOrientationLeft(); Thread.sleep(2500); Kit.shot("c_land"); Kit.editor; val d = Kit.ime(); ui { assertEquals(10, d.getSelectedText(0)!!.length); d.finishComposingText(); d.commitText("كلمة بعد الدوران", 1) }; Kit.waitSaved() } finally { Kit.dev.setOrientationNatural(); Thread.sleep(2000) }
-        assertTrue(seen.isNotEmpty()); assertTrue(Kit.text(Kit.docs()[0].id)!!.contains("كلمة بعد الدوران")); assertTrue(Kit.editor.text.contains("كلمة بعد الدوران")); Kit.leave()
+        Kit.log("CASE turning: " + ui { eng.sizes.joinToString("; ") }); assertTrue(seen.isNotEmpty()); assertTrue(Kit.text(Kit.docs()[0].id)!!.contains("كلمة بعد الدوران")); assertTrue(Kit.editor.text.contains("كلمة بعد الدوران")); Kit.leave()
     }
     @Test fun d_leavingTheAppSavesAtOnce() {
         Kit.start(); Kit.newDoc("آخر جملة قبل الخروج"); Kit.dev.pressHome(); Thread.sleep(500); assertEquals("آخر جملة قبل الخروج", Kit.text(Kit.docs()[0].id)); assertEquals("20", "" + Kit.docs()[0].cursor.let { if (it == "آخر جملة قبل الخروج".length) 20 else it })

@@ -71,9 +71,11 @@ object Rules {
         return List(n + 1) { k -> if (k == 0) first else if (k == n && !tailEmpty) (if (old.size > 1) last else first) else first.next() }
     }
     /** تنسيق النص الداخل مكان [old]: الحروف التي لم تتغيّر في أوله وآخره تبقى كما كانت، وما بينها يأخذ [base]، أو تنسيق جاره إن كان [base] فارغًا. */
-    fun runs(old: CharSequence, oldRuns: Runs, new: CharSequence, near: Fmt, base: Fmt?): Runs {
+    fun runs(old: CharSequence, oldRuns: Runs, new: CharSequence, near: Fmt, base: Fmt?, typed: Boolean = true): Runs {
         if (oldRuns.plain && (base ?: near).plain && (old.isEmpty() || base == null)) return Runs.of(new.length)
         if (old.isEmpty()) return Runs.of(new.length, base ?: near)
+        // نص ملصوق فوق نص آخر يأخذ تنسيق أوله كله، والكتابة والتصحيح يبقيان ما لم يتغيّر
+        if (!typed) return Runs.of(new.length, base ?: oldRuns.at(0))
         val m = minOf(old.length, new.length); var p = 0; while (p < m && old[p] == new[p]) p++; var q = 0; while (q < m - p && old[old.length - 1 - q] == new[new.length - 1 - q]) q++
         val f = base ?: oldRuns.at(if (p > 0) p - 1 else 0)
         return Runs.Builder().add(oldRuns.slice(0, p)).add(new.length - p - q, f).add(oldRuns.slice(old.length - q, old.length)).build()

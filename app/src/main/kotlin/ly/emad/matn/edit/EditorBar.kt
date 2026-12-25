@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -27,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -43,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -64,6 +68,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -124,7 +129,8 @@ enum class Panel { FONT, COLOUR, PARA }
 @Composable private fun Toggle(text: Int, on: Boolean, slim: Boolean, enabled: Boolean, modifier: Modifier, shape: TextStyle, change: (Boolean) -> Unit) = Column(
     modifier.widthIn(max = 96.dp).heightIn(min = if (slim) 48.dp else 54.dp).clip(RoundedCornerShape(14.dp)).background(if (on) tones.soft else Color.Transparent).toggleable(on, enabled, Role.Checkbox) { change(it) }.alpha(if (enabled) 1f else .5f).padding(vertical = 4.dp), Arrangement.Center, Alignment.CenterHorizontally) {
     val name = stringResource(text); val c = if (on) tones.primary else tones.ink
-    Box(Modifier.height(22.dp).then(if (slim) Modifier.semantics { contentDescription = name } else Modifier), Alignment.Center) { Text(stringResource(R.string.glyph), Modifier.clearAndSetSemantics { }, color = c, style = Type.item.merge(TextStyle(fontWeight = FontWeight.Normal, fontSize = 17.sp, lineHeight = 22.sp)).merge(shape), maxLines = 1) }
+    val fixed = LocalDensity.current.density
+    Box(Modifier.height(if (slim) 30.dp else 24.dp).then(if (slim) Modifier.semantics { contentDescription = name } else Modifier), Alignment.Center) { CompositionLocalProvider(LocalDensity provides Density(fixed, 1f)) { Text(stringResource(R.string.glyph), Modifier.wrapContentHeight(unbounded = true).offset(y = (-3).dp).clearAndSetSemantics { }, color = c, style = Type.item.merge(TextStyle(fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 30.sp)).merge(shape), maxLines = 1, overflow = TextOverflow.Visible) } }
     if (!slim) Label(name, if (on) tones.primary else tones.mute, Type.tiny)
 }
 

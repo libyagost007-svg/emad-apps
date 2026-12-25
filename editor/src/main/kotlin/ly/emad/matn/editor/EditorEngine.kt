@@ -93,6 +93,8 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
     /** تُفتح لوحة المفاتيح مع ظهور المستند: مستند جديد، أو شاشة دارت أثناء الكتابة. */
     var openKeyboard = false
     fun paused(keys: Boolean = true) { openKeyboard = wantsFocus && keys }
+    /** آخر مقاسات الشاشة وما فعله كل منها بالمؤشر، للاختبارات. أرقام فقط. */
+    val sizes = ArrayDeque<String>()
     /** عدد الفقرات التي حُسب تخطيطها، للاختبارات. */
     var laidOut = 0; private set
 
@@ -128,7 +130,7 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
         val enter = '\n' in now; val first = o.styles.first()
         val styles = f?.newStyles ?: Rules.styles(o.styles, o.headEmpty, o.tailEmpty, now, rich?.styles)
         val base = if (pendingAt in at..at + n) pending else if (enter && o.tailEmpty && now[0] == '\n' && first.look != Look.BODY) Fmt.PLAIN else null
-        val runs = f?.newRuns ?: rich?.let { if (it.runs.length == count) it.runs else it.runs.slice(0, min(count, it.runs.length)).let { r -> Runs.Builder().add(r).add(count - r.length, Fmt.PLAIN).build() } } ?: Rules.runs(o.text, o.runs, now, o.near, base)
+        val runs = f?.newRuns ?: rich?.let { if (it.runs.length == count) it.runs else it.runs.slice(0, min(count, it.runs.length)).let { r -> Runs.Builder().add(r).add(count - r.length, Fmt.PLAIN).build() } } ?: Rules.runs(o.text, o.runs, now, o.near, base, typing)
         splice(at, n, count, runs, styles); found = null
         if (count > 0 || n > 0) { pending = null; pendingAt = -1 }
         if (f == null) history.record(Edit.Text(at, o.text, now, o.runs, runs, o.styles, styles), typing, selectionStart, selectionEnd, SystemClock.uptimeMillis())
@@ -140,7 +142,10 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
         override fun onSpanAdded(t: Spannable?, o: Any?, s: Int, e: Int) { if (o is CharacterStyle) dirty(s, e) }
         override fun onSpanRemoved(t: Spannable?, o: Any?, s: Int, e: Int) { if (o is CharacterStyle) dirty(s, e) }
         override fun onSpanChanged(t: Spannable?, o: Any?, a: Int, b: Int, c: Int, d: Int) {
-            if (o === Selection.SELECTION_START || o === Selection.SELECTION_END) version.intValue++
+            if (o === Selection.SELECTION_START || o === Selection.SELECTION_END) {
+                if (o === Selection.SELECTION_END && !editing && c != pendingAt) { pending = null; pendingAt = -1 }   // ابتعد المؤشر عن مكان الاختيار
+                version.intValue++
+            }
             else if (o is CharacterStyle && b - a != d - c && !editing) { dirty(a, b); dirty(c, d) }
         }
     }
@@ -249,6 +254,7 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
         val shrunk = h < height; if (width > 0 && height > 0) caretShown = caretAt(caret)?.let { it.bottom > 0 && it.top < height } ?: false
         if (w != width) keepPlace { width = w; height = h; forget() } else height = h
         if (caretShown || shrunk && wantsFocus) reveal() else scrollBy(0f)
+        sizes.addLast("$w×$h ${if (caretShown) "shown" else "away"} top $top+${topOffset.toInt()}"); if (sizes.size > 40) sizes.removeFirst()
         version.intValue++
     }
     private fun forget() { for (p in paragraphs) { p.layout = null; p.height = 0 } }
@@ -276,8 +282,8 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
     fun lay(i: Int): Paragraph {
         val p = paragraphs[i]; val rtl = isRtl(i)
         if (p.layout == null || p.rtl != rtl) {
-            val s = startOf(i); val own = SpannableString(text.subSequence(s, endOf(i))); val y = p.style; val n = own.length
-            if (!p.runs.plain) p.runs.forEach { a, b, f -> val z = min(b, n); if (!f.plain && z > a) own.setSpan(RunSpan(this, f, y.look), a, z, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+            val s = startOf(i); val own = SpannableString(text.subSequence(s, endOf(i))); val y = p.style
+            if (!p.runs.plain) dress(own, p.runs, this, y.look)
             p.rtl = rtl; p.indent = min(((y.level + if (y.list == ListKind.NONE) 0 else 1) * step).toInt(), width / 2); p.dx = if (rtl) 0 else p.indent
             val w = max(1, width - p.indent); val plain = build(own, y, w, rtl)
             p.layout = if (y.align == Align.JUSTIFY && plain.lineCount > 1) justify(own, plain, y, w, rtl) else plain
