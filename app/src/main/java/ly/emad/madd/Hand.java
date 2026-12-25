@@ -67,6 +67,9 @@ final class Hand {
         return true;
     }
 
+    /** أُطفئت الشاشة ونحن في الطريق: لا نفتح شيئًا بعدها. */
+    void cancel() { if (busy) { trace += " cancelled"; if (way == PANEL) shutPanel(); finish(false, 0); } }
+
     /** أُطفئت الخدمة ونحن في الطريق. */
     void stop() { h.removeCallbacksAndMessages(null); busy = wide = false; }
 

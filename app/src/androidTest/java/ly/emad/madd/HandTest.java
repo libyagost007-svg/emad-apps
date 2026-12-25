@@ -88,6 +88,11 @@ public class HandTest {
         start(false, false); all("wifi,plane"); open(); assertTrue(ui(() -> shade().tile("plane").getContentDescription().toString().contains("يفتح صفحة"))); tile("plane"); must("the page", 8000, () -> top().contains("settings")); nap(500); shot("light-plane"); assertFalse(plane()); other();
     }
 
+    @Test public void i_screenOffOnTheWay() {
+        start(false, true); ui(() -> { FullService.me.hand.run(new Ctl.Item("zzz", "شيء", R.drawable.i_plane, true, false, android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS), true, () -> false, null, (ok, left) -> { }); return 0; });
+        nap(700); sh("input keyevent 223"); must("stops", 6000, () -> !busy()); nap(5000); sh("input keyevent 224"); sh("wm dismiss-keyguard"); nap(1000); assertFalse("no page opened behind a dark screen: " + top() + Hand.trace, top().contains("settings")); other(); open(); shut();
+    }
+
     @Test public void h_twoPressesAtOnce() {
         start(false, true); all("wifi,plane"); tiles(QS); open(); tile("plane"); tile("plane"); tile("plane"); must("on", 16000, () -> plane()); until(6000, () -> !busy()); nap(2500); assertTrue("one change only", plane()); shut();
     }
