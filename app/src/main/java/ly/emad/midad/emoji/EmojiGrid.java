@@ -42,6 +42,20 @@ final class EmojiGrid extends View {
         }
     };
     private boolean dragging;
+    /** 3.1.8 his words «نبي سحب يمين يسار لتنقل بين صفحات الايموجي»: a sideways drag moves to the next or previous emoji page.
+     *  The page follows the finger; let go past a quarter of the width, or with a quick flick, and the next page slides in;
+     *  otherwise it goes back. The direction is decided once per touch by the larger move, so scrolling up and down is as before. */
+    interface Swipe {
+        /** dir +1 = the finger moves right, -1 = left. True when there is a page on that side. */
+        boolean can(int dir);
+        void go(int dir);
+        void started();
+    }
+    Swipe swipe;
+    private boolean sideways;
+    private float downRawX;
+    /** Test lines: the last sideways drag, «<dir> <went 0|1> <dx>». */
+    String swipeLine = "-";
     private int pressed = -1;
     private float scrollY;
     private int cols = 8;
@@ -149,6 +163,11 @@ final class EmojiGrid extends View {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 scroller.forceFinished(true);
+                animate().cancel();
+                setTranslationX(0);
+                setAlpha(1f);
+                sideways = false;
+                downRawX = e.getRawX();
                 downX = e.getX();
                 downY = lastY = e.getY();
                 dragging = false;
@@ -159,8 +178,21 @@ final class EmojiGrid extends View {
                 getParent().requestDisallowInterceptTouchEvent(true);
                 invalidate();
                 return true;
-            case MotionEvent.ACTION_MOVE:
-                if (!dragging && Math.abs(e.getY() - downY) > slop) { dragging = true; pressed = -1; removeCallbacks(longTask); }
+            case MotionEvent.ACTION_MOVE: {
+                float dxr = e.getRawX() - downRawX, dyr = e.getY() - downY;
+                if (!dragging && !sideways && swipe != null && Math.abs(dxr) > slop && Math.abs(dxr) > Math.abs(dyr) * 1.2f) {
+                    sideways = true;
+                    pressed = -1;
+                    removeCallbacks(longTask);
+                    swipe.started();
+                }
+                if (sideways) {
+                    int dir = dxr > 0 ? 1 : -1;
+                    setTranslationX(swipe.can(dir) ? dxr : dxr * 0.25f);   // no page on that side: it gives a little and comes back
+                    setAlpha(1f - Math.min(0.35f, Math.abs(getTranslationX()) / Math.max(1f, getWidth()) * 0.7f));
+                    return true;
+                }
+                if (!dragging && Math.abs(dyr) > slop) { dragging = true; pressed = -1; removeCallbacks(longTask); }
                 if (dragging) {
                     scrollY += lastY - e.getY();
                     clamp();
@@ -170,8 +202,35 @@ final class EmojiGrid extends View {
                 lastY = e.getY();
                 invalidate();
                 return true;
+            }
             case MotionEvent.ACTION_UP:
                 removeCallbacks(longTask);
+                if (sideways) {
+                    sideways = false;
+                    float dxr = e.getRawX() - downRawX;
+                    int dir = dxr > 0 ? 1 : -1;
+                    vt.computeCurrentVelocity(1000, maxFling);
+                    float vx = vt.getXVelocity();
+                    boolean far = Math.abs(dxr) > getWidth() / 4f;
+                    boolean flick = Math.abs(vx) > minFling * 4 && Math.signum(vx) == dir && Math.abs(dxr) > slop * 2;
+                    boolean go = (far || flick) && swipe.can(dir);
+                    swipeLine = dir + " " + (go ? 1 : 0) + " " + Math.round(dxr);
+                    pressed = -1;
+                    recycle();
+                    if (go) {
+                        final float w = Math.max(1f, getWidth());
+                        animate().translationX(dir * w).alpha(0.4f).setDuration(110).withEndAction(() -> {
+                            swipe.go(dir);
+                            setTranslationX(-dir * w * 0.5f);
+                            animate().translationX(0).alpha(1f).setDuration(150).start();
+                        }).start();
+                    } else {
+                        animate().translationX(0).alpha(1f).setDuration(160).start();
+                        if (swipe != null) swipe.go(0);
+                    }
+                    invalidate();
+                    return true;
+                }
                 if (longFired) { longFired = false; pressed = -1; recycle(); invalidate(); return true; }
                 if (dragging) {
                     vt.computeCurrentVelocity(1000, maxFling);
@@ -190,6 +249,7 @@ final class EmojiGrid extends View {
                 return true;
             case MotionEvent.ACTION_CANCEL:
                 removeCallbacks(longTask);
+                if (sideways) { sideways = false; animate().translationX(0).alpha(1f).setDuration(160).start(); }
                 pressed = -1;
                 recycle();
                 invalidate();

@@ -3884,6 +3884,88 @@ def emoji_search_checks():
     clear_field()
 
 
+def s_emoji_swipe():
+    """3.1.8 his words «نبي سحب يمين يسار لتنقل بين صفحات الايموجي»: a sideways swipe on the emoji moves to the next or previous
+    page (the pages run right to left like the tabs: the finger moving right brings in the page on the left). Short and slow
+    goes back; a quick flick goes on; no page past the first or the last; up and down still scrolls; nothing is typed."""
+    if not ensure_kb():
+        bad("keyboard for the emoji swipe")
+        return
+    clear_field()
+    kb.press("الرموز التعبيرية")
+    st = kb.wait_state(lambda s: s.panel == "emoji" and len(s.emojis) >= 5, 6)
+    if not check(st, "swipe: the emoji panel opens", repr(kb.state())):
+        close_panel()
+        return
+    tabs = st.named_xy("emoji_cat")
+    cats = list(tabs.keys())
+    W = int(ui.sh("wm size").split()[-1].split("x")[0]) if "x" in ui.sh("wm size") else 1080
+
+    def on(cat):
+        kb.tap(*tabs[cat])
+        return kb.wait_state(lambda s: s.get("emoji_tab") == cat and (s.emojis or cat in ("fav", "recent")), 3) or kb.state()
+
+    def row_y(s):
+        ys = sorted(e[2] for e in s.emojis) if s.emojis else []
+        return ys[len(ys) // 2] if ys else None
+
+    def sw(name, x1, x2, ms, y=None, y2=None):
+        s0 = kb.state()
+        y = y or row_y(s0) or 1500
+        ui.swipe(x1, y, x2, y2 or y, ms)
+        time.sleep(0.8)
+        return kb.wait_state(lambda s: s.get("emoji_swipe") not in (None, s0.get("emoji_swipe")) or s.get("emoji_tab") != s0.get("emoji_tab"), 2) or kb.state()
+
+    mid = cats[min(3, len(cats) - 2)]                      # a page with pages on both sides
+    i = cats.index(mid)
+    s = on(mid)
+    y = row_y(s)
+    s = sw("right", int(W * 0.25), int(W * 0.8), 300, y)
+    check(s.get("emoji_tab") == cats[i + 1], "swipe: the finger moving right goes to the next page, the tab on the left "
+          "(%s → %s, %r)" % (mid, s.get("emoji_tab"), s.get("emoji_swipe")))
+    s = sw("left", int(W * 0.8), int(W * 0.25), 300, y)
+    check(s.get("emoji_tab") == mid, "swipe: the finger moving left comes back (%r, %r)" % (s.get("emoji_tab"), s.get("emoji_swipe")))
+    s = sw("short", int(W * 0.5), int(W * 0.5) + int(W * 0.12), 900, y)
+    check(s.get("emoji_tab") == mid and (s.get("emoji_swipe") or "").split()[1:2] == ["0"],
+          "swipe: a short slow drag goes back to the same page (%r, %r)" % (s.get("emoji_tab"), s.get("emoji_swipe")))
+    s = sw("flick", int(W * 0.45), int(W * 0.45) + int(W * 0.2), 70, y)
+    check(s.get("emoji_tab") == cats[i + 1], "swipe: a quick short flick goes to the next page (%r, %r)"
+          % (s.get("emoji_tab"), s.get("emoji_swipe")))
+    s = on(cats[0])
+    s = sw("first", int(W * 0.8), int(W * 0.25), 300, y)
+    check(s.get("emoji_tab") == cats[0], "swipe: past the first page (⭐) nothing moves (%r)" % s.get("emoji_tab"))
+    s = on(cats[-1])
+    s = sw("last", int(W * 0.25), int(W * 0.8), 300, y)
+    check(s.get("emoji_tab") == cats[-1], "swipe: past the last page nothing moves (%r)" % s.get("emoji_tab"))
+    # up and down still scrolls the page, and a mostly-upward drag never changes the page
+    s = on(mid)
+    first = s.emojis[0][0] if s.emojis else None
+    ys = sorted(e[2] for e in s.emojis) if s.emojis else [1500]
+    s2 = sw("up", int(W * 0.5), int(W * 0.5) + 60, 400, max(ys), min(ys))
+    check(s2.get("emoji_tab") == mid and s2.emojis and s2.emojis[0][0] != first,
+          "swipe: a drag up still scrolls the emoji, the page stays (%r)" % s2.get("emoji_tab"))
+    # a long press opens its bar; a sideways swipe closes it and moves on
+    s = on(mid)
+    if s.emojis:
+        ch, x, yy = s.emojis[0]
+        ui.hold(x, yy, 800)
+        s3 = kb.wait_state(lambda q: q.get("emoji_long"), 3)
+        if check(s3, "swipe: a long press opens the emoji's bar first"):
+            s4 = sw("after long", int(W * 0.25), int(W * 0.8), 300, y)
+            check(not s4.get("emoji_long") and s4.get("emoji_tab") == cats[i + 1],
+                  "swipe: the swipe closes that bar and moves to the next page (%r)" % s4.get("emoji_tab"))
+    check(field_text() == "", "swipe: nothing was typed by the swipes", repr(field_text()))
+    s = on(mid)
+    if s.emojis:
+        ch, x, yy = s.emojis[0]
+        kb.tap(x, yy)
+        time.sleep(0.5)
+        check(field_text() == ch, "swipe: a tap on an emoji still types it (%s)" % ch, repr(field_text()))
+    shot("emoji-swipe")
+    close_panel()
+    clear_field()
+
+
 def s_emoji():
     if not ensure_kb():
         bad("keyboard for emoji")
@@ -4579,6 +4661,7 @@ def main():
             section("bar tools when there are no suggestions", s_bar_tools)
             section("emoji", s_emoji)
             section("3.1.6 the emoji panel's search", emoji_search_checks)
+            section("3.1.8 swiping between the emoji pages", s_emoji_swipe)
             section("language switch by key only + emoji style", s_lang_key)
         if B2 and heavy:
             section("clipboard", s_clipboard, need=150)

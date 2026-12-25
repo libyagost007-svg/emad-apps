@@ -81,6 +81,15 @@ public final class EmojiPanel implements Panel {
         grid.listener = this::type;
         grid.longListener = this::onLong;
         grid.onScroll = this::scheduleChanged;
+        grid.swipe = new EmojiGrid.Swipe() {
+            // the pages run right to left like the tabs under them: the finger moving right brings in the page on the left
+            @Override public boolean can(int dir) { int i = tabCats.indexOf(cat) + dir; return dir != 0 && i >= 0 && i < tabCats.size(); }
+            @Override public void go(int dir) {
+                if (dir != 0 && can(dir)) select(tabCats.get(tabCats.indexOf(cat) + dir));
+                else host.changed();
+            }
+            @Override public void started() { hideLong(); }
+        };
         area.addView(grid, new FrameLayout.LayoutParams(-1, -1));
         status = new TextView(c);
         status.setTextSize(13);
@@ -499,6 +508,7 @@ public final class EmojiPanel implements Panel {
         sb.append("emoji_style ").append(host.src().s(Prefs.EMOJI_STYLE, "system")).append('\n');
         sb.append("emoji_font ").append(style).append(' ').append(fontOn ? 1 : 0).append('\n');
         if (cat != null) sb.append("emoji_tab ").append(cat).append('\n');
+        sb.append("emoji_swipe ").append(grid.swipeLine).append('\n');
         int[] loc = new int[2];
         if (grid.getWidth() > 0 && grid.isShown()) {
             grid.getLocationOnScreen(loc);
