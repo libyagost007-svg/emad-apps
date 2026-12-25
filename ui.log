@@ -1,0 +1,109 @@
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+-rw-r--r-- 1 runner runner 117836 Jan  1  1981 /tmp/apk/assets/speech.mp3
+ext1.wav: 1 file pushed, 0 skipped. 1.1 MB/s (192044 bytes in 0.165s)
+/tmp/apk/assets/speech.mp3: 1 file pushed, 0 skipped. 165.8 MB/s (117836 bytes in 0.001s)
+/tmp/apk/assets/speech.mp3: 1 file pushed, 0 skipped. 173.1 MB/s (117836 bytes in 0.001s)
+/tmp/apk/assets/speech.mp3: 1 file pushed, 0 skipped. 177.2 MB/s (117836 bytes in 0.001s)
+ring.wav: 1 file pushed, 0 skipped. 514.5 MB/s (800044 bytes in 0.001s)
+Row: 0 display_name=سالم بوزيد, data1=+218 91-555-0001
+Row: 1 display_name=عادل الفيتوري, data1=00218917770002
+Row: 2 display_name=نوري, data1=0917770003
+/sdcard/Android/media/com.catalinagroup.callrecorder/CubeCallRecorder/All:
+total 1148
+-rw-rw---- 1 u0_a208 media_rw 117836 1981-01-01 01:01 0915550001 2026-12-22 06-00-00.mp3
+-rw-rw---- 1 u0_a208 media_rw 800044 2026-12-25 09:44 0916660009 2026-12-22 05-00-00.wav
+-rw-rw---- 1 u0_a208 media_rw 117836 1981-01-01 01:01 Call@هدى_20261222080000.mp3
+-rw-rw---- 1 u0_a208 media_rw 117836 1981-01-01 01:01 علي (0912223344) 2026-12-22 09-00-00.mp3
+
+/sdcard/Recordings/Call:
+total 192
+-rw-rw---- 1 u0_a208 media_rw 192044 2026-12-25 09:44 Call recording محمد_241222_101530.wav
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AppCallTest
+INSTRUMENTATION_STATUS: test=answeredCallLosesTheRinging
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AppCallTest
+INSTRUMENTATION_STATUS: test=answeredCallLosesTheRinging
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AudioEditTest
+INSTRUMENTATION_STATUS: test=mergeWithGapAndMixedRates
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AudioEditTest
+INSTRUMENTATION_STATUS: test=mergeWithGapAndMixedRates
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.PublicCopyTest
+INSTRUMENTATION_STATUS: test=oldRecordingsGetCopiesOnce
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.PublicCopyTest
+INSTRUMENTATION_STATUS: test=oldRecordingsGetCopiesOnce
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.Sada8Test
+INSTRUMENTATION_STATUS: test=lineCallBecomes8kbps
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.Sada8Test
+INSTRUMENTATION_STATUS: test=lineCallBecomes8kbps
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.Sada8Test
+INSTRUMENTATION_STATUS: test=quietFarSideIsRaisedAtSameSize
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.Sada8Test
+INSTRUMENTATION_STATUS: test=quietFarSideIsRaisedAtSameSize
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.Sada8Test
+INSTRUMENTATION_STATUS: test=silentRecordingStaysPlayable
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.Sada8Test
+INSTRUMENTATION_STATUS: test=silentRecordingStaysPlayable
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=a3_tab_long_press_drag
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=a3_tab_long_press_drag
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=d_settings
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=d_settings
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=e_settings_tabs_sim
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=e_settings_tabs_sim
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=g_names_rings_sim_swipe_order
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=g_names_rings_sim_swipe_order
+INSTRUMENTATION_STATUS_CODE: 0
+OK (10 tests)
+INSTRUMENTATION_CODE: -1
+D/AndroidRuntime( 4133): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+I/AndroidRuntime( 4133): Using default boot image
+I/AndroidRuntime( 4133): Leaving lock profiling enabled
+D/AndroidRuntime( 4133): Calling main entry com.android.commands.am.Am
+I/SadaTest( 4147): صدى 8 خط: 118321 ← 40607 بايت، 7.89 كيلوبت
+I/SadaTest( 4147): صدى 8 خط هادي: قبل صوتك -19.3 والطرف الثاني -35.3 (فرق 16.0) ← بعد -19.4 و-21.0 (فرق 1.5)، 7.90 كيلوبت
+I/SadaTest( 4147): الترتيب بعد السحب: [1, 2, 0, 3, 4, 5, 6, 7, 8, 9]
+I/SadaTest( 4147): حساب الشريحة في المحاكي: 1
+I/SadaTest( 4147): الشريحة في القائمة: sim:1:+15551234567:icon «+15551234567»
+I/AndroidRuntime( 4133): VM exiting with result code 0.
+01c-tab-dragged.png
+12-settings-rules.png
+12a-settings-top.png
+12b-settings-tab-order.png
+12c-settings-sim.png
+12z-settings-switches-quality.png
+13-settings-transcribe-cleanup.png
+24-contact-names.png
+25-names-sim-whatsapp.png
+26-cube-all-shown.png
+27-cube-search.png
+28-swiped-to-sada.png
+29-custom-tab-order.png
+UI TESTS PASSED
