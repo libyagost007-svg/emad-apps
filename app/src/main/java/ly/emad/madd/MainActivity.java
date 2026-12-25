@@ -95,11 +95,25 @@ public class MainActivity extends Activity {
         Configuration k = getResources().getConfiguration();
         // خط الهاتف الكبير والشاشة القصيرة: نصغر قليلًا حتى تكفي الشاشة
         s = Math.max(.72f, Math.min(1, k.screenHeightDp / 740f) / Math.max(1, (k.fontScale - 1) * .7f + 1));
+        android.view.View box = findViewById(android.R.id.content);
+        int w = Ui.dp(this, k.screenWidthDp), room = Ui.dp(this, k.screenHeightDp);
+        if (box != null && box.getHeight() > 0 && Math.abs(box.getWidth() - w) < Ui.dp(this, 8)) room = Math.min(room, box.getHeight());
+        for (int i = 0; i < 7; i++) {
+            make();
+            if (page.equals("apps") || page.equals("skip") || s < .56f) break;         // قوائم تُسحب
+            root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            if (root.getMeasuredHeight() <= room) break;
+            s *= Math.max(.9f, Math.min(.98f, (float) room / root.getMeasuredHeight()));
+        }
+        setContentView(root);
+    }
+
+    private void make() {
         root = Ui.col(this);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         root.setPadding(dp(20), dp(18), dp(20), dp(16));
         root.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF0E3139, Ui.SEA, Ui.DEEP}));
-        switch (p) {
+        switch (page) {
             case "tiles": tiles(); break;
             case "apps": apps(); break;
             case "place": place(); break;
@@ -107,7 +121,6 @@ public class MainActivity extends Activity {
             case "skip": skip(); break;
             default: page = "home"; home();
         }
-        setContentView(root);
     }
 
     private void title(String name, String sub) {

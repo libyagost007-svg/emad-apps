@@ -77,8 +77,10 @@ class Kit {
         other(); must("strip up", 6000, () -> dock() != null && dock().running() && dock().isFull == fullMode && !ui(() -> dock().hidden()));
         nap(1200);
     }
-    static void app(String page) { sh("am start -n " + ME + "/.MainActivity --es page " + page); must("our app on top", 9000, () -> top().contains(".MainActivity")); nap(700); }
-    static void other(String... flags) { StringBuilder s = new StringBuilder("am start -n " + OTHER + "/ly.emad.madd.other.Other"); for (String f : flags) s.append(" --ez ").append(f).append(" true"); sh(s.toString()); must("other app on top", 9000, () -> top().contains("Other")); nap(1000); }
+    /** A page of Settings that is still opening may come over what was asked for, so ask again. */
+    static void front(String start, String name) { for (int k = 0; k < 4; k++) { sh(start); if (until(3500, () -> top().contains(name))) { nap(250); if (top().contains(name)) return; } } must(name + " on top", 3000, () -> top().contains(name)); }
+    static void app(String page) { front("am start -n " + ME + "/.MainActivity --es page " + page, ".MainActivity"); nap(700); }
+    static void other(String... flags) { StringBuilder s = new StringBuilder("am start -n " + OTHER + "/ly.emad.madd.other.Other"); for (String f : flags) s.append(" --ez ").append(f).append(" true"); front(s.toString(), "Other"); nap(1000); }
     static String top() { String s = sh("dumpsys activity activities"); java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:topResumedActivity|ResumedActivity)[=:].*? (\\S+/\\S+)").matcher(s); return m.find() ? m.group(1) : "?"; }
     static String focus() { String f = ""; for (String l : sh("dumpsys window").split("\n")) if (l.contains("mCurrentFocus")) f = l.trim(); return f; }
     static void clearLog() { sh("logcat -c"); }
