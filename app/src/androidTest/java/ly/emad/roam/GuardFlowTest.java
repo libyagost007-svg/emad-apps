@@ -1666,6 +1666,13 @@ public class GuardFlowTest {
                 android.graphics.Rect r = new android.graphics.Rect();
                 t.getPaint().getTextBounds("أ", 0, 1, r);
                 assertTrue("همزة " + r.top + " سطر " + t.getBaseline(), t.getBaseline() + r.top >= 0);
+                // والمدة («أنا متاح الآن») أوطى منها في خط تجوال: ما تنقصش على كل المقاسات
+                for (int z = 11; z <= 34; z++) for (android.graphics.Typeface f : new android.graphics.Typeface[]{Ui.reg, Ui.bold}) {
+                    t.setTypeface(f); t.setTextSize(z); t.setText("الآن");
+                    t.measure(0, 0); t.layout(0, 0, t.getMeasuredWidth(), t.getMeasuredHeight());
+                    t.getPaint().getTextBounds("آ", 0, 1, r);
+                    assertTrue("مدة " + z + ": " + r.top + " سطر " + t.getBaseline(), t.getBaseline() + r.top >= 0);
+                }
             });
             shot130("130-net");
             // خط مثبّت واختار له نوع ثاني: التثبيت يتبعه

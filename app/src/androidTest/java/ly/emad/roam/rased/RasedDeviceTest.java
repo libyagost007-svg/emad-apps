@@ -593,6 +593,7 @@ public class RasedDeviceTest {
         // الشركة تتأخر 3 ثواني في كل رد، باش نشوفوا الدائرة والخطوة والكود والخط يمشي
         Ussd.fakeDelay = 3000;
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            waitView(s, "line.refresh.s2", 8000);
             click(s, "line.refresh.s2");
             waitView(s, "line.spin.s2", 5000);
             waitText(s, "line.progress.text.s2", "جارٍ الاستعلام عن الرصيد");
@@ -622,7 +623,9 @@ public class RasedDeviceTest {
         Ussd.Fake f0 = Ussd.fake;
         Ussd.fake = (sub, code) -> sub == 2 ? "ERR:NONET" : f0.reply(sub, code);
         Ussd.sent.clear();
+        RasedActivity.autoOnOpenForTest = false;     // التحديث وقت الفتح يخبّي زر ↻ لو ما فيش قراية جديدة لأي خط
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            waitView(s, "line.refresh.s2", 8000);     // «✓ تم» من اختبار قبله تقعد 3 ثواني مكان الزر
             click(s, "line.refresh.s2");
             String e = waitText(s, "line.error.s2", "لا توجد شبكة");
             assertTrue(e, e.contains("آخر قراءة"));
@@ -631,7 +634,7 @@ public class RasedDeviceTest {
             synchronized (Ussd.sent) { for (String x : Ussd.sent) if (x.startsWith("2|")) n++; }
             assertEquals("ما يكملش باقي الأكواد بلا شبكة", 1, n);
             shot("17-no-network");
-        } finally { Ussd.fake = f0; }
+        } finally { RasedActivity.autoOnOpenForTest = true; Ussd.fake = f0; }
     }
 
     @Test public void t18_airplaneAndSilentCompany() {
@@ -642,8 +645,10 @@ public class RasedDeviceTest {
         Ussd.Fake f0 = Ussd.fake;
         long old = Ussd.TIMEOUT_MS;
         Ussd.sent.clear();
+        RasedActivity.autoOnOpenForTest = false;     // التحديث وقت الفتح يخبّي زر ↻ لو ما فيش قراية جديدة لأي خط
         try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
             Ussd.fakeAirplane = true;
+            waitView(s, "line.refresh.s2", 8000);     // «✓ تم» من اختبار قبله تقعد 3 ثواني مكان الزر
             click(s, "line.refresh.s2");
             waitText(s, "line.error.s2", "وضع الطيران");
             assertFalse("ما يبعثش كود في وضع الطيران", sentAny("2|"));
@@ -651,11 +656,12 @@ public class RasedDeviceTest {
             Ussd.TIMEOUT_MS = 2500;
             Ussd.fake = (sub, code) -> sub == 2 ? "ERR:SILENT" : f0.reply(sub, code);
             SystemClock.sleep(600);
+            waitView(s, "line.refresh.s2", 8000);     // «✓ تم» من اختبار قبله تقعد 3 ثواني مكان الزر
             click(s, "line.refresh.s2");
             waitText(s, "line.error.s2", "لم ترد الشركة");
             assertTrue(text(s, "line.balance.s2").contains("18.750"));
             shot("18-silent");
-        } finally { Ussd.fake = f0; Ussd.TIMEOUT_MS = old; Ussd.fakeAirplane = false; }
+        } finally { RasedActivity.autoOnOpenForTest = true; Ussd.fake = f0; Ussd.TIMEOUT_MS = old; Ussd.fakeAirplane = false; }
         long end = SystemClock.uptimeMillis() + 10000;
         while (Ussd.busy() && SystemClock.uptimeMillis() < end) SystemClock.sleep(100);
     }
@@ -998,7 +1004,8 @@ public class RasedDeviceTest {
             // المدار: قائمة خدماته غير
             click(s, "svc.line.s2");
             click(s, "svc.group.0");
-            assertNotNull(find(s, "svc.الحصة الحالية"));
+            assertNotNull(find(s, "svc.قائمة الإنترنت"));
+            assertNull("*000*0# انشال", find(s, "svc.الحصة الحالية"));
             assertNull(find(s, "svc.نقاطي"));
             shot("30-madar-services");
         }
@@ -1899,5 +1906,65 @@ public class RasedDeviceTest {
                 assertEquals(List.of("0"), typed());
             });
         } finally { ly.emad.roam.FakeUssdActivity.stickyCode = null; replies.put("*000#", keep); replies.put("*111#", bal); }
+    }
+
+    /** أكواد فيديو 25 ديسمبر: غير المؤكد يقول إنه غير مؤكد، وما ينبعت شي قبل التأكيد، والرسالة تتجهز بس. */
+    @Test public void t70_videoCodesAskFirstAndSayUnsure() {
+        replies.put("*121*1*1#", "رقمك 0920000000 ورصيدك 4.200 د.ل");
+        replies.put("*121*3*3*1#", "1.عند الإغلاق\n2.عند الإغلاق والانشغال");
+        RasedActivity.lastSms = null;
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            openServicesOn(s, "s3");
+            click(s, "svc.group." + Services.G_INQ);
+            Ussd.sent.clear();
+            shot("70a-inquiry-list");
+            click(s, "svc.رقمك ورصيدك");
+            assertTrue(text(s, "sess.confirm.warn"), text(s, "sess.confirm.warn").contains("لم نجد هذا الكود في موقع ليبيانا"));
+            assertTrue(text(s, "sess.confirm.code").contains("*121*1*1#"));
+            assertFalse(sentAny("3|*121*1*1"));
+            shot("70b-unsure-confirm");
+            click(s, "sess.cancel");
+            assertFalse("إلغاء: ما ينبعتش شي", sentAny("3|*121*1*1"));
+            // نفس الكود مكتوب باليد: نفس السؤال
+            type(s, "svc.typed", "*121*1*1#");
+            click(s, "svc.typed.go");
+            assertTrue(text(s, "sess.confirm.warn").contains("لم نجد هذا الكود"));
+            assertFalse(sentAny("3|*121*1*1"));
+            click(s, "sess.confirm");
+            waitText(s, "sess.reply", "4.200");
+            assertTrue(sent("3|*121*1*1#"));
+            s.onActivity(RasedActivity::onBackPressed);
+            SystemClock.sleep(300);
+            // 4 إلى 130: رسالة جاهزة، وما تنبعتش وحدها
+            click(s, "svc.هل تدعم الشريحة 4G؟");
+            assertTrue(text(s, "sess.confirm.warn").contains("لم نجد هذا الكود"));
+            assertTrue(text(s, "sess.confirm.code").contains("130"));
+            assertNull(RasedActivity.lastSms);
+            click(s, "sess.confirm");
+            assertEquals("130|4", RasedActivity.lastSms);
+            // تنبيه المكالمات الفائتة: مدفوع، وكل خطوة بتأكيد
+            click(s, "svc.group." + Services.G_CMD);
+            shot("70c-commands-list");
+            click(s, "svc.نوع تنبيه المكالمات الفائتة");
+            assertTrue(text(s, "sess.confirm.warn").contains("مدفوعة"));
+            assertFalse(sentAny("3|*121*3*3"));
+            click(s, "sess.confirm");
+            waitText(s, "sess.reply", "عند الإغلاق");
+            click(s, "sess.opt.1");
+            assertNotNull("الخيار بتأكيد زادة", find(s, "sess.confirm"));
+            assertFalse(sent("3|*121*3*3*1*1#"));
+            click(s, "sess.cancel");
+            s.onActivity(RasedActivity::onBackPressed);
+            SystemClock.sleep(300);
+            click(s, "svc.أنا متاح الآن");
+            assertTrue(text(s, "sess.confirm.code").contains("*121*3*3*2#"));
+            click(s, "sess.cancel");
+            assertFalse(sent("3|*121*3*3*2#"));
+            // المدار: ما فيهش أكواد ليبيانا
+            click(s, "svc.line.s2");
+            click(s, "svc.group.0");
+            assertNull(find(s, "svc.رقمك ورصيدك"));
+            assertNull(find(s, "svc.هل تدعم الشريحة 4G؟"));
+        } finally { replies.remove("*121*1*1#"); replies.remove("*121*3*3*1#"); }
     }
 }
