@@ -1,0 +1,41 @@
+Performing Streamed Install
+Success
+
+PASS full mode starts the shade
+PASS full mode: a swipe opens the shade
+PASS full mode: back closes it
+Performing Streamed Install
+Success
+
+PASS over 1.0: comes back by itself, full mode still on
+PASS over 1.0: a swipe opens the shade
+PASS over 1.0: back closes it
+over 1.0 service capabilities 33
+PASS over 1.0: airplane mode on with one press
+PASS over 1.0: no page of the settings
+PASS over 1.0: airplane mode off with one press
+PASS over 1.0: no page of the settings
+['versionCode=2', 'targetSdk=28', 'versionName=1.1']
+PASS comes back after a restart by itself
+PASS after a restart: a swipe opens the shade
+PASS after a restart: back closes it
+after a restart service capabilities 33
+PASS after a restart: airplane mode on with one press
+PASS after a restart: no page of the settings
+PASS after a restart: airplane mode off with one press
+PASS after a restart: no page of the settings
+PASS comes back after being killed
+PASS after a kill: a swipe opens the shade
+PASS after a kill: back closes it
+Performing Streamed Install
+Success
+
+PASS comes back after an update
+PASS after an update: a swipe opens the shade
+PASS after an update: back closes it
+PASS light mode takes over
+PASS light mode: a swipe opens the shade
+PASS light mode: back closes it
+PASS Wi-Fi button changes Wi-Fi in the shrunk build
+PASS no crash
+
