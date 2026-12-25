@@ -14,5 +14,8 @@
             <intent-filter><action android:name="android.service.autofill.AutofillService" /></intent-filter>
             <meta-data android:name="android.autofill" android:resource="@xml/autofill" />
         </service>
+        <!-- 3.1.9: serves a small made-up picture for «copy_pic» (read only through the clipboard's grant) -->
+        <provider android:name=".PicProvider" android:authorities="ly.emad.otphost.pic" android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

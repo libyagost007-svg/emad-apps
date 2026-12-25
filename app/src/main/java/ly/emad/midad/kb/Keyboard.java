@@ -228,7 +228,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         closeStrip();
         setAutofill(null);
         acArmed = false;
-        bar.set(null, 0, isRtlLang());
+        bar.set(null, 0, barRtl());
         out.schedule();
     }
 
@@ -311,6 +311,10 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     }
 
     private boolean isRtlLang() { return "ar".equals(lang); }
+
+    /** 3.1.9 his words «نسخ منسوخ يكون يمين وكل شي يمين ف لغة انجليزية»: the bar above the keys and the select/copy/paste row
+     *  keep the Arabic order (pill on the right, tools after it) in English too; the letter keys don't change. */
+    private boolean barRtl() { return true; }
 
     private boolean swipeOn() {
         if (!"key".equals(src.s(Prefs.LANG_SWITCH, "both"))) return true;
@@ -545,17 +549,45 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             }
             emojiOne = null;
         }
-        if (!src.b(Prefs.CLIP_CHIP, true) || noSuggest || ly.emad.midad.clip.ClipTabs.locked(ctx)) return null;
-        if (!TextLogic.currentWord(b).isEmpty()) return null;
-        ly.emad.midad.clip.ClipRules.Item it;
-        try { it = ly.emad.midad.clip.ClipStore.latest(ctx); } catch (Throwable t) { return null; }
-        if (it == null || it.id.equals(clipClosed)) return null;
-        String one = it.text.replace('\n', ' ').trim();
-        List<Suggester.Sug> l = new ArrayList<>();
-        l.add(new Suggester.Sug(one, Suggester.Sug.CLIP, it.id, it.text, 0));
-        boolean fresh = System.currentTimeMillis() - it.time < CLIP_FRESH_MS;
-        return fresh ? l : null;
+        return null;
     }
+
+    /** 3.1.9: the newest picture shown in the pill (kept for the tap). */
+    private ly.emad.midad.clip.Pics.Pic chipPic;
+
+    /** 3.1.9 his words «ليش بعد نكتب نس منسوخ يعقد يختفي»: in 3.1.8 the pill showed only while no word was being typed (a
+     *  letter brought the suggestions or the tools without it), so it came and went between words. Now it is its own part of
+     *  the bar and stays, beside the words or the tools, until it is used, closed with × or replaced by a newer copy: the
+     *  newest of the copied text and the newest picture (a copied picture or a screenshot) he hasn't sent yet. Never in a
+     *  password field (noSuggest), with the clipboard locked, or (a picture) on the lock screen. */
+    private Suggester.Sug chipItem() {
+        chipPic = null;
+        if (!src.b(Prefs.CLIP_CHIP, true) || noSuggest || ly.emad.midad.clip.ClipTabs.locked(ctx)) return null;
+        ly.emad.midad.clip.ClipRules.Item it = null;
+        try { it = ly.emad.midad.clip.ClipStore.latest(ctx); } catch (Throwable ignored) { }
+        if (it != null && it.id.equals(clipClosed)) it = null;
+        ly.emad.midad.clip.Pics.Pic p = null;
+        if (!screenLocked()) {
+            try { p = ly.emad.midad.clip.Pics.newest(ctx, src); } catch (Throwable ignored) { }
+        }
+        if (p != null && p.id.equals(clipClosed)) p = null;
+        if (p != null && (it == null || p.time > it.time)) {
+            chipPic = p;
+            return new Suggester.Sug(p.isShot() ? "لقطة شاشة" : "صورة", Suggester.Sug.PIC, p.id, null, 0);
+        }
+        if (it == null) return null;
+        return new Suggester.Sug(it.text.replace('\n', ' ').trim(), Suggester.Sug.CLIP, it.id, it.text, 0);
+    }
+
+    private boolean screenLocked() {
+        try {
+            android.app.KeyguardManager km = ctx.getSystemService(android.app.KeyguardManager.class);
+            return km != null && km.isKeyguardLocked();
+        } catch (Throwable t) { return false; }
+    }
+
+    /** 3.1.9: a copy or a picture came in while the keyboard shows: the pill follows at once. */
+    public void clipRefresh() { if (!destroyed) updateSuggestions(); }
 
     private void updateSuggestions() {
         long t0 = Timing.start();
@@ -564,7 +596,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     private void updateSuggestionsTimed() {
         if (destroyed) return;
-        editRow.setRtl(isRtlLang());
+        editRow.setRtl(barRtl());
         List<Suggester.Sug> l = null;
         sugFor = "";
         List<Suggester.Sug> code = lensActive || searching() ? null : otpItems();
@@ -575,11 +607,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                     // a long look back: the words of this field count first in the suggestions
                     CharSequence b = editor.before(800);
                     l = ownItems(b);
-                    if (l == null) {
-                        l = sug.suggest(src, b, lang);
-                        // an older copy still shows when the bar would show nothing else
-                        if ((l == null || l.isEmpty()) && emojiOne == null) l = clipWhenIdle(b);
-                    }
+                    if (l == null) l = sug.suggest(src, b, lang);
                     String bs = b == null ? "" : b.toString();
                     int i = bs.length();
                     while (i > 0 && !Character.isWhitespace(bs.charAt(i - 1))) i--;
@@ -588,7 +616,14 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             } catch (Throwable ignored) { }
         }
         try { bar.setKeyHeight(kv.baseKey() - look.dp(9)); } catch (Throwable ignored) { }
-        bar.set(l, clamp(src.i(Prefs.SUG_COUNT, 3), 1, 7), isRtlLang());
+        // the pill: not beside a code from رسائلي, the emoji counts, the lens or the emoji search
+        boolean emojiStrip = l != null && !l.isEmpty() && l.get(0).kind == Suggester.Sug.EMOJI_X;
+        Suggester.Sug chip = code != null || emojiStrip || lensActive || searching() ? null : chipItem();
+        if (chip == null) chipPic = null;
+        bar.set(l, clamp(src.i(Prefs.SUG_COUNT, 3), 1, 7), barRtl(), chip);
+        if (chipPic != null) {
+            try { bar.setChipThumb(ly.emad.midad.clip.Pics.thumb(ctx, chipPic, Math.round(look.dp(48)))); } catch (Throwable ignored) { }
+        }
         out.schedule();
     }
 
@@ -1026,17 +1061,6 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         onCommand(k, cmd, false);
     }
 
-    private List<Suggester.Sug> clipWhenIdle(CharSequence before) {
-        if (!src.b(Prefs.CLIP_CHIP, true) || noSuggest || ly.emad.midad.clip.ClipTabs.locked(ctx)) return null;
-        if (!TextLogic.currentWord(before == null ? "" : before.toString()).isEmpty()) return null;
-        ly.emad.midad.clip.ClipRules.Item it;
-        try { it = ly.emad.midad.clip.ClipStore.latest(ctx); } catch (Throwable t) { return null; }
-        if (it == null || it.id.equals(clipClosed)) return null;
-        List<Suggester.Sug> l = new ArrayList<>();
-        l.add(new Suggester.Sug(it.text.replace('\n', ' ').trim(), Suggester.Sug.CLIP, it.id, it.text, 0));
-        return l;
-    }
-
     /** 3.1.3: a word held in the bar leaves his words (it comes back only if he types it again). */
     @Override public void onSugLong(Suggester.Sug s) {
         if (s == null || sug == null || noLearn) return;
@@ -1056,6 +1080,27 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         clipClosed = s.data;
         afterEdit();
     }
+
+    /** 3.1.9: the picture in the pill goes into the field; once sent it leaves the pill and the clipboard. A field that takes
+     *  no pictures keeps it, with a word why (it wasn't used). */
+    private void sendPic() {
+        final ly.emad.midad.clip.Pics.Pic p = chipPic;
+        if (p == null) return;
+        ly.emad.midad.clip.Pics.file(ctx, p, f -> {
+            if (destroyed) return;
+            boolean ok = false;
+            if (f != null) try { ok = editor.commitImage(f, p.mime); } catch (Throwable ignored) { }
+            picLast = (ok ? "sent " : f == null ? "unread " : "refused ") + p.id;
+            if (ok) ly.emad.midad.clip.Pics.markUsed(ctx, p);
+            else try {
+                android.widget.Toast.makeText(ctx, f == null ? "تعذّرت قراءة الصورة" : "هذه الخانة لا تقبل الصور", android.widget.Toast.LENGTH_SHORT).show();
+            } catch (Throwable ignored) { }
+            updateSuggestions();
+        });
+    }
+
+    /** Test hook: what became of the last picture tap («sent|refused|unread <id>»). */
+    String picLast = "-";
 
     /** Emoji ×n: the one he typed becomes n (a field with a length limit keeps whole emoji only). */
     private void multiplyEmoji(Suggester.Sug s) {
@@ -1101,6 +1146,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             afterEdit();
             return;
         }
+        if (s.kind == Suggester.Sug.PIC) { sendPic(); return; }
         if (s.kind == Suggester.Sug.CLIP) {
             editor.commit(s.full == null ? s.text : s.full);
             try { ly.emad.midad.clip.ClipStore.onPasted(ctx, s.data); } catch (Throwable ignored) { }
@@ -1294,7 +1340,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         page = lang;
         updateKv();
         eSearch.onShow();
-        bar.set(null, 0, isRtlLang());
+        bar.set(null, 0, barRtl());
         out.schedule();
     }
 
@@ -1432,7 +1478,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (pv != null) s.append("preview ").append(KeyboardView.clean(pv)).append('\n');
         s.append("sug_for ").append(KeyboardView.clean(sugFor)).append('\n');
         List<Suggester.Sug> items = bar.items();
-        if (!items.isEmpty() && bar.getWidth() > 0) {
+        if ((!items.isEmpty() || bar.chipCell() != null) && bar.getWidth() > 0) {
             bar.getLocationOnScreen(loc);
             for (int i = 0; i < items.size(); i++) {
                 RectF r = bar.cell(i);
@@ -1449,6 +1495,18 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                 if (it.kind == Suggester.Sug.CLIP) s.append(' ').append(Math.round(r.height()));
                 s.append('\n');
             }
+            RectF ch = bar.chipCell();
+            Suggester.Sug chs = bar.chip();
+            if (ch != null && chs != null) {
+                // 3.1.9: the pill apart from the words; a picture by its kind only
+                if (chs.kind == Suggester.Sug.PIC) s.append("pic_chip ").append(chs.data.charAt(0) == 's' ? "shot" : "copied");
+                else s.append("clip_chip ").append(KeyboardView.clean(chs.text));
+                s.append(' ').append(Math.round(loc[0] + ch.centerX())).append(' ').append(Math.round(loc[1] + ch.centerY()))
+                        .append(' ').append(Math.round(ch.height())).append('\n');
+                s.append("chip_box ").append(Math.round(ch.width())).append(' ').append(Math.round(ch.left)).append(' ')
+                        .append(Math.round(ch.right)).append(' ').append(bar.getWidth()).append('\n');
+            }
+            s.append("pic_last ").append(picLast).append('\n');
             RectF cc = bar.closeCell();
             if (cc != null) s.append("clip_close ").append(Math.round(loc[0] + cc.centerX())).append(' ').append(Math.round(loc[1] + cc.centerY())).append('\n');
         }

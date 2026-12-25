@@ -14,6 +14,8 @@ public interface Suggester {
         public static final int EMOJI = 6;
         /** 3.1.6: a verification code from رسائلي (data = the code; tap types it). Kept in memory only. */
         public static final int OTP = 7;
+        /** 3.1.9: the newest picture (copied or a screenshot) in the bar's chip (data = its id; tap sends it). */
+        public static final int PIC = 8;
         public final String text;
         public final int kind;
         /** EMOJI_X: the emoji and its count; CLIP: the item id and the full text. */

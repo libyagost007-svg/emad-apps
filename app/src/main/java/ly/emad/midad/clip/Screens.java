@@ -193,6 +193,7 @@ public final class Screens {
 
     public static boolean used(Context c, Shot s) {
         if (c == null || s == null) return false;
-        try { return Prefs.get(c).getLong(USED, -1) == s.id; } catch (Throwable t) { return false; }
+        // 3.1.9: a picture sent from the bar's chip counts too (everything up to its time)
+        try { return Prefs.get(c).getLong(USED, -1) == s.id || s.addedMs <= Pics.usedUntil(c); } catch (Throwable t) { return false; }
     }
 }

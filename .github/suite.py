@@ -3755,6 +3755,116 @@ def s_emoji_sug():
     clear_field()
 
 
+def s_pill_319():
+    """3.1.9 his words «نسخ منسوخ يكون يمين وكل شي يمين ف لغة انجليزية» and «ليش بعد نكتب نس منسوخ يعقد يختفي نبي مساحة ظهوره
+    اقل للنصف»: the pill sits at the right in Arabic and in English, the tools and the select/copy/paste row keep the Arabic
+    order in English, the pill takes at most a quarter of the bar, and it stays beside the suggestions or the tools while he
+    types (no coming and going between words) until he uses it, closes it or copies something new."""
+    if not ensure_kb():
+        bad("keyboard for the pill")
+        return
+    switch_lang("ar")
+
+    def look(why):
+        st = kb.wait_state(lambda s: s.all("clip_chip") and s.get("chip_box") and s.get("bar_box"), 4)
+        if not st:
+            return None
+        v = st.all("clip_chip")[0].rsplit(" ", 3)
+        w, l, r, bw = [int(x) for x in st.get("chip_box").split()]
+        bb = [int(x) for x in st.get("bar_box").split()]
+        return {"st": st, "text": v[0], "x": int(v[1]), "y": int(v[2]), "w": w, "l": l, "r": r, "bw": bw, "bb": bb}
+
+    def tools_x(st):
+        out = {}
+        for v in st.all("bar_tool"):
+            q = v.split()
+            out[" ".join(q[:-2])] = int(q[-2])
+        return out
+
+    copy_ascii("lima8pill")
+    clear_field()
+    a = look("ar")
+    if not check(a, "pill: a new copy shows in the bar", repr(kb.state().all("clip_chip"))):
+        return
+    check(a["text"] == "lima8pill", "pill: it shows the copied text (%r)" % a["text"])
+    check(a["w"] <= a["bw"] * 0.27 + 2, "pill: it takes at most a quarter of the bar, half of 3.1.8's (%d of %d px)" % (a["w"], a["bw"]))
+    check(a["r"] >= a["bw"] - ui.dp(12), "pill: at the bar's right end in Arabic (%d..%d of %d)" % (a["l"], a["r"], a["bw"]))
+    tx = tools_x(a["st"])
+    check(len(tx) >= 4 and all(x < a["x"] for x in tx.values()), "pill: the tools sit to its left, more of them fit (%r)" % tx)
+    shot("pill-arabic")
+    er_ar = a["st"].named_xy("edit_row")
+    # typing: the pill stays beside the words, at every step (no coming and going between words)
+    seen = []
+    for ch in ("م", "ر", " ", "ح", "ب"):
+        kb.type_text(ch)
+        time.sleep(0.5)
+        seen.append(bool(kb.state().all("clip_chip")))
+    check(all(seen), "pill: it stays while he types letters, a space and the next word (%r)" % seen)
+    clear_field()
+    kb.type_text("مر")
+    st = kb.wait_state(lambda s: s.all("clip_chip") and s.sugs, 4)
+    if check(st, "pill: beside the suggestions while a word is typed", repr((kb.state().all("clip_chip"), kb.state().sugs))):
+        cx = int(st.all("clip_chip")[0].rsplit(" ", 3)[1])
+        check(all(x < cx for _, x, _ in st.sugs), "pill: the suggestions sit to its left (%r, pill at %d)" % (st.sugs, cx))
+        w0, x0, y0 = st.sugs[0]
+        kb.tap(x0, y0)
+        time.sleep(0.6)
+        check(field_text().strip() == w0, "pill: a suggestion beside it still types (%r → %r)" % (w0, field_text()))
+        check(kb.wait_state(lambda s: s.all("clip_chip"), 3), "pill: still there after the suggestion")
+        shot("pill-typing")
+    clear_field()
+    kb.type_text("ظظظظ")
+    st = kb.wait_state(lambda s: s.all("clip_chip"), 3)
+    check(st, "pill: it stays with a word that has no suggestions", repr(kb.state().all("bar_tool")))
+    clear_field()
+    # English: the same arrangement as Arabic; the letter keys stay as they are
+    if check(switch_lang("en"), "pill: English for the bar's direction"):
+        e = look("en")
+        if check(e, "pill: the copy still shows in English", repr(kb.state().all("clip_chip"))):
+            check(e["r"] >= e["bw"] - ui.dp(12), "pill: at the bar's right end in English too (%d..%d of %d)" % (e["l"], e["r"], e["bw"]))
+            tx = tools_x(e["st"])
+            names = [n for n in ("الرموز_التعبيرية", "الحافظة", "الترجمة", "استخراج_النص", "باقي_الأدوات") if n in tx]
+            xs = [tx[n] for n in names]
+            check(len(xs) >= 4 and xs == sorted(xs, reverse=True) and all(x < e["x"] for x in xs),
+                  "pill: in English the tools read from the right after the pill, as in Arabic (%r)" % tx)
+            er_en = e["st"].named_xy("edit_row")
+            if er_ar and er_en and "تحديد_الكل" in er_ar and "لصق" in er_en and "لصق" in er_ar and "تحديد_الكل" in er_en:
+                same = (er_ar["تحديد_الكل"][0] > er_ar["لصق"][0]) == (er_en["تحديد_الكل"][0] > er_en["لصق"][0])
+                check(same, "pill: the select all / copy / paste row keeps the Arabic order in English (%r / %r)" % (er_ar, er_en))
+            q, p_ = kb.by_name(kb.keys(), "q"), kb.by_name(kb.keys(), "p")
+            check(q and p_ and q.cx < p_.cx, "pill: the English letters keep their order (q left of p)")
+            shot("pill-english")
+            kb.type_text("he")
+            st = kb.wait_state(lambda s: s.all("clip_chip") and s.sugs, 4)
+            check(st, "pill: in English it stays beside the suggestions", repr((kb.state().all("clip_chip"), kb.state().sugs)))
+            clear_field()
+            e = look("en2") or e
+            kb.tap(e["x"], e["y"])
+            time.sleep(0.6)
+            check(field_text() == "lima8pill", "pill: a tap pastes it in English (%r)" % field_text())
+            check(kb.wait_state(lambda s: not s.all("clip_chip"), 3), "pill: once pasted it leaves the bar")
+        switch_lang("ar")
+    # × hides it, also while typing, until a new copy
+    copy_ascii("mike7pill")
+    clear_field()
+    kb.type_text("مر")
+    st = kb.wait_state(lambda s: s.all("clip_chip") and s.xy("clip_close"), 4)
+    if check(st, "pill: its × while a word is typed", repr(kb.state().all("clip_chip"))):
+        kb.tap(*st.xy("clip_close"))
+        check(kb.wait_state(lambda s: not s.all("clip_chip"), 3), "pill: × hides it while typing")
+        check(field_text() == "مر", "pill: × types nothing (%r)" % field_text())
+        kb.type_text(" ب")
+        time.sleep(0.5)
+        check(not kb.state().all("clip_chip"), "pill: it stays hidden until a new copy")
+    clear_field()
+    copy_ascii("novem6pill")
+    clear_field()
+    a = look("new")
+    check(a and a["text"] == "novem6pill", "pill: a new copy takes its place (%r)" % (a and a["text"]))
+    clear_field()
+    no_crash("the pill")
+
+
 def s_emoji_button():
     """3.1.6 his words «لما نكتب ونبي نضيف سمايل مانلقىش زر متاعه بسبب ظهور مقترحات»: while words show, the emoji button keeps
     its place at the bar's end; one tap opens the emoji, and the word he typed stays as it was. With the pills on and off."""
@@ -4588,6 +4698,7 @@ def main():
     if os.environ.get("MIDAD_ONLY") == "copy":   # a quick look at one fault (commit message «[only-copy]»), never a release run
         if A and section("install and enable", s_setup, apk):
             section("3.1.6 copy and cut by the keyboard go into the history", s_copy_history)
+            section("3.1.9 the pill: right in English, a quarter wide, stays while typing", s_pill_319)
         say("\n%d passed, %d failed" % (NPASS[0], len(FAILS)))
         return 1 if FAILS else 0
     if A and os.environ.get("MIDAD_PREV_APK"):
@@ -4651,6 +4762,7 @@ def main():
             section("live dock on a settings page + «تجاهل»", s_live_dock)
             section("3.1.1 the select all / copy / paste pills and their switch", s_edit_row)
             section("3.1.6 copy and cut by the keyboard go into the history", s_copy_history)
+            section("3.1.9 the pill: right in English, a quarter wide, stays while typing", s_pill_319)
             section("3.1.1 the blue and the font", s_style)
             section("3.1.4 the theme «تمام»", s_tamam)
         if B1:  # with the heavy design: its language-key check needs the heavy design's «تبديل اللغة» key

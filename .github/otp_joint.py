@@ -236,7 +236,7 @@ def focus(desc):
     return True
 
 
-HINT_OF = {"code": "رمز التحقق", "plain": "رسالة", "login": "اسم المستخدم"}
+HINT_OF = {"code": "رمز التحقق", "plain": "رسالة", "login": "اسم المستخدم", "pic": "صورة", "pass": "كلمة المرور"}
 
 
 def text(desc):
@@ -450,6 +450,9 @@ def main():
     time.sleep(0.6)
     check(text("plain") == "سلام", "without رسائلي the keyboard types as usual (%r)" % text("plain"))
     check(not kb.state().get("otp_chip"), "and shows no code")
+    # 9. 3.1.9 the pill in the bar: pictures (copied and screenshots) and a password field
+    pills()
+
     crash = ui.sh("logcat -d -b crash | grep -c 'Process: %s' || true" % MIDAD).strip()
     check(crash in ("", "0"), "no crash of مِداد", crash)
 
@@ -466,6 +469,109 @@ def main():
     if not FAILS:
         print("ALL TESTS PASSED")
     return 1 if FAILS else 0
+
+
+def pill_line(st, kind):
+    """«pic_chip shot|copied x y h» or «clip_chip text x y h» → (what, x, y) or None."""
+    v = st.get(kind) if st else None
+    if not v:
+        return None
+    p = v.rsplit(" ", 3)
+    try:
+        return p[0], int(p[1]), int(p[2])
+    except (ValueError, IndexError):
+        return None
+
+
+def screenshot():
+    """A new screenshot in Pictures/Screenshots that the media store knows (the gallery keeps it)."""
+    name = "Screenshot_%s_%d_pilltest.png" % (time.strftime("%Y%m%d-%H%M%S"), int(time.time() * 1000) % 1000)
+    path = "/sdcard/Pictures/Screenshots/" + name
+    ui.sh("mkdir -p /sdcard/Pictures/Screenshots; screencap -p %s" % path)
+    ui.sh("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://%s" % path)
+    for _ in range(12):
+        if name in ui.sh("content query --uri content://media/external/images/media --projection _display_name"):
+            return name
+        time.sleep(0.5)
+    return None
+
+
+def pills():
+    """3.1.9 his words «صورة منسوخة حتي هي تقعد ف ايقونة الشريط بعد التقاط شاشة وبمجرد نستعملها معش تقعد ف الحافظة»:
+    a copied picture and a new screenshot show in the bar's pill; a field that takes no pictures keeps it (with a word why);
+    once sent it is gone and doesn't come back; the screenshot stays in the gallery; a password field shows no pill."""
+    host()
+    if not check(focus("plain"), "the test screen's text field"):
+        return
+    # a copied text first: the pill shows it, and a password field shows nothing
+    ui.text_input("kilo9")
+    ui.sh("input keycombination 113 29; input keycombination 113 31")
+    time.sleep(0.8)
+    ui.sh("input keycombination 113 29; input keyevent 67")
+    st = kb.wait_state(lambda s: s.get("clip_chip"), 5)
+    c = pill_line(st, "clip_chip")
+    check(c and c[0] == "kilo9", "pill: a copied text shows in the bar (%r)" % (c,))
+    if check(focus("pass"), "the test screen's password field"):
+        time.sleep(1.2)
+        st = kb.state()
+        check(not st.get("clip_chip") and not st.get("pic_chip"), "pill: a password field shows no copy at all (%r %r)"
+              % (st.get("clip_chip"), st.get("pic_chip")))
+    # a picture copied in an app («copy image»)
+    b = ui.find("desc:copy_pic")
+    if not check(b is not None, "the test screen's «انسخ صورة» button"):
+        return
+    focus("plain")
+    ui.tap_xy((b.x1 + b.x2) // 2, (b.y1 + b.y2) // 2)
+    st = kb.wait_state(lambda s: s.get("pic_chip"), 8)
+    p = pill_line(st, "pic_chip")
+    check(p and p[0] == "copied", "pill: a copied picture shows in the bar's pill (%r)" % (p,))
+    if p:
+        before = text("plain")
+        kb.tap(p[1], p[2])
+        st = kb.wait_state(lambda s: (s.get("pic_last") or "").startswith("refused"), 5)
+        check(st and pill_line(kb.state(), "pic_chip"), "pill: a field that takes no pictures keeps it, it wasn't used (%r)"
+              % (kb.state().get("pic_last"),))
+        check(text("plain") == before, "pill: nothing was typed into the text field (%r)" % text("plain"))
+    if focus("pic"):
+        st = kb.wait_state(lambda s: s.get("pic_chip"), 5)
+        p = pill_line(st, "pic_chip")
+        if check(p, "pill: the picture still waits in the field that takes pictures"):
+            kb.tap(p[1], p[2])
+            st = kb.wait_state(lambda s: (s.get("pic_last") or "").startswith("sent"), 6)
+            time.sleep(0.6)
+            check(st and text("pic").startswith("got1"), "pill: a tap sends the copied picture into the field (%r, %r)"
+                  % (kb.state().get("pic_last"), text("pic")))
+            check(kb.wait_state(lambda s: not s.get("pic_chip"), 4), "pill: once sent the picture leaves the bar")
+            focus("plain")
+            focus("pic")
+            time.sleep(1.0)
+            check(not kb.state().get("pic_chip"), "pill: and it doesn't come back (%r)" % kb.state().get("pic_chip"))
+    # screenshots (with the photo permission, which he gives in «الحافظة»)
+    ui.sh("pm grant %s android.permission.READ_MEDIA_IMAGES" % MIDAD)
+    n0 = ui.sh("content query --uri content://media/external/images/media --projection _display_name").count("_pilltest")
+    s1, s2 = screenshot(), None
+    time.sleep(1.2)
+    s2 = screenshot()
+    if not check(s1 and s2, "two new screenshots in the gallery"):
+        return
+    focus("plain")
+    focus("pic")
+    st = kb.wait_state(lambda s: s.get("pic_chip"), 8)
+    p = pill_line(st, "pic_chip")
+    check(p and p[0] == "shot", "pill: a new screenshot shows in the bar's pill (%r)" % (p,))
+    if p:
+        kb.tap(p[1], p[2])
+        st = kb.wait_state(lambda s: (s.get("pic_last") or "").startswith("sent"), 6)
+        time.sleep(0.6)
+        check(st and text("pic").startswith("got2"), "pill: a tap sends the newest screenshot (%r, %r)"
+              % (kb.state().get("pic_last"), text("pic")))
+        check(kb.wait_state(lambda s: not s.get("pic_chip"), 4), "pill: once sent the screenshot leaves the bar")
+        focus("plain")
+        focus("pic")
+        time.sleep(1.5)
+        check(not kb.state().get("pic_chip"), "pill: the screenshot before it doesn't take its place (%r)" % kb.state().get("pic_chip"))
+    n1 = ui.sh("content query --uri content://media/external/images/media --projection _display_name").count("_pilltest")
+    check(n1 == n0 + 2, "pill: both screenshots are still in the gallery (%d → %d)" % (n0, n1))
 
 
 def stress(name, cycles=20):

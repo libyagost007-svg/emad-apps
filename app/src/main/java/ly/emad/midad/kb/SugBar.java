@@ -19,7 +19,10 @@ import ly.emad.midad.text.Suggester;
  *  Words: up to sug_count cells, the first on the right for Arabic, on the left for English.
  *  Emoji just typed: ×3 ×5 ×10 ×20 and ✕ (Keyboard Pro's strip).
  *  Nothing to suggest: the tools 😊 📋 文A [T] ⋯; a fresh copy shows first as a white pill (blue paste icon, its text, grey ×),
- *  at most about half the bar («ايقونة الخط المنسوخ نبيها هك»). */
+ *  at most about half the bar («ايقونة الخط المنسوخ نبيها هك»).
+ *  3.1.9 his words «ليش بعد نكتب نس منسوخ يعقد يختفي نبي مساحة ظهوره اقل للنصف» and «نسخ منسوخ يكون يمين وكل شي يمين ف لغة
+ *  انجليزية»: the pill (a copied text or picture) is its own part of the bar, at most a quarter of its width, at the right
+ *  in both languages, and it stays beside the words while he types until it is used, closed or replaced. */
 public final class SugBar extends View {
     public interface Listener {
         void onPick(Suggester.Sug s);
@@ -56,6 +59,13 @@ public final class SugBar extends View {
     /** Tool cells by index in TOOLS; null = not shown. */
     private final RectF[] toolCells = new RectF[TOOLS.length];
     private final RectF closeCell = new RectF();
+    /** 3.1.9: the pill, apart from the words and tools; its × and, for a picture, its small picture. */
+    private Suggester.Sug chip;
+    private final RectF chipCell = new RectF(), chipClose = new RectF();
+    private android.graphics.Bitmap chipThumb;
+    private boolean pressedChip;
+    /** At most this part of the bar's width (3.1.8: 0.52; his «اقل للنصف»). */
+    static final float CHIP_PART = 0.26f;
     private boolean rtl = true;
     private int pressed = -1, pressedTool = -1;
     private boolean pressedClose;
@@ -79,14 +89,24 @@ public final class SugBar extends View {
     /** Kept for callers; the bar keeps its own height now (the copy is a pill, not a key-tall cell). */
     void setKeyHeight(float px) { }
 
-    private boolean clipShown() { return items.size() == 1 && items.get(0).kind == Suggester.Sug.CLIP; }
+    private boolean clipShown() { return chip != null && !chipCell.isEmpty(); }
 
     private boolean emojiShown() { return !items.isEmpty() && items.get(0).kind == Suggester.Sug.EMOJI_X; }
 
-    private boolean toolsShown() { return items.isEmpty() || clipShown(); }
+    private boolean toolsShown() { return items.isEmpty(); }
 
     /** The × of the copy pill or of the emoji strip, or null. */
-    RectF closeCell() { return (clipShown() || emojiShown()) && !closeCell.isEmpty() ? closeCell : null; }
+    RectF closeCell() {
+        if (clipShown()) return chipClose;
+        return emojiShown() && !closeCell.isEmpty() ? closeCell : null;
+    }
+
+    /** 3.1.9: the pill's cell and its item, or null. */
+    RectF chipCell() { return clipShown() ? chipCell : null; }
+    Suggester.Sug chip() { return chip; }
+
+    /** 3.1.9: the picture drawn in a picture pill (null: a plain frame until it is ready). */
+    void setChipThumb(android.graphics.Bitmap b) { if (b != chipThumb) { chipThumb = b; invalidate(); } }
 
     @Override protected void onMeasure(int ws, int hs) {
         int w = MeasureSpec.getSize(ws);
@@ -94,7 +114,9 @@ public final class SugBar extends View {
         setMeasuredDimension(w, Math.round(look.dp(HEIGHT_DP)));
     }
 
-    void set(List<Suggester.Sug> list, int max, boolean rtl) {
+    void set(List<Suggester.Sug> list, int max, boolean rtl) { set(list, max, rtl, null); }
+
+    void set(List<Suggester.Sug> list, int max, boolean rtl, Suggester.Sug chip) {
         // 3.1.6 (the joint code check lost a tap): a finger already down on an item keeps it when the bar is set again with
         // the same item in the same place, as happens when a refresh arrives between the finger's down and up.
         Suggester.Sug held = pressed >= 0 && pressed < items.size() ? items.get(pressed) : null;
@@ -106,13 +128,16 @@ public final class SugBar extends View {
             if (items.size() >= max && s.kind != Suggester.Sug.EMOJI_X) break;
             items.add(s);
         }
-        boolean same = held != null && heldAt < items.size() && rtl == this.rtl && sameSug(held, items.get(heldAt));
+        boolean sameChip = (chip == null) == (this.chip == null) && (chip == null || sameSug(chip, this.chip));
+        boolean same = held != null && heldAt < items.size() && rtl == this.rtl && sameChip && sameSug(held, items.get(heldAt));
         this.rtl = rtl;
+        if (!sameChip) { pressedChip = false; if (chip == null || chip.kind != Suggester.Sug.PIC) chipThumb = null; }
+        this.chip = chip;
         if (!same) {
             pressed = -1;
             removeCallbacks(longTask);
         }
-        pressedClose = false;
+        if (!sameChip) pressedClose = false;
         layoutCells();
         // a finger on a tool (the emoji button) that is still in the same place keeps it too
         pressedTool = heldTool >= 0 && heldTool < toolCells.length && toolCells[heldTool] != null ? heldTool : -1;
@@ -133,27 +158,29 @@ public final class SugBar extends View {
     private void layoutCells() {
         cells.clear();
         closeCell.setEmpty();
+        chipCell.setEmpty();
+        chipClose.setEmpty();
         for (int i = 0; i < toolCells.length; i++) toolCells[i] = null;
         float w = getWidth() > 0 ? getWidth() : getMeasuredWidth();
         float h = getHeight() > 0 ? getHeight() : look.dp(HEIGHT_DP);
         if (w <= 0) return;
         float pad = look.dp(6);
+        float used = pad;
+        if (chip != null && !emojiShown()) {
+            // the pill: as wide as its text needs, at most a quarter of the bar (half of 3.1.8's), first at the reading start
+            text.setTextSize(look.dp(14.5f));
+            float want = (chip.kind == Suggester.Sug.PIC ? look.dp(40) : text.measureText(chip.text)) + look.dp(30 + 34);
+            float pw = Math.max(look.dp(84), Math.min(w * CHIP_PART, want));
+            float ph = h - look.dp(10);
+            float l = startX(w, used, pw);
+            chipCell.set(l, (h - ph) / 2f, l + pw, (h + ph) / 2f);
+            // × at the pill's far end
+            float xw = look.dp(28);
+            if (rtl) chipClose.set(l, (h - ph) / 2f, l + xw, (h + ph) / 2f);
+            else chipClose.set(l + pw - xw, (h - ph) / 2f, l + pw, (h + ph) / 2f);
+            used += pw + look.dp(4);
+        }
         if (toolsShown()) {
-            float used = pad;
-            if (clipShown()) {
-                // the pill: as wide as its text needs, at most 52% of the bar
-                text.setTextSize(look.dp(14.5f));
-                float want = text.measureText(items.get(0).text) + look.dp(30 + 34);
-                float pw = Math.max(look.dp(96), Math.min(w * 0.52f, want));
-                float ph = h - look.dp(10);
-                float l = startX(w, used, pw);
-                cells.add(new RectF(l, (h - ph) / 2f, l + pw, (h + ph) / 2f));
-                // × at the pill's far end
-                float xw = look.dp(30);
-                if (rtl) closeCell.set(l, (h - ph) / 2f, l + xw, (h + ph) / 2f);
-                else closeCell.set(l + pw - xw, (h - ph) / 2f, l + pw, (h + ph) / 2f);
-                used += pw + look.dp(4);
-            }
             float rest = w - used - pad;
             float min = look.dp(46);
             int fit = Math.max(1, Math.min(TOOLS.length, (int) (rest / min)));
@@ -184,12 +211,12 @@ public final class SugBar extends View {
         // 3.1.6 his words «لما نكتب ونبي نضيف سمايل مانلقىش زر متاعه بسبب ظهور مقترحات»: the emoji button keeps a fixed
         // place at the bar's reading end whenever words (or a code) show, so it is one tap away and the words never move
         float ew = look.dp(EMOJI_DP);
-        float cw = (w - 2 * pad - ew) / n;
+        float cw = (w - used - pad - ew) / n;
         for (int i = 0; i < n; i++) {
-            float l = startX(w, pad + i * cw, cw);
+            float l = startX(w, used + i * cw, cw);
             cells.add(new RectF(l, 0, l + cw, h));
         }
-        float l = startX(w, pad + n * cw, ew);
+        float l = startX(w, used + n * cw, ew);
         toolCells[0] = new RectF(l, 0, l + ew, h);
     }
 
@@ -212,8 +239,8 @@ public final class SugBar extends View {
     private void onDrawTimed(Canvas c) {
         text.setTypeface(look.font);
         if (!look.themed()) c.drawColor(look.bg); // a theme's background is the keyboard column's background
+        if (clipShown()) drawPill(c);
         if (toolsShown()) {
-            if (clipShown()) drawPill(c);
             drawTools(c);
             return;
         }
@@ -263,23 +290,43 @@ public final class SugBar extends View {
 
     /** White pill: blue paste icon, the copied text, grey × (the Samsung look in his screenshot). */
     private void drawPill(Canvas c) {
-        if (cells.isEmpty()) return;
-        RectF r = cells.get(0);
+        RectF r = chipCell;
+        RectF closeCell = chipClose;
         float rad = r.height() / 2f;
         fill.setStyle(Paint.Style.FILL);
         int body = look.dark && !look.themed() ? 0xFF3A3C41 : 0xFFFFFFFF;
-        fill.setColor(pressed == 0 ? look.pressed : body);
+        fill.setColor(pressedChip ? look.pressed : body);
         c.drawRoundRect(r, rad, rad, fill);
-        // paste icon on the reading start side
+        // paste icon on the reading start side; a picture shows itself there (3.1.9)
         float s = look.dp(17), iconX = rtl ? r.right - look.dp(12) - s / 2f : r.left + look.dp(12) + s / 2f;
-        drawPasteIcon(c, iconX, r.centerY(), s, look.accent);
+        if (chip.kind == Suggester.Sug.PIC) {
+            float th = r.height() - look.dp(8), tw = th;
+            float tl = rtl ? r.right - look.dp(6) - tw : r.left + look.dp(6);
+            t2.set(tl, r.centerY() - th / 2f, tl + tw, r.centerY() + th / 2f);
+            c.save();
+            path.reset();
+            path.addRoundRect(t2, look.dp(6), look.dp(6), Path.Direction.CW);
+            c.clipPath(path);
+            if (chipThumb != null) {
+                // centre-crop into the square
+                float bw = chipThumb.getWidth(), bh = chipThumb.getHeight(), k = Math.max(tw / bw, th / bh);
+                float dw = bw * k, dh = bh * k;
+                tmp.set(t2.centerX() - dw / 2f, t2.centerY() - dh / 2f, t2.centerX() + dw / 2f, t2.centerY() + dh / 2f);
+                c.drawBitmap(chipThumb, null, tmp, null);
+            } else {
+                fill.setColor(0xFFDADCE0);
+                c.drawRect(t2, fill);
+            }
+            c.restore();
+            iconX = rtl ? t2.left + s / 2f - look.dp(2) : t2.right - s / 2f + look.dp(2);
+        } else drawPasteIcon(c, iconX, r.centerY(), s, look.accent);
         // the text between the icon and the ×
         text.setTypeface(look.font);
         text.setTextSize(look.dp(14.5f));
         text.setColor(look.dark && !look.themed() ? 0xFFF1F3F4 : 0xFF1F2023);
         float l = rtl ? closeCell.right + look.dp(2) : iconX + s / 2f + look.dp(8);
         float rr = rtl ? iconX - s / 2f - look.dp(8) : closeCell.left - look.dp(2);
-        CharSequence t = TextUtils.ellipsize(items.get(0).text, text, Math.max(10, rr - l), TextUtils.TruncateAt.END);
+        CharSequence t = TextUtils.ellipsize(chip.text, text, Math.max(10, rr - l), TextUtils.TruncateAt.END);
         Paint.FontMetrics fm = text.getFontMetrics();
         text.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
         c.drawText(t, 0, t.length(), rtl ? rr : l, r.centerY() - (fm.ascent + fm.descent) / 2f, text);
@@ -401,6 +448,8 @@ public final class SugBar extends View {
 
     private boolean onClose(float x) { RectF cc = closeCell(); return cc != null && x >= cc.left && x <= cc.right; }
 
+    private boolean onChip(float x) { return clipShown() && x >= chipCell.left && x < chipCell.right && !onClose(x); }
+
     int downs;
 
     @Override public boolean onTouchEvent(MotionEvent e) {
@@ -410,6 +459,8 @@ public final class SugBar extends View {
             case MotionEvent.ACTION_DOWN:
                 pressedClose = onClose(x);
                 if (pressedClose) { pressed = -1; pressedTool = -1; invalidate(); return true; }
+                pressedChip = onChip(x);
+                if (pressedChip) { pressed = -1; pressedTool = -1; invalidate(); return true; }
                 pressedTool = toolAt(x);
                 pressed = pressedTool >= 0 ? -1 : at(x);
                 longDone = false;
@@ -421,12 +472,22 @@ public final class SugBar extends View {
                 if (pressed >= 0 && at(x) != pressed) { pressed = -1; removeCallbacks(longTask); invalidate(); }
                 if (pressedTool >= 0 && toolAt(x) != pressedTool) { pressedTool = -1; invalidate(); }
                 if (pressedClose && !onClose(x)) { pressedClose = false; invalidate(); }
+                if (pressedChip && !onChip(x)) { pressedChip = false; invalidate(); }
                 return true;
             case MotionEvent.ACTION_UP: {
                 if (pressedClose) {
                     pressedClose = false;
                     invalidate();
-                    if (onClose(x) && listener != null && !items.isEmpty()) listener.onClipClose(items.get(0));
+                    if (onClose(x) && listener != null) {
+                        if (clipShown()) listener.onClipClose(chip);
+                        else if (!items.isEmpty()) listener.onClipClose(items.get(0));
+                    }
+                    return true;
+                }
+                if (pressedChip) {
+                    pressedChip = false;
+                    invalidate();
+                    if (onChip(x) && listener != null && chip != null) listener.onPick(chip);
                     return true;
                 }
                 int ti = pressedTool;
@@ -445,6 +506,7 @@ public final class SugBar extends View {
                 pressed = -1;
                 pressedTool = -1;
                 pressedClose = false;
+                pressedChip = false;
                 invalidate();
                 return true;
         }

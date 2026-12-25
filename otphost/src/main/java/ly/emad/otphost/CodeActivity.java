@@ -45,6 +45,30 @@ public class CodeActivity extends Activity {
         login.setAutofillHints(android.view.View.AUTOFILL_HINT_USERNAME);
         login.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_YES);
         col.addView(login);
+        // 3.1.9 (the keyboard's picture pill): «pic» takes pictures (its text counts them), «pass» is a password field, and
+        // «copy_pic» copies a picture to the clipboard as an app's «copy image» does (content Uri, read grant)
+        final EditText pic = field("pic", "صورة", InputType.TYPE_CLASS_TEXT);
+        final int[] got = {0};
+        pic.setOnReceiveContentListener(new String[]{"image/*"}, (v, payload) -> {
+            android.content.ClipData d = payload.getClip();
+            boolean any = false;
+            for (int i = 0; i < d.getItemCount(); i++) if (d.getItemAt(i).getUri() != null) any = true;
+            if (!any) return payload;
+            got[0]++;
+            pic.setText("got" + got[0]);
+            return null;
+        });
+        col.addView(pic);
+        col.addView(field("pass", "كلمة المرور", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD));
+        android.widget.Button cp = new android.widget.Button(this);
+        cp.setText("انسخ صورة");
+        cp.setContentDescription("copy_pic");
+        cp.setOnClickListener(v -> {
+            android.net.Uri u = android.net.Uri.parse("content://ly.emad.otphost.pic/p" + System.currentTimeMillis() + ".png");
+            getSystemService(android.content.ClipboardManager.class)
+                    .setPrimaryClip(android.content.ClipData.newUri(getContentResolver(), "صورة", u));
+        });
+        col.addView(cp);
         setContentView(col);
     }
 

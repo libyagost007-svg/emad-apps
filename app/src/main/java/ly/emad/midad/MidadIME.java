@@ -43,6 +43,7 @@ public class MidadIME extends InputMethodService {
         otpSource = new ly.emad.midad.otp.OtpSource(this);
         kb.onOtpUsed = id -> otpSource.used(id);
         if (ly.emad.midad.core.TestMode.on(this)) { ly.emad.midad.kb.Timing.on = true; watchMainThread(); }
+        ly.emad.midad.clip.Pics.onChange(() -> { if (kb != null) kb.clipRefresh(); });
         Prefs.get(this).registerOnSharedPreferenceChangeListener(prefs);
         try {
             clipboard = getSystemService(ClipboardManager.class);
@@ -113,6 +114,8 @@ public class MidadIME extends InputMethodService {
         // 3.1.6 his words «نلقاه في الحافظة بس يطول مايظهر»: a copy made while the keyboard was hidden is taken in as soon as the
         // keyboard opens, from the clip itself, so it never waits for the phone's late notice (one read, no polling)
         onClip(false);
+        // 3.1.9: the newest screenshot for the bar's chip, looked up now and on each new picture while the keyboard shows
+        ly.emad.midad.clip.Pics.watch(this, Prefs.real(this));
         // 3.1.6: the newest code from رسائلي, while the keyboard is shown (nothing runs when it is hidden)
         if (Prefs.real(this).b(Prefs.OTP_STRIP, true)) otpSource.start(kb::setOtp);
         else kb.setOtp(null);
@@ -186,6 +189,7 @@ public class MidadIME extends InputMethodService {
     @Override public void onFinishInputView(boolean finishing) {
         if (kb != null) kb.trace("F" + (finishing ? "f" : ""));
         otpSource.stop();
+        ly.emad.midad.clip.Pics.unwatch();
         kb.finish();
         super.onFinishInputView(finishing);
     }
@@ -253,7 +257,15 @@ public class MidadIME extends InputMethodService {
                 if (ex != null && ex.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false)) return;
             }
             CharSequence t = d.getItemAt(0).getText();
-            if (t == null || t.length() == 0) return;
+            if (t == null || t.length() == 0) {
+                // 3.1.9: a copied picture goes to the bar's chip and the clipboard (taken now, while the grant lasts)
+                android.net.Uri u = d.getItemAt(0).getUri();
+                String mime = null;
+                if (desc != null) for (int i = 0; i < desc.getMimeTypeCount(); i++)
+                    if (desc.getMimeType(i).startsWith("image/")) { mime = desc.getMimeType(i); break; }
+                if (u != null && mime != null) ly.emad.midad.clip.Pics.copied(this, u, mime, stamp);
+                return;
+            }
             text = t.toString();
         } catch (Throwable t) {
             return;
@@ -261,6 +273,7 @@ public class MidadIME extends InputMethodService {
         // 3.1.6: a verification code (رسائلي copies it too) stays out of the clipboard history
         if (kb != null && kb.isOtp(text)) return;
         try { ly.emad.midad.clip.ClipStore.onCopied(this, text); } catch (Throwable ignored) { }
+        if (kb != null) kb.clipRefresh();   // 3.1.9: a new copy replaces the chip at once
         if (notice) try { ly.emad.midad.clip.CopyBubble.onCopied(this, text, Prefs.real(this)); } catch (Throwable ignored) { }
     }
 }
