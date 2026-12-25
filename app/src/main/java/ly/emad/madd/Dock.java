@@ -105,6 +105,9 @@ final class Dock {
         if (isFull && strip != null) sense();
     }
 
+    // من سياق التطبيق لا من سياق خدمة إمكانية الوصول، وإلا عُدت نافذة فوق شريط النظام ولم تصلها حاله
+    private WindowManager sensorWm() { return c.getApplicationContext().getSystemService(WindowManager.class); }
+
     /** نوافذ إمكانية الوصول لا يخبرها النظام بملء الشاشة، فنسأل نافذة بكسل واحد شفافة لا تُلمس (إن سُمح بالظهور فوق التطبيقات). */
     private void sense() {
         if (!Settings.canDrawOverlays(c)) return;
@@ -115,14 +118,14 @@ final class Dock {
         WindowManager.LayoutParams q = new WindowManager.LayoutParams(1, 1, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
             | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
         q.alpha = 0; q.gravity = Gravity.BOTTOM | Gravity.LEFT; q.setFitInsetsTypes(0); q.setTitle("madd-sensor");
-        try { wm.addView(sensor, q); } catch (RuntimeException e) { sensor = null; }
+        try { sensorWm().addView(sensor, q); } catch (RuntimeException e) { sensor = null; }
     }
 
     private void remove() {
         if (strip == null) return;
         try { wm.removeViewImmediate(strip); } catch (RuntimeException ignored) { }
         strip = null;
-        if (sensor != null) { try { wm.removeViewImmediate(sensor); } catch (RuntimeException ignored) { } sensor = null; immersive = false; }
+        if (sensor != null) { try { sensorWm().removeViewImmediate(sensor); } catch (RuntimeException ignored) { } sensor = null; immersive = false; }
     }
 
     boolean hidden() {
@@ -138,7 +141,8 @@ final class Dock {
         wm.getDefaultDisplay().getRealSize(s);
         float d = c.getResources().getDisplayMetrics().density;
         boolean g = gestures(c);
-        zone = Zone.of(g, isFull, Zone.place(P.place(c), g), P.width(c), P.reach(c), s.x, d, home >= 0 ? home : Math.round(32 * d), bar >= 0 ? bar : navHeight(s, d));
+        reserved(s, d);
+        zone = Zone.of(g, isFull, Zone.place(P.place(c), g), P.width(c), P.reach(c), s.x, d, home, bar);
         boolean hide = hidden();
         p.x = zone.x; p.y = zone.y; p.width = zone.w; p.height = zone.h;
         // نافذة شفافة تمامًا لا تمنع اللمس عما تحتها
@@ -148,8 +152,24 @@ final class Dock {
             | (hide || passing ? WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE : 0) | (awake ? WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON : 0);
     }
 
+    /**
+     * ما يحجزه النظام أسفل الشاشة، بالنسبة إلى الشاشة كلها. (ما يصل إلى نافذة الشريط نفسها محسوب من مكانها، فلا يصلح للقياس.)
+     */
+    private void reserved(Point s, float d) {
+        home = bar = -1;
+        try {
+            WindowInsets i = c.getApplicationContext().getSystemService(WindowManager.class).getMaximumWindowMetrics().getWindowInsets();
+            home = i.getInsetsIgnoringVisibility(WindowInsets.Type.mandatorySystemGestures()).bottom;
+            bar = i.getInsetsIgnoringVisibility(WindowInsets.Type.tappableElement()).bottom;
+        } catch (RuntimeException ignored) { }
+        if (home < 24 * d) home = Math.round(32 * d);
+        if (home > 90 * d) home = Math.round(48 * d);
+        boolean side = s.x > s.y && c.getResources().getConfiguration().smallestScreenWidthDp < 600;      // بالعرض يكون شريط الأزرار على الجانب
+        if (bar <= 0 && !side && !gestures(c)) bar = navHeight(s, d);
+        if (bar < 0) bar = 0;
+    }
+
     private int navHeight(Point s, float d) {
-        if (s.x > s.y && c.getResources().getConfiguration().smallestScreenWidthDp < 600) return 0;   // بالعرض يكون الشريط على الجانب
         int id = Resources.getSystem().getIdentifier("navigation_bar_height", "dimen", "android");
         return id == 0 ? Math.round(48 * d) : Resources.getSystem().getDimensionPixelSize(id);
     }
@@ -165,14 +185,8 @@ final class Dock {
 
     private void insets(WindowInsets i) {
         boolean k = i.isVisible(WindowInsets.Type.ime());
-        int m = i.getInsets(WindowInsets.Type.mandatorySystemGestures()).bottom;
-        boolean im = immersive;
-        int b = bar;
-        if (!isFull) {
-            im = !i.isVisible(WindowInsets.Type.navigationBars()) && !i.isVisible(WindowInsets.Type.statusBars());
-            if (!im) b = i.getInsetsIgnoringVisibility(WindowInsets.Type.tappableElement()).bottom;
-        }
-        if (k != keyboard || im != immersive || m != home || b != bar) { keyboard = k; immersive = im; home = m; bar = b; h.post(this::place); }
+        boolean im = isFull ? immersive : !i.isVisible(WindowInsets.Type.navigationBars()) && !i.isVisible(WindowInsets.Type.statusBars());
+        if (k != keyboard || im != immersive) { keyboard = k; immersive = im; h.post(this::place); }
     }
 
     // ---------------------------------------------------------------- أحداث الهاتف
@@ -186,7 +200,7 @@ final class Dock {
             place();
         }
     };
-    private final ContentObserver navWatch = new ContentObserver(h) { @Override public void onChange(boolean s) { home = bar = -1; if (strip != null) { remove(); add(); } } };
+    private final ContentObserver navWatch = new ContentObserver(h) { @Override public void onChange(boolean s) { shade.stale(); if (strip != null) { remove(); add(); } } };
 
     private boolean lockedNow() { return c.getSystemService(KeyguardManager.class).isKeyguardLocked(); }
 
@@ -207,7 +221,7 @@ final class Dock {
         c.getContentResolver().unregisterContentObserver(navWatch);
     }
 
-    void turned() { home = bar = -1; shade.drop(); shade.stale(); if (strip != null) { remove(); add(); } }
+    void turned() { shade.drop(); shade.stale(); if (strip != null) { remove(); add(); } }
 
     // ---------------------------------------------------------------- اللمسة
 
