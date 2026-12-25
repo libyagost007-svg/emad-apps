@@ -1,0 +1,7 @@
+37 hot opens com.android.settings/.Settings$TetherSettingsActivity
+37 plane opens com.android.settings/.Settings$NetworkDashboardActivity
+37 loc opens com.android.settings/.Settings$LocationSettingsActivity
+37 saver opens com.android.settings/.Settings$BatterySaverSettingsActivity
+37 data opens mCurrentFocus=Window{597a04d u0 SystemUIDialog} / ly.emad.madd.test/ly.emad.madd.other.Other
+write page: com.android.settings/.spa.SpaActivity
+dnd page: com.android.settings/.Settings$ZenAccessSettingsActivity

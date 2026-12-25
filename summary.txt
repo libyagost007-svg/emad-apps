@@ -1,0 +1,9 @@
+PASS ControlTest.a_directFull
+PASS ControlTest.b_directLight
+PASS ControlTest.c_bars
+PASS ControlTest.d_allVolumes
+PASS ControlTest.e_pagesOpen
+PASS ControlTest.f_appShortcuts
+PASS ControlTest.g_missingPermissions
+PASS ControlTest.h_awakeShotLock
+DEVICE 8 tests, 8 passed, 0 failed, 0 skipped
