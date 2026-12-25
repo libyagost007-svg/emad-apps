@@ -1,0 +1,4 @@
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: /home/runner/work/emad-apps/emad-apps/app/src/androidTest/java/ly/emad/madd/Kit.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
