@@ -1,0 +1,44 @@
+D/AndroidRuntime( 3824): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+I/AndroidRuntime( 3824): Using default boot image
+I/AndroidRuntime( 3824): Leaving lock profiling enabled
+D/AndroidRuntime( 3824): Calling main entry com.android.commands.am.Am
+I/SadaTest( 3839): صيغة rt_0.ogg = 9524 بايت لـ 3 ثواني
+I/SadaTest( 3839): صيغة rt_1.awb = 9159 بايت لـ 3 ثواني
+I/SadaTest( 3839): صيغة rt_2.amr = 4806 بايت لـ 3 ثواني
+I/SadaTest( 3839): صيغة rt_3.m4a = 15861 بايت لـ 3 ثواني
+I/SadaDiag( 3839): [تشغيل] بعيد: السبيكر
+I/SadaDiag( 3839): [سرعة] فتح المشغل 2100مل (التجهيز 1544مل)
+I/SadaAsr ( 3839): init /data/user/0/ly.emad.sada/no_backup/asr-turbo.bin -> 0x721db4221da0
+I/SadaAsr ( 3839): transcribed 14592ms audio (14592ms after squeezing silences) in 55520ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 3839): Opus تفريغ: السلام عليكم يا خالد. الحوالة وصلت للمصرف اليوم الصبح. مية ألف دينار. والفرع في بنغازي يفتح بكرة الساعة ثمانية. 
+I/SadaTest( 3839): Opus مرجع (الأصل): كلمات=6/7
+I/SadaAsr ( 3839): transcribed 14597ms audio (14597ms after squeezing silences) in 56218ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 3839): Opus تفريغ: السلام عليكم يا خالد. الحوالة وصلت للمصرف اليوم الصبح. مية ألف دينار. والفرع في بنغازي يفتح بكرة الساعة ثمانية. 
+I/SadaTest( 3839): Opus 16kHz 12kbps: 88 ك.ب/دقيقة، كلمات=6/7
+I/SadaAsr ( 3839): transcribed 14596ms audio (14596ms after squeezing silences) in 55837ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 3839): Opus تفريغ: السلام عليكم يا خالد. الحوالة وصلت للمصرف اليوم الصبح. مية ألف دينار. والفرع في بنغازي يفتح بكرة الساعة ثمانية. 
+I/SadaTest( 3839): Opus 24kHz 16kbps: 117 ك.ب/دقيقة، كلمات=6/7
+I/SadaAsr ( 3839): transcribed 14596ms audio (14596ms after squeezing silences) in 55444ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 3839): Opus تفريغ: السلام عليكم يا خالد. الحوالة وصلت للمصرف اليوم الصبح. مية ألف دينار. والفرع في بنغازي يفتح بكرة الساعة ثمانية. 
+I/SadaTest( 3839): Opus 24kHz 24kbps: 171 ك.ب/دقيقة، كلمات=6/7
+I/SadaTest( 3839): Opus الافتراضي 24kHz 16kbps: 117 ك.ب/دقيقة
+I/SadaDiag( 3839): [صدى8] 41 ث، موازنة ونطاق لكل جملة، الكلام 11.7 كيلوبت، الملف 7.89 كيلوبت (118321 ← 40607 بايت) في 5191 مل
+I/SadaTest( 3839): صدى 8 واتساب: 118321 ← 40607 بايت، 7.89 كيلوبت
+I/SadaAsr ( 3839): transcribed 41213ms audio (29233ms after squeezing silences) in 56228ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 3839): تفريغ صدى 8: السلام عليكم يا خالد، الحوالة وصلت للمصرف اليوم الصبح مية ألف دينار، والفرع في بنغازي يفتح بكرة الساعة ثمانية. السلام عليكم يا خالد، الحوالة وصلت للمصرف اليوم الصبح مية ألف دينار، والفرع في بنغازي يفتح بكرة الساعة ثمانية. 
+I/SadaDiag( 3839): [مكتبة] القائمة بانت في 1 مل (3 تسجيل)
+I/SadaDiag( 3839): [خدمة] المراقبة شغالة بإشعار (الموصّل مش مفعّل)
+I/SadaDiag( 3839): [اسم] فهرس جهات الاتصال: 3 رقم
+I/SadaDiag( 3839): [اسم] الأسماء جت بعد العرض في 20 مل (0 بحث بطيء)
+I/SadaDiag( 3839): [مكتبة] صدى=3 سامسونج/مجلدات=5 مجلد_مختار(كيوب)=0
+I/SadaDiag( 3839): [مكتبة] القراءة كاملة: 8 تسجيل في 66 مل
+I/SadaDiag( 3839): [كيوب] الشريحة لـ5 ملف من سجل المكالمات، بدون فك، في 3 مل
+I/SadaTest( 3839): التسجيل الجديد بان في القائمة بعد 764 مل
+I/SadaDiag( 3839): [مكتبة] القائمة بانت في 1 مل (8 تسجيل)
+I/SadaDiag( 3839): [اسم] الأسماء جت بعد العرض في 0 مل (0 بحث بطيء)
+I/SadaDiag( 3839): [مكتبة] صدى=3 سامسونج/مجلدات=5 مجلد_مختار(كيوب)=0
+I/SadaDiag( 3839): [مكتبة] القراءة كاملة: 8 تسجيل في 21 مل
+I/SadaDiag( 3839): [تشغيل] بعيد: السبيكر
+I/SadaDiag( 3839): [سرعة] فتح المشغل 189مل (التجهيز 159مل)
+I/SadaTest( 3839): فتح التسجيل من المكتبة: 762 مل
+I/AndroidRuntime( 3824): VM exiting with result code 0.

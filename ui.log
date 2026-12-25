@@ -1,0 +1,112 @@
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+-rw-r--r-- 1 runner runner 117836 Jan  1  1981 /tmp/apk/assets/speech.mp3
+ext1.wav: 1 file pushed, 0 skipped. 3.5 MB/s (192044 bytes in 0.053s)
+/tmp/apk/assets/speech.mp3: 1 file pushed, 0 skipped. 56.1 MB/s (117836 bytes in 0.002s)
+/tmp/apk/assets/speech.mp3: 1 file pushed, 0 skipped. 27.0 MB/s (117836 bytes in 0.004s)
+/tmp/apk/assets/speech.mp3: 1 file pushed, 0 skipped. 105.3 MB/s (117836 bytes in 0.001s)
+ring.wav: 1 file pushed, 0 skipped. 273.5 MB/s (800044 bytes in 0.003s)
+Row: 0 display_name=سالم بوزيد, data1=+218 91-555-0001
+Row: 1 display_name=عادل الفيتوري, data1=00218917770002
+Row: 2 display_name=نوري, data1=0917770003
+/sdcard/Android/media/com.catalinagroup.callrecorder/CubeCallRecorder/All:
+total 1148
+-rw-rw---- 1 u0_a195 media_rw 117836 1981-01-01 01:01 0915550001 2026-12-22 06-00-00.mp3
+-rw-rw---- 1 u0_a195 media_rw 800044 2026-12-25 09:24 0916660009 2026-12-22 05-00-00.wav
+-rw-rw---- 1 u0_a195 media_rw 117836 1981-01-01 01:01 Call@هدى_20261222080000.mp3
+-rw-rw---- 1 u0_a195 media_rw 117836 1981-01-01 01:01 علي (0912223344) 2026-12-22 09-00-00.mp3
+
+/sdcard/Recordings/Call:
+total 192
+-rw-rw---- 1 u0_a195 media_rw 192044 2026-12-25 09:24 Call recording محمد_241222_101530.wav
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AudioEditTest
+INSTRUMENTATION_STATUS: test=encodeDecodeEveryFormat
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AudioEditTest
+INSTRUMENTATION_STATUS: test=encodeDecodeEveryFormat
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AudioEditTest
+INSTRUMENTATION_STATUS: test=decodesAllInputFormats
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AudioEditTest
+INSTRUMENTATION_STATUS: test=decodesAllInputFormats
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.GeminiTest
+INSTRUMENTATION_STATUS: test=requestAndParse
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.GeminiTest
+INSTRUMENTATION_STATUS: test=requestAndParse
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.NoAutoTranscribeTest
+INSTRUMENTATION_STATUS: test=openingARecordingDoesNotTranscribe
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.NoAutoTranscribeTest
+INSTRUMENTATION_STATUS: test=openingARecordingDoesNotTranscribe
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.OpusTuneTest
+INSTRUMENTATION_STATUS: test=opusSizeAndClarity
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.OpusTuneTest
+INSTRUMENTATION_STATUS: test=opusSizeAndClarity
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.Sada8Test
+INSTRUMENTATION_STATUS: test=whatsappCallBecomes8kbpsAndStillTranscribes
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.Sada8Test
+INSTRUMENTATION_STATUS: test=whatsappCallBecomes8kbpsAndStillTranscribes
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=a2_new_recording_shows_at_once
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=a2_new_recording_shows_at_once
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=a_library
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=a_library
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.VoipLineTest
+INSTRUMENTATION_STATUS: test=appCallThatNeverRecordedDoesNotBlockLineCalls
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.VoipLineTest
+INSTRUMENTATION_STATUS: test=appCallThatNeverRecordedDoesNotBlockLineCalls
+INSTRUMENTATION_STATUS_CODE: 0
+OK (9 tests)
+INSTRUMENTATION_CODE: -1
+D/AndroidRuntime( 3824): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+I/AndroidRuntime( 3824): Using default boot image
+I/AndroidRuntime( 3824): Leaving lock profiling enabled
+D/AndroidRuntime( 3824): Calling main entry com.android.commands.am.Am
+I/SadaTest( 3839): صيغة rt_0.ogg = 9524 بايت لـ 3 ثواني
+I/SadaTest( 3839): صيغة rt_1.awb = 9159 بايت لـ 3 ثواني
+I/SadaTest( 3839): صيغة rt_2.amr = 4806 بايت لـ 3 ثواني
+I/SadaTest( 3839): صيغة rt_3.m4a = 15861 بايت لـ 3 ثواني
+I/SadaAsr ( 3839): init /data/user/0/ly.emad.sada/no_backup/asr-turbo.bin -> 0x721db4221da0
+I/SadaAsr ( 3839): transcribed 14592ms audio (14592ms after squeezing silences) in 55520ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 3839): Opus تفريغ: السلام عليكم يا خالد. الحوالة وصلت للمصرف اليوم الصبح. مية ألف دينار. والفرع في بنغازي يفتح بكرة الساعة ثمانية. 
+I/SadaTest( 3839): Opus مرجع (الأصل): كلمات=6/7
+I/SadaAsr ( 3839): transcribed 14597ms audio (14597ms after squeezing silences) in 56218ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 3839): Opus تفريغ: السلام عليكم يا خالد. الحوالة وصلت للمصرف اليوم الصبح. مية ألف دينار. والفرع في بنغازي يفتح بكرة الساعة ثمانية. 
+I/SadaTest( 3839): Opus 16kHz 12kbps: 88 ك.ب/دقيقة، كلمات=6/7
+I/SadaAsr ( 3839): transcribed 14596ms audio (14596ms after squeezing silences) in 55837ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 3839): Opus تفريغ: السلام عليكم يا خالد. الحوالة وصلت للمصرف اليوم الصبح. مية ألف دينار. والفرع في بنغازي يفتح بكرة الساعة ثمانية. 
+I/SadaTest( 3839): Opus 24kHz 16kbps: 117 ك.ب/دقيقة، كلمات=6/7
+I/SadaAsr ( 3839): transcribed 14596ms audio (14596ms after squeezing silences) in 55444ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 3839): Opus تفريغ: السلام عليكم يا خالد. الحوالة وصلت للمصرف اليوم الصبح. مية ألف دينار. والفرع في بنغازي يفتح بكرة الساعة ثمانية. 
+I/SadaTest( 3839): Opus 24kHz 24kbps: 171 ك.ب/دقيقة، كلمات=6/7
+I/SadaTest( 3839): Opus الافتراضي 24kHz 16kbps: 117 ك.ب/دقيقة
+I/SadaTest( 3839): صدى 8 واتساب: 118321 ← 40607 بايت، 7.89 كيلوبت
+I/SadaAsr ( 3839): transcribed 41213ms audio (29233ms after squeezing silences) in 56228ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 3839): تفريغ صدى 8: السلام عليكم يا خالد، الحوالة وصلت للمصرف اليوم الصبح مية ألف دينار، والفرع في بنغازي يفتح بكرة الساعة ثمانية. السلام عليكم يا خالد، الحوالة وصلت للمصرف اليوم الصبح مية ألف دينار، والفرع في بنغازي يفتح بكرة الساعة ثمانية. 
+I/SadaTest( 3839): التسجيل الجديد بان في القائمة بعد 764 مل
+I/SadaTest( 3839): فتح التسجيل من المكتبة: 762 مل
+I/AndroidRuntime( 3824): VM exiting with result code 0.
+01-library.png
+01b-new-recording-live.png
+02-search-in-call.png
+03-player-from-search.png
+UI TESTS PASSED
