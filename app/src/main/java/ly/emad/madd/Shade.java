@@ -415,7 +415,7 @@ final class Shade implements Ctl.Watcher {
     /** @param speed سرعة الإصبع عند الرفع إلى أعلى، @param mean سرعة السحبة كلها. تُفتح ما لم يرجع الإصبع إلى أسفل. */
     void release(float speed, float mean) {
         float fast = 420 * unit;
-        boolean to = speed > fast || speed > -fast && (pos > .3f || mean > fast);
+        boolean to = speed > fast || speed > -fast && (pos > .3f || mean > 200 * unit);
         why = "v=" + Math.round(speed / unit) + " mean=" + Math.round(mean / unit) + " pos=" + pos + " h=" + panel.getHeight() + "/" + tall + " open=" + to;
         settle(to, Math.max(speed, to ? mean : speed));
     }
@@ -732,7 +732,7 @@ final class Shade implements Ctl.Watcher {
     }
 
     private final class Root extends FrameLayout {
-        private float x0, y0, p0;
+        private float x0, y0, p0, yDown;
         private int axis;      // 1 رأسي، 2 أفقي
         private boolean outside;
         private VelocityTracker v;
@@ -751,7 +751,7 @@ final class Shade implements Ctl.Watcher {
 
         @Override public boolean dispatchTouchEvent(MotionEvent e) {
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                x0 = e.getRawX(); y0 = e.getRawY(); p0 = pos; axis = 0;
+                x0 = e.getRawX(); y0 = yDown = e.getRawY(); p0 = pos; axis = 0;
                 outside = e.getY() < panel.getY() + d(6) || e.getX() < panel.getX() || e.getX() > panel.getX() + panel.getWidth();
                 if (v != null) v.recycle();
                 v = VelocityTracker.obtain();
@@ -769,7 +769,8 @@ final class Shade implements Ctl.Watcher {
             if (held && dx > dy) return false;       // السحب الأفقي على شريط للشريط وحده، ولو جاء دفعة واحدة
             axis = dy >= dx ? 1 : 2;
             if (axis == 1) { stopAnim(); p0 = pos; }
-            x0 = e.getRawX(); y0 = e.getRawY();
+            // نحذف مسافة التمييز وحدها، فلا يضيع ما قطعه الإصبع إن وصلت حركته دفعة واحدة
+            if (axis == 1) y0 += Math.copySign(slop, e.getRawY() - y0); else x0 += Math.copySign(slop, e.getRawX() - x0);
             return true;
         }
 
@@ -789,7 +790,7 @@ final class Shade implements Ctl.Watcher {
                 case MotionEvent.ACTION_UP: case MotionEvent.ACTION_CANCEL:
                     float vx = 0, vy = 0;
                     if (v != null) { v.computeCurrentVelocity(1000); vx = v.getXVelocity(); vy = v.getYVelocity(); v.recycle(); v = null; }
-                    if (axis == 1) { float fast = 420 * unit; settle(vy < fast && (vy < -fast || pos > .62f), -vy); }
+                    if (axis == 1) { float fast = 420 * unit, mean = (e.getRawY() - yDown) * 1000 / Math.max(1, e.getEventTime() - e.getDownTime()); settle(vy < -fast || vy < fast && mean < 200 * unit && pos > .62f, -vy); }
                     else if (axis == 2 && !outside) {
                         boolean go = Math.abs(pageShift) > pager.getWidth() * .3f || Math.abs(vx) > 500 * unit && Math.signum(vx) == Math.signum(pageShift);
                         boolean ok = page == 0 ? pageShift > 0 : pageShift < 0;

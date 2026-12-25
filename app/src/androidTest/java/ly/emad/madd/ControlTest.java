@@ -69,7 +69,7 @@ public class ControlTest {
         start(false, true); all("data,hot,plane,loc,saver,nfc,wifi,bt,torch,ring");
         String[][] w = {{"hot", "Tether"}, {"plane", "Network"}, {"loc", "Location"}, {"saver", "BatterySaver"}};
         for (String[] x : w) { open(); tile(x[0]); must("page of " + x[0], 5000, () -> top().contains("settings")); gone(x[0]); String t = top(); log(API + " " + x[0] + " opens " + t); assertTrue(t, t.contains(x[1])); other(); }
-        open(); tile("data"); gone("data"); nap(2000); shot("data-panel"); String f = sh("dumpsys window | grep mCurrentFocus"); log(API + " data opens " + f.trim() + " / " + top()); assertTrue(f, !f.contains("Other")); sh("input keyevent 4"); nap(600); other();
+        open(); tile("data"); gone("data"); nap(2000); shot("data-panel"); String f = ""; for (String l : sh("dumpsys window").split("\n")) if (l.contains("mCurrentFocus")) f = l.trim(); log(API + " data opens " + f + " / " + top()); assertFalse(f, f.isEmpty() || f.contains("Other")); sh("input keyevent 4"); nap(600); other();
         // long press on a direct button opens its page as well
         open(); int[] m = mid(ui(() -> shade().tile("wifi").box)); swipe(m[0], m[1], m[0], m[1], 800); must("long press", 5000, () -> top().contains("settings")); other();
     }
@@ -77,7 +77,7 @@ public class ControlTest {
     @Test public void f_appShortcuts() {
         start(false, false); ui(() -> { P.list(C, "apps", java.util.Arrays.asList(OTHER, "com.android.settings")); MainActivity.stale(); return 0; });
         sh("input keyevent 3"); nap(1200); open(); shot("apps"); tap(see(root(), "تطبيق آخر")); must("the app opens", 5000, () -> top().contains("Other")); gone("app");
-        open(); tap(see(root(), "إضافة")); must("adds from the app", 5000, () -> top().contains(".MainActivity")); assertEquals("apps", ui(() -> page())); other();
+        open(); tap(see(root(), "إضافة")); must("adds from the app", 5000, () -> top().contains(".MainActivity")); must("on its own page", 4000, () -> "apps".equals(ui(() -> page()))); other();
         ui(() -> { P.list(C, "apps", new java.util.ArrayList<>(java.util.Arrays.asList("no.such.app", "com.android.settings"))); assertEquals(1, Apps.picked(C).size()); return 0; });
     }
     static String page() { for (android.view.View v : roots()) if (v.getContext() instanceof MainActivity) return ((MainActivity) v.getContext()).page; for (android.view.View v : roots()) { android.content.Context c = v.getContext(); while (c instanceof android.content.ContextWrapper) { if (c instanceof MainActivity) return ((MainActivity) c).page; c = ((android.content.ContextWrapper) c).getBaseContext(); } } return "?"; }

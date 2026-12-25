@@ -17,7 +17,7 @@ def until(f,s=20):
     return False
 W,H=map(int,re.findall(r"(\d+)x(\d+)",sh("wm size"))[-1]); D=int(re.findall(r"density: (\d+)",sh("wm density"))[-1])/160
 win=lambda n: n in sh("dumpsys window windows")
-def swipe(off): sh(f"input swipe {W//2} {int(H-1-off*D)} {W//2} {int(H-off*D-330*D)} 260")
+def swipe(off): sh(f"input swipe {W//2} {int(H-1-off*D)} {W//2} {int(H-off*D-330*D)} 500")
 def opens(n,off):
     sh("input keyevent 3"); time.sleep(1.2); swipe(off); r=until(lambda: win("madd-shade"),5); time.sleep(1.8); ok(n+": a swipe opens the shade",r and win("madd-shade")); shot(re.sub(r"\W+","-",n)); sh("input keyevent 4"); ok(n+": back closes it",until(lambda: not win("madd-shade"),5))
 def restart():

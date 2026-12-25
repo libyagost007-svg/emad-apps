@@ -85,7 +85,13 @@ class Kit {
 
     /** From the middle of the starting place, up by dp. */
     static int[] from() { Zone z = ui(() -> dock().zone); Point s = screen(); return new int[]{z.x + z.w / 2, s.y - z.y - z.h / 2 - 1}; }
-    static void swipe(int x, int y, int x2, int y2, int ms) { sh("input swipe " + x + " " + y + " " + x2 + " " + y2 + " " + ms); }
+    /** A finger as a real screen reports it: a point every 8 ms with its own time. (`input swipe` on a slow emulator lifts the finger half way.) */
+    static void swipe(int x, int y, int x2, int y2, int ms) {
+        int n = Math.max(4, ms / 8); long t0 = SystemClock.uptimeMillis();
+        for (int i = 0; i <= n; i++) { long t = t0 + (long) ms * i / n, w = t - SystemClock.uptimeMillis(); if (w > 0) nap(w); float q = (float) i / n; touch(t0, t, i == 0 ? android.view.MotionEvent.ACTION_DOWN : android.view.MotionEvent.ACTION_MOVE, x + (x2 - x) * q, y + (y2 - y) * q); }
+        touch(t0, t0 + ms + 1, android.view.MotionEvent.ACTION_UP, x2, y2); nap(40);
+    }
+    private static void touch(long down, long at, int what, float x, float y) { android.view.MotionEvent e = android.view.MotionEvent.obtain(down, at, what, x, y, 1, 1, 0, 1, 1, 0, 0); e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN); U.injectInputEvent(e, false); e.recycle(); }
     static void up(float dp, int ms) { int[] f = from(); swipe(f[0], f[1], f[0], Math.max(5, Math.round(f[1] - dp * D)), ms); }
     static void open() { if (ui(() -> shade().open)) return; up(330, 260); must("shade open", 3000, () -> ui(() -> shade().open && shade().pos() == 1)); nap(120); }
     static void gone(String why) { must("shade closed: " + why, 3500, () -> ui(() -> !shade().shown())); nap(150); }
