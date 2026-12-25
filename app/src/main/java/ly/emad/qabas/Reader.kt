@@ -104,13 +104,15 @@ object Reader {
         val d = IntArray(256); var n = 0; for (r in 0 until h) for (c in 1 until w) { d[abs(g[r * w + c] - g[r * w + c - 1])]++; n++ }; var k = n / 100; for (i in 255 downTo 0) { k -= d[i]; if (k < 0) return i / (hi - lo).toFloat() }; return 0f }
 
     /** A number is trusted when three looks at it agree and no digit was weak in all of them. Gives the places to be checked. */
-    private fun doubt(c: Context, im: Bitmap, box: RectF, t: Tok): Pair<Set<Int>, String?> {
+    private fun doubt(c: Context, im: Bitmap, box: RectF, t: Tok, firm: Boolean = false): Pair<Set<Int>, String?> {
         // a blurred picture is never trusted with a number, however much the looks agree
         if (sharp(im, box) < .335f) return t.g.indices.toSet() to null
         val weak = t.g.indices.filter { t.g[it].p < .72f && !Order.rtl(t.g[it].c) }.toMutableSet(); var alt: String? = null
         val looks = listOf(latin(c, cut(im, box, 0f, 0f), 1.12f), latin(c, cut(im, box, box.height() * .1f, box.height() * .14f)))
         // all three the same, and one of them firm throughout: a single soft digit is then no reason to stop him (0 wrong in 1,927 clear and poor numbers)
         if (t.g.minOf { it.p } > .45f && looks.all { Order.digits(str(mend(it))) == Order.digits(t.s) } && looks.any { l -> l.any { it.c.isDigit() } && l.filter { it.c.isDigit() }.minOf { it.p } >= .85f }) return emptySet<Int>() to null
+        // the Arabic reader, which learnt from other writing, read the very same digits without hesitation: one firm look beside it is enough, though the line above or the next word disturbed the other
+        if (firm && t.g.minOf { it.p } > .45f && looks.any { l -> Order.digits(str(mend(l))) == Order.digits(t.s) && l.filter { it.c.isDigit() }.minOf { it.p } >= .9f }) return emptySet<Int>() to null
         for (l in looks) { val s = str(mend(l)).replace(" ", ""); if (s != t.s && Order.digits(s) != Order.digits(t.s)) { alt = alt ?: s; weak += Match.differ(t.s, s) } }
         return weak to alt
     }
@@ -129,7 +131,7 @@ object Reader {
         val t = toks(Order.logical(seen)); val bySight = t.sortedBy { it.a }
         for (k in t) { val at = bySight.indexOf(k); val l = if (at == 0) z.left else X((bySight[at - 1].b + k.a) / 2); val r = if (at == bySight.size - 1) z.right else X((k.b + bySight[at + 1].a) / 2); val box = room(k, l, r, z, ::X)
             if (ascii(k.s) && k.s.count { Order.rtl(it) } * 3 < k.s.length) { val g = mend(latin(c, cut(im, box, 0f, ay))); val n = Tok(g.filter { it.c != ' ' }.ifEmpty { k.g }); val fits = Order.alike(n.s, k.s) >= .5f || k.p < .6f
-                val w = if (fits) n else k; val (bad, alt) = if (w.s.count { it.isDigit() } >= 3) doubt(c, im, box, w) else emptySet<Int>() to null; out += Match.Word(w.s, box.left, box.right, w.p, if (fits) bad else w.s.indices.toSet(), alt) }
+                val w = if (fits) n else k; val (bad, alt) = if (w.s.count { it.isDigit() } >= 3) doubt(c, im, box, w, k.p >= .97f && k.s == w.s) else emptySet<Int>() to null; out += Match.Word(w.s, box.left, box.right, w.p, if (fits) bad else w.s.indices.toSet(), alt) }
             // old Arabic digits have no second reader yet: always to be checked. Their zero is a dot
             else out += Match.Word(if (k.s.count { old(it.toString()) } >= 2 && k.s.all { old(it.toString()) || it in ".·•" }) k.s.map { if (it in ".·•") '٠' else it }.joinToString("") else k.s, box.left, box.right, k.p, if (old(k.s)) k.s.indices.filter { old(k.s[it].toString()) || k.s[it] in ".·•" }.toSet() else emptySet()) }
         return ordered(c, im, z, out)
