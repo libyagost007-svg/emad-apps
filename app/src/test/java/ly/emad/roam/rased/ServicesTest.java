@@ -88,7 +88,8 @@ public class ServicesTest {
                 assertTrue(s.name + " مكرر", seen.add(s.key()));
                 if (s.money()) money++; else inq++;
                 // أي اسم فيه كلمة فلوس لازم يكون «فيه فلوس»
-                if (Menu.blocked(s.name) && !s.code.startsWith("*#") && s.form != Services.CALL) assertTrue(s.name, s.money());
+                // (أو «غير مؤكد»: يتأكد قبل كل خطوة زي المدفوع)
+                if (Menu.blocked(s.name) && !s.code.startsWith("*#") && s.form != Services.CALL) assertTrue(s.name, s.money() || s.unsure);
                 if (s.form == Services.USSD) assertTrue(s.code, s.code.matches("[*#]{1,2}[0-9*#A-Z_]*#"));
                 if (s.form == Services.SMS) assertFalse(s.smsTo.isEmpty());
             }
