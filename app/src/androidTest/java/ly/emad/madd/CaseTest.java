@@ -33,13 +33,13 @@ public class CaseTest {
             sh("settings put system user_rotation 1"); must("turned", 6000, () -> screen().x > screen().y); gone("turning closes it"); sh("settings put system user_rotation 0"); nap(1500); }
     }
     @Test public void d_lockScreen() {
-        sh("locksettings set-pin 1111");
+        sh("locksettings set-pin 1111"); sh("settings put secure lock_screen_lock_after_timeout 0");
         try {
             start(false, true); sh("input keyevent 223"); nap(1200); sh("input keyevent 224"); must("locked", 5000, () -> ui(() -> dock().locked)); nap(700); assertTrue(ui(() -> dock().hidden())); up(300, 250); nap(700); assertFalse(ui(() -> shade().shown()));
             sh("input keyevent 223"); nap(900); ui(() -> { P.set(C, "lock", true); return 0; }); sh("input keyevent 224"); must("allowed on the lock screen", 5000, () -> ui(() -> dock().locked && !dock().hidden())); nap(2500); up(330, 260); must("opens over the lock", 6000, () -> ui(() -> shade().open && shade().pos() == 1)); nap(300); shot("lockscreen");
             int r = ControlTest.sys("accelerometer_rotation"); tile("rot"); must("a direct button works", 2500, () -> ControlTest.sys("accelerometer_rotation") == 1 - r); tile("rot"); nap(400); tile("plane"); nap(1200); assertTrue("no page over the lock", ui(() -> dock().locked)); assertFalse(top(), top().contains("settings"));
             ui(() -> { shade().turnPage(1); return 0; }); nap(500); assertNotNull(find(root(), "الإشعارات مخفية")); shut();
-            start0(); start(false, false); sh("input keyevent 223"); nap(1000); sh("input keyevent 224"); nap(1200); assertTrue("light mode is off on the lock screen", ui(() -> dock().hidden())); start0(); must("back after unlocking", 6000, () -> !ui(() -> dock().hidden())); other(); open(); shut();
+            start0(); start(false, false); sh("input keyevent 223"); nap(1000); sh("input keyevent 224"); must("light mode is off on the lock screen", 6000, () -> ui(() -> dock().hidden())); nap(1500); assertTrue("and stays off", ui(() -> dock().hidden())); start0(); must("back after unlocking", 6000, () -> !ui(() -> dock().hidden())); other(); open(); shut();
         } finally { start0(); sh("locksettings clear --old 1111"); }
     }
     private static void start0() { sh("input keyevent 224"); nap(500); sh("wm dismiss-keyguard"); nap(900); sh("input text 1111"); sh("input keyevent 66"); nap(1500); }

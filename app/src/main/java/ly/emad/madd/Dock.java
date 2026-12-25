@@ -197,8 +197,7 @@ final class Dock {
         @Override public void onReceive(Context x, Intent i) {
             String a = String.valueOf(i.getAction());
             if (a.equals(Intent.ACTION_SCREEN_OFF)) { shade.drop(); awake = false; locked = true; }
-            else if (a.equals(Intent.ACTION_USER_PRESENT)) locked = false;
-            else locked = lockedNow();
+            else locked = lockedNow();       // نسأل النظام حتى عند خبر فتح القفل، فقد يصل متأخرًا بعد قفل جديد
             place();
             unlock(a.equals(Intent.ACTION_SCREEN_OFF) ? 0 : 20);
         }
