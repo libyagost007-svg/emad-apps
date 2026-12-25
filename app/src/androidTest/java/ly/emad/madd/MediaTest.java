@@ -24,9 +24,18 @@ public class MediaTest {
         start(true, false); must("listener bound", 8000, () -> Notes.me != null); notes(3); open(); turn(true); must("second page", 2500, () -> ui(() -> shade().page) == 1); nap(400); see(root(), "رسالة 3"); assertNull("group summary stays out", find(root(), "ملخص")); shot("notes"); fits(root(), "notes");
         android.view.View one = see(root(), "تطبيق آخر، رسالة 2"); tap(see(one, "إزالة الإشعار")); must("removed from the phone", 4000, () -> !sh("cmd notification list").contains("|2|")); must("and from the page", 2500, () -> find(root(), "رسالة 2") == null);
         turn(false); must("first page", 2500, () -> ui(() -> shade().page) == 0); nap(300); turn(true); must("second page", 2500, () -> ui(() -> shade().page) == 1); nap(400);
-        sh("input keyevent 3"); nap(300); if (!ui(() -> shade().open)) { nap(500); open(); turn(true); nap(600); }
+        sh("input keyevent 3"); nap(1500); if (!ui(() -> shade().open)) { nap(500); open(); turn(true); nap(600); }
         tap(see(root(), "رسالة 3")); must("opens its app", 5000, () -> top().contains("Other")); gone("notification"); must("and goes away", 4000, () -> !sh("cmd notification list").contains("|3|"));
         notes(12); open(); turn(true); nap(600); see(root(), "و"); shot("notes-many"); fits(root(), "many notes"); tap(see(root(), "مسح الكل")); must("all cleared", 6000, () -> !sh("cmd notification list").contains(OTHER)); must("none of them left on the page", 3000, () -> find(root(), "رسالة") == null && find(root(), "مسح الكل") == null); assertNull("nothing about ourselves", find(root(), "مَدّ")); shot("notes-none"); sh("input keyevent 4"); must("back to the first page", 2000, () -> ui(() -> shade().page) == 0); shut();
+    }
+    /** A notification that arrives under the finger must not eat the tap. */
+    @Test public void b3_newOneUnderTheFinger() {
+        start(true, false); must("listener bound", 8000, () -> Notes.me != null); notes(3); open(); turn(true); must("second page", 2500, () -> ui(() -> shade().page) == 1); nap(600);
+        android.view.View v = see(root(), "رسالة 2"); int[] m = mid(v); android.view.View r = root(); int[] at = mid(r); long t = android.os.SystemClock.uptimeMillis();
+        ui(() -> { android.view.MotionEvent e = android.view.MotionEvent.obtain(t, t, 0, m[0] - at[2], m[1] - at[3], 0); r.dispatchTouchEvent(e); e.recycle(); shade().news(); return 0; }); nap(60);
+        assertTrue("the row stays under the finger", ui(() -> v.isAttachedToWindow()));
+        ui(() -> { android.view.MotionEvent e = android.view.MotionEvent.obtain(t, t + 80, 1, m[0] - at[2], m[1] - at[3], 0); r.dispatchTouchEvent(e); e.recycle(); return 0; });
+        gone("notification"); must("opens its app", 5000, () -> top().contains("Other")); sh("cmd notification list"); other(); open(); turn(true); nap(600); tap(see(root(), "مسح الكل")); nap(1500); shut();
     }
     /** The whole swipe can reach a busy phone at once, with the finger already up. */
     @Test public void b2_swipeInOnePiece() {
