@@ -26,6 +26,9 @@ public class FullService extends AccessibilityService {
         MainActivity.poke();
     }
 
+    /** بعد التحديث من نسخة لم تكن تضغط الأزرار، قد يُبقي النظام الخدمة على صلاحيتها القديمة حتى يُعاد تشغيل الهاتف أو تُطفأ وتُشغّل. */
+    boolean sees() { AccessibilityServiceInfo i = getServiceInfo(); return i != null && (i.getCapabilities() & AccessibilityServiceInfo.CAPABILITY_CAN_RETRIEVE_WINDOW_CONTENT) != 0; }
+
     /** يطلب أحداث تبديل التطبيقات عند الحاجة فقط. */
     void listen() {
         AccessibilityServiceInfo i = getServiceInfo();

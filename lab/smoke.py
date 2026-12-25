@@ -33,17 +33,21 @@ for a in ("SYSTEM_ALERT_WINDOW","WRITE_SETTINGS"): sh(f"appops set {P} {a} allow
 sh("appops write-settings"); sh(f"cmd notification allow_dnd {P}"); sh(f"cmd notification allow_listener {P}/{P}.Notes"); sh(f"pm grant {P} android.permission.POST_NOTIFICATIONS")
 sh(f"am start -W -n {P}/.MainActivity"); time.sleep(2); shot("first-screen")
 sh(f"settings put secure enabled_accessibility_services {P}/{P}.FullService"); ok("full mode starts the shade",until(lambda: win("madd-strip"))); opens("full mode",3)
+def caps(): m=re.search(r"مَدّ.*?capabilities=(\w+)",sh("dumpsys accessibility"),re.S); return m.group(1) if m else "?"
 def plane(n):
-    on=lambda: sh("settings get global airplane_mode_on").strip()=="1"
+    on=lambda: sh("settings get global airplane_mode_on").strip()=="1"; there=lambda: "com.android.settings" in "".join(l for l in sh("dumpsys activity activities").split("\n") if "ResumedActivity" in l)
+    print(n,"service capabilities",caps())
     for want in (True,False):
-        sh("input keyevent 3"); time.sleep(1.2); swipe(3); until(lambda: win("madd-shade"),6); time.sleep(2.5); sh(f"input tap {W//2} {int(H*.806)}"); ok(f"{n}: airplane mode {'on' if want else 'off'} with one press",until(lambda: on()==want,25)); time.sleep(3); shot(f"plane-{n}-{want}"); ok(f"{n}: no page of the settings",'com.android.settings' not in "".join(l for l in sh("dumpsys activity activities").split("\n") if "ResumedActivity" in l)); sh("input keyevent 4"); time.sleep(1)
-    sh("cmd connectivity airplane-mode disable")
+        sh("input keyevent 3"); time.sleep(1.2); swipe(3); until(lambda: win("madd-shade"),6); time.sleep(2.5); sh(f"input tap {W//2} {int(H*.806)}"); y=until(lambda: on()==want,8 if "over" in n else 25)
+        if not y and "over" in n: time.sleep(1); shot("needs-a-restart"); ok(n+": the service kept its old rights, so the page opens and says so",caps().isdigit() and not int(caps())&1 and there()); break
+        ok(f"{n}: airplane mode {'on' if want else 'off'} with one press",y); time.sleep(3); shot(re.sub(r"\W+","-",f"plane-{n}-{want}")); ok(f"{n}: no page of the settings",not there()); sh("input keyevent 4"); time.sleep(1)
+    sh("cmd connectivity airplane-mode disable"); sh("input keyevent 3")
 if prev:
     print(adb(f"install -r {apk}",200)[-100:]); ok("over 1.0: comes back by itself, full mode still on",until(lambda: win("madd-strip"),40) and "FullService" in sh("settings get secure enabled_accessibility_services")); time.sleep(3); opens("over 1.0",3)
-plane("shrunk build")
-adb("logcat -d > dev/first.log"); subprocess.run("gzip -f dev/first.log",shell=True)
+plane("over 1.0")
+adb("logcat -d > dev/first.txt"); subprocess.run("gzip -f dev/first.txt",shell=True)
 t=sh(f"dumpsys package {P}"); print(re.findall(r"versionName=\S+|versionCode=\d+|targetSdk=\d+",t)[:3])
-time.sleep(20); sh("sync"); restart(); ok("comes back after a restart by itself",until(lambda: win("madd-strip"),60)); opens("after a restart",3)
+time.sleep(20); sh("sync"); restart(); ok("comes back after a restart by itself",until(lambda: win("madd-strip"),60)); opens("after a restart",3); plane("after a restart")
 adb("root"); time.sleep(3); adb("wait-for-device"); pid=sh(f"pidof {P}").strip(); sh(f"kill -9 {pid}"); time.sleep(1); ok("comes back after being killed",until(lambda: sh(f"pidof {P}").strip() not in ("",pid) and win("madd-strip"),60)); time.sleep(2); opens("after a kill",3)
 print(adb(f"install -r {apk}",200)[-100:]); ok("comes back after an update",until(lambda: win("madd-strip"),40)); time.sleep(2); opens("after an update",3)
 sh("settings delete secure enabled_accessibility_services"); time.sleep(3); ok("light mode takes over",until(lambda: win("madd-strip"))); opens("light mode",52)

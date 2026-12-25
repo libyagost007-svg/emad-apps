@@ -715,6 +715,7 @@ final class Shade implements Ctl.Watcher {
         if (!free()) return;
         Hand a = ((FullService) c).hand;
         if (a.busy()) return;
+        if (!((FullService) c).sees()) { Ui.toast(c, "ليعمل بضغطة بعد التحديث، أعد تشغيل الهاتف مرة واحدة"); openPage(it); return; }
         boolean to = !ctl.real(it.id);
         if (it.id.equals("plane") && to && ctl.calling() && SystemClock.uptimeMillis() - asked > 5000) { asked = SystemClock.uptimeMillis(); Ui.toast(c, "وضع الطيران يقطع المكالمة. اضغط مرة أخرى للتأكيد"); return; }
         asked = 0;
@@ -816,6 +817,7 @@ final class Shade implements Ctl.Watcher {
 
         @Override public boolean onInterceptTouchEvent(MotionEvent e) {
             if (e.getActionMasked() == MotionEvent.ACTION_MOVE && e.getPointerCount() == 1) return decide(e);
+            if (e.getActionMasked() == MotionEvent.ACTION_UP && axis == 0 && decide(e)) { onTouchEvent(e); return true; }
             return false;
         }
 
