@@ -1,0 +1,41 @@
+name: سبب الرفض
+on: { push: { branches: [mothabbit] } }
+permissions: { contents: write }
+concurrency: { group: mothabbit, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      # the tool's own key: made once, kept between builds
+      - uses: actions/cache@v4
+        with: { path: /tmp/fallback.keystore, key: mothabbit-fallback-keystore-v1 }
+      - run: |
+          [ -s /tmp/fallback.keystore ] || keytool -genkeypair -keystore /tmp/fallback.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=Mothabbit, C=LY"
+          cp /tmp/fallback.keystore app/app.keystore; keytool -list -v -keystore app/app.keystore -storepass android -alias androiddebugkey | grep SHA256:
+          chmod +x gradlew; ./gradlew --no-daemon -q assembleRelease; cp app/build/outputs/apk/release/app-release.apk mothabbit.apk; ls -la mothabbit.apk; sha256sum mothabbit.apk
+          $(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt dump badging mothabbit.apk | grep -E "^package:|uses-permission|dkVersion"
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: mothabbit.apk }
+  device:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { include: [ { api: 37.2 }, { api: 36, gpu: swangle_indirect }, { api: 34, gpu: swangle_indirect } ] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - env: { GPU: "${{ matrix.gpu }}" }
+        run: bash lab/emu.sh ${{ matrix.api }}
+      - run: export PATH="$ANDROID_HOME/platform-tools:$PATH"; mkdir -p dev; echo 1 > dev/code; python3 lab/test.py 2>&1 | tee dev/smoke.txt
+      - if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          adb=$ANDROID_HOME/platform-tools/adb; $adb logcat -d | gzip > dev/logcat.txt.gz; cd dev; git init -q -b out; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -A; git commit -qm "results"; git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" out:mothabbit-out-${{ matrix.api }}; test "$(cat code)" = 0

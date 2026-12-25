@@ -1,0 +1,10 @@
+<resources>
+    <string name="app">سبب الرفض</string>
+    <color name="night">#0E0F1F</color>
+    <style name="App" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#F6B94A</item>
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>
