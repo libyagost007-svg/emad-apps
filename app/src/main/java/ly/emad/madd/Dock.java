@@ -242,7 +242,7 @@ final class Dock {
 
     // ---------------------------------------------------------------- اللمسة
 
-    private boolean passing;
+    boolean passing;
 
     /** لمسة لم تتحول إلى سحبة: نعيدها إلى التطبيق الذي تحتها (في الوضع الكامل فقط، فأندرويد لا يتيح ذلك لغيره). */
     private void pass(float x, float y, long held) {

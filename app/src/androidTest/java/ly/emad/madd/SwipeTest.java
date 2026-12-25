@@ -39,7 +39,7 @@ public class SwipeTest {
         int[] f = from(); boolean got = false; for (int k = 0; k < 3 && !got; k++) { clearLog(); sh("input tap " + f[0] + " " + f[1]); got = until(5000, () -> heard().contains("T1")); if (!got) log("a tap was not handed on, try " + (k + 1)); } assertTrue("touch handed to the app below " + state(), got); String t = heard(); log("handed on: " + t.replace('\n', ' '));
         assertTrue("same spot " + t, t.contains("T0 " + f[0] + "," + f[1]) || t.contains("T0 " + (f[0]) + "," + (f[1] - 1)));
         clearLog(); swipe(f[0], f[1], f[0] + 1, f[1], 700); nap(900); String l = heard(); log("long press handed on: " + l.replace('\n', ' ')); assertTrue(l.contains("T0"));
-        must("swipes again after a touch", 2500, () -> !ui(() -> dock().hidden())); open(); shut();
+        must("swipes again after a touch", 4000, () -> heard().contains("T1") && ui(() -> !dock().hidden() && !dock().passing)); nap(200); open(); shut();
     }
     @Test public void d_gesturesLight() { start(true, false); round("gestures-light"); }
 
