@@ -29,8 +29,8 @@ for src,dst in ((sys.argv[1],'old.apk'),(sys.argv[2],'new.apk')): sp.run(f'{bt}/
 sh('shell settings put global hide_error_dialogs 1'); sh(f'uninstall {P}'); r=sp.run('adb install old.apk',shell=True,capture_output=True,text=True); print('old',r.stdout,r.stderr); assert 'Success' in r.stdout
 start(); find('Start your first document'); tap('New document'); time.sleep(2); sh(f'shell input text {MARK}sone'); sh('shell input keyevent 66'); sh('shell input text secondsline'); time.sleep(2); find('Saved'); sh('shell input keyevent 4'); time.sleep(1); tap('Favourite'); time.sleep(1); shot('u1_old'); sh(f'shell am force-stop {P}')
 v=lambda: re.search(r'versionCode=(\d+)',sh(f'shell dumpsys package {P}'))[1]
-a=v(); r=sp.run('adb install -r new.apk',shell=True,capture_output=True,text=True); print('new over old',r.stdout,r.stderr); assert 'Success' in r.stdout,'the new build does not install over 0.1'; b=v(); print('versionCode',a,'->',b); assert int(b)>int(a)
+a=v(); r=sp.run('adb install -r new.apk',shell=True,capture_output=True,text=True); print('new over old',r.stdout,r.stderr); assert 'Success' in r.stdout,'the new build does not install over the old one'; b=v(); print('versionCode',a,'->',b); assert int(b)>int(a)
 sh('logcat -c'); start(); find(MARK); shot('u2_new'); tap('Favourites'); find(MARK); tap(MARK); time.sleep(2); t=' '.join(n for n,_ in nodes()); assert 'secondsline' in t,t; shot('u3_open')
 tap('Font'); find('Typeface'); shot('u4_panel'); tap('Bold'); sh('shell input keyevent 4'); time.sleep(1); at(find('secondsline')); time.sleep(1); sh('shell input keyevent 123'); sh('shell input text NEW'); time.sleep(2); find('Saved'); sh(f'shell am force-stop {P}'); start(); tap(MARK); time.sleep(1.5); assert 'NEW' in ' '.join(n for n,_ in nodes()); shot('u5_written')
 c=sh('logcat -d -b crash'); assert P not in c, c[:3000]
-print('UPGRADE ok: written in 0.1, still there and editable in the new version')
+print('UPGRADE ok: written in the old version, still there and editable in the new version')

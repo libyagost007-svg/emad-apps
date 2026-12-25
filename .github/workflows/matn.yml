@@ -71,6 +71,7 @@ jobs:
 
   emu:
     name: نسخة المحاكي
+    permissions: { contents: write, actions: read }
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -86,7 +87,9 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk a/; cp app/build/outputs/apk/release/app-release.apk a/app-shrunk.apk
           M=$(gh release list -L 300 | grep -oE "midad-v[0-9.]+" | sort -uV | tail -1); gh release download "$M" -p "*.apk" -O a/midad.apk --clobber || true; echo "$M"
           # version 0.1 for the emulator, to install this build over it
-          git fetch -q --depth 1 origin matn-out-old01 && git show FETCH_HEAD:matn01-emu.apk > a/old01.apk; ls -la a
+          git fetch -q --depth 1 origin matn-out-old01 && git show FETCH_HEAD:matn01-emu.apk > a/old01.apk
+          # version 0.2 the same way: taken once from its own release run, then kept in a branch
+          if git fetch -q --depth 1 origin matn-out-old02; then git show FETCH_HEAD:matn02-emu.apk > a/old02.apk; else gh run download 51765811893 -n emu -D /tmp/old02 && mkdir -p k && cp /tmp/old02/app-shrunk.apk k/matn02-emu.apk && cp k/matn02-emu.apk a/old02.apk && bash lab/push.sh old02 k; fi; ls -la a
       - uses: actions/upload-artifact@v4
         with: { name: emu, retention-days: 3, path: a/ }
 
@@ -122,6 +125,7 @@ jobs:
           - { part: paperflow, cls: ly.emad.matn.PaperFlowTest, api: 36, name: paperflow36 }
           - { part: shrunk, cls: smoke, api: 34 }
           - { part: upgrade, cls: smoke, api: 35 }
+          - { part: upgrade, cls: smoke, api: 34, name: upgrade02, old: old02 }
     steps:
       - id: sel
         env: { MSG: "${{ github.event.head_commit.message }}", PART: "${{ matrix.name || matrix.part }}" }
@@ -153,7 +157,7 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: if [ "${{ matrix.part }}" = shrunk ]; then mkdir -p dev; python3 lab/smoke.py a/app-shrunk.apk > dev/smoke.txt 2>&1; echo $? > dev/code; cat dev/smoke.txt; adb logcat -d > dev/logcat.txt; elif [ "${{ matrix.part }}" = upgrade ]; then mkdir -p dev; python3 lab/upgrade.py a/old01.apk a/app-shrunk.apk > dev/smoke.txt 2>&1; echo $? > dev/code; cat dev/smoke.txt; adb logcat -d > dev/logcat.txt; else bash lab/dev.sh "${{ matrix.cls }}" ${{ matrix.part }}; fi
+          script: if [ "${{ matrix.part }}" = shrunk ]; then mkdir -p dev; python3 lab/smoke.py a/app-shrunk.apk > dev/smoke.txt 2>&1; echo $? > dev/code; cat dev/smoke.txt; adb logcat -d > dev/logcat.txt; elif [ "${{ matrix.part }}" = upgrade ]; then mkdir -p dev; python3 lab/upgrade.py a/${{ matrix.old || 'old01' }}.apk a/app-shrunk.apk > dev/smoke.txt 2>&1; echo $? > dev/code; cat dev/smoke.txt; adb logcat -d > dev/logcat.txt; else bash lab/dev.sh "${{ matrix.cls }}" ${{ matrix.part }}; fi
       - if: always() && steps.sel.outputs.run == 'true'
         name: What it saw
         run: |

@@ -122,7 +122,7 @@ import javax.inject.Inject
         // المساحة تقرر الشكل لا نوع الجهاز، فيعمل أيضًا مع تقسيم الشاشة
         val wide = maxWidth >= 720.dp && LocalConfiguration.current.screenHeightDp >= 480
         val still = { _: Any? -> if (wide) EnterTransition.None else fadeIn(tween(140)) }; val leave = { _: Any? -> if (wide) ExitTransition.None else fadeOut(tween(100)) }
-        val pane = @Composable { current: Long? -> ListPane(home, wide, current, { if (it.id != current) { if (it.paper) openPaper(it.id) else open(it.id, false) } }, papers::ask, ::create) }
+        val pane = @Composable { current: Long? -> ListPane(home, wide, current, { if (it.id != current) { if (it.paper) openPaper(it.id) else open(it.id, false) } }, papers.ask, ::create) }
         Row(Modifier.fillMaxSize()) {
             if (wide) Rail(tabs, stringResource(R.string.new_doc), ::create)
             Column(Modifier.weight(1f)) {
