@@ -1,0 +1,325 @@
+processors: x86_64,arm64-v8a android 16
+Result: Bundle[{android.intent.extra.STREAM=Supplier{VAL_PARCELABLE@64+128}}]
+file 1.0 id 16 
+Result: Bundle[{android.intent.extra.STREAM=Supplier{VAL_PARCELABLE@64+128}}]
+file 1.0.1 id 17 
+PASS 1.0-first | start: Starting: Intent { act=android.intent.action.VIEW dat=content://media/... typ=application/vnd.android.package-archive flg=0x1 } | page: ['قَبَس', 'Do you want to install this app?', 'Cancel', 'Install'] | pressed: Install | then: ['قَبَس', 'App installed.', 'Done', 'Open'] | on the phone: 1.0
+      12-25 22:07:27.708   682  1218 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:27.731   682  2023 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:27.738   682  2023 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:27.740   682  2023 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:27.779   682  1446 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:28.167   682  1446 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:28.230   682  2023 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:28.302   682  1446 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:28.629   682  1794 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:28.771   682  1446 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:30.721   682  2025 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:32.441   682  1078 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:32.939   682  2021 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:34.072   682  2384 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:34.489   682  1217 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:34.494   682  2385 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:34.506   682  2384 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:34.779   682  1219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:34.818   682  1446 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:34.828   682  2385 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:34.843   682  1183 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:34.866   682  2385 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:37.967   682  1158 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:37.994   682  1446 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:37.995   682  1158 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.338   682  1446 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.338   682  2384 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.339   682  1936 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.339   682  1936 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.340   682  1446 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.340   682  2384 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.341   682  1446 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.343   682  1446 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.344   682  1936 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.350   682  1936 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.351   682   700 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.352   682  2025 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.423   682  2021 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.431   682  2021 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.522   682  2041 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.523   682  2041 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.543   682  1219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.808   682  1078 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.809   682  2041 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.816   682  2041 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.830   682  2041 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.833   682  1078 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.834   682  1078 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.840   682  2041 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.841   682  1158 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.842   682  1158 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.843   682  2373 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.843   682  1158 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.844   682   819 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.848   682  2384 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.860  1588  3625 E DowngradeHelper: isModuleDowngradeRequired false
+      12-25 22:07:38.925   682   819 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.932   682  1078 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.958   682  1219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:38.959   682  1219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:39.002   682   819 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:39.080   682   699 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:39.129   682  1936 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:39.158   682  1936 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:39.159   682  1936 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:39.167   682   699 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:39.377   682  2021 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:39.508   682  2021 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:39.526   682  1936 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:39.528   682  2373 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.028   682  1936 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.046   682  1936 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.053   682   699 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.055   682   699 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.057   682  1936 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.059   682   699 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.060   682  2025 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.080   682   699 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.083   682   699 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.086   682   699 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.090   682  2021 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.091   682   700 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.092   682  1183 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.451   682  2027 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.452   682  2021 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.457   682  2021 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.458   682  1158 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.469   682  1158 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.477   682  2027 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.477   682  1078 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.478   682  1217 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.486   682  2022 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.491   682  1078 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.492   682  1078 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.492   682  1078 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.493   682  1078 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.493   682  1078 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.498   682  1078 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.509   682  1078 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.510   682  1078 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.517   682  1078 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.535   682  2022 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.549   682  2025 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.553   682  2027 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.563   682  2027 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.568   682  1158 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.575   682  2022 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.587   682  1158 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.588   682  1158 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.590   682  1158 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.591   682  1158 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.644   682  1257 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.670   682   699 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.689   682  1217 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.705   682  2374 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.711   682  2374 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.712   682  2374 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.712   682  2374 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.713   682  2374 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.713   682  2374 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.715   682  2374 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.716   682  2374 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.717   682  1257 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.718   682  1257 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.719   682  1217 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.722   682  1257 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.724   682   699 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.734   682  1257 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.735   682  1257 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.735   682  1257 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.743   682  1257 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.744   682  1158 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:40.898   682   700 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:41.475   682  1219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:41.775   682  2022 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:42.264   682  2374 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:42.906   682  2374 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:42.910   682  2374 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:42.911   682  2374 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:42.911   682  2374 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:42.912   682  1219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:42.919   682  1219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:42.925   682  1219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:42.931   682  1219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:42.938   682  1219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:42.941   682  1219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:42.942   682  1219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:42.947   682  1219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:43.001   682  2374 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:43.040   682  2027 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:43.916   682  2374 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:43.929   682   700 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:44.454   682  2027 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:44.474   682   700 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:45.770   682  2025 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:45.849   682  1219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:45.856   682  2374 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:45.872   682  1446 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:46.418   682   699 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:46.629   682  2022 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:46.870   682  2389 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:46.884   682  2373 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:46.919   682  2373 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:47.321   682  2022 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:47.881   682  2021 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:48.096   682  2385 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:48.171   682  2374 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:48.657   682  1936 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:49.106   682  1933 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:49.611   682  1936 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:49.619   682  1936 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:49.633   682  1936 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:49.642   682   819 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:49.651   682  1936 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:49.661   682  2022 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:49.676   682  2022 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:49.677   682  2022 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:49.925   682  2381 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:50.058   682   700 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:50.636   682  2022 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:50.644   682  1935 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:50.649   682  1935 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:50.651   682  2374 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:52.869   682   742 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:53.382   682  2385 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:53.658   682  2024 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:53.880   682   998 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:53.959   682  2024 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:54.179   682  2384 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:54.682   682  1217 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:54.684   682  1933 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:54.686   682  1217 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:54.805   682   707 E AtomicFile: Failed to rename /data/system/install_sessions.xml.new to /data/system/install_sessions.xml
+      12-25 22:07:56.344   682  2369 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:56.525   682   700 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:56.639   682   700 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:56.640   682   700 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:56.842   682   699 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:56.857   682   700 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:56.870   682  1217 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:57.186   682  1217 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:57.328   682  2022 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:57.329   682  2022 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:57.330   682  2022 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:57.404   682  1219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:57.499   682  2381 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:57.500   682  2381 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:57.501   682  2381 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:57.750   682  2381 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:57.768   682  1158 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:57.828   682  2381 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:57.907   682  2385 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:58.008   682  1446 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:58.010   682  2381 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:58.019   682  2385 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:58.346   682   700 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:58.382   682   700 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:58.384   682  2384 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:58.474   682  1158 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:58.496   682  2385 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:58.830   682  2398 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:58.834   682  1217 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:58.870   682  2398 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:58.899   682  2374 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:59.085   682  2369 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:59.113   682  1219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:59.354   682  2384 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:59.355   682  2384 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:59.360   682  2384 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:59.373   682  2398 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:59.390   682  2398 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:59.436   682  1219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:59.443   682  1219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:59.559   682  1219 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:59.584   682  2041 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:59.619   682  2041 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:07:59.862  1588  4019 I SystemUpdate: [Execution,InstallationIntentOperation] Received intent: Intent { act=com.google.android.gms.update.INSTALL_UPDATE cat=[targeted_intent_op_prefix:.update.execution.InstallationIntentOperation] xflg=0x4 cmp=com.goo
+      12-25 22:08:00.005   682  2041 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:00.009   682  2024 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:00.019   682  2025 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:00.025   682  2041 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:00.049   682  2025 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:00.055   682  2025 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:00.058   682  2374 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:00.063   682  2041 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:00.064   682  1158 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:00.065   682  1158 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:00.454  1588  4019 I SystemUpdate: [Execution,InstallationIntentOperation] Received intent: Intent { act=com.google.android.gms.update.INSTALL_UPDATE cat=[targeted_intent_op_prefix:.update.execution.InstallationIntentOperation] xflg=0x4 cmp=com.goo
+      12-25 22:08:00.887   682  2041 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:01.246   682  2023 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:01.392   682  2023 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:01.440   682  2389 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:01.459   682  2389 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:01.472   682  2025 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:05.095  1588  4019 I SystemUpdate: [Execution,InstallationIntentOperation] Received intent: Intent { act=com.google.android.gms.update.INSTALL_UPDATE cat=[targeted_intent_op_prefix:.update.execution.InstallationIntentOperation] xflg=0x4 cmp=com.goo
+     last session: ['mPermissionsManuallyAccepted=false mStageDirInUse=true mDestroyed=true mFds=0 mBridges=1 mFinalStatus=1', 'mFinalMessage=Session installed mParentSessionId=-1 mChildSessionIds=[] mSessionApplied=true mSessionFailed=false']
+   assistant running: True frozen screen shown: True
+PASS 1.0.1-over-1.0-a-moment-after-use | start: Starting: Intent { act=android.intent.action.VIEW dat=content://media/... typ=application/vnd.android.package-archive flg=0x1 } | page: ['قَبَس', 'Do you want to update this app?', 'Cancel', 'Update'] | pressed: Update | then: ['قَبَس', 'App installed.', 'Done', 'Open'] | on the phone: 1.0.1
+      12-25 22:08:32.683   682   819 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:32.692   682   819 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:33.390   682  2021 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:33.656   682  2023 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:34.429   682  2373 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:34.452   682  1217 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:34.452   682  2373 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:34.643   682  2021 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:36.494   682  4978 E SettingsToPropertiesMapper: invalid flag name: MinInstallableTargetSdkStrictMode__install_block_strict_mode_enabled
+      12-25 22:08:36.495   682  4978 E SettingsToPropertiesMapper: invalid flag name: MinInstallableTargetSdk__install_block_enabled
+      12-25 22:08:40.425   682  4978 E SettingsToPropertiesMapper: invalid flag name: MinInstallableTargetSdkStrictMode__install_block_strict_mode_enabled
+      12-25 22:08:40.425   682  4978 E SettingsToPropertiesMapper: invalid flag name: MinInstallableTargetSdk__install_block_enabled
+      12-25 22:08:47.828   682   742 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:48.058   682   764 E AtomicFile: Failed to rename /data/system/install_sessions.xml.new to /data/system/install_sessions.xml
+      12-25 22:08:48.288   682  2024 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:48.858  1588  5215 I SystemUpdate: [Execution,InstallationIntentOperation] Received intent: Intent { act=com.google.android.gms.update.INSTALL_UPDATE cat=[targeted_intent_op_prefix:.update.execution.InstallationIntentOperation] xflg=0x4 cmp=com.goo
+      12-25 22:08:52.054   682  1935 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:08:52.594   682  1935 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+     last session: ['mPermissionsManuallyAccepted=false mStageDirInUse=true mDestroyed=true mFds=0 mBridges=1 mFinalStatus=1', 'mFinalMessage=Session installed mParentSessionId=-1 mChildSessionIds=[] mSessionApplied=true mSessionFailed=false']
+   assistant running after it: True
+   assistant running: True frozen screen shown: True
+PASS 1.0.1-again-over-itself | start: Starting: Intent { act=android.intent.action.VIEW dat=content://media/... typ=application/vnd.android.package-archive flg=0x1 } | page: ['قَبَس', 'Do you want to update this app?', 'Cancel', 'Update'] | pressed: Update | then: ['قَبَس', 'App installed.', 'Done', 'Open'] | on the phone: 1.0.1
+      12-25 22:09:29.260   682   742 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:09:29.754   682   764 E AtomicFile: Failed to rename /data/system/install_sessions.xml.new to /data/system/install_sessions.xml
+     last session: ['mPermissionsManuallyAccepted=false mStageDirInUse=true mDestroyed=true mFds=0 mBridges=1 mFinalStatus=1', 'mFinalMessage=Session installed mParentSessionId=-1 mChildSessionIds=[] mSessionApplied=true mSessionFailed=false']
+PASS 1.0-over-1.0.1-the-old-file | start: Starting: Intent { act=android.intent.action.VIEW dat=content://media/... typ=application/vnd.android.package-archive flg=0x1 } | page: ['قَبَس', 'Do you want to update this app?', 'Cancel', 'Update'] | pressed: Update | then: ['قَبَس', 'App not installed as package appears to be invalid.', 'Done'] | on the phone: 1.0.1
+      12-25 22:09:54.700   682   742 W PackageManager: Downgrade detected: Update version code 1 is older than current 2
+      12-25 22:09:54.700   682   742 D PackageInstallerSession: Marking session 1190923241 as failed: INSTALL_FAILED_VERSION_DOWNGRADE: Downgrade detected: Update version code 1 is older than current 2
+      12-25 22:09:54.700   682   742 I PackageInstallerSession: Session [1190923241] was destroyed because of [Session marked as failed: INSTALL_FAILED_VERSION_DOWNGRADE: Downgrade detected: Update version code 1 is older than current 2]
+      12-25 22:09:54.836   682  1216 I ActivityTaskManager: START u0 {dat=file:///... flg=0x2000000 xflg=0x4 cmp=com.google.android.packageinstaller/com.android.packageinstaller.InstallFailed (has extras)} with LAUNCH_MULTIPLE from uid 10104 (sr=109673648) (BAL_ALLO
+      12-25 22:09:54.842  1100  1189 V WindowManagerShell: Transition requested (#39): android.os.BinderProxy@a637147 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=14 effectiveUid=10104 displayId=0 isRunning=true baseIntent=Intent { act
+      12-25 22:09:55.128  3340  3340 D InstallFailed: Installation status code: 4
+      12-25 22:09:55.141   682  1078 D CoreBackPreview: Window{8c9256e u0 com.google.android.packageinstaller/com.android.packageinstaller.InstallFailed}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@41b8
+      12-25 22:09:55.612   682  1078 D CoreBackPreview: Window{a2f0607 u0 com.google.android.packageinstaller/com.android.packageinstaller.InstallFailed}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7ec5
+      12-25 22:09:55.888  1100  1189 V WindowManagerShell:         {m=OPEN f=TRANSLUCENT|FILLS_TASK leash=Surface(name=ActivityRecord{126780981 u0 com.google.android.packageinstaller/com.android.packageinstaller.InstallFailed)/@0x62e6312 sb=Rect(0, 0 - 0, 0) eb=Rect
+      12-25 22:09:55.888  1100  1189 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=39 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=OPEN f=TRANSLUCENT|FILLS_TASK leash=Surface(name=ActivityRecord{126780981 u0 com.google
+      12-25 22:09:55.888  1100  1189 V WindowManagerShell: start default transition animation, info = {id=39 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=OPEN f=TRANSLUCENT|FILLS_TASK leash=Surface(name=ActivityRecord{126780981 u0 com.google.android.packageinstaller/c
+      12-25 22:09:55.892   682   705 I ActivityTaskManager: Displayed com.google.android.packageinstaller/com.android.packageinstaller.InstallFailed for user 0: +1s37ms
+      12-25 22:09:56.304   682   705 V WindowManager: Sent Transition (#39) createdAt=12-25 22:09:54.830 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=14 effectiveUid=10104 displayId=0 isRunning=true baseIntent=Intent { act=
+      12-25 22:09:56.304   682   705 V WindowManager:         {m=OPEN f=TRANSLUCENT|FILLS_TASK leash=Surface(name=ActivityRecord{126780981 u0 com.google.android.packageinstaller/com.android.packageinstaller.InstallFailed)/@0xee64cc sb=Rect(0, 0 - 0, 0) eb=Rect(0, 0 
+     last session: ['mPermissionsManuallyAccepted=false mStageDirInUse=false mDestroyed=true mFds=0 mBridges=1 mFinalStatus=-25', 'mFinalMessage=Downgrade detected: Update version code 1 is older than current 2 mParentSessionId=-1']
+Success
+PASS 1.0-once-more | start: Starting: Intent { act=android.intent.action.VIEW dat=content://media/... typ=application/vnd.android.package-archive flg=0x1 } | page: ['قَبَس', 'Do you want to install this app?', 'Cancel', 'Install'] | pressed: Install | then: ['قَبَس', 'App installed.', 'Done', 'Open'] | on the phone: 1.0
+      12-25 22:10:19.637   682   742 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+      12-25 22:10:22.331   682  2023 W ActivityManager: Unable to start service Intent { act=com.google.android.play.core.splitinstall.BIND_SPLIT_INSTALL_SERVICE xflg=0x4 pkg=com.android.vending } U=0: not found
+     last session: ['mPermissionsManuallyAccepted=false mStageDirInUse=true mDestroyed=true mFds=0 mBridges=1 mFinalStatus=1', 'mFinalMessage=Session installed mParentSessionId=-1 mChildSessionIds=[] mSessionApplied=true mSessionFailed=false']
+   assistant running: True frozen screen shown: True
+FAIL 1.0.1-while-the-frozen-screen-shows | start: Starting: Intent { act=android.intent.action.VIEW dat=content://media/... typ=application/vnd.android.package-archive flg=0x1 } | page: [] | pressed: None | then: [] | on the phone: 1.0
+     last session: ['mPermissionsManuallyAccepted=false mStageDirInUse=true mDestroyed=true mFds=0 mBridges=1 mFinalStatus=1', 'mFinalMessage=Session installed mParentSessionId=-1 mChildSessionIds=[] mSessionApplied=true mSessionFailed=false']
+Success
+PASS 1.0.1-alone | start: Warning: Activity not started, its current task has been brought to the front | page: ['قَبَس', 'Do you want to install this app?', 'Cancel', 'Install'] | pressed: Install | then: ['قَبَس', 'App installed.', 'Done', 'Open'] | on the phone: 1.0.1
+      12-25 22:13:55.249   682   742 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+     last session: ['mPermissionsManuallyAccepted=false mStageDirInUse=true mDestroyed=true mFds=0 mBridges=1 mFinalStatus=1', 'mFinalMessage=Session installed mParentSessionId=-1 mChildSessionIds=[] mSessionApplied=true mSessionFailed=false']
+Success
+Performing Streamed Install
+Success
+PASS 1.0.1-over-1.0-put-there-another-way | start: Starting: Intent { act=android.intent.action.VIEW dat=content://media/... typ=application/vnd.android.package-archive flg=0x1 } | page: ['قَبَس', 'Do you want to update this app?', 'Cancel', 'Update'] | pressed: Update | then: ['قَبَس', 'App installed.', 'Done', 'Open'] | on the phone: 1.0.1
+      12-25 22:14:28.161   682   742 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+     last session: ['mPermissionsManuallyAccepted=false mStageDirInUse=true mDestroyed=true mFds=0 mBridges=1 mFinalStatus=1', 'mFinalMessage=Session installed mParentSessionId=-1 mChildSessionIds=[] mSessionApplied=true mSessionFailed=false']
+Performing Streamed Install
+adb: failed to install Qabas-1.0.apk: Failure [INSTALL_FAILED_VERSION_DOWNGRADE: Downgrade detected: Update version code 1 is older than current 2]
