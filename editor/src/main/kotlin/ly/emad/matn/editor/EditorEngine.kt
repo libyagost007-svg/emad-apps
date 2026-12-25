@@ -93,8 +93,6 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
     /** تُفتح لوحة المفاتيح مع ظهور المستند: مستند جديد، أو شاشة دارت أثناء الكتابة. */
     var openKeyboard = false
     fun paused(keys: Boolean = true) { openKeyboard = wantsFocus && keys }
-    /** آخر مقاسات الشاشة وما فعله كل منها بالمؤشر، للاختبارات. أرقام فقط. */
-    val sizes = ArrayDeque<String>()
     /** عدد الفقرات التي حُسب تخطيطها، للاختبارات. */
     var laidOut = 0; private set
 
@@ -254,7 +252,6 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
         val shrunk = h < height; if (width > 0 && height > 0) caretShown = caretAt(caret)?.let { it.bottom > 0 && it.top < height } ?: false
         if (w != width) keepPlace { width = w; height = h; forget() } else height = h
         if (caretShown || shrunk && wantsFocus) reveal() else scrollBy(0f)
-        sizes.addLast("$w×$h ${if (caretShown) "shown" else "away"} top $top+${topOffset.toInt()}"); if (sizes.size > 40) sizes.removeFirst()
         version.intValue++
     }
     private fun forget() { for (p in paragraphs) { p.layout = null; p.height = 0 } }

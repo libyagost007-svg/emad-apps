@@ -30,7 +30,9 @@ class FormatFlowTest {
     private fun block(id: Long, i: Int) = io { Kit.repo.load(id)!!.blocks[i] }
     private fun keys() = Kit.sh("dumpsys input_method").contains("mInputShown=true")
     private fun keysAre(on: Boolean): Boolean { repeat(40) { if (keys() == on) return true; Thread.sleep(100) }; return false }
-    private fun saved() { Thread.sleep(150); Kit.waitSaved() }
+    /** «محفوظ» قد تكون من الحفظ السابق، فيُنتظر ما في القاعدة نفسها. */
+    private fun until(ok: () -> Boolean) { val end = System.currentTimeMillis() + 30000; while (!ok()) { assertTrue("never saved", System.currentTimeMillis() < end); Thread.sleep(50) } }
+    private fun saved() { Thread.sleep(500); Kit.waitSaved() }
 
     @Test fun a_theBarFormatsWhatIsSelected() {
         val id = open("تنسيق", listOf("كلمة عادية وأخرى", "سطر آخر")); pick(0, 4); Kit.need(By.text(str(R.string.bold))); Kit.shot("p_selected"); assertTrue("the selection bar still shows search", Kit.dev.findObject(By.text(str(R.string.find))) == null)
@@ -57,13 +59,13 @@ class FormatFlowTest {
         val id = open("اختيار", listOf("قبل")); pick(3); Kit.type(" "); Kit.tapText(str(R.string.font)); Kit.need(By.text(str(R.string.font_kind))); Kit.tapText(str(R.string.bold)); Kit.tapText(str(R.string.font)); assertTrue(keysAre(true)); Kit.type("غامق"); saved(); assertEquals("قبل غامق", Kit.text(id)); assertTrue(block(id, 0).runs.at(6).bold); assertFalse(block(id, 0).runs.at(1).bold)
     }
     @Test fun f_findInside() {
-        open("ملف ثانٍ", Kit.paragraphs(30) + listOf("الاِنجاز الأخير")); val n = 30.let { Kit.paragraphs(30).sumOf { p -> Regex("الإنجاز").findAll(p).count() } } + 1; Kit.tapText(str(R.string.find)); Thread.sleep(600); val f = Kit.finder(); f.text = "الانجاز"; assertTrue("no count", Kit.hasText(str(R.string.find_of, "1", "$n"))); Kit.shot("p_find")
+        open("ملف ثانٍ", Kit.paragraphs(30) + listOf("الاِنجاز الأخير")); val n = 30.let { Kit.paragraphs(30).sumOf { p -> Regex("الإنجاز").findAll(p).count() } } + 1; pick(0); Kit.tapText(str(R.string.find)); Thread.sleep(600); val f = Kit.finder(); f.text = "الانجاز"; assertTrue("no count", Kit.hasText(str(R.string.find_of, "1", "$n"))); Kit.shot("p_find")
         Kit.tapDesc(str(R.string.find_next)); assertTrue(Kit.hasText(str(R.string.find_of, "2", "$n"))); Kit.tapDesc(str(R.string.find_prev)); Kit.tapDesc(str(R.string.find_prev)); assertTrue("previous does not wrap to the end", Kit.hasText(str(R.string.find_of, "$n", "$n"))); assertTrue("the last result is out of sight", Kit.editor.text.contains("الأخير"))
         val e = Kit.finder(); e.text = "غير موجود"; assertTrue(Kit.hasText(str(R.string.find_none))); Kit.shot("p_find_none"); Kit.finder().text = "الأخير"; assertTrue(Kit.hasText(str(R.string.find_of, "1", "1"))); Kit.tapDesc(str(R.string.find_close)); assertTrue(Kit.gone(By.desc(str(R.string.find_close)))); assertTrue("the result is not left selected", Kit.hasText(str(R.string.bold)))
         Kit.focusOnly(); val x = Kit.engine(); assertEquals("الأخير", ui { x.text.substring(x.selectionStart, x.selectionEnd) })
     }
     @Test fun g_editingWhileSearching() {
-        open("ملف ثانٍ", listOf("واحد", "واحد", "آخر")); Kit.tapText(str(R.string.find)); Thread.sleep(500); Kit.finder().text = "واحد"; assertTrue(Kit.hasText(str(R.string.find_of, "1", "2"))); Kit.openEditor(); pick(13); Kit.type(" واحد"); assertTrue("the count did not follow", Kit.hasText(str(R.string.find_of, "1", "3"), 5000) || Kit.dev.hasObject(By.textEndsWith(" 3"))); Kit.back(); Kit.back(); assertTrue(Kit.gone(By.desc(str(R.string.find_close)))); assertNotNull(Kit.editor)
+        open("ملف ثانٍ", listOf("واحد", "واحد", "آخر")); pick(0); Kit.tapText(str(R.string.find)); Thread.sleep(500); Kit.finder().text = "واحد"; assertTrue(Kit.hasText(str(R.string.find_of, "1", "2"))); Kit.openEditor(); pick(13); Kit.type(" واحد"); assertTrue("the count did not follow", Kit.hasText(str(R.string.find_of, "1", "3"), 5000) || Kit.dev.hasObject(By.textEndsWith(" 3"))); Kit.back(); Kit.back(); assertTrue(Kit.gone(By.desc(str(R.string.find_close)))); assertNotNull(Kit.editor)
     }
     @Test fun h_turningKeepsSelectionUndoAndPanel() {
         open("دوران", Kit.paragraphs(20)); pick(100, 110); Kit.tapText(str(R.string.bold)); Kit.tapText(str(R.string.para)); Kit.need(By.text(str(R.string.look)))
@@ -74,7 +76,7 @@ class FormatFlowTest {
         val id = open("مساحة", Kit.paragraphs(900)); io { Kit.repo.raw("PRAGMA max_page_count = 30") }; val c = Kit.ime(); ui { c.performContextMenuAction(android.R.id.selectAll) }; Thread.sleep(400); Kit.tapText(str(R.string.italic)); assertTrue(Kit.hasText(str(R.string.not_saved))); assertTrue(block(id, 0).runs.plain); val e = Kit.engine(); assertTrue(ui { e.current().italic }); io { Kit.repo.raw("PRAGMA max_page_count = 1000000") }; Kit.waitSaved(40000); assertTrue(block(id, 0).runs.at(3).italic)
     }
     @Test fun j_aHundredPagesAtOnce() {
-        val id = open("ضخم", Kit.paragraphs(1100)); val c = Kit.ime(); ui { c.performContextMenuAction(android.R.id.selectAll) }; Thread.sleep(500); val t = System.nanoTime(); Kit.tapText(str(R.string.bold)); val shown = (System.nanoTime() - t) / 1e6; Kit.waitSaved(30000); Kit.log(Kit.fmt("CASE 100 pages made bold: on screen within %.0f ms, saved within %.0f ms", shown, (System.nanoTime() - t) / 1e6)); assertTrue(block(id, 1090).runs.at(0).bold); Kit.tapText(str(R.string.undo)); Kit.waitSaved(30000); assertTrue(block(id, 1090).runs.plain)
+        val id = open("ضخم", Kit.paragraphs(1100)); val c = Kit.ime(); ui { c.performContextMenuAction(android.R.id.selectAll) }; Thread.sleep(500); val t = System.nanoTime(); Kit.tapText(str(R.string.bold)); val shown = (System.nanoTime() - t) / 1e6; until { block(id, 1090).runs.at(0).bold }; Kit.waitSaved(30000); Kit.log(Kit.fmt("CASE 100 pages made bold: on screen within %.0f ms, saved within %.0f ms", shown, (System.nanoTime() - t) / 1e6)); assertTrue(block(id, 1090).runs.at(0).bold); Kit.tapText(str(R.string.undo)); until { block(id, 1090).runs.plain && block(id, 0).runs.plain }
     }
     @Test fun k_pastingFromAPageAndWithoutFormat() {
         val id = open("لصق", listOf("")); val m = app.getSystemService(ClipboardManager::class.java); ui { m.setPrimaryClip(ClipData.newHtmlText(null, "عنوان\nمهم", "<h1>عنوان</h1><p>كلام <b>مهم</b></p><img src=x onerror=alert(1)><script>bad()</script>")) }; val c = Kit.ime(); ui { c.performContextMenuAction(android.R.id.paste) }; saved(); assertEquals("عنوان\nكلام مهم", Kit.text(id)); assertEquals(Look.TITLE, block(id, 0).style.look); assertTrue(block(id, 1).runs.at(6).bold); Kit.shot("p_pasted")
