@@ -43,7 +43,7 @@ class Main : Activity() {
     }
     private fun step(s: State) { when (s) { State.CHOOSE -> Toast.makeText(this, "اختر «مباشرة» أو «بسؤال قبل كل صورة».", Toast.LENGTH_LONG).show()
         State.ROLE -> try { startActivityForResult(getSystemService(RoleManager::class.java).createRequestRoleIntent(RoleManager.ROLE_ASSISTANT), 1) } catch (e: Exception) { open(Setup.assistant()) }
-        State.SEES -> try { startActivityForResult(Keep.ask(this) ?: Setup.assistant(), 2) } catch (e: Exception) { open(Setup.assistant()) }
+        State.SEES -> try { startActivity(android.content.Intent(this, Permit::class.java)) } catch (e: Exception) { open(Setup.assistant()) }
         else -> startActivity(Intent(this, Practice::class.java)) } }
     private fun open(i: Intent) { runCatching { startActivity(i) }.onFailure { Toast.makeText(this, "افتح إعدادات الهاتف، ثم التطبيقات، ثم اختيار التطبيقات الافتراضية، ثم المساعد الرقمي.", Toast.LENGTH_LONG).show() } }
     override fun onRequestPermissionsResult(q: Int, p: Array<out String>, r: IntArray) { if (r.firstOrNull() == PackageManager.PERMISSION_GRANTED) P.direct(this, true) else Toast.makeText(this, "من غير إذن الهاتف يفتح زر «اتصال» لوحة الأرقام.", Toast.LENGTH_LONG).show(); draw() }

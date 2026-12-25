@@ -50,7 +50,7 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
 
     private fun box(b: Box): RectF { val r = RectF(b.l, b.t, b.r, b.b); m.mapRect(r); return r }
     override fun onDraw(c: Canvas) {
-        c.drawColor(if (whole) Color.BLACK else 0xFFE9ECF3.toInt()); c.drawBitmap(pic, m, p); if (light > 0) wash(c)
+        p.alpha = 255; p.shader = null; p.style = Paint.Style.FILL; c.drawColor(if (whole) Color.BLACK else 0xFFE9ECF3.toInt()); c.drawBitmap(pic, m, p); if (light > 0) wash(c)
         val f = frame?.let { box(it) }
         if (f != null) { // it opens from the middle, first as a soft white spot
             val q = show; val u = RectF(f); u.inset(f.width() * .36f * (1 - q), f.height() * .36f * (1 - q)); val r = round(u); val hole = Path(); hole.fillType = Path.FillType.EVEN_ODD; hole.addRect(0f, 0f, width.toFloat(), height.toFloat(), Path.Direction.CW); hole.addRoundRect(u, r, r, Path.Direction.CW); p.style = Paint.Style.FILL; p.color = alpha(0xFF000000.toInt(), dim); c.drawPath(hole, p); if (q < 1f) { p.color = alpha(-1, .75f * (1 - q)); c.drawRoundRect(u, r, r, p) }
@@ -89,7 +89,7 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
 
     private fun near(x: Float, y: Float): Int { val f = frame?.let { box(it) } ?: return 0; val h = endH * (if (whole) height / pic.height.toFloat() else k)
         if (textual) ends?.let { (a, b) -> val s = onScreen(a.x, a.y); val e = onScreen(b.x, b.y); val q = 9 * d; val ds = hypot(x - (s.x + if (rtl) q else -q), y - (s.y + h + q)); val de = hypot(x - (e.x + if (rtl) -q else q), y - (e.y + h + q)); if (min(ds, de) < 16 * d) /* wider would swallow a stroke that starts on the next line */ return if (ds <= de) 5 else 6 }
-        val all = listOf(hypot(x - f.right, y - f.top), hypot(x - f.right, y - f.bottom), hypot(x - f.left, y - f.bottom), hypot(x - f.left, y - f.top)); val i = all.indices.minByOrNull { all[it] }!!; return if (all[i] < 25 * d) i + 1 else 0 }
+        val all = listOf(hypot(x - f.right, y - f.top), hypot(x - f.right, y - f.bottom), hypot(x - f.left, y - f.bottom), hypot(x - f.left, y - f.top)); val i = all.indices.minByOrNull { all[it] }!!; val beside = y >= f.top - 4 * d && y <= f.bottom + 4 * d; return if (all[i] < (if (beside) 24 else 14) * d) i + 1 else 0 /* above and under the frame other lines are near, and a stroke that starts there means them */ }
     @Suppress("ClickableViewAccessibility") override fun onTouchEvent(e: MotionEvent): Boolean {
         val a = floatArrayOf(e.x, e.y); back.mapPoints(a); val x = a[0].coerceIn(0f, pic.width - 1f); val y = a[1].coerceIn(0f, pic.height - 1f)
         when (e.actionMasked) {

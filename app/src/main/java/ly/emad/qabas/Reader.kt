@@ -110,7 +110,7 @@ object Reader {
         val weak = t.g.indices.filter { t.g[it].p < .72f && !Order.rtl(t.g[it].c) }.toMutableSet(); var alt: String? = null
         val looks = listOf(latin(c, cut(im, box, 0f, 0f), 1.12f), latin(c, cut(im, box, box.height() * .1f, box.height() * .14f)))
         // all three the same, and one of them firm throughout: a single soft digit is then no reason to stop him (0 wrong in 1,927 clear and poor numbers)
-        if (t.g.minOf { it.p } > .45f && looks.all { Order.digits(str(mend(it))) == Order.digits(t.s) } && looks.any { l -> l.isNotEmpty() && l.filter { it.c != ' ' }.minOf { it.p } >= .85f }) return emptySet<Int>() to null
+        if (t.g.minOf { it.p } > .45f && looks.all { Order.digits(str(mend(it))) == Order.digits(t.s) } && looks.any { l -> l.any { it.c.isDigit() } && l.filter { it.c.isDigit() }.minOf { it.p } >= .85f }) return emptySet<Int>() to null
         for (l in looks) { val s = str(mend(l)).replace(" ", ""); if (s != t.s && Order.digits(s) != Order.digits(t.s)) { alt = alt ?: s; weak += Match.differ(t.s, s) } }
         return weak to alt
     }
