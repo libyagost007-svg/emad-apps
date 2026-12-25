@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -87,7 +88,9 @@ import javax.inject.Inject
             Choice(R.string.language) { Segments(listOf(Language.SYSTEM to stringResource(R.string.lang_system), Language.ARABIC to "العربية", Language.ENGLISH to "English"), lang) { if (it != lang) { vm.prefs.language(it); language(it) } } }
             Card(Modifier.fillMaxWidth()) { Row(Modifier.clickable(role = Role.Button, onClick = data).heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 Icon(Icons.phone, null, Modifier.size(24.dp), tones.primary); Column(Modifier.weight(1f)) { Text(stringResource(R.string.data), color = tones.ink, style = Type.item); Text(stringResource(R.string.data_text), color = tones.mute, style = Type.small) }; Icon(Icons.forward, null, Modifier.size(20.dp), tones.mute) } }
-            Text(stringResource(R.string.version, BuildConfig.VERSION_NAME), Modifier.padding(bottom = 12.dp), color = tones.mute, style = Type.tiny)
+            var notices by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+            Text(stringResource(R.string.version, BuildConfig.VERSION_NAME) + " · " + stringResource(R.string.licences), Modifier.clip(RoundedCornerShape(12.dp)).clickable { notices = true }.padding(vertical = 12.dp, horizontal = 4.dp), color = tones.mute, style = Type.tiny)
+            if (notices) { val a = LocalContext.current.assets; val t = remember { listOf("Waraqa-NOTICE", "OFL", "Apache-2.0").joinToString("\n\n") { n -> a.open("licenses/$n.txt").use { it.readBytes().decodeToString() } } }; ly.emad.matn.ui.Sheet({ notices = false }) { ly.emad.matn.ui.SheetTitle(stringResource(R.string.licences)); androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) { Text(t, color = tones.mute, style = Type.tiny) } } }
         }
     }
 }

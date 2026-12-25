@@ -1,6 +1,6 @@
 name: Build Matn APK
 on:
-  push: { branches: [matn] }
+  push: { branches: [matn, matn-lab04] }
   workflow_dispatch:
 permissions: { contents: write }
 concurrency: { group: "matn-${{ github.ref_name }}", cancel-in-progress: true }
@@ -117,6 +117,9 @@ jobs:
           - { part: paper, cls: ly.emad.matn.PaperEngineTest, api: 34 }
           - { part: paper29, cls: ly.emad.matn.PaperEngineTest, api: 29 }
           - { part: paper36, cls: ly.emad.matn.PaperEngineTest, api: 36 }
+          - { part: paperflow, cls: ly.emad.matn.PaperFlowTest, api: 35 }
+          - { part: paperflow, cls: ly.emad.matn.PaperFlowTest, api: 29, name: paperflow29 }
+          - { part: paperflow, cls: ly.emad.matn.PaperFlowTest, api: 36, name: paperflow36 }
           - { part: shrunk, cls: smoke, api: 34 }
           - { part: upgrade, cls: smoke, api: 35 }
     steps:
@@ -170,6 +173,7 @@ jobs:
       matrix:
         include:
           - { part: a17-keys, cls: "ly.emad.matn.MidadTest,ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.DataTest" }
+          - { part: a17-paper, cls: "ly.emad.matn.PaperEngineTest,ly.emad.matn.PaperFlowTest" }
           - { part: a17-flow, cls: "ly.emad.matn.FlowTest,ly.emad.matn.FormatFlowTest,ly.emad.matn.LookTest" }
     steps:
       - uses: actions/checkout@v4

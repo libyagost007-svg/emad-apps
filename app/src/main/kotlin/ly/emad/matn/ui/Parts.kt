@@ -120,6 +120,8 @@ import ly.emad.matn.bold
         rows.forEachIndexed { i, w -> Box(Modifier.fillMaxWidth(w).height((if (i == 0) 4.dp else 2.5.dp) * k).clip(CircleShape).background(if (i == 0) Color(0xFF5A2A5E) else Color(0xFFB3A6B7))) }
     }
 }
+/** الورقة المصوّرة تُعرف من شكلها في القائمة: ورقة داخل صورة. */
+@Composable fun PhotoLeaf(seed: Long) = Box(Modifier.size(38.dp, 50.dp).clip(RoundedCornerShape(8.dp)).background(tones.primary), Alignment.Center) { Box(Modifier.rotate(-5f)) { Leaf(seed, 25.dp) } }
 private val WIDTHS = listOf(listOf(.6f, .9f, .84f, .92f, .5f), listOf(.44f, .92f, .7f, .9f, .86f), listOf(.7f, .5f, .92f, .88f, .6f), listOf(.52f, .9f, .9f, .4f, .8f))
 
 @Composable fun Empty(title: String, text: String, modifier: Modifier = Modifier, picture: Boolean = true) = Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 16.dp), Arrangement.Center, Alignment.CenterHorizontally) {

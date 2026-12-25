@@ -45,5 +45,13 @@ object Icons {
     val up = make("M6 15l6-6 6 6"); val down = make("M6 9l6 6 6-6")
     val clear = make("M5 6h12M11 6L9 18M14 13.500l5 5M19 13.500l-5 5")
     val none = make("M12 4a8 8 0 1 1 0 16a8 8 0 0 1 0-16zM6.500 17.500l11-11")
+    val camera = make("M4 8h3.500l1.500-2.500h6L16.500 8H20v11H4zM12 10a3.300 3.300 0 1 1 0 6.600a3.300 3.300 0 0 1 0-6.600z")
+    val picture = make("M4 5h16v14H4zM4 16l4.500-4.500 4 4 2.500-2.500 5 5M15.500 8.500a1 1 0 1 1 0 2a1 1 0 0 1 0-2z")
+    val turn = make("M19.500 12a7.500 7.500 0 1 1-2.500-5.600L19.500 9M19.500 4v5h-5")
+    val whole = make("M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5")
+    val tune = make("M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1M15 5v4M9 10v4M17 15v4")
+    val eye = make("M3 12c2.500-4.200 5.500-6 9-6s6.500 1.800 9 6c-2.500 4.200-5.500 6-9 6s-6.500-1.800-9-6zM12 9.500a2.500 2.500 0 1 1 0 5a2.500 2.500 0 0 1 0-5z")
+    val export = make("M12 4v11M8 11.500l4 4 4-4M5 14v6h14v-6")
+    val minus = make("M5 12h14")
     val forward = make("M10 6l6 6-6 6", mirror = true)
 }

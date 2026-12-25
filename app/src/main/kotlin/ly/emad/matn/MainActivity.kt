@@ -63,6 +63,8 @@ import ly.emad.matn.edit.EditorScreen
 import ly.emad.matn.home.HomeViewModel
 import ly.emad.matn.home.ListPane
 import ly.emad.matn.home.Shelf
+import ly.emad.matn.photo.PaperScreen
+import ly.emad.matn.photo.rememberPaperSources
 import ly.emad.matn.settings.DataScreen
 import ly.emad.matn.settings.SettingsScreen
 import ly.emad.matn.ui.Empty
@@ -77,6 +79,7 @@ import javax.inject.Inject
 
 @Serializable object HomeRoute
 @Serializable data class EditRoute(val id: Long, val isNew: Boolean)
+@Serializable data class PaperRoute(val id: Long)
 @Serializable object SettingsRoute
 @Serializable object DataRoute
 
@@ -101,10 +104,12 @@ import javax.inject.Inject
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun Root(prefs: Prefs, messages: Messages, relaunch: () -> Unit) {
     val nav = rememberNavController(); val home: HomeViewModel = hiltViewModel(); val shelf by home.shelf.collectAsStateWithLifecycle(); val entry by nav.currentBackStackEntryAsState()
-    val route = entry?.destination?.route.orEmpty(); val inSettings = "SettingsRoute" in route || "DataRoute" in route; val inEdit = "EditRoute" in route
+    val route = entry?.destination?.route.orEmpty(); val inSettings = "SettingsRoute" in route || "DataRoute" in route; val inEdit = "EditRoute" in route || "PaperRoute" in route
     val bar = remember { SnackbarHostState() }; val size by prefs.size.collectAsStateWithLifecycle(); val context = LocalContext.current
     fun go(s: Shelf) { home.show(s); nav.popBackStack(HomeRoute, false) }
     fun open(id: Long, new: Boolean) = nav.navigate(EditRoute(id, new)) { popUpTo<HomeRoute>(); launchSingleTop = false }
+    fun openPaper(id: Long) = nav.navigate(PaperRoute(id)) { popUpTo<HomeRoute>(); launchSingleTop = false }
+    val papers = rememberPaperSources(messages) { if (it.isNotEmpty()) { if (shelf == Shelf.TRASH) home.show(Shelf.ALL); openPaper(home.newPaper(it)) } }
     fun create() { if (shelf == Shelf.TRASH) home.show(Shelf.ALL); open(home.newId(), true) }
     LaunchedEffect(Unit) { messages.flow.collect { m ->
         bar.currentSnackbarData?.dismiss()
@@ -117,7 +122,7 @@ import javax.inject.Inject
         // المساحة تقرر الشكل لا نوع الجهاز، فيعمل أيضًا مع تقسيم الشاشة
         val wide = maxWidth >= 720.dp && LocalConfiguration.current.screenHeightDp >= 480
         val still = { _: Any? -> if (wide) EnterTransition.None else fadeIn(tween(140)) }; val leave = { _: Any? -> if (wide) ExitTransition.None else fadeOut(tween(100)) }
-        val pane = @Composable { current: Long? -> ListPane(home, wide, current, { if (it != current) open(it, false) }, ::create) }
+        val pane = @Composable { current: Long? -> ListPane(home, wide, current, { if (it.id != current) { if (it.paper) openPaper(it.id) else open(it.id, false) } }, papers::ask, ::create) }
         Row(Modifier.fillMaxSize()) {
             if (wide) Rail(tabs, stringResource(R.string.new_doc), ::create)
             Column(Modifier.weight(1f)) {
@@ -125,6 +130,9 @@ import javax.inject.Inject
                     composable<HomeRoute> { Panes(wide, { pane(null) }) { Empty(stringResource(R.string.pick_doc), stringResource(R.string.pick_doc_text), Modifier.background(tones.back)) } }
                     composable<EditRoute> { e -> val edit: ly.emad.matn.edit.EditorViewModel = hiltViewModel(); val id = e.toRoute<EditRoute>().id
                         val screen = @Composable { EditorScreen(edit, size, wide) { nav.leave(id) } }
+                        if (wide) Panes(true, { pane(id) }, screen) else screen() }
+                    composable<PaperRoute> { e -> val vm: ly.emad.matn.photo.PaperViewModel = hiltViewModel(); val id = e.toRoute<PaperRoute>().id
+                        val screen = @Composable { PaperScreen(vm, messages, { open(it, false) }) { nav.leave(id) } }
                         if (wide) Panes(true, { pane(id) }, screen) else screen() }
                     composable<SettingsRoute> { SettingsScreen(hiltViewModel(), { relaunch() }) { nav.navigate(DataRoute) { launchSingleTop = true } } }
                     composable<DataRoute> { DataScreen(hiltViewModel(), { nav.popBackStack() }) { home.show(Shelf.ALL); nav.popBackStack(HomeRoute, false) } }
@@ -136,15 +144,16 @@ import javax.inject.Inject
     }
 }
 /** يغلق هذا المستند وحده: لو فُتح غيره في هذه اللحظة لا يُغلق معه. */
-private fun NavController.leave(id: Long) { val now = currentBackStackEntry ?: return; if ("EditRoute" in now.destination.route.orEmpty() && now.toRoute<EditRoute>().id == id) popBackStack() }
+private fun NavController.leave(id: Long) { val now = currentBackStackEntry ?: return; if ("EditRoute" in now.destination.route.orEmpty() && now.toRoute<EditRoute>().id == id || "PaperRoute" in now.destination.route.orEmpty() && now.toRoute<PaperRoute>().id == id) popBackStack() }
 
 @Composable private fun Panes(wide: Boolean, list: @Composable () -> Unit, page: @Composable () -> Unit) {
     if (!wide) list() else Row(Modifier.fillMaxSize()) { Box(Modifier.width(348.dp)) { list() }; Box(Modifier.width(1.dp).fillMaxHeight().background(tones.line)); Box(Modifier.weight(1f)) { page() } }
 }
 
 /** يسلّم النسخة للتطبيق الذي يختاره المستخدم، بإذن قراءة لهذا الملف وحده. */
-fun shareText(context: Context, f: File) {
+fun shareText(context: Context, f: File) = shareFile(context, f, "text/plain")
+fun shareFile(context: Context, f: File, mime: String) {
     val u = FileProvider.getUriForFile(context, context.packageName + ".share", f)
-    val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_TITLE, f.name).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.clipData = ClipData.newRawUri(null, u)
+    val i = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_TITLE, f.name).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.clipData = ClipData.newRawUri(null, u)
     try { context.startActivity(Intent.createChooser(i, null)) } catch (_: ActivityNotFoundException) { }
 }

@@ -66,6 +66,7 @@ import ly.emad.matn.ui.Empty
 import ly.emad.matn.ui.IconBtn
 import ly.emad.matn.ui.Icons
 import ly.emad.matn.ui.Leaf
+import ly.emad.matn.ui.PhotoLeaf
 import ly.emad.matn.ui.MainButton
 import ly.emad.matn.ui.QuietButton
 import ly.emad.matn.ui.ScreenHead
@@ -78,7 +79,7 @@ import ly.emad.matn.ui.UserText
 import ly.emad.matn.ui.tones
 
 /** القائمة: البيانات في الأعلى، والبحث وزر الإنشاء في الأسفل. [current] المستند المفتوح بجانبها على الشاشة العريضة. */
-@Composable fun ListPane(vm: HomeViewModel, wide: Boolean, current: Long?, open: (Long) -> Unit, create: () -> Unit) {
+@Composable fun ListPane(vm: HomeViewModel, wide: Boolean, current: Long?, open: (Document) -> Unit, paper: () -> Unit, create: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle(); val query by vm.query.collectAsStateWithLifecycle(); val sort by vm.sort.collectAsStateWithLifecycle(); val context = LocalContext.current
     var menu by remember { mutableStateOf<Document?>(null) }; var naming by remember { mutableStateOf<Document?>(null) }; var erasing by remember { mutableStateOf<Document?>(null) }; var sorting by rememberSaveable { mutableStateOf(false) }; var emptying by rememberSaveable { mutableStateOf(false) }
     val untitled = stringResource(R.string.untitled); fun name(d: Document) = d.title.ifBlank { untitled }
@@ -111,14 +112,14 @@ import ly.emad.matn.ui.tones
                     LazyColumn(Modifier.weight(1f).fillMaxWidth(), list, PaddingValues(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(s.rows, { it.document.id }) { r -> val d = r.document
                             if (d.trashedAt != null) TrashItem(d, name(d), { vm.restore(d.id) }) { menu = d }
-                            else Item(d, name(d), r.snippet, d.id == current, if (sort.by == SortBy.CREATED) stringResource(R.string.created_on, Format.date(context, d.createdAt)) else Format.date(context, d.updatedAt), { open(d.id) }, { vm.favorite(d) }) { menu = d }
+                            else Item(d, name(d), r.snippet, d.id == current, if (sort.by == SortBy.CREATED) stringResource(R.string.created_on, Format.date(context, d.createdAt)) else Format.date(context, d.updatedAt), { open(d) }, { vm.favorite(d) }) { menu = d }
                         }
                     }
                 }
                 if (s.shelf == Shelf.TRASH) { if (s.trashed > 0) QuietButton(stringResource(R.string.empty_trash_go), Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), Icons.trash, danger = true) { emptying = true } }
-                else if (first) { if (!wide) MainButton(stringResource(R.string.new_doc), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), Icons.plus, click = create) }
+                else if (first) Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(10.dp)) { QuietButton(stringResource(R.string.paper_new), Modifier.fillMaxWidth(), Icons.camera, click = paper); if (!wide) MainButton(stringResource(R.string.new_doc), Modifier.fillMaxWidth(), Icons.plus, click = create) }
                 else Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                    SearchField(query, { vm.query.value = it }, Modifier.weight(1f)); if (!wide) MainButton(stringResource(R.string.new_doc), icon = Icons.plus, click = create)
+                    SearchField(query, { vm.query.value = it }, Modifier.weight(1f)); Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(tones.soft).clickable(role = Role.Button, onClick = paper), Alignment.Center) { Icon(Icons.camera, stringResource(R.string.paper_new), Modifier.size(24.dp), tones.primary) }; if (!wide) MainButton(stringResource(R.string.new_doc), icon = Icons.plus, click = create)
                 }
             }
         }
@@ -131,7 +132,7 @@ import ly.emad.matn.ui.tones
                 SheetRow(Icons.pen, stringResource(R.string.rename)) { pick { naming = d } }
                 SheetRow(if (d.favorite) Icons.starFull else Icons.star, stringResource(if (d.favorite) R.string.fav_remove else R.string.fav_add)) { pick { vm.favorite(d) } }
                 SheetRow(Icons.copy, stringResource(R.string.duplicate)) { pick { vm.duplicate(d.id, copy) } }
-                SheetRow(Icons.share, stringResource(R.string.share)) { pick { vm.share(d.id, untitled) { shareText(context, it) } } }
+                if (!d.paper) SheetRow(Icons.share, stringResource(R.string.share)) { pick { vm.share(d.id, untitled) { shareText(context, it) } } }
                 SheetRow(Icons.trash, stringResource(R.string.delete), true) { pick { vm.trash(d.id) } }
             }
         } }
@@ -154,11 +155,11 @@ private fun order(s: Sort) = if (s.by == SortBy.NAME) (if (s.descending) R.strin
 
 @Composable private fun Item(d: Document, title: String, found: Snippet?, on: Boolean, date: String, open: () -> Unit, star: () -> Unit, more: () -> Unit) = Card(Modifier.fillMaxWidth(), on) {
     Row(Modifier.combinedClickable(onLongClickLabel = stringResource(R.string.more), onLongClick = more, role = Role.Button, onClick = open).padding(start = 12.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-        Leaf(d.id)
+        if (d.paper) PhotoLeaf(d.id) else Leaf(d.id)
         Column(Modifier.weight(1f)) {
             UserText(title, Type.item, tones.ink, Modifier.fillMaxWidth())
             if (found != null && found.marks.isNotEmpty()) UserText(marked(found), Type.small, tones.mute, Modifier.fillMaxWidth(), 2) else if (d.preview.isNotEmpty()) UserText(d.preview, Type.small, tones.mute, Modifier.fillMaxWidth())
-            Text("$date · ${ly.emad.matn.bold(Format.plural(LocalContext.current, R.plurals.words_count, d.words))}", color = tones.mute, style = Type.tiny, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text((if (d.paper) stringResource(R.string.paper_new) + " · " else "") + "$date · ${ly.emad.matn.bold(Format.plural(LocalContext.current, R.plurals.words_count, d.words))}", color = tones.mute, style = Type.tiny, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Row { IconBtn(if (d.favorite) Icons.starFull else Icons.star, stringResource(if (d.favorite) R.string.fav_remove else R.string.fav_add), if (d.favorite) tones.gold else tones.mute, click = star); Box(Modifier.padding(end = 2.dp)) { IconBtn(Icons.more, stringResource(R.string.more), click = more) } }
     }
@@ -168,7 +169,7 @@ private fun order(s: Sort) = if (s.by == SortBy.NAME) (if (s.descending) R.strin
 @Composable private fun TrashItem(d: Document, title: String, restore: () -> Unit, more: () -> Unit) = Card(Modifier.fillMaxWidth()) {
     val now = System.currentTimeMillis(); val at = d.trashedAt ?: now; val c = LocalContext.current; val ago = ((now - at).coerceAtLeast(0) / DocumentList.DAY).toInt(); val left = DocumentList.daysLeft(at, now)
     Row(Modifier.combinedClickable(onLongClick = more, onClick = more, role = Role.Button).padding(start = 12.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-        Leaf(d.id)
+        if (d.paper) PhotoLeaf(d.id) else Leaf(d.id)
         Column(Modifier.weight(1f)) { UserText(title, Type.item, tones.ink, Modifier.fillMaxWidth())
             Text((if (ago == 0) stringResource(R.string.trashed_today) else Format.plural(c, R.plurals.days_ago, ago)) + " · " + (if (left == 0) stringResource(R.string.last_day) else Format.plural(c, R.plurals.days_left, left)), color = tones.mute, style = Type.tiny, maxLines = 2) }
         Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = restore).heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 4.dp), Arrangement.Center, Alignment.CenterHorizontally) { Icon(Icons.restore, null, Modifier.size(22.dp), tones.primary); Text(stringResource(R.string.restore), color = tones.primary, style = Type.tiny.copy(fontWeight = Type.button.fontWeight)) }

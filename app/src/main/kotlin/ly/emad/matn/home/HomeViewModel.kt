@@ -43,7 +43,7 @@ sealed interface ListState {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@HiltViewModel class HomeViewModel @Inject constructor(private val repo: DocumentRepository, private val prefs: Prefs, private val messages: Messages, private val closing: Closing, @AppScope private val app: CoroutineScope) : ViewModel() {
+@HiltViewModel class HomeViewModel @Inject constructor(private val repo: DocumentRepository, private val prefs: Prefs, private val messages: Messages, private val closing: Closing, private val incoming: ly.emad.matn.Incoming, @AppScope private val app: CoroutineScope) : ViewModel() {
     val query = MutableStateFlow(""); val shelf = MutableStateFlow(Shelf.ALL); val sort: StateFlow<Sort> = prefs.sort
     private val attempt = MutableStateFlow(0)
     var firstRow = 0; var firstOffset = 0
@@ -65,6 +65,7 @@ sealed interface ListState {
     fun show(s: Shelf) { shelf.value = s; firstRow = 0; firstOffset = 0 }
     fun sort(s: Sort) = prefs.sort(s)
     fun newId() = repo.newDocumentId()
+    fun newPaper(from: List<android.net.Uri>): Long = repo.newDocumentId().also { incoming.put(it, from) }
     private fun act(f: suspend () -> Unit) { app.launch { try { f() } catch (e: CancellationException) { throw e } catch (e: Exception) { repo.note(e); messages.show(R.string.action_failed) } } }
 
     fun favorite(d: Document) = act { repo.favorite(d.id, !d.favorite) }
