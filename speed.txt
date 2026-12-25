@@ -1,0 +1,5 @@
+12-25 14:24:03.205  5931  5931 E RoamTest: FIT tab 0 content 2559 frame 2428 scale 0.94880813 density 3.5
+12-25 14:24:04.698  5931  5931 E RoamTest: FIT tab 1 content 2428 frame 2428 scale 1.0 density 3.5
+12-25 14:24:06.526  5931  5931 E RoamTest: FIT tab 2 content 2428 frame 2428 scale 1.0 density 3.5
+12-25 14:24:08.094  5931  5931 E RoamTest: FIT tab 3 content 2633 frame 2428 scale 0.922142 density 3.5
+12-25 14:24:09.813  5931  5931 E RoamTest: FIT tab 4 content 2428 frame 2428 scale 1.0 density 3.5

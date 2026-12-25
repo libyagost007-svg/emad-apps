@@ -1,0 +1,3 @@
+PASS GuardFlowTest.t961_everyTabFitsWithoutScrolling
+PASS GuardFlowTest.t984_networkTabShowsRealModeAndPins
+DEVICE 2 tests, 2 passed, 0 failed, 0 skipped
