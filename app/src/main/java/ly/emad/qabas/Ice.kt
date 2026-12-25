@@ -20,60 +20,83 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
     private val d = c.dp(1f); private val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); private val trail = Path(); private val xs = ArrayList<Float>(); private val ys = ArrayList<Float>()
     private var light = 0f; private var dim = 0f; private var fade = 0f; private var show = 0f
     private var held = 0; private var hx = 0f; private var hy = 0f; private var start: Box? = null
-    private val colours = intArrayOf(Look.EMBER, Look.CORAL, Look.VIOLET, Look.AQUA, Look.EMBER)
+    private var wet = 0f; private var stars = 0f; private var textual = false; private var aim = 0f
     private val runs = ArrayList<ValueAnimator>()
     init { contentDescription = "الشاشة المجمّدة" }
 
     private fun run(ms: Long, a: Float, b: Float, end: () -> Unit = {}, f: (Float) -> Unit) { val v = ValueAnimator.ofFloat(a, b); v.duration = ms; v.interpolator = DecelerateInterpolator(1.6f); v.addUpdateListener { f(it.animatedValue as Float); invalidate() }; v.addListener(object : android.animation.AnimatorListenerAdapter() { override fun onAnimationEnd(x: android.animation.Animator) { f(b); runs -= v; end(); invalidate() } }); runs += v; v.start() }
-    fun rise() { run(260, 0f, .3f) { dim = it }; run(620, 0f, 1f) { light = it } }
-    fun calm() { if (light > 0f) run(180, light, 0f) { light = it } }
+    fun rise() { run(300, 0f, DIM) { dim = it }; run(760, 0f, 1f) { light = it }; run(1500, 0f, 1f, { stars = 0f }) { stars = it } }
+    fun calm() { if (light > 0f) run(180, light, 0f) { light = it }; stars = 0f }
     fun stop() { runs.toList().forEach { it.cancel() }; runs.clear() }
     override fun onDetachedFromWindow() { stop(); super.onDetachedFromWindow() }
     override fun onSizeChanged(w: Int, h: Int, a: Int, b: Int) { fit() }
-    /** The space the banner and the dock leave free. */
-    fun room(t: Int, b: Int) { if (t == top && b == low) return; top = t; low = b; if (!whole) fit(); frame?.let { clear(it) } }
+    /** The space above and under the frame that the buttons need: the picture moves so that they never lie on what was chosen. */
+    fun room(t: Int, b: Int) { top = t; low = b; if (!whole) { fit(); return }; frame?.let { slide(shiftFor(it, t, b)) } }
+    fun shiftFor(b: Box, t0: Int, b0: Int): Float { if (!whole) return 0f; val q = height / pic.height.toFloat(); val t = b.t * q; val e = b.b * q; val hi = t0.toFloat(); val lo = (height - b0).toFloat(); return when { e > lo -> max(lo - e, hi - t).coerceAtMost(0f); t < hi -> min(hi - t, max(0f, lo - e)); else -> 0f } }
+    /** Where the frame and the picture stand once they have stopped moving. */
+    fun rest(): Matrix = Matrix().apply { setScale(k, if (whole) height / pic.height.toFloat() else k); postTranslate(x0, y0 + aim) }
+    fun spot(b: Box) = RectF(b.l, b.t, b.r, b.b).also { rest().mapRect(it) }
+    private fun slide(s: Float) { if (abs(s - aim) < 1) return; aim = s; val f = shift; run(210, 0f, 1f) { q -> shift = f + (aim - f) * q; place() } }
     private fun fit() { if (width == 0) return; if (whole) { k = width / pic.width.toFloat(); x0 = 0f; y0 = 0f } else { val h = height - top - low; k = min(width / pic.width.toFloat(), max(1, h) / pic.height.toFloat()); x0 = (width - pic.width * k) / 2; y0 = top + (h - pic.height * k) / 2 }; place() }
     private fun place() { m.setScale(k, if (whole) height / pic.height.toFloat() else k); m.postTranslate(x0, y0 + shift); m.invert(back) }
-    /** Moves the picture up or down so that neither the banner nor the dock lies over the selection. */
-    private fun clear(b: Box) { if (!whole) return; val t = b.t * k; val e = b.b * k; val hi = top + 22 * d; val lo = height - low - 26 * d; val s = when { e > lo -> max(lo - e, hi - t).coerceAtMost(0f); t < hi -> min(hi - t, max(0f, lo - e)); else -> 0f }; if (abs(s - shift) > 1) { val f = shift; run(190, 0f, 1f, { place() }) { q -> shift = f + (s - f) * q; place() } } }
     fun still() = runs.isEmpty()
     fun onScreen(x: Float, y: Float): PointF { val a = floatArrayOf(x, y); m.mapPoints(a); return PointF(a[0], a[1]) }
 
-    fun select(b: Box?, words: List<RectF>, bad: List<RectF>, e: Pair<PointF, PointF>?, right: Boolean, h: Float) { val fresh = frame == null; frame = b; marks = words; doubts = bad; ends = e; rtl = right; endH = h; if (b != null) { if (fresh) run(170, 0f, 1f) { show = it } else show = 1f; clear(b) } else show = 0f; invalidate() }
-    fun home() { val f = shift; if (f != 0f) run(160, f, 0f) { shift = it; place() } }
+    fun select(b: Box?, words: List<RectF>, bad: List<RectF>, e: Pair<PointF, PointF>?, right: Boolean, h: Float) { val fresh = frame == null; frame = b; marks = words; doubts = bad; ends = e; rtl = right; endH = h; if (b != null) { if (fresh) { show = 0f; run(260, 0f, 1f) { show = it } } else if (runs.isEmpty()) show = 1f; dry() } else show = 0f; invalidate() }
+    /** With the writing itself in hand: the words are marked and have their two handles, and the frame steps back. */
+    fun text(y: Boolean) { if (textual != y) { textual = y; invalidate() } }
+    fun home() { dry(); slide(0f) }
+    private fun dry() { if (trail.isEmpty || wet < 1f || down) return; run(200, 1f, 0f, { if (!down) trail.reset() }) { if (!down) wet = it } }
 
     private fun box(b: Box): RectF { val r = RectF(b.l, b.t, b.r, b.b); m.mapRect(r); return r }
     override fun onDraw(c: Canvas) {
-        c.drawColor(if (whole) Color.BLACK else Look.NIGHT); c.drawBitmap(pic, m, p)
-        val f = frame?.let { box(it) }; val r = min(15 * d, (f?.height() ?: 99f) * .45f)
-        if (f != null) { val hole = Path(); hole.fillType = Path.FillType.EVEN_ODD; hole.addRect(0f, 0f, width.toFloat(), height.toFloat(), Path.Direction.CW); hole.addRoundRect(f, r, r, Path.Direction.CW); fill(c, hole, alpha(0xFF05060F.toInt(), dim + .14f * show)); glow(c, f, r) } else if (dim > 0) c.drawColor(alpha(0xFF05060F.toInt(), dim))
-        if (f != null && show > .5f) { p.style = Paint.Style.FILL; for (w in marks) { val a = RectF(w); m.mapRect(a); p.color = alpha(Look.AQUA, .34f); c.drawRoundRect(a, 5 * d, 5 * d, p) }; for (w in doubts) { val a = RectF(w); m.mapRect(a); p.color = Look.CORAL; c.drawRoundRect(a.left, a.bottom - 2.6f * d, a.right, a.bottom + .4f * d, 2 * d, 2 * d, p) }
-            corners(c, f, r); ends?.let { (a, b) -> val y = FloatArray(2); y[1] = endH; val h = endH * (if (whole) height / pic.height.toFloat() else k); val s = onScreen(a.x, a.y); val e = onScreen(b.x, b.y); knob(c, s.x, s.y, h, rtl); knob(c, e.x, e.y, h, !rtl) } }
-        if (light > 0) dawn(c)
-        if (!trail.isEmpty) ink(c)
+        c.drawColor(if (whole) Color.BLACK else 0xFFE9ECF3.toInt()); c.drawBitmap(pic, m, p); if (light > 0) wash(c)
+        val f = frame?.let { box(it) }
+        if (f != null) { // it opens from the middle, first as a soft white spot
+            val q = show; val u = RectF(f); u.inset(f.width() * .36f * (1 - q), f.height() * .36f * (1 - q)); val r = round(u); val hole = Path(); hole.fillType = Path.FillType.EVEN_ODD; hole.addRect(0f, 0f, width.toFloat(), height.toFloat(), Path.Direction.CW); hole.addRoundRect(u, r, r, Path.Direction.CW); p.style = Paint.Style.FILL; p.color = alpha(0xFF000000.toInt(), dim); c.drawPath(hole, p); if (q < 1f) { p.color = alpha(-1, .75f * (1 - q)); c.drawRoundRect(u, r, r, p) }
+            if (textual) for (w in marks) { val a = RectF(w); m.mapRect(a); p.color = 0x8080CDEB.toInt(); c.drawRect(a, p) }
+            halo(c, u, r, q); if (textual) { for (w in doubts) { val a = RectF(w); m.mapRect(a); p.style = Paint.Style.FILL; p.color = Skin.RED; c.drawRoundRect(a.left, a.bottom - 1.6f * d, a.right, a.bottom + .4f * d, d, d, p) }
+                ends?.let { (a, b) -> val h = endH * (if (whole) height / pic.height.toFloat() else k); val s = onScreen(a.x, a.y); val e = onScreen(b.x, b.y); knob(c, s.x, s.y + h, rtl); knob(c, e.x, e.y + h, !rtl) } } else corners(c, u, r, q)
+        } else if (dim > 0) c.drawColor(alpha(0xFF000000.toInt(), dim))
+        if (light > 0) rim(c); if (stars > 0f) twinkle(c)
+        if (!trail.isEmpty && wet > 0f) ink(c)
     }
-    private fun fill(c: Canvas, q: Path, col: Int) { p.style = Paint.Style.FILL; p.color = col; c.drawPath(q, p) }
     private fun alpha(col: Int, a: Float) = (col and 0xffffff) or ((a.coerceIn(0f, 1f) * 255).toInt() shl 24)
-    private fun sweep(f: RectF) = LinearGradient(f.right, f.top, f.left, f.bottom, colours, null, Shader.TileMode.CLAMP)
-    private fun glow(c: Canvas, f: RectF, r: Float) { p.style = Paint.Style.STROKE; p.color = -1; p.shader = sweep(f); for ((w, a) in listOf(22f to 16, 14f to 26, 7f to 44, 1.6f to 230)) { p.strokeWidth = w * d; p.alpha = (a * show).toInt(); c.drawRoundRect(f, r, r, p) }; p.shader = null; p.alpha = 255 }
-    private fun corners(c: Canvas, f: RectF, r: Float) { p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND; p.strokeWidth = 5 * d; val o = 2 * d; val l = min(9 * d, min(f.width(), f.height()) * .16f); val a = RectF(f.left - o, f.top - o, f.right + o, f.bottom + o); val q = 2 * r
-        fun arc(col: Int, x: Float, y: Float, from: Float, ax: Float, ay: Float, bx: Float, by: Float) { p.color = col; val t = Path(); t.moveTo(ax, ay); t.arcTo(RectF(x, y, x + q, y + q), from, 90f, false); t.lineTo(bx, by); c.drawPath(t, p) }
-        arc(Look.EMBER, a.right - q, a.top, 270f, a.right - r - l, a.top, a.right, a.top + r + l); arc(Look.CORAL, a.right - q, a.bottom - q, 0f, a.right, a.bottom - r - l, a.right - r - l, a.bottom); arc(Look.VIOLET, a.left, a.bottom - q, 90f, a.left + r + l, a.bottom, a.left, a.bottom - r - l); arc(Look.AQUA, a.left, a.top, 180f, a.left, a.top + r + l, a.left + r + l, a.top) }
-    private fun knob(c: Canvas, x: Float, y: Float, h: Float, right: Boolean) { p.style = Paint.Style.FILL; p.color = Look.AQUA; c.drawRoundRect(x - 1.2f * d, y, x + 1.2f * d, y + h, d, d, p); val s = 8 * d; val cx = if (right) x + s * .7f else x - s * .7f; c.drawCircle(cx, y + h + s * .8f, s, p); c.drawRect(min(x, cx), y + h - .2f * d, max(x, cx), y + h + s * .8f, p) }
-    private fun dawn(c: Canvas) { val a = RectF(0f, 0f, width.toFloat(), height.toFloat()); val r = 34 * d; p.style = Paint.Style.STROKE; p.shader = SweepGradient(width / 2f, height / 2f, colours, null).also { val t = Matrix(); t.setRotate(light * 120, width / 2f, height / 2f); it.setLocalMatrix(t) }; for ((w, q) in listOf(54f to 20, 34f to 34, 17f to 66, 6f to 200)) { p.strokeWidth = w * d; p.alpha = (q * light).toInt(); c.drawRoundRect(a, r, r, p) }; p.shader = null
-        val wash = (1 - light) * light * 4; if (wash > .02f) { p.style = Paint.Style.FILL; p.shader = RadialGradient(width / 2f, height * .55f, height * (.2f + light * .6f), intArrayOf(alpha(Look.VIOLET, .26f * wash), alpha(Look.EMBER, .18f * wash), 0), null, Shader.TileMode.CLAMP); c.drawPaint(p); p.shader = null }; p.alpha = 255 }
-    private fun ink(c: Canvas) { p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND; p.strokeJoin = Paint.Join.ROUND; val b = RectF(); trail.computeBounds(b, true); b.inset(-d, -d); p.shader = sweep(b); for ((w, a) in listOf(26f to 34, 17f to 60, 8f to 220)) { p.strokeWidth = w * d; p.alpha = a; c.drawPath(trail, p) }; p.shader = null; p.color = -1; p.alpha = 220; p.strokeWidth = 2.6f * d; c.drawPath(trail, p); p.alpha = 255 }
+    private fun round(f: RectF) = min(18.5f * d, min(f.width(), f.height()) * .44f)
+    /** The thin line round the frame, blue on the left to lime on the right, and its light, which falls outside only. */
+    private fun halo(c: Canvas, f: RectF, r: Float, a: Float) { p.style = Paint.Style.STROKE; p.color = -1; p.shader = LinearGradient(f.left, f.top, f.right, f.top + min(f.height(), f.width()) * .5f, intArrayOf(0xFFAFCCF8.toInt(), 0xFFB3DEEA.toInt(), 0xFFD9FBCB.toInt()), null, Shader.TileMode.CLAMP)
+        val q = Path(); q.addRoundRect(f, r, r, Path.Direction.CW); c.save(); c.clipOutPath(q); for (i in 1..11) { p.strokeWidth = 2 * (1.5f + i * 1.85f) * d; p.alpha = ((13 - i) * 1.7f * a).toInt(); c.drawRoundRect(f, r, r, p) }; c.restore(); val l = RectF(f); l.inset(-.9f * d, -.9f * d); p.strokeWidth = 1.8f * d; p.alpha = (255 * a).toInt(); c.drawRoundRect(l, r + .9f * d, r + .9f * d, p); p.shader = null; p.alpha = 255 }
+    /** Four thick corners, each in its own colour. */
+    private fun corners(c: Canvas, f: RectF, r0: Float, a: Float) { p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND; val o = .9f * d; val g = RectF(f.left - o, f.top - o, f.right + o, f.bottom + o); val r = r0 + o; p.strokeWidth = min(4.6f * d, r * .5f); val s = min(1.5f * d, max(0f, min(g.width(), g.height()) / 2 - r - 3 * d)); val q = 2 * r
+        fun arc(col: Int, x: Float, y: Float, from: Float, ax: Float, ay: Float, bx: Float, by: Float) { p.color = alpha(col, a); val t = Path(); t.moveTo(ax, ay); t.arcTo(RectF(x, y, x + q, y + q), from, 90f, false); t.lineTo(bx, by); c.drawPath(t, p) }
+        arc(Skin.TR, g.right - q, g.top, 270f, g.right - r - s, g.top, g.right, g.top + r + s); arc(Skin.BR, g.right - q, g.bottom - q, 0f, g.right, g.bottom - r - s, g.right - r - s, g.bottom); arc(Skin.BL, g.left, g.bottom - q, 90f, g.left + r + s, g.bottom, g.left, g.bottom - r - s); arc(Skin.TL, g.left, g.top, 180f, g.left, g.top + r + s, g.left + r + s, g.top) }
+    /** The drop that hangs under one end of the marked words, its sharp corner at the writing. */
+    private fun knob(c: Canvas, x: Float, y: Float, right: Boolean) { val w = 18.5f * d; val h = 21 * d; val r = w / 2; val l = if (right) x else x - w; p.style = Paint.Style.FILL; p.shader = LinearGradient(0f, y, 0f, y + h, intArrayOf(0xFF86BBFA.toInt(), 0xFF5FDDE4.toInt(), 0xFF97F08C.toInt()), floatArrayOf(0f, .62f, 1f), Shader.TileMode.CLAMP); val q = Path(); val z = .15f * d; q.addRoundRect(RectF(l, y, l + w, y + h), if (right) floatArrayOf(z, z, r, r * 1.1f, r, r, r, r) else floatArrayOf(r, r * 1.1f, z, z, r, r, r, r), Path.Direction.CW); c.drawPath(q, p); p.shader = null }
+
+    private fun spotLight(c: Canvas, x: Float, y: Float, r: Float, col: Int, a: Float) { p.shader = RadialGradient(x, y, max(1f, r), intArrayOf(alpha(col, a), alpha(col, a * .55f), col and 0xffffff), floatArrayOf(0f, .5f, 1f), Shader.TileMode.CLAMP); c.drawPaint(p) }
+    /** The opening colours: a soft blue light grows from the middle until the four corners have their own. */
+    private fun wash(c: Canvas) { val w = width.toFloat(); val h = height.toFloat(); val s = hypot(w, h); val a = light; p.style = Paint.Style.FILL; p.alpha = 255; spotLight(c, w / 2, h / 2, s * (.12f + .42f * a), 0xFF8FBEFF.toInt(), .34f * min(1f, a * 1.6f)); val e = ((a - .35f) / .65f).coerceIn(0f, 1f); if (e > 0) { spotLight(c, 0f, 0f, s * .62f * e, 0xFF9FE8CF.toInt(), .32f * e); spotLight(c, w, 0f, s * .55f * e, 0xFFDDF3A6.toInt(), .30f * e); spotLight(c, 0f, h, s * .55f * e, 0xFFC9B6FF.toInt(), .32f * e); spotLight(c, w, h, s * .5f * e, 0xFFB5E3FF.toInt(), .24f * e) }; p.shader = null; p.alpha = 255 }
+    private fun rim(c: Canvas) { val a = RectF(0f, 0f, width.toFloat(), height.toFloat()); val r = if (whole) 30 * d else 4 * d; p.style = Paint.Style.STROKE; p.color = -1; p.shader = LinearGradient(0f, height * .8f, width.toFloat(), height * .2f, intArrayOf(0xFFB6A6FF.toInt(), 0xFF9CC4FF.toInt(), 0xFFD5F7A4.toInt()), null, Shader.TileMode.CLAMP); for ((w, q) in listOf(26f to 16, 20f to 24, 14f to 38, 9f to 62, 5.6f to 235)) { p.strokeWidth = w * d; p.alpha = (q * light).toInt(); c.drawRoundRect(a, r, r, p) }; p.shader = null; p.alpha = 255 }
+    /** A small star with four points. */
+    private fun star(c: Canvas, x: Float, y: Float, s: Float, a: Float) { if (a <= 0 || s <= 0) return; p.style = Paint.Style.FILL; p.color = alpha(-1, a); val q = Path(); val n = s * .16f; q.moveTo(x, y - s); q.quadTo(x + n, y - n, x + s * .86f, y); q.quadTo(x + n, y + n, x, y + s); q.quadTo(x - n, y + n, x - s * .86f, y); q.quadTo(x - n, y - n, x, y - s); c.drawPath(q, p) }
+    private fun twinkle(c: Canvas) { val x = width / 2f; val y = height / 2f; for ((i, s) in SKY.withIndex()) { val t = ((stars - i * .1f) / .6f).coerceIn(0f, 1f); val a = kotlin.math.sin(t * Math.PI).toFloat(); star(c, x + s[0] * d, y + s[1] * d, s[2] * d * (.55f + .45f * a), a * .92f) } }
+    /** The finger's trail: a white heart, coloured light round it that runs from green to blue, and small stars. */
+    private fun ink(c: Canvas) { p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.ROUND; p.strokeJoin = Paint.Join.ROUND; val b = RectF(); trail.computeBounds(b, true); b.inset(-d, -d); p.color = -1; p.shader = LinearGradient(b.right, b.top, b.left, b.bottom, intArrayOf(0xFF7DF0A0.toInt(), 0xFF5CE6E4.toInt(), 0xFF6FA8FF.toInt()), null, Shader.TileMode.CLAMP)
+        for ((w, a) in listOf(34f to 16, 27f to 24, 20f to 38, 14f to 70, 9.5f to 170)) { p.strokeWidth = w * d; p.alpha = (a * wet).toInt(); c.drawPath(trail, p) }; p.shader = null; p.color = alpha(-1, wet); p.strokeWidth = 4.6f * d; c.drawPath(trail, p)
+        for ((i, s) in dust.withIndex()) star(c, s.x, s.y, (1.6f + i * 7 % 5 * .55f) * d, wet * (.45f + i * 3 % 4 * .16f)); p.alpha = 255 }
+    private val dust = ArrayList<PointF>(); private var lastDust = PointF(); private var down = false
+    private fun dust(x: Float, y: Float) { if (dust.size < 60 && hypot(x - lastDust.x, y - lastDust.y) > 15 * d) { lastDust = PointF(x, y); val i = dust.size; dust += PointF(x + ((i * 37 % 23) - 11) * d, y + ((i * 53 % 25) - 12) * d) } }
 
     private fun near(x: Float, y: Float): Int { val f = frame?.let { box(it) } ?: return 0; val h = endH * (if (whole) height / pic.height.toFloat() else k)
-        ends?.let { (a, b) -> val s = onScreen(a.x, a.y); val e = onScreen(b.x, b.y); val q = 7 * d; val ds = hypot(x - (s.x + if (rtl) q else -q), y - (s.y + h + q)); val de = hypot(x - (e.x + if (rtl) -q else q), y - (e.y + h + q)); if (min(ds, de) < 21 * d) return if (ds <= de) 5 else 6 }
+        if (textual) ends?.let { (a, b) -> val s = onScreen(a.x, a.y); val e = onScreen(b.x, b.y); val q = 9 * d; val ds = hypot(x - (s.x + if (rtl) q else -q), y - (s.y + h + q)); val de = hypot(x - (e.x + if (rtl) -q else q), y - (e.y + h + q)); if (min(ds, de) < 16 * d) /* wider would swallow a stroke that starts on the next line */ return if (ds <= de) 5 else 6 }
         val all = listOf(hypot(x - f.right, y - f.top), hypot(x - f.right, y - f.bottom), hypot(x - f.left, y - f.bottom), hypot(x - f.left, y - f.top)); val i = all.indices.minByOrNull { all[it] }!!; return if (all[i] < 25 * d) i + 1 else 0 }
     @Suppress("ClickableViewAccessibility") override fun onTouchEvent(e: MotionEvent): Boolean {
         val a = floatArrayOf(e.x, e.y); back.mapPoints(a); val x = a[0].coerceIn(0f, pic.width - 1f); val y = a[1].coerceIn(0f, pic.height - 1f)
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { calm(); held = near(e.x, e.y); hx = x; hy = y; start = frame; far = false; tx = e.x; ty = e.y; if (held == 0) { trail.reset(); trail.moveTo(e.x, e.y); xs.clear(); ys.clear(); xs += x; ys += y; to.began() } }
+            MotionEvent.ACTION_DOWN -> { calm(); held = near(e.x, e.y); hx = x; hy = y; start = frame; far = false; tx = e.x; ty = e.y; if (held == 0) { down = true; wet = 1f; dust.clear(); lastDust = PointF(e.x, e.y); trail.reset(); trail.moveTo(e.x, e.y); xs.clear(); ys.clear(); xs += x; ys += y; to.began() } }
             MotionEvent.ACTION_MOVE -> { if (!far && kotlin.math.hypot(e.x - tx, e.y - ty) > 7 * d) { far = true; if (held == 0) to.drawing(true) }; if (held != 0 && !far) return true; if (held == 0) { for (i in 0 until e.historySize) point(e.getHistoricalX(i), e.getHistoricalY(i)); point(e.x, e.y); invalidate() } else if (held < 5) { frame = moved(x, y); invalidate() } else to.handle(held == 5, x, y - lift(), false) }
-            MotionEvent.ACTION_UP -> { to.drawing(false); if (held == 0) { trail.reset(); invalidate(); to.drew(xs.toFloatArray(), ys.toFloatArray()) } else if (!far) { frame = start; to.began(); to.drew(floatArrayOf(x), floatArrayOf(y)) } else if (held < 5) moved(x, y)?.let { to.framed(it) } else to.handle(held == 5, x, y - lift(), true); held = 0 }
-            MotionEvent.ACTION_CANCEL -> { to.drawing(false); if (held in 1..4) frame = start; trail.reset(); held = 0; invalidate() }
+            MotionEvent.ACTION_UP -> { to.drawing(false); down = false; if (held == 0) { if (!far) trail.reset(); invalidate(); to.drew(xs.toFloatArray(), ys.toFloatArray()) } else if (!far) { held = 0; frame = start; to.began(); to.drew(floatArrayOf(x), floatArrayOf(y)) } else if (held < 5) moved(x, y)?.let { to.framed(it) } else to.handle(held == 5, x, y - lift(), true); held = 0 }
+            MotionEvent.ACTION_CANCEL -> { to.drawing(false); down = false; if (held in 1..4) frame = start; trail.reset(); held = 0; invalidate() }
         }
         return true
     }
@@ -81,7 +104,8 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
     private var far = false; private var tx = 0f; private var ty = 0f
     /** The finger holds the drop under the line, the choice is made on the line itself. */
     private fun lift() = endH * .5f + 8 * d / k
-    private fun point(x: Float, y: Float) { val a = floatArrayOf(x, y); back.mapPoints(a); trail.lineTo(x, y); xs += a[0]; ys += a[1] }
+    private fun point(x: Float, y: Float) { val a = floatArrayOf(x, y); back.mapPoints(a); trail.lineTo(x, y); dust(x, y); xs += a[0]; ys += a[1] }
     private fun moved(x: Float, y: Float): Box? { val s = start ?: return null; val dx = x - hx; val dy = y - hy; val g = 24 * d / k; val w = pic.width.toFloat(); val h = pic.height.toFloat(); var l = s.l; var t = s.t; var r = s.r; var b = s.b
         if (held == 1 || held == 2) r = (r + dx).coerceIn(l + g, w) else l = (l + dx).coerceIn(0f, r - g); if (held == 1 || held == 4) t = (t + dy).coerceIn(0f, b - g) else b = (b + dy).coerceIn(t + g, h); return Box(l, t, r, b) }
+    companion object { const val DIM = .2f; private val SKY = listOf(floatArrayOf(0f, 0f, 9.5f), floatArrayOf(-16f, -11f, 5.4f), floatArrayOf(17f, 9f, 4.6f), floatArrayOf(3f, 16f, 4.4f)) }
 }

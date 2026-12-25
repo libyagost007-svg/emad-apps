@@ -19,7 +19,7 @@ API=int(sh("getprop ro.build.version.sdk").strip() or 0)
 def press(*names):
     x=""
     for _ in range(4):
-        m=sh("rm -f /data/local/tmp/u.xml; uiautomator dump /data/local/tmp/u.xml 2>&1"); x=sh("cat /data/local/tmp/u.xml")
+        sh("rm -f /data/local/tmp/u.xml"); m=sh("uiautomator dump /data/local/tmp/u.xml"); x=sh("cat /data/local/tmp/u.xml")
         if "<node" in x: break
         print("   dump:",m.strip()[:200]); time.sleep(1.5)
     for n in names:
@@ -38,11 +38,9 @@ def copy(n):
     if "a1" not in pos: ok(n+": other app",False); return
     x,y,w,h=pos["a1"]; sh(f"am start -n {P}/.Go"); r=until(up,20); time.sleep(6); shot("board-"+re.sub(r"\W+","-",n)); print("   switches:",switches()); y0=y+h//2; X=[x+w+14-(w+28)*k//10 for k in range(11)]
     sh("'"+";".join(f"input motionevent {'DOWN' if k==0 else 'MOVE'} {v} {y0+k//3}" for k,v in enumerate(X))+f";input motionevent UP {X[-1]} {y0+3}'"); time.sleep(5); ok(n+": frozen and read",r)
-    W,H=map(int,re.findall(r"(\d+)x(\d+)",sh("wm size"))[-1]); D=int(re.findall(r"density: (\d+)",sh("wm density"))[-1])/160
-    # the strong copy button: right half of the lower strip
-    for dy in (128,140,116,150):
-        sh(f"input tap {int(W*.76)} {int(H-dy*D)}")
-        if until(lambda: not up(),3): break
+    for _ in range(3):
+        press("نسخ الرقم")
+        if until(lambda: not up(),4): break
     other("edit"); sh("input keyevent 279"); time.sleep(1.5); got=re.findall(r"PASTED (.*)",sh("logcat -d -s OTHERAPP:I -v raw")); ok(n+": the number is on the clipboard, digit for digit",bool(got) and got[-1].strip()=="099123456780012"); print("   pasted:",got[-1:] )
 def restart(): adb("reboot"); time.sleep(15); adb("wait-for-device",200); until(lambda: sh("getprop sys.boot_completed").strip()=="1",240); time.sleep(12); sh("input keyevent 82"); sh("wm dismiss-keyguard"); time.sleep(3)
 apk,test=sys.argv[1:3]; print(adb(f"install -r {apk}",300)[-120:],adb(f"install -r {test}",200)[-120:]); sh("svc power stayon true")
