@@ -62,7 +62,7 @@ class Shoot : Service() {
     override fun onStartCommand(i: Intent, f: Int, id: Int): Int {
         getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("s", "s", NotificationManager.IMPORTANCE_LOW))
         startForeground(1, Notification.Builder(this, "s").setSmallIcon(android.R.drawable.ic_menu_crop).build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
-        val h = Handler(Looper.getMainLooper()); val p = getSystemService(MediaProjectionManager::class.java).getMediaProjection(Activity.RESULT_OK, i.getParcelableExtra("d")!!)
+        val h = Handler(Looper.getMainLooper()); val p = getSystemService(MediaProjectionManager::class.java).getMediaProjection(Activity.RESULT_OK, i.getParcelableExtra("d")!!)!!
         p.registerCallback(object : MediaProjection.Callback() {}, h)
         h.postDelayed({ val s = getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds; val r = ImageReader.newInstance(s.width(), s.height(), PixelFormat.RGBA_8888, 2); var v: android.hardware.display.VirtualDisplay? = null
             r.setOnImageAvailableListener({ val g = it.acquireLatestImage() ?: return@setOnImageAvailableListener; if (Lab.shotCame) { g.close(); return@setOnImageAvailableListener }; val a = g.planes[0]; val w = a.rowStride / a.pixelStride; val b = Bitmap.createBitmap(w, g.height, Bitmap.Config.ARGB_8888); b.copyPixelsFromBuffer(a.buffer); g.close(); Lab.bmp = Bitmap.createBitmap(b, 0, 0, s.width(), s.height()); Lab.shotCame = true; Lab.mark("screenshot"); v?.release(); p.stop(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }, h)
