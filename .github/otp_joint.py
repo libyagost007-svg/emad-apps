@@ -166,6 +166,11 @@ IME_SWITCHES = []
 
 
 def active_ime():
+    """The keyboard Android has actually bound (dumpsys «mCurMethodId»), else the setting. 3.1.11 round: the setting said
+    مِداد while Android 14 had bound Gboard after مِداد was stopped to write its settings, and the check let it pass."""
+    bound = ui.sh("dumpsys input_method | grep -m1 -o 'mCurMethodId=[^ ]*'").strip()
+    if bound.startswith("mCurMethodId=") and len(bound) > len("mCurMethodId="):
+        return bound[len("mCurMethodId="):]
     return ui.sh("settings get secure default_input_method").strip()
 
 
@@ -220,6 +225,7 @@ def host(clear=True, extra=""):
     ui.sh("am force-stop ly.emad.otphost")
     ui.sh("am start -W -n " + HOST + (" " + extra if extra else ""), timeout=30)
     time.sleep(1.5)
+    ensure_ime("screen open")   # Android 14 has switched to its own keyboard right after a section started (3.1.8, 3.1.11)
 
 
 def field(desc):
