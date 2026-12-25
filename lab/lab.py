@@ -32,7 +32,7 @@ def main(part):
     global MODES; MODES={'0':(False,),'1':(True,)}.get(part[-1],(True,False))
     adb("install -r a.apk"); sh(f"appops set {P} SYSTEM_ALERT_WINDOW allow"); sh(f"appops set {P} WRITE_SETTINGS allow"); sh(f"cmd notification allow_dnd {P}"); sh(f"pm grant {P} android.permission.POST_NOTIFICATIONS"); sh(f"pm grant {P} android.permission.BLUETOOTH_CONNECT")
     sh("settings put secure immersive_mode_confirmations confirmed"); sh("svc power stayon true"); act(); sh(f"am start-foreground-service -n {P}/.Fg"); sh(f"settings put secure enabled_accessibility_services {P}/{P}.A11y"); time.sleep(3); say(log())
-    {"map":mapping,"rest":rest,"ctl":ctl,"quick":quick}[part[:4].strip("01")]()
+    {"map":mapping,"rest":rest,"ctl":ctl,"quick":quick}["quick" if part=="quick" else part[:4].strip("01")]()
 def mapping():
     for g in MODES:
         nav(g)
