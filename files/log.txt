@@ -1,0 +1,7 @@
+34 hot opens com.android.settings/.Settings$TetherSettingsActivity
+34 plane opens com.android.settings/.Settings$NetworkDashboardActivity
+34 loc opens com.android.settings/.Settings$LocationSettingsActivity
+34 saver opens com.android.settings/.Settings$BatterySaverSettingsActivity
+34 data opens mCurrentFocus=Window{2f30d8f u0 InternetDialog} / ly.emad.madd.test/ly.emad.madd.other.Other
+write page: com.android.settings/.homepage.DeepLinkHomepageActivity
+dnd page: com.android.settings/.homepage.DeepLinkHomepageActivity

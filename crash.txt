@@ -1,0 +1,14 @@
+12-25 15:11:31.038  4473  4473 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 15:11:31.056  4473  4473 I AndroidRuntime: Using default boot image
+12-25 15:11:31.056  4473  4473 I AndroidRuntime: Leaving lock profiling enabled
+12-25 15:11:31.190  4473  4473 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-25 15:11:47.786  1108  1108 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 15:12:07.021  5531  5531 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-25 15:12:48.391  4495  7394 I MADDTEST: 34 hot opens com.android.settings/.Settings$TetherSettingsActivity
+12-25 15:12:51.217  4495  7394 I MADDTEST: 34 plane opens com.android.settings/.Settings$NetworkDashboardActivity
+12-25 15:12:54.324  4495  7394 I MADDTEST: 34 loc opens com.android.settings/.Settings$LocationSettingsActivity
+12-25 15:12:57.190  4495  7394 I MADDTEST: 34 saver opens com.android.settings/.Settings$BatterySaverSettingsActivity
+12-25 15:13:02.069  4495  7394 I MADDTEST: 34 data opens mCurrentFocus=Window{2f30d8f u0 InternetDialog} / ly.emad.madd.test/ly.emad.madd.other.Other
+12-25 15:13:22.892  4495  8129 I MADDTEST: write page: com.android.settings/.homepage.DeepLinkHomepageActivity
+12-25 15:13:25.095  4495  8129 I MADDTEST: dnd page: com.android.settings/.homepage.DeepLinkHomepageActivity
+12-25 15:13:52.427  4473  4473 I AndroidRuntime: VM exiting with result code 0.
