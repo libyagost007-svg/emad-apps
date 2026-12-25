@@ -6,7 +6,7 @@
     <uses-feature android:name="android.hardware.telephony" android:required="false"/>
     <application android:label="@string/app" android:icon="@mipmap/ic_launcher" android:theme="@style/App" android:supportsRtl="true" android:allowBackup="false" android:dataExtractionRules="@xml/no_backup">
         <!-- الأيقونة: تجمّد الشاشة فورًا، ولا تُظهر صفحة -->
-        <activity android:name=".Go" android:exported="true" android:theme="@style/Clear" android:excludeFromRecents="true" android:taskAffinity="ly.emad.qabas.go">
+        <activity android:name=".Go" android:exported="true" android:theme="@style/Clear" android:excludeFromRecents="true" android:taskAffinity="ly.emad.qabas.go" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|fontScale">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
         </activity>
