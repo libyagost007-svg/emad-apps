@@ -1,0 +1,108 @@
+time a16_wordSelection 0.2 s
+time a15_pastedRubbishIsCleaned 0.1 s
+time a17_theCaretStaysInSightWhenTheScreenTurns 0.3 s
+time a09_scrollingNeverLeavesTheDocument 0.3 s
+time a06_extractedTextIsAWindowWithRightOffsets 0.1 s
+time a11_directionComesFromTheFirstLetter 0.0 s
+ENGINE taps 400, cursor on another line 0
+time a10_tapAndCursorAgree 0.2 s
+time a12_hardwareKeysMoveByEye 0.0 s
+time a14_rotationKeepsThePlaceAndTheSelection 0.0 s
+time a03_keyboardComposesDeletesAndBreaksLines 0.0 s
+ENGINE paste of 1M letters 76 ms, collecting it for saving 232 ms; one paragraph of 510000 letters 20 ms, a letter in its middle 2.0 ms (max 6.5)
+time a07_aMillionLettersAndOneEndlessParagraph 0.6 s
+time a13_theLimitHoldsAndSaysSo 0.0 s
+time a04_backspaceTakesTheRightPiece 0.0 s
+ENGINE 10000 random edits, 0 wrong
+time a01_tenThousandRandomEditsStayTrue 11.5 s
+time a05_keyboardButtonsCopyPasteSelectAll 0.0 s
+HAMZA amiri «أإآ لأُلُّ ـًّ» outside its line: 0 px of 100
+HAMZA amiri «اللَّهُ إِنَّ ٱلْحَمْدَ» outside its line: 0 px of 100
+HAMZA amiri «يَحْيَى ؤئء» outside its line: 0 px of 100
+HAMZA amiri «Ägjp Éq» outside its line: 0 px of 100
+HAMZA plex «أإآ لأُلُّ ـًّ» outside its line: 8 px of 100
+HAMZA plex «اللَّهُ إِنَّ ٱلْحَمْدَ» outside its line: 6 px of 100
+HAMZA plex «يَحْيَى ؤئء» outside its line: 0 px of 100
+HAMZA plex «Ägjp Éq» outside its line: 0 px of 100
+time a08_hamzaAndMarksAreNotCut 1.2 s
+time a02_layoutsMatchAFreshDocument 0.1 s
+time f12_aVeryLongParagraphIsOneParagraph 0.1 s
+time f09_theBarShowsWhatIsSelected 0.0 s
+time f08_copyPasteKeepsTheFormat 5.1 s
+time f04_listsBehaveLikeAWordProcessor 0.7 s
+time f16_deletingAnItemRenumbersTheRest 0.0 s
+STYLE 2520 random edits with formatting, undo and redo exact, saved copies the same
+time f01_randomFormattingSurvivesUndoRedoAndSaving 3.0 s
+STYLE justified lines 146, farthest edge 0.75 px; 710 words, letters under the caret 44, in the same text unjustified 46
+time f06_justifiedLinesFillAndTheCaretStaysOnTheWord 2.1 s
+STYLE half formatted words, letters that came apart: 0 of 72 []
+STYLE widest line of a paragraph formatted at random goes over by -35.0 px
+time f15_halfFormattedWordsStayJoined 0.9 s
+time f03_typingTakesTheChosenFormat 0.0 s
+time f10_undoFromTheKeyboard 0.0 s
+STYLE taps on indented and aligned text 218, wrong 0
+time f07_tapAndCaretAgreeWithIndentsAndAlignment 0.1 s
+STYLE hamza PLEX  «أإآ لأُلُّ ـًّ» outside its line: 8 px of 100
+STYLE hamza PLEX  «اللَّهُ إِنَّ ٱلْحَمْدَ» outside its line: 6 px of 100
+STYLE hamza PLEX bold «أإآ لأُلُّ ـًّ» outside its line: 10 px of 100
+STYLE hamza PLEX bold «اللَّهُ إِنَّ ٱلْحَمْدَ» outside its line: 8 px of 100
+STYLE hamza ALMARAI  «اللَّهُ إِنَّ ٱلْحَمْدَ» outside its line: 11 px of 100
+STYLE hamza ALMARAI bold «اللَّهُ إِنَّ ٱلْحَمْدَ» outside its line: 10 px of 100
+STYLE hamza MARKAZI  «أإآ لأُلُّ ـًّ» outside its line: 8 px of 100
+STYLE hamza MARKAZI bold «أإآ لأُلُّ ـًّ» outside its line: 18 px of 100
+STYLE hamza RUQAA  «أإآ لأُلُّ ـًّ» outside its line: 17 px of 100
+STYLE hamza RUQAA  «اللَّهُ إِنَّ ٱلْحَمْدَ» outside its line: 51 px of 100
+STYLE hamza RUQAA  «يَحْيَى ؤئء» outside its line: 34 px of 100
+STYLE hamza RUQAA bold «أإآ لأُلُّ ـًّ» outside its line: 16 px of 100
+STYLE hamza RUQAA bold «اللَّهُ إِنَّ ٱلْحَمْدَ» outside its line: 50 px of 100
+STYLE hamza RUQAA bold «يَحْيَى ؤئء» outside its line: 34 px of 100
+time f14_noFontCutsItsLetters 0.6 s
+STYLE 100 pages (131266 letters): bold all 6 ms, state 1.9, justify all 3, undo 6 and 6, a letter in a justified bold paragraph 0.7 (max 1.4), collecting all for saving 6
+time f13_speed 0.1 s
+time f02_layoutsMatchAFreshDocument 0.1 s
+time f05_headings 0.0 s
+STYLE find in 100 pages 8 ms, 183 places
+time f11_findInside 0.0 s
+time a_savesOnlyChangesAndReloadsExactly 0.1 s
+time k_twoSavesTogether 0.1 s
+DATA full storage: SQLException Error code: 13, message: database or disk is full
+time g_fullStorageKeepsTheOldTextAndRecovers 0.1 s
+time e_trashRestoreAndPurge 0.0 s
+DATA 1000 documents made in 3311 ms, search in all 27 ms, list by name 62 ms
+time l_aThousandDocuments 3.4 s
+time c_theIndexFollowsEditsAndDeletes 0.0 s
+time d_titles 0.0 s
+time b_searchForgivesSpelling 0.0 s
+DATA the list followed 80 changes, slowest 3 ms
+time m_theListHearsEveryChange 1.0 s
+time f_erasedTextIsGoneFromTheFile 0.1 s
+DATA damaged: Error code: 26, message: file is not a database
+time h_aDamagedFileIsKeptNotDeleted 0.1 s
+time i_anErasedDocumentDoesNotComeBack 0.0 s
+time j_sharedCopyIsTheText 0.0 s
+time a_writeLeaveAndComeBack 13.7 s
+time b_nameStarCopy 20.5 s
+time c_deleteUndoRestoreErase 19.3 s
+time d_sortAndSearch 15.6 s
+time e_selectCopyCutPaste 16.9 s
+time f_settingsStay 9.2 s
+time g_eraseAllNeedsTheWord 7.4 s
+time h_scrollAndTypeAtTheEnd 13.2 s
+time i_quickTypingInSearchLosesNothing 5.3 s
+time a_theBarFormatsWhatIsSelected 16.4 s
+time b_panelsTakeThePlaceOfTheKeyboard 19.1 s
+time c_listsFromThePanel 13.4 s
+FAILED d_undoAndRedoButtons: null; faults []
+time d_undoAndRedoButtons 11.1 s
+time e_typingAfterChoosingAFormat 10.0 s
+time f_findInside 15.2 s
+time g_editingWhileSearching 15.1 s
+time h_turningKeepsSelectionUndoAndPanel 18.9 s
+time i_storageFullWhileFormatting 9.9 s
+CASE faults in i_storageFullWhileFormatting: [SQLException 13]
+CASE 100 pages made bold: on screen within 1357 ms, saved within 2059 ms
+time j_aHundredPagesAtOnce 8.8 s
+time k_pastingFromAPageAndWithoutFormat 7.0 s
+time l_shortcutsOnARealKeyboard 10.3 s
+time m_aScreenReaderCanDoItAll 10.3 s
+time n_oldDocumentsOpenAsTheyWere 6.8 s
