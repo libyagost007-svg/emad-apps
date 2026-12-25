@@ -56,4 +56,7 @@ class LogicTest {
         val o = Match.own(listOf(w("رقمالحساب", 100f, 300f), w("099123", 10f, 90f)), listOf(Node("رقم الحساب 099123", 0f, 0f, 400f, 50f)), 100f, 20f)!!
         assertEquals(listOf("رقم", "الحساب", "099123"), o.map { it.text }); assertTrue(o[0].x0 > o[1].x0); assertEquals(300f, o[0].x1, 1f); assertEquals(100f, o[1].x0, 1f)
     }
+    @Test fun bankNumbersProveThemselves() {
+        assertTrue(Kind.proven("LY38021001000000123456789")); assertFalse(Kind.proven("LY38021001000000123456788")); assertFalse(Kind.proven("LY38021001000000123465789")); assertFalse(Kind.proven("LY38"))
+        assertEquals(listOf("IBAN:LY38021001000000123456789"), Kind.all("آيبان LY38 0210 0100 0000 1234 56789").map { "${it.k}:${it.clean}" }) }
 }

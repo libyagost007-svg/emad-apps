@@ -26,6 +26,8 @@ class Keep : VoiceInteractionService() {
         fun held(c: Context) = c.getSystemService(RoleManager::class.java).let { it.isRoleAvailable(RoleManager.ROLE_ASSISTANT) && it.isRoleHeld(RoleManager.ROLE_ASSISTANT) }
         /** From Android 17 the phone asks once whether the assistant may see the screen. true / false, or null where there is no such question. */
         fun sees(c: Context): Boolean? = if (Build.VERSION.SDK_INT < 37) null else runCatching { val k = Class.forName("android.app.voiceinteraction.VoiceInteractionManager"); k.getMethod("canReadScreenContext").invoke(c.getSystemService(k)) as Boolean || listOf("assist_screenshot_enabled", "assist_structure_enabled").all { android.provider.Settings.Secure.getInt(c.contentResolver, it, 0) == 1 } }.getOrNull()
+        /** The phone's own switch for giving the assistant a picture. */
+        fun off(c: Context) = runCatching { android.provider.Settings.Secure.getInt(c.contentResolver, "assist_screenshot_enabled", 1) == 0 }.getOrDefault(false)
         fun ask(c: Context): Intent? = runCatching { val k = Class.forName("android.app.voiceinteraction.VoiceInteractionManager"); k.getMethod("createRequestReadScreenContextIntent").invoke(c.getSystemService(k)) as Intent }.getOrNull()
     }
 }
@@ -35,7 +37,7 @@ class Sessions : VoiceInteractionSessionService() { override fun onNewSession(a:
 /** The frozen screen, laid over whatever app he is in. */
 class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     private lateinit var root: FrameLayout; var board: Board? = null; private set; var shown = false; private set
-    private var nodes: List<Node> = emptyList(); private var blocked = false; private val late = Runnable { if (board == null && shown) say(if (Keep.sees(context) == false) Words.SEES else Words.LATE) }
+    private var nodes: List<Node> = emptyList(); private var blocked = false; private val late = Runnable { if (board == null && shown) say(if (Keep.sees(context) == false) Words.SEES else if (Keep.off(context)) Words.OFF else Words.LATE) }
     init { setTheme(R.style.Clear) }
     override fun onCreate() { super.onCreate(); live = this; Look.init(context); window.window?.let { w -> w.setDecorFitsSystemWindows(false); w.setBackgroundDrawable(null); w.attributes = w.attributes.also { it.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS; it.title = "qabas-board" }; w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING); w.statusBarColor = 0; w.navigationBarColor = 0; w.isNavigationBarContrastEnforced = false } }
     override fun onCreateContentView(): View = FrameLayout(context).also { root = it; it.layoutDirection = View.LAYOUT_DIRECTION_RTL }
@@ -45,7 +47,8 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
         // over the lock screen nothing is taken
         if (context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) { say(Words.LOCKED); return }
         if (f and SHOW_WITH_SCREENSHOT == 0) { say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }
-        root.postDelayed(late, 4000)
+        // with the phone's switch off no picture will come: that is said soon, otherwise the picture gets its time
+        root.postDelayed(late, if (Keep.off(context) || Keep.sees(context) == false) 900 else 4000)
     }
     override fun onHandleScreenshot(b: Bitmap?) { Go.leave(); root.removeCallbacks(late); if (!shown || root.childCount > 0) return; if (b == null) { say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }; // the phone's own copy lives on the graphics chip: one plain copy is taken and that one is given back at once
         val s = Reader.soft(b); if (s !== b) b.recycle(); if (blocked || Scene.dark(s)) { say(Words.SHUT); return }

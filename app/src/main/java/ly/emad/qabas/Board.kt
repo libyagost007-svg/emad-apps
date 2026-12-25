@@ -95,9 +95,10 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, whole: 
     private fun beside(a: Int, b: Int): Boolean { val r = scene.rows!!; return kotlin.math.abs(r[a].cy - r[b].cy) < r[a].h * .5f }
     private fun tell(g: Aim.Goal) {
         val t = join(); val bad = HashSet<Int>(); var at = 0; for (x in flat.subList(from, till + 1)) { for (i in x.w.bad) bad += at + i; at += x.w.text.length + 1 }
-        val f = Kind.all(t); val o = ArrayList<Offer>()
-        for (x in f) { if (x.k == Kind.K.NUMBER && f.size > 1 || x.k == Kind.K.AMOUNT && f.any { it.k != Kind.K.AMOUNT }) continue; val q = bad.filter { it in x.at }; val pos = if (q.isEmpty()) emptySet() else if (x.text.length == x.clean.length) q.map { it - x.at.first }.toSet() else places(x, q); if (o.none { it.text == x.clean }) o += Offer(name(x.k), sign(x.k), x.clean, x.k, pos) }
-        val only = f.size == 1 && t.trim().length - f[0].text.length <= 2; if (!only) o += Offer("النص كله", R.drawable.i_text, t, null, bad)
+        // a bank number carries its own proof: read from a picture, it must pass it
+        val mine = flat.subList(from, till + 1).all { it.w.own }; val f = Kind.all(t); val o = ArrayList<Offer>()
+        for (x in f) { if (x.k == Kind.K.NUMBER && f.size > 1 || x.k == Kind.K.AMOUNT && f.any { it.k != Kind.K.AMOUNT }) continue; val q = if (x.k != Kind.K.IBAN || mine) bad.filter { it in x.at } else if (Kind.proven(x.clean)) emptyList() else x.at.toList(); val pos = if (q.isEmpty()) emptySet() else if (x.text.length == x.clean.length) q.map { it - x.at.first }.toSet() else places(x, q); if (o.none { it.text == x.clean }) o += Offer(name(x.k), sign(x.k), x.clean, x.k, pos) }
+        val only = f.size == 1 && t.trim().length - f[0].text.length <= 2; if (!only) o += Offer(if (o.isEmpty()) "النص المحدّد" else "النص كله", R.drawable.i_text, t, null, bad)
         val main = o.indexOfFirst { it.k == Kind.K.PHONE }.takeIf { it >= 0 } ?: o.indexOfFirst { it.k != null }; offers = o; active = if (only) 0 else if (g.how != Aim.How.AREA && main >= 0) main else o.size - 1; fixed = null; draw()
     }
     /** The digits in doubt, counted inside the cleaned number. */

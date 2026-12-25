@@ -98,10 +98,12 @@ object Reader {
     private fun ascii(s: String) = s.any { it in '0'..'9' || it in 'A'..'Z' || it in 'a'..'z' }
     private fun old(s: String) = s.any { it in '٠'..'٩' || it in '۰'..'۹' }
 
-    /** A number is trusted when three looks at it agree and no digit was weak. Gives the places to be checked. */
+    /** A number is trusted when three looks at it agree and no digit was weak in all of them. Gives the places to be checked. */
     private fun doubt(c: Context, im: Bitmap, box: RectF, t: Tok): Pair<Set<Int>, String?> {
         val weak = t.g.indices.filter { t.g[it].p < .72f && !Order.rtl(t.g[it].c) }.toMutableSet(); var alt: String? = null
         val looks = listOf(latin(c, cut(im, box, 0f, 0f), 1.12f), latin(c, cut(im, box, box.height() * .1f, box.height() * .14f)))
+        // all three the same, and one of them firm throughout: a single soft digit is then no reason to stop him (0 wrong in 1,927 clear and poor numbers)
+        if (t.g.minOf { it.p } > .45f && looks.all { Order.digits(str(mend(it))) == Order.digits(t.s) } && looks.any { l -> l.isNotEmpty() && l.filter { it.c != ' ' }.minOf { it.p } >= .85f }) return emptySet<Int>() to null
         for (l in looks) { val s = str(mend(l)).replace(" ", ""); if (s != t.s && Order.digits(s) != Order.digits(t.s)) { alt = alt ?: s; weak += Match.differ(t.s, s) } }
         return weak to alt
     }
@@ -119,11 +121,26 @@ object Reader {
             return out }
         val t = toks(Order.logical(seen)); val bySight = t.sortedBy { it.a }
         for (k in t) { val at = bySight.indexOf(k); val l = if (at == 0) z.left else X((bySight[at - 1].b + k.a) / 2); val r = if (at == bySight.size - 1) z.right else X((k.b + bySight[at + 1].a) / 2); val box = room(k, l, r, z, ::X)
-            if (ascii(k.s) && k.s.none { Order.rtl(it) }) { val g = mend(latin(c, cut(im, box, 0f, ay))); val n = Tok(g.filter { it.c != ' ' }.ifEmpty { k.g }); val fits = Order.alike(n.s, k.s) >= .5f || k.p < .6f
+            if (ascii(k.s) && k.s.count { Order.rtl(it) } * 3 < k.s.length) { val g = mend(latin(c, cut(im, box, 0f, ay))); val n = Tok(g.filter { it.c != ' ' }.ifEmpty { k.g }); val fits = Order.alike(n.s, k.s) >= .5f || k.p < .6f
                 val w = if (fits) n else k; val (bad, alt) = if (w.s.count { it.isDigit() } >= 3) doubt(c, im, box, w) else emptySet<Int>() to null; out += Match.Word(w.s, box.left, box.right, w.p, if (fits) bad else w.s.indices.toSet(), alt) }
             // old Arabic digits have no second reader yet: always to be checked
             else out += Match.Word(k.s, box.left, box.right, k.p, if (old(k.s)) k.s.indices.filter { old(k.s[it].toString()) }.toSet() else emptySet()) }
-        return out
+        return ordered(c, im, z, out)
+    }
+    /** Inside an Arabic line: Latin words with the numbers after them run from left to right, and one number that was cut in two is one again. */
+    private fun ordered(c: Context, im: Bitmap, z: RectF, w: List<Match.Word>): List<Match.Word> {
+        val o = ArrayList<Match.Word>(); var i = 0; fun plain(x: Match.Word) = ascii(x.text) && x.text.none { Order.rtl(it) || old(it.toString()) }
+        while (i < w.size) { if (!plain(w[i])) { o += w[i++]; continue }; var j = i; while (j + 1 < w.size && plain(w[j + 1])) j++
+            val run = w.subList(i, j + 1).sortedBy { it.x0 }; i = j + 1; if (run.size == 1) { o += run; continue }
+            if (run[0].text.any { it in 'A'..'Z' || it in 'a'..'z' }) { o += run; continue }
+            val nums = run.all { x -> x.text.all { it.isDigit() } }; if (!nums || run.none { it.text.length >= 3 }) { o += run.reversed(); continue }
+            // digits only: is it really more than one number? All of them are looked at once
+            val box = RectF(run.first().x0, z.top, run.last().x1, z.bottom); val g = mend(latin(c, cut(im, box, z.height() * .1f, z.height() * .06f))); val t = str(g).trim(); val d = Order.digits(t); val all = run.joinToString("") { it.text }; val one = run.firstOrNull { it.text == d }
+            if (d == all && ' ' in t) o += run.reversed()
+            else if (one != null) o += one
+            else if (d.length >= 3) { val k = Tok(g.filter { it.c != ' ' }); val (bad, alt) = doubt(c, im, box, k); o += Match.Word(k.s, box.left, box.right, k.p, if (d == all) bad else k.s.indices.toSet(), alt ?: all) }
+            else o += run.reversed().map { Match.Word(it.text, it.x0, it.x1, it.p, it.text.indices.toSet(), it.alt) } }
+        return o
     }
     /** From the middle of the gap before a word to the middle of the gap after it, but never far from its letters. */
     private fun room(k: Tok, l: Float, r: Float, z: RectF, X: (Float) -> Float): RectF { val m = z.height() * .62f; return RectF(max(l, X(k.a) - m).coerceAtLeast(z.left - z.height() * .1f), z.top, min(r, X(k.b) + m).coerceAtMost(z.right + z.height() * .1f), z.bottom).also { if (it.width() < 4) it.right = it.left + 4 } }

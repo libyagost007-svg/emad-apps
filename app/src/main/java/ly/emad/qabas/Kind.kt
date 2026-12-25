@@ -10,6 +10,9 @@ object Kind {
     private val email = Regex("[A-Za-z0-9._%+\\-]{1,64}@[A-Za-z0-9\\-]+(?:\\.[A-Za-z0-9\\-]+)*\\.[A-Za-z]{2,}")
     private val link = Regex("(?:https?://|www\\.)[^\\s<>\"'،؛]+|(?<![@\\w.])[a-z0-9\\-]+(?:\\.[a-z0-9\\-]+)*\\.(?:com|ly|net|org|io|me|app|info|gov|edu)(?:/[^\\s<>\"'،؛]*)?(?![\\w])", RegexOption.IGNORE_CASE)
     private val iban = Regex("(?<![A-Za-z0-9])[A-Z]{2}\\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,4})?(?![A-Za-z0-9])")
+    private val libyan = Regex("(?<![A-Za-z0-9])LY(?:[ ]?\\d){23}(?![A-Za-z0-9])")
+    /** The two check digits of a bank number prove the other ones. */
+    fun proven(v: String): Boolean = v.length in 15..34 && v.all { it in '0'..'9' || it in 'A'..'Z' } && (v.drop(4) + v.take(4)).fold(0) { a, ch -> if (ch.isDigit()) (a * 10 + (ch - '0')) % 97 else (a * 100 + (ch - 'A' + 10)) % 97 } == 1
     private val run = Regex("(?<![0-9A-Za-z.,:])(?:\\+|00)?\\(?\\d(?:$G{0,2}\\d)*\\)?(?![0-9A-Za-z])")
     private val date = Regex("(?<!\\d)(?:\\d{4}[/.\\-]\\d{1,2}[/.\\-]\\d{1,2}|\\d{1,2}[/.\\-]\\d{1,2}[/.\\-]\\d{4})(?!\\d)")
     private val money = Regex("(?<![0-9A-Za-z.,/])\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,3})?(?![0-9])|(?<![0-9A-Za-z.,/:])\\d+\\.\\d{1,3}(?![0-9.])")
@@ -34,6 +37,7 @@ object Kind {
         fun add(k: K, r: IntRange, clean: String) { if (free(r)) { for (i in r) used[i] = true; o += Found(k, raw.substring(r.first, r.last + 1), clean, r) } }
         for (m in email.findAll(s)) add(K.EMAIL, m.range, m.value.trimEnd('.'))
         for (m in link.findAll(s)) { val v = m.value.trimEnd('.', ')', ']', ',', ':', '؟', '!'); if (v.isNotEmpty()) add(K.LINK, m.range.first until m.range.first + v.length, v) }
+        for (m in libyan.findAll(s)) add(K.IBAN, m.range, m.value.replace(" ", ""))
         for (m in iban.findAll(s)) { val v = m.value.replace(" ", ""); if (v.length in 15..34 && v.drop(4).count { it.isDigit() } >= 8) add(K.IBAN, m.range, v) }
         for (m in date.findAll(s)) if (free(m.range)) for (i in m.range) used[i] = true
         for (m in run.findAll(s)) { if (!free(m.range)) continue
