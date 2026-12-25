@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -87,8 +88,8 @@ public class ServicesTest {
             for (Services.Svc s : Services.of(op, -1)) {
                 assertTrue(s.name + " مكرر", seen.add(s.key()));
                 if (s.money()) money++; else inq++;
-                // أي اسم فيه كلمة فلوس لازم يكون «فيه فلوس»
-                if (Menu.blocked(s.name) && !s.code.startsWith("*#") && s.form != Services.CALL) assertTrue(s.name, s.money());
+                // أي اسم فيه كلمة فلوس لازم يكون فيه تأكيد
+                if (Menu.blocked(s.name) && !s.code.startsWith("*#") && s.form != Services.CALL) assertTrue(s.name, Services.needsConfirm(s, true, null, null));
                 if (s.form == Services.USSD) assertTrue(s.code, s.code.matches("[*#]{1,2}[0-9*#A-Z_]*#"));
                 if (s.form == Services.SMS) assertFalse(s.smsTo.isEmpty());
             }
@@ -110,6 +111,39 @@ public class ServicesTest {
         // أي حاجة تغيّر ولا توصل لحد ثاني فيها تأكيد حتى لو مجانية
         assertTrue(Services.byCode(Codes.LIBYANA, "*135*NUMBER#").money());
         assertEquals("تغيير", Services.byCode(Codes.LIBYANA, "##21#").badge());
+    }
+
+    /** أكواد فيديو 25 ديسمبر: كل واحد باسمه الرسمي، واللي ما لقيناهش في موقع ليبيانا معلّم وما يمشيش بلا تأكيد. */
+    @Test public void videoCodesAddedAndUnsureAsks() {
+        int L = Codes.LIBYANA;
+        Services.Svc me = Services.byCode(L, "*121*1*1#");
+        assertEquals("رقمك ورصيدك", me.name);
+        assertEquals("غير مؤكد", me.badge());
+        assertEquals(Services.G_INQ, me.group);
+        assertTrue("أول كود", Services.needsConfirm(me, true, null, null));
+        assertTrue("وكل خيار بعده", Services.needsConfirm(me, false, "الرصيد", "1.الرصيد\n2.اللغة"));
+        for (String c : new String[]{"*121*3*3*1#", "*121*3*3*2#"}) {
+            Services.Svc s = Services.byCode(L, c);
+            assertEquals(c, "مدفوع", s.badge());
+            assertEquals(c, "0.050 د.ل", Services.priceIn(s.note));
+            assertTrue(c, Services.needsConfirm(s, true, null, null));
+        }
+        // موقع ليبيانا: 2 هو «أنا متاح الآن»، مش إلغاء التنبيه
+        assertEquals("أنا متاح الآن", Services.byCode(L, "*121*3*3*2#").name);
+        Services.Svc g4 = null;
+        List<Services.Svc> unsure = new ArrayList<>();
+        for (Services.Svc s : Services.of(L, -1)) { if ("130".equals(s.smsTo)) g4 = s; if (s.unsure) unsure.add(s); }
+        assertEquals("4", g4.smsBody);
+        assertEquals("غير مؤكد", g4.badge());
+        assertNull("ما نخترعوش سعر", Services.priceIn(g4.note));
+        assertNull("ما نخترعوش سعر", Services.priceIn(me.note));
+        assertEquals("الاثنين بس", 2, unsure.size());
+        for (Services.Svc s : Services.of(Codes.MADAR, -1)) assertFalse(s.name, s.unsure);
+        // ما يدخلوش في «فحص الأكواد» ولا في أي طلب تلقائي
+        for (String[] r : Codes.ALL[L]) assertFalse(r[0], r[0].startsWith("*121*1*1") || r[0].startsWith("*121*3*3"));
+        // الاستعلامات المعروفة تقعد بلا تأكيد
+        for (String c : new String[]{"*121#", "*222#", "*222*4#", "*131#"}) assertFalse(c, Services.needsConfirm(Services.byCode(L, c), true, null, null));
+        assertNull(Services.byCode(Codes.MADAR, "*121*1*1#"));
     }
 
     @Test public void realMenusPickInquiryOnly() {

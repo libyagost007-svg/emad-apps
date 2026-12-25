@@ -1370,7 +1370,7 @@ public class RasedActivity extends Activity {
         r.addView(col, Ui.lp(0, -2, 1));
         String shown = sv.form == Services.SMS ? (sv.smsBody.isEmpty() ? "" : "«" + sv.smsBody + "» ") + "إلى " + sv.smsTo : sv.form == Services.CALL ? "اتصال " + sv.code : sv.code.replace("NUMBER", "الرقم").replace("AMOUNT_DH", "القيمة").replace("PRICE", "السعر").replace("PIN", "البطاقة");
         r.addView(Ui.text(this, Ui.ltr(shown), 11, Ui.bold, 0xFFC79A3E), Ui.margins(this, -2, -2, 8, 0, 8, 0));
-        int kc = sv.kind == Services.MONEY ? 0xFFFF9A8B : sv.kind == Services.ACT ? 0xFFE8C26A : 0xFF8FC9A3;
+        int kc = sv.unsure ? 0xFFFFB454 : sv.kind == Services.MONEY ? 0xFFFF9A8B : sv.kind == Services.ACT ? 0xFFE8C26A : 0xFF8FC9A3;
         TextView k = Ui.text(this, sv.badge(), 11, Ui.bold, kc);
         k.setPadding(dp(8), dp(3), dp(8), dp(3));
         k.setBackground(Ui.round(this, (kc & 0x00FFFFFF) | 0x1F000000, 0, 0, 10));
@@ -1553,7 +1553,7 @@ public class RasedActivity extends Activity {
         b.setTag("sess.confirm.box");
         b.setBackground(Ui.round(this, 0xFF1A1410, 0xFFFF6B7D, 1.2f, 20));
         boolean money = sess == null || sess.money() || pendLabel != null && Menu.blocked(pendLabel) || Services.moneyCue(reply);
-        TextView w = Ui.text(this, sess == null ? "هذا الكود غير موجود في قائمتنا، وقد يكون مدفوعًا" : money ? "هذه الخدمة مدفوعة أو تغيّر إعدادات خطك، ولن تُرسل إلا بتأكيدك" : "تأكيد قبل الإرسال", 13, Ui.bold, 0xFFFF6B7D);
+        TextView w = Ui.text(this, sess == null ? "هذا الكود غير موجود في قائمتنا، وقد يكون مدفوعًا" : sess.unsure ? "لم نجد هذا الكود في موقع ليبيانا، ولن يُرسل إلا بتأكيدك" : money ? "هذه الخدمة مدفوعة أو تغيّر إعدادات خطك، ولن تُرسل إلا بتأكيدك" : "تأكيد قبل الإرسال", 13, Ui.bold, 0xFFFF6B7D);
         w.setTag("sess.confirm.warn");
         b.addView(w);
         String what;
