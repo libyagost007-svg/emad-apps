@@ -13,6 +13,7 @@ import org.junit.runners.MethodSorters;
 /** Every button and bar, pressed by touch, checked in the system itself. */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 public class ControlTest {
+    @org.junit.Rule public org.junit.rules.Timeout limit = org.junit.rules.Timeout.seconds(300);     // says where it stood, too
     static final AudioManager A = C.getSystemService(AudioManager.class);
     static int sys(String k) { return Settings.System.getInt(C.getContentResolver(), k, -1); }
     static boolean wifi() { return sh("cmd wifi status").contains("Wifi is enabled"); }

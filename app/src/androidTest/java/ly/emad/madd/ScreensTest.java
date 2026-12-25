@@ -10,6 +10,7 @@ import org.junit.runners.MethodSorters;
 /** The app's own screens. */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 public class ScreensTest {
+    @org.junit.Rule public org.junit.rules.Timeout limit = org.junit.rules.Timeout.seconds(300);     // says where it stood, too
     private void page(String p, String s) { app(p); nap(900); shot("screen-" + s); fits(activity(), s); }
 
     @Test public void a_firstTime() {

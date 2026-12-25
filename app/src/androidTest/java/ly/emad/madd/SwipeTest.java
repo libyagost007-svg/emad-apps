@@ -10,6 +10,7 @@ import org.junit.runners.MethodSorters;
 /** The swipe itself, in both modes and both ways of getting around. */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 public class SwipeTest {
+    @org.junit.Rule public org.junit.rules.Timeout limit = org.junit.rules.Timeout.seconds(300);     // says where it stood, too
     /** Opens by a drag and by a quick flick, follows the finger, comes back after a small pull, closes in four ways. */
     private void round(String n) {
         for (int ms : new int[]{120, 260, 700}) { up(330, ms); must(n + " opens in " + ms + " ms", 3000, () -> ui(() -> shade().open && shade().pos() == 1)); if (ms == 260) shot("open-" + n);

@@ -12,6 +12,7 @@ import org.junit.runners.MethodSorters;
 /** «ماذا يحدث لو…», one by one. */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 public class CaseTest {
+    @org.junit.Rule public org.junit.rules.Timeout limit = org.junit.rules.Timeout.seconds(300);     // says where it stood, too
     @After public void tidy() { sh("settings put system user_rotation 0"); sh("settings put system font_scale 1.0"); sh("wm density reset"); sh("wm size reset"); D = C.getResources().getDisplayMetrics().density; }
     static android.view.View root() { return ui(() -> shade().view()); }
 
