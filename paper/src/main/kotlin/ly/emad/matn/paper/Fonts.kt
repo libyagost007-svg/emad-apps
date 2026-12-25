@@ -54,7 +54,9 @@ internal class Fonts(private val c: Context, private val own: OwnFonts) {
 /** الحروف الموجودة في ملف الخط نفسه، فأندرويد يستعير الناقص من خط آخر بلا خبر. */
 internal object Cmap {
     fun of(b: ByteBuffer): java.util.BitSet {
-        val out = java.util.BitSet(); fun u16(i: Int) = b.getShort(i).toInt() and 0xFFFF; fun u32(i: Int) = b.getInt(i)
+        val out = java.util.BitSet()
+        fun u16(i: Int) = b.getShort(i).toInt() and 0xFFFF
+        fun u32(i: Int) = b.getInt(i)
         val n = u16(4); val at = (0 until n).firstOrNull { u32(12 + it * 16) == 0x636D6170 }?.let { u32(12 + it * 16 + 8) } ?: return out
         for (k in 0 until u16(at + 2)) { val t = at + u32(at + 4 + k * 8 + 4)
             when (u16(t)) {

@@ -61,14 +61,18 @@ class PaperStore(private val context: Context) {
     /** يمسح صور تغييرات لم يعد يرجع إليها شيء. */
     fun tidy(id: Long, p: PageState) { val keep = p.patches.map { (l, q) -> patchFile(id, p.n, l, q.rev).name }.toSet(); page(id, p.n).listFiles { f -> (f.name.startsWith("p") && f.name.endsWith(".png") && f.name !in keep) || f.name.endsWith(".tmp") }?.forEach { it.delete() } }
     private fun clearPatches(id: Long, n: Int) { page(id, n).listFiles { f -> f.name.startsWith("p") && f.name.endsWith(".png") }?.forEach { it.delete() } }
+    fun hasPatch(id: Long, n: Int, line: Int, p: LinePatch) = patchFile(id, n, line, p.rev).exists()
+    fun removeFiles(id: Long, n: Int) { page(id, n).deleteRecursively() }
     fun removePage(id: Long, n: Int) { val s = state(id); save(id, s.copy(pages = s.order.size - 1, order = s.order - n)); page(id, n).deleteRecursively() }
+    /** جزء من الورقة كما كانت، لمقارنة الكلمة بأصلها. */
+    fun crop(id: Long, n: Int, x0: Int, y0: Int, x1: Int, y1: Int): Bitmap? = File(page(id, n), "flat.jpg").takeIf { it.exists() }?.let { f -> val d = if (android.os.Build.VERSION.SDK_INT >= 31) android.graphics.BitmapRegionDecoder.newInstance(f.path) else @Suppress("DEPRECATION") android.graphics.BitmapRegionDecoder.newInstance(f.path, false); try { val r = android.graphics.Rect(x0.coerceIn(0, d.width), y0.coerceIn(0, d.height), x1.coerceIn(0, d.width), y1.coerceIn(0, d.height)); if (r.isEmpty) null else d.decodeRegion(r, null) } finally { d.recycle() } }
     fun small(id: Long, n: Int): Bitmap? = File(page(id, n), "flat.jpg").takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path, BitmapFactory.Options().apply { inSampleSize = 8 }) }
 
     fun copy(from: Long, to: Long) { val t = dir(to); try { if (dir(from).exists() && !dir(from).copyRecursively(t, overwrite = true)) throw IOException("copy") } catch (e: Throwable) { t.deleteRecursively(); throw e } }
     fun erase(id: Long) { dir(id).deleteRecursively() }
     fun eraseAll() { root.deleteRecursively(); shots.deleteRecursively() }
     /** يمسح مجلدات بقيت من عمل لم يكتمل. */
-    fun sweep(alive: Set<Long>) { root.listFiles()?.forEach { f -> val id = f.name.toLongOrNull(); if (id == null || id !in alive) f.deleteRecursively() }; shots.deleteRecursively() }
+    fun sweep(alive: Set<Long>) { root.listFiles()?.forEach { f -> val id = f.name.toLongOrNull(); if (id == null || id !in alive) f.deleteRecursively() }; val old = System.currentTimeMillis() - 86_400_000; shots.listFiles()?.forEach { if (it.lastModified() < old) it.delete() } }
     fun bytes(): Long = root.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
     /** صورة جديدة من الكاميرا تُكتب هنا، ثم تُنقل إلى مجلد الورقة. */
     fun shot(): File { shots.mkdirs(); shots.listFiles()?.forEach { it.delete() }; return File(shots, "shot-${System.currentTimeMillis()}.jpg") }

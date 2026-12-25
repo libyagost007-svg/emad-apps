@@ -7,7 +7,6 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.graphics.pdf.PdfDocument
 import java.io.File
 import java.io.IOException
 
@@ -28,9 +27,15 @@ object Exporter {
         paint.color = Color.WHITE; paint.textSize = band * .46f; paint.textAlign = Paint.Align.CENTER; val f = paint.fontMetrics; c.drawText(BAND, w / 2f, h + band / 2f - (f.ascent + f.descent) / 2, paint); return o
     }
     fun jpeg(b: Bitmap, to: File) { to.outputStream().use { if (!b.compress(Bitmap.CompressFormat.JPEG, 93, it)) throw IOException("jpeg") } }
-    /** ملف PDF، كل صفحة بعرض ورقة A4 وبنسبة الصورة. */
-    class Pdf(private val to: File) : AutoCloseable { private val d = PdfDocument(); private var n = 0
-        fun add(b: Bitmap) { val across = b.width > b.height; val w = if (across) 842 else 595; val h = maxOf(1, w * b.height / b.width); val p = d.startPage(PdfDocument.PageInfo.Builder(w, h, ++n).create()); p.canvas.drawBitmap(b, null, RectF(0f, 0f, w.toFloat(), h.toFloat()), Paint(Paint.FILTER_BITMAP_FLAG)); d.finishPage(p) }
-        fun write() { to.outputStream().use { d.writeTo(it) } }
-        override fun close() = d.close() }
+    /** ملف PDF صفحاته صور، يُكتب صفحة صفحة فلا يبقى في الذاكرة إلا صفحة واحدة. */
+    class Pdf(to: File) : AutoCloseable {
+        private val o = java.io.BufferedOutputStream(to.outputStream()); private var at = 0L; private val where = java.util.TreeMap<Int, Long>(); private val pages = ArrayList<Int>()
+        private fun put(b: ByteArray) { o.write(b); at += b.size }; private fun put(s: String) = put(s.toByteArray(Charsets.ISO_8859_1)); private fun obj(n: Int, body: () -> Unit) { where[n] = at; put("$n 0 obj\n"); body(); put("\nendobj\n") }
+        init { put("%PDF-1.4\n"); put(byteArrayOf(37, -30, -29, -49, -45, 10)) }
+        fun add(b: Bitmap) { val j = java.io.ByteArrayOutputStream().also { if (!b.compress(Bitmap.CompressFormat.JPEG, 90, it)) throw IOException("jpeg") }.toByteArray(); val across = b.width > b.height; val w = if (across) 842f else 595f; val h = w * b.height / b.width; val n = 3 + pages.size * 3; pages += n; val c = String.format(java.util.Locale.US, "q %.2f 0 0 %.2f 0 0 cm /I Do Q", w, h)
+            obj(n) { put(String.format(java.util.Locale.US, "<</Type/Page/Parent 2 0 R/MediaBox[0 0 %.2f %.2f]/Contents ${n + 1} 0 R/Resources<</XObject<</I ${n + 2} 0 R>>>>>>", w, h)) }; obj(n + 1) { put("<</Length ${c.length}>>stream\n$c\nendstream") }
+            obj(n + 2) { put("<</Type/XObject/Subtype/Image/Width ${b.width}/Height ${b.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.size}>>stream\n"); put(j); put("\nendstream") } }
+        fun finish() { obj(1) { put("<</Type/Catalog/Pages 2 0 R>>") }; obj(2) { put("<</Type/Pages/Count ${pages.size}/Kids[${pages.joinToString(" ") { "$it 0 R" }}]>>") }; val x = at; put("xref\n0 ${where.size + 1}\n0000000000 65535 f \n"); for ((_, p) in where) put(String.format(java.util.Locale.US, "%010d 00000 n \n", p)); put("trailer<</Size ${where.size + 1}/Root 1 0 R>>\nstartxref\n$x\n%%EOF\n"); o.flush() }
+        override fun close() = o.close()
+    }
 }

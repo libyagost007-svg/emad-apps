@@ -37,6 +37,8 @@ enum class Flaw { DARK, BLURRED, FAR }
     fun cleanText(l: Int, w: Int) = fixes["$l:$w"] ?: lines!![l].words[w].text
     /** الكلمات التي لم يتأكد منها القارئ ولم تُراجع بعد، بترتيب الصفحة. */
     fun doubts(): List<Pair<Int, Int>> = lines.orEmpty().withIndex().sortedBy { it.value.q[1] + it.value.q[5] }.flatMap { (l, x) -> x.order.filter { w -> "$l:$w" !in reviewed && Letters.doubtful(x.words[w]) }.map { l to it } }
+    /** يُختم التعديل فوق الصورة على هذه الورقة بعلامته ما دام فيها تغيير. */
+    val marked get() = patches.values.any { it.done.isNotEmpty() }
     fun words() = lines.orEmpty().sumOf { it.words.size }
     companion object { val FULL = listOf(0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f) }
 }
