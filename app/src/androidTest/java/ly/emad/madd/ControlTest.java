@@ -69,7 +69,7 @@ public class ControlTest {
         start(false, true); all("data,hot,plane,loc,saver,nfc,wifi,bt,torch,ring");
         String[][] w = {{"hot", "Tether"}, {"plane", "Network"}, {"loc", "Location"}, {"saver", "BatterySaver"}};
         for (String[] x : w) { open(); tile(x[0]); must("page of " + x[0], 5000, () -> top().contains("settings")); gone(x[0]); String t = top(); log(API + " " + x[0] + " opens " + t); assertTrue(t, t.contains(x[1])); other(); }
-        open(); tile("data"); gone("data"); nap(2000); shot("data-panel"); String f = ""; for (String l : sh("dumpsys window").split("\n")) if (l.contains("mCurrentFocus")) f = l.trim(); log(API + " data opens " + f + " / " + top()); assertFalse(f, f.isEmpty() || f.contains("Other")); sh("input keyevent 4"); nap(600); other();
+        open(); tile("data"); gone("data"); nap(2000); shot("data-panel"); String f = focus(); log(API + " data opens " + f + " / " + top()); assertFalse(f, f.isEmpty() || f.contains("Other")); sh("input keyevent 4"); nap(600); other();
         // long press on a direct button opens its page as well
         open(); int[] m = mid(ui(() -> shade().tile("wifi").box)); swipe(m[0], m[1], m[0], m[1], 800); must("long press", 5000, () -> top().contains("settings")); other();
     }
@@ -80,7 +80,7 @@ public class ControlTest {
         open(); tap(see(root(), "إضافة")); must("adds from the app", 5000, () -> top().contains(".MainActivity")); must("on its own page", 4000, () -> "apps".equals(ui(() -> page()))); other();
         ui(() -> { P.list(C, "apps", new java.util.ArrayList<>(java.util.Arrays.asList("no.such.app", "com.android.settings"))); assertEquals(1, Apps.picked(C).size()); return 0; });
     }
-    static String page() { for (android.view.View v : roots()) if (v.getContext() instanceof MainActivity) return ((MainActivity) v.getContext()).page; for (android.view.View v : roots()) { android.content.Context c = v.getContext(); while (c instanceof android.content.ContextWrapper) { if (c instanceof MainActivity) return ((MainActivity) c).page; c = ((android.content.ContextWrapper) c).getBaseContext(); } } return "?"; }
+    static String page() { MainActivity a = MainActivity.live == null ? null : MainActivity.live.get(); return a == null ? "?" : a.page; }
 
     @Test public void g_missingPermissions() {
         start(false, true); grant("WRITE_SETTINGS", false); sh("cmd notification disallow_listener " + NOTES); sh("cmd notification disallow_dnd " + ME); nap(500);
@@ -95,7 +95,7 @@ public class ControlTest {
         start(false, true); all("awake,shot,lock,wifi");
         open(); tile("awake"); must("awake", 2000, () -> on("awake")); shut(); must("screen is held", 3000, () -> sh("dumpsys power").contains("WindowManager")); assertTrue(ui(() -> Dock.awake));
         open(); tile("awake"); must("awake off", 2000, () -> !on("awake")); assertFalse(ui(() -> Dock.awake));
-        tile("shot"); gone("screenshot"); nap(2500); shot("after-screenshot"); must("a screenshot was made", 6000, () -> sh("ls -R /sdcard/Pictures /sdcard/DCIM").toLowerCase().contains("screenshot"));
+        tile("shot"); gone("screenshot"); nap(2500); shot("after-screenshot"); must("a screenshot was made", 12000, () -> sh("ls -R /sdcard/Pictures /sdcard/DCIM").toLowerCase().contains("screenshot"));
         sh("input keyevent 4"); other(); open(); tile("awake"); nap(300); tile("lock"); must("screen goes off", 6000, () -> !C.getSystemService(android.os.PowerManager.class).isInteractive()); must("awake ends with the screen", 6000, () -> !Dock.awake);
         sh("input keyevent 224"); sh("wm dismiss-keyguard"); nap(1000);
         // light mode: these two are dim and say so

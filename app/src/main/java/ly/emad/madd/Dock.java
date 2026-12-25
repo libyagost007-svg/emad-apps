@@ -86,7 +86,7 @@ final class Dock {
     // ---------------------------------------------------------------- تشغيل وإيقاف
 
     void run(boolean on) {
-        if (on) { register(); if (strip == null) { add(); h.postDelayed(settled, 900); } else { if (isFull && sensor == null) sense(); place(); } }
+        if (on) { register(); if (strip == null) { add(); soon(); } else { if (isFull && sensor == null) sense(); place(); } }
         else { shade.drop(); remove(); unregister(); awake = false; }
     }
 
@@ -181,6 +181,7 @@ final class Dock {
         if (x == p.x && y == p.y && w == p.width && hh == p.height && f == p.flags && a == p.alpha) return;
         try { wm.updateViewLayout(strip, p); } catch (RuntimeException ignored) { }
         strip.invalidate();
+        if (a == 0 && p.alpha == 1 && !shade.ready()) soon();
     }
 
     private void insets(WindowInsets i) {
@@ -226,11 +227,11 @@ final class Dock {
     /** نافذة جديدة بمقاسات جديدة، ثم نراجع مكانها بعد أن يستقر النظام ونبني الستارة قبل أن تُطلب. */
     private void again() {
         if (strip == null) return;
-        remove(); add();
-        h.removeCallbacks(settled); h.postDelayed(settled, 1200);
+        remove(); add(); soon();
     }
     private final Runnable settled = this::settled;
-    private void settled() { if (strip == null) return; place(); if (!hidden()) shade.build(); }
+    private void settled() { if (strip == null) return; place(); if (!hidden() && !shade.ready()) shade.build(); }
+    void soon() { h.removeCallbacks(settled); if (strip != null) h.postDelayed(settled, 700); }
 
     // ---------------------------------------------------------------- اللمسة
 

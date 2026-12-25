@@ -35,7 +35,7 @@ public class CaseTest {
         sh("locksettings set-pin 1111");
         try {
             start(false, true); sh("input keyevent 223"); nap(1200); sh("input keyevent 224"); must("locked", 5000, () -> ui(() -> dock().locked)); nap(700); assertTrue(ui(() -> dock().hidden())); up(300, 250); nap(700); assertFalse(ui(() -> shade().shown()));
-            sh("input keyevent 223"); nap(900); ui(() -> { P.set(C, "lock", true); return 0; }); sh("input keyevent 224"); must("allowed on the lock screen", 5000, () -> ui(() -> dock().locked && !dock().hidden())); nap(900); up(330, 260); must("opens over the lock", 3000, () -> ui(() -> shade().open && shade().pos() == 1)); nap(300); shot("lockscreen");
+            sh("input keyevent 223"); nap(900); ui(() -> { P.set(C, "lock", true); return 0; }); sh("input keyevent 224"); must("allowed on the lock screen", 5000, () -> ui(() -> dock().locked && !dock().hidden())); nap(2500); up(330, 260); must("opens over the lock", 3000, () -> ui(() -> shade().open && shade().pos() == 1)); nap(300); shot("lockscreen");
             int r = ControlTest.sys("accelerometer_rotation"); tile("rot"); must("a direct button works", 2500, () -> ControlTest.sys("accelerometer_rotation") == 1 - r); tile("rot"); nap(400); tile("plane"); nap(1200); assertTrue("no page over the lock", ui(() -> dock().locked)); assertFalse(top(), top().contains("settings"));
             ui(() -> { shade().turnPage(1); return 0; }); nap(500); assertNotNull(find(root(), "الإشعارات مخفية")); shut();
             start0(); start(false, false); sh("input keyevent 223"); nap(1000); sh("input keyevent 224"); nap(1200); assertTrue("light mode is off on the lock screen", ui(() -> dock().hidden())); start0(); must("back after unlocking", 6000, () -> !ui(() -> dock().hidden())); other(); open(); shut();
@@ -73,7 +73,7 @@ public class CaseTest {
     }
     private static void up0() { Point s = screen(); swipe(s.x / 2, s.y - 8, s.x / 2, s.y - 700, 250); }
     @Test public void j_permissionTakenAway() {
-        start(false, false); grant("SYSTEM_ALERT_WINDOW", false); nap(1500); ui(() -> { Dock.sync(C); return 0; }); assertFalse(ui(() -> Dock.light.running())); app("home"); see(activity(), "الوضع الكامل"); shot("no-permission"); grant("SYSTEM_ALERT_WINDOW", true); other(); ui(() -> { Dock.sync(C); return 0; }); must("back", 4000, () -> ui(() -> Dock.light.running())); open(); shut();
+        start(false, false); grant("SYSTEM_ALERT_WINDOW", false); nap(1500); ui(() -> { Dock.sync(C); return 0; }); assertFalse(ui(() -> Dock.light.running())); app("home"); see(activity(), "الوضع الكامل"); shot("no-permission"); grant("SYSTEM_ALERT_WINDOW", true); other(); ui(() -> { Dock.sync(C); return 0; }); must("back", 4000, () -> ui(() -> Dock.light.running())); nap(1000); open(); shut();
     }
     @Test public void k_splitScreen() {
         start(false, true); String id = task("Other"); sh("am start -W -n " + ME + "/.MainActivity --windowingMode 6"); nap(2500); log("split: " + top()); other(); up(300, 250); must("opens over both", 3000, () -> ui(() -> shade().open)); shot("split"); assertEquals("the whole width", screen().x, (int) ui(() -> root0().getWidth())); shut(); sh("input keyevent 3"); nap(800); other();

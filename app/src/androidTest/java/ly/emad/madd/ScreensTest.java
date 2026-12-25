@@ -18,7 +18,7 @@ public class ScreensTest {
         app("home"); nap(700); see(activity(), "افتح صفحة التطبيق"); shot("screen-blocked"); fits(activity(), "blocked"); tap(see(activity(), "افتح صفحة التطبيق")); must("app page", 6000, () -> top().contains("settings"));
         grant("SYSTEM_ALERT_WINDOW", true); page("home", "light-missing"); must("works now", 6000, () -> ui(() -> Dock.light != null && Dock.light.running())); see(activity(), "الستارة تعمل");
         app("home"); tap(see(activity(), "السماح: الوضع الكامل")); must("accessibility page", 6000, () -> top().contains("settings")); log(API + " accessibility page " + top());
-        for (String x : new String[]{"السماح: تعديل", "السماح: عدم", "السماح: الإشعارات", "السماح: البقاء"}) { app("home"); nap(500); tap(see(activity(), x)); must("page of " + x.length(), 6000, () -> !top().contains("MainActivity") || sh("dumpsys window | grep mCurrentFocus").contains("Request")); log(API + " " + x + " -> " + top()); sh("input keyevent 4"); nap(400); }
+        for (String x : new String[]{"السماح: تعديل", "السماح: عدم", "السماح: الإشعارات", "السماح: البقاء"}) { app("home"); nap(500); tap(see(activity(), x)); must("page of " + x.length(), 6000, () -> !top().contains("MainActivity") || focus().contains("Request")); log(API + " " + x + " -> " + top()); sh("input keyevent 4"); nap(400); }
     }
     @Test public void b_allGranted() { start(false, true); sh("cmd deviceidle whitelist +" + ME); page("home", "home"); see(activity(), "الستارة تعمل"); assertNull(find(activity(), "السماح: ")); tap(see(activity(), "افتح الستارة الآن")); must("opens from the button", 3000, () -> ui(() -> shade().open && shade().pos() == 1)); shot("open-over-app"); shut(); }
     @Test public void c_tiles() {

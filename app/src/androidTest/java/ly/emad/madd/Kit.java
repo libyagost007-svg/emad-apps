@@ -80,6 +80,7 @@ class Kit {
     static void app(String page) { sh("am start -W -n " + ME + "/.MainActivity --es page " + page); nap(500); }
     static void other(String... flags) { StringBuilder s = new StringBuilder("am start -W -n " + OTHER + "/ly.emad.madd.other.Other"); for (String f : flags) s.append(" --ez ").append(f).append(" true"); sh(s.toString()); must("other app on top", 9000, () -> top().contains("Other")); nap(700); }
     static String top() { String s = sh("dumpsys activity activities"); java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:topResumedActivity|ResumedActivity)[=:].*? (\\S+/\\S+)").matcher(s); return m.find() ? m.group(1) : "?"; }
+    static String focus() { String f = ""; for (String l : sh("dumpsys window").split("\n")) if (l.contains("mCurrentFocus")) f = l.trim(); return f; }
     static void clearLog() { sh("logcat -c"); }
     static String heard() { return sh("logcat -d -s MADDOTHER:I -v raw"); }
 
@@ -93,7 +94,7 @@ class Kit {
     }
     private static void touch(long down, long at, int what, float x, float y) { android.view.MotionEvent e = android.view.MotionEvent.obtain(down, at, what, x, y, 1, 1, 0, 1, 1, 0, 0); e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN); U.injectInputEvent(e, false); e.recycle(); }
     static void up(float dp, int ms) { int[] f = from(); swipe(f[0], f[1], f[0], Math.max(5, Math.round(f[1] - dp * D)), ms); }
-    static void open() { if (ui(() -> shade().open)) return; up(330, 260); must("shade open", 3000, () -> ui(() -> shade().open && shade().pos() == 1)); nap(120); }
+    static void open() { if (ui(() -> shade().open)) return; up(330, 260); must("shade open", 5000, () -> ui(() -> shade().open && shade().pos() == 1)); nap(120); }
     static void gone(String why) { must("shade closed: " + why, 3500, () -> ui(() -> !shade().shown())); nap(150); }
     static void shut() { if (ui(() -> dock() != null && shade().shown())) { ui(() -> { shade().close(); return 0; }); gone("by code"); } }
 

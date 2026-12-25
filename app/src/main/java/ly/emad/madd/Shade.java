@@ -84,7 +84,9 @@ final class Shade implements Ctl.Watcher {
 
     Shade(Dock d) { dock = d; c = d.c; ctl = new Ctl(c); }
 
-    void stale() { stale = true; }
+    /** تغير شيء فيها: نبنيها من جديد بعد قليل، قبل أن تُطلب. */
+    void stale() { stale = true; dock.soon(); }
+    boolean ready() { return !stale || attached; }
     boolean shown() { return attached && (open || pos > 0); }
     float pos() { return pos; }
     View view() { return root; }

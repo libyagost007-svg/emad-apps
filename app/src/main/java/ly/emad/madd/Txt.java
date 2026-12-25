@@ -13,7 +13,9 @@ class Txt extends TextView {
     private Object face;
     private int rise;
 
-    Txt(Context c) { super(c); setIncludeFontPadding(false); setGravity(Gravity.START); setTextAlignment(TEXT_ALIGNMENT_GRAVITY); }
+    Txt(Context c) { super(c); setIncludeFontPadding(false); setGravity(Gravity.START);
+        // من بداية السطر العربي يمينًا، ولو كان الاسم لاتينيًّا
+        setTextAlignment(TEXT_ALIGNMENT_VIEW_START); }
 
     private int rise() {
         Paint p = getPaint();
@@ -31,5 +33,5 @@ class Txt extends TextView {
     @Override public int getCompoundPaddingTop() { return super.getCompoundPaddingTop() + rise(); }
 
     Txt one() { setSingleLine(true); setEllipsize(android.text.TextUtils.TruncateAt.END); return this; }
-    Txt center() { setGravity(Gravity.CENTER); return this; }
+    Txt center() { setGravity(Gravity.CENTER); setTextAlignment(TEXT_ALIGNMENT_CENTER); return this; }
 }

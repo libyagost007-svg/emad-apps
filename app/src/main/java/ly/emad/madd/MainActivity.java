@@ -25,7 +25,7 @@ import java.util.Set;
 
 /** إعدادات مَدّ: البيانات فوق، والأزرار في الأسفل، وكل شاشة تكفيها الشاشة من غير تمرير. */
 public class MainActivity extends Activity {
-    private static WeakReference<MainActivity> live = new WeakReference<>(null);
+    static WeakReference<MainActivity> live = new WeakReference<>(null);
     static void poke() { MainActivity a = live.get(); if (a != null) a.runOnUiThread(() -> { if (!a.isFinishing()) a.show(a.page); }); }
 
     String page = "home";
