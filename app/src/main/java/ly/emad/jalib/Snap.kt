@@ -125,6 +125,7 @@ return JSON.stringify({title:ti,items:map(it),all:all});
         val fastUser = userOf(url)
         var fast = !forceWalk && fastUser != null && !url.contains("/spotlight/")
         var fastTried = false
+        var reloaded = false
         var status = 0
         fun finish(i: Info?, e: String?) { if (done.count == 0L) return; result = i; error = e
             val now = System.currentTimeMillis()
@@ -166,7 +167,12 @@ return JSON.stringify({title:ti,items:map(it),all:all});
             title = o?.optString("title") ?: ""
             when {
                 // رابط مشاركة: نلقوه في أي قصة في الصفحة (الحالية أو المثبتة). لو مش موجود، نتأكدوا بالطريقة القديمة قبل ما نقولوا انتهت
-                wanted != null -> allSnaps[wanted]?.let { got[wanted] = it; tFirst = System.currentTimeMillis(); finish(build(), null) } ?: fallback(v)
+                // صفحة قديمة من الذاكرة (قسناها 12-25: لقطة 31 مش في القائمة أول مرة وموجودة في الثانية): نعاودوا تحميلها مرة من الموقع قبل التنقل
+                wanted != null -> allSnaps[wanted]?.let { got[wanted] = it; tFirst = System.currentTimeMillis(); finish(build(), null) } ?: if (!reloaded) {
+                    reloaded = true; fastTried = false; last += " reload"
+                    v.settings.cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
+                    val u = open.trim(); v.loadUrl(u + (if (u.contains('?')) "&" else "?") + "r=" + System.currentTimeMillis())
+                } else fallback(v)
                 items != null && items.length() > 0 -> {
                     tFirst = System.currentTimeMillis()
                     for (k in 0 until items.length()) snap(items.getJSONObject(k))?.let { got[it.id] = it }

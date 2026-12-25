@@ -72,7 +72,10 @@ object Fix {
                 if (m.startsWith("video/") && v == null) v = f else if (m.startsWith("audio/") && a == null) a = f }
             if (v == null) return@runCatching null
             fun MediaFormat.int(k: String) = if (containsKey(k)) runCatching { getInteger(k) }.getOrDefault(0) else 0
-            Info(v.getString(MediaFormat.KEY_MIME), a?.getString(MediaFormat.KEY_MIME), v.int(MediaFormat.KEY_WIDTH), v.int(MediaFormat.KEY_HEIGHT),
+            // مرمّز الجوال ممكن يكتب الفيديو بالعرض ومعاه «دوّره 90» (قسناها في المحاكي): المقاس اللي يبان هو المقلوب
+            val rot = v.int(MediaFormat.KEY_ROTATION); val sw = rot == 90 || rot == 270
+            val w = v.int(MediaFormat.KEY_WIDTH); val h = v.int(MediaFormat.KEY_HEIGHT)
+            Info(v.getString(MediaFormat.KEY_MIME), a?.getString(MediaFormat.KEY_MIME), if (sw) h else w, if (sw) w else h,
                 if (v.containsKey(MediaFormat.KEY_DURATION)) v.getLong(MediaFormat.KEY_DURATION) else 0L, v.int(MediaFormat.KEY_FRAME_RATE))
         } finally { x.release() }
     }.getOrNull()

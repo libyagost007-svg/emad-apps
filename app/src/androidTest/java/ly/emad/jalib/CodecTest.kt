@@ -13,6 +13,7 @@ import java.io.File
  * hevc.mp4 (H.265: يبقى زي ما هو)، clip.mp4 (H.264: يبقى زي ما هو).
  */
 @RunWith(AndroidJUnit4::class)
+@org.junit.FixMethodOrder(org.junit.runners.MethodSorters.NAME_ASCENDING)
 class CodecTest : TestKit("codec") {
     private fun get(name: String): File = File(c.cacheDir, "t-$name").also { f ->
         java.net.URL("$srv/$name").openStream().use { i -> f.outputStream().use { i.copyTo(it) } } }
@@ -67,7 +68,7 @@ class CodecTest : TestKit("codec") {
 
     /** فيديو قديم VP9 في المكتبة (من 1.6): البنر فوق يعدّه، «إصلاح الكل» تحت يحوله، والأصلي ينمسح بعد ما الجديد يكمل. */
     @Test fun t05_repairLibrary() {
-        fresh()
+        fresh(); ins.runOnMainSync { Fix.state = Fix.St.Idle }
         val f = get("vp9.mp4"); val old = Library.publish(c, f, Job(url = "x", title = "ريل قديم", site = "instagram", kind = Kind.VIDEO))
         onMain { it.tab = 2 }
         see("قد لا يقبله تيك توك", 15000); shot("banner")
@@ -77,7 +78,7 @@ class CodecTest : TestKit("codec") {
         assertTrue(r.vc.startsWith("ok:H.264 · 1080×1920")); assertNotEquals(old.uri, r.uri)
         assertNull("القديم مازال في المعرض", runCatching { c.contentResolver.openFileDescriptor(Uri.parse(old.uri), "r")?.use { } ; "still" }.getOrNull())
         assertEquals("video/avc", Fix.probe(c, Uri.parse(r.uri))!!.video)
-        assertTrue(gone("قد لا يقبله تيك توك", 3000))
+        assertTrue(gone("قد لا يقبله تيك توك", 10000))
     }
 
     @Test fun t06_hiddenRepair() {

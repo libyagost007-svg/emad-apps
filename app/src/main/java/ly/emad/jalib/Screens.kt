@@ -141,6 +141,8 @@ fun LibraryScreen(a: MainActivity) {
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Library.prune(c) }; Fix.scan(c) }
     val bad = Fix.bad()
     val fx = Fix.state
+    // نتيجة الإصلاح تبان شوية وبعدين يرجع البنر يعدّ (لو في فيديوهات باقية)
+    LaunchedEffect(fx) { if (fx is Fix.St.Done) { kotlinx.coroutines.delay(8000); if (Fix.state === fx) Fix.state = Fix.St.Idle } }
     val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { u ->
         if (u != null) Fix.repairPicked(c, u, u.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.')?.ifBlank { null } ?: "فيديو مصلّح") }
     var filter by remember { mutableStateOf("all") }
