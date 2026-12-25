@@ -238,7 +238,7 @@ final class Dock {
         remove(); add(); soon();
     }
     private final Runnable settled = this::settled;
-    private void settled() { if (strip == null) return; place(); if (!hidden() && !shade.ready()) shade.build(); }
+    private void settled() { if (strip == null) return; place(); if (!hidden() && !shade.ready()) shade.warm(); }
     void soon() { h.removeCallbacks(settled); if (strip != null) h.postDelayed(settled, 700); }
 
     // ---------------------------------------------------------------- اللمسة

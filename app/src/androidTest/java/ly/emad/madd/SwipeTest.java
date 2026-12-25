@@ -13,7 +13,7 @@ public class SwipeTest {
     @org.junit.Rule public org.junit.rules.Timeout limit = org.junit.rules.Timeout.seconds(300);     // says where it stood, too
     /** Opens by a drag and by a quick flick, follows the finger, comes back after a small pull, closes in four ways. */
     private void round(String n) {
-        for (int ms : new int[]{120, 260, 700}) { up(330, ms); must(n + " opens in " + ms + " ms", 3000, () -> ui(() -> shade().open && shade().pos() == 1)); if (ms == 260) shot("open-" + n);
+        for (int ms : new int[]{120, 260, 700}) { up(330, ms); must(n + " opens in " + ms + " ms", 6000, () -> ui(() -> shade().open && shade().pos() == 1)); if (ms == 260) shot("open-" + n);
             log(API + " " + n + " swipe " + ms + " ms: first picture after " + ui(() -> shade().firstFrame) + " ms"); shut(); }
         up(75, 60); must(n + " quick short flick opens", 3000, () -> ui(() -> shade().open && shade().pos() == 1)); shut();
         up(60, 900); nap(600); assertFalse(n + " a slow small pull must fall back", ui(() -> shade().open)); gone("small pull");

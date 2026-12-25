@@ -388,10 +388,22 @@ final class Shade implements Ctl.Watcher {
     void grab() {
         if (!attached) return;
         if (dock.immersive) { WindowInsetsController w = root.getWindowInsetsController(); if (w != null) { w.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE); w.hide(WindowInsets.Type.systemBars()); } }
+        fillInfo(); fillTiles(); fillLines(); sessions(true);
+        dock.h.postDelayed(late, 240);
+    }
+
+    /** متابعة التغييرات تبدأ بعد أن تظهر، حتى لا تؤخر أول رسمة. */
+    private final Runnable late = this::follow;
+    private void follow() {
+        if (!attached) return;
         ctl.watch(this);
         Notes.watcher = () -> dock.h.post(this::notes);
-        fillAll();
+        if (page == 1) notes();
+        changed();
     }
+
+    /** تُبنى وتُملأ وهي بعيدة عن الشاشة، حتى تخرج أول سحبة سريعة مثل غيرها. */
+    void warm() { if (attached) return; build(); fillInfo(); fillTiles(); fillLines(); }
 
     void pull(float up, float rawX) {
         if (!attached) return;
@@ -465,6 +477,7 @@ final class Shade implements Ctl.Watcher {
     void drop() {
         stopAnim();
         open = false; pos = 0; pendingUp = -1;
+        dock.h.removeCallbacks(late);
         ctl.unwatch();
         Notes.watcher = null;
         sessions(false);
@@ -476,8 +489,6 @@ final class Shade implements Ctl.Watcher {
     // ---------------------------------------------------------------- تعبئة المعلومات
 
     @Override public void changed() { if (attached) { if (dock.strip != null && root != null) fillInfo(); fillTiles(); fillLines(); } }
-
-    private void fillAll() { fillInfo(); fillTiles(); fillLines(); sessions(true); notes(); }
 
     private void fillInfo() {
         Date now = new Date();
