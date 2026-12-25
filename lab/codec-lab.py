@@ -1,29 +1,26 @@
 #!/usr/bin/env python3
-"""جالب 1.7 الجولة 2: الصيغ 1/2/3 (بدون ترميز معروف) في منشورات إنستغرام الجديدة: شن ترميزها؟ وصفحة الزائر على الجوال."""
-import subprocess, json, os, glob
-POSTS = ["https://www.instagram.com/p/DXMl0MNDFks/", "https://www.instagram.com/p/DYmvmjzkSUL/", "https://www.instagram.com/reel/Chunk8-jurw/"]
-def probe(f):
-    p = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,codec_name,profile,pix_fmt,width,height,bit_rate:format=duration,format_name",
-                        "-of", "json", f], capture_output=True, text=True)
-    j = json.loads(p.stdout or "{}")
-    return " | ".join(f"{s.get('codec_type')}:{s.get('codec_name')}/{s.get('profile','')}/{s.get('pix_fmt','')}/{s.get('width','')}x{s.get('height','')}/{s.get('bit_rate','')}" for s in j.get("streams", []))
-for u in POSTS:
-    tag = u.rstrip("/").split("/")[-1]
-    j = subprocess.run(["yt-dlp", "-J", "--no-cache-dir", u], capture_output=True, text=True)
-    if not j.stdout.strip().startswith("{"): print(tag, "ERR", j.stderr[-200:]); continue
-    info = json.loads(j.stdout)
-    for f in info.get("formats") or []:
-        print(f"{tag} {f.get('format_id')}: vcodec={f.get('vcodec')} acodec={f.get('acodec')} {f.get('width')}x{f.get('height')} tbr={f.get('tbr')} url={'dash' if 'dash' in f.get('format_id','') else 'prog'}")
-    for fid in [f["format_id"] for f in info["formats"] if not f["format_id"].startswith("dash")]:
-        d = f"/tmp/o/{tag}_{fid}"; os.makedirs(d, exist_ok=True)
-        subprocess.run(["yt-dlp", "--no-cache-dir", "-f", fid, "-o", f"{d}/v.%(ext)s", u], capture_output=True)
-        fs = glob.glob(f"{d}/v.*")
-        print(f"   prog {fid}: " + (probe(fs[0]) + f" {os.path.getsize(fs[0])//1024}KB" if fs else "ERR"))
-    # وقت تحويل VP9 إلى H.264 على جهاز التجربة (مرجع فقط، الجوال غير)
-    d = f"/tmp/o/{tag}_best"; os.makedirs(d, exist_ok=True)
-    subprocess.run(["yt-dlp", "--no-cache-dir", "-f", "bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/b", "--merge-output-format", "mp4", "-o", f"{d}/v.%(ext)s", u], capture_output=True)
-    fs = glob.glob(f"{d}/v.mp4")
-    if fs:
-        import time; t = time.time()
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", fs[0], "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "copy", "-movflags", "+faststart", f"{d}/h.mp4"])
-        print(f"   best: {probe(fs[0])} ; x264 veryfast {time.time()-t:.1f}s -> {probe(f'{d}/h.mp4')}")
+"""جالب 1.7 الجولة 3: اختيار الصيغة الجديد (نفس Engine.select) على روابط عامة: شن يختار لكل جودة."""
+import subprocess
+THR = {2160: 2000, 1440: 1400, 1080: 1000, 720: 700, 480: 460, 360: 340, 240: 220, 144: 0}
+def select(h, pref):
+    C = "[vcodec~='^(avc|h264)']"; H = "[vcodec~='^(hev|hvc|h265)']"
+    if h <= 0: r = ru = ""; tail = "bv*+ba/b"
+    else:
+        lo = THR.get(h, 0); hi = min([v for v in THR.values() if v > lo] or [100000])
+        r = f"[height>={lo}][height<{hi}]"; ru = f"[height>=?{lo}][height<?{hi}]"; tail = f"bv*[height<{hi}]+ba/b[height<{hi}]/bv*+ba/b"
+    comp = [f"bv*{r}{C}+ba[acodec^=mp4a]", f"bv*{r}{C}+ba", f"b{r}{C}", f"b{ru}[vcodec^=?avc][acodec!=?none]", f"bv*{r}{H}+ba", f"b{r}{H}", f"bv*{r}{C}"]
+    rest = [f"bv*{r}+ba[ext=m4a]", f"bv*{r}+ba", f"b{r}"] if h > 0 else []
+    return "/".join((comp if pref else []) + rest + [tail])
+CASES = [("https://www.instagram.com/p/DXMl0MNDFks/", [(1080, True), (1440, False), (0, True)]),
+         ("https://www.instagram.com/p/DYmvmjzkSUL/", [(1080, True), (1440, False), (720, False)]),
+         ("https://www.instagram.com/reel/Chunk8-jurw/", [(1080, True), (720, True)]),
+         ("https://www.instagram.com/p/CugQtV7LZXj/", [(1080, True), (720, True)]),
+         ("https://www.instagram.com/p/C2xiOlzr1Na/", [(1080, True)]),
+         ("https://www.tiktok.com/@scout2015/video/6718335390845095173", [(1080, True), (0, True)]),
+         ("https://www.facebook.com/facebook/videos/10153231379946729/", [(0, True), (720, True)]),
+         ("https://vimeo.com/76979871", [(1080, True), (720, True)]),
+         ("https://x.com/NASA/status/1856404937838899649", [(720, True), (1080, True)])]
+for u, qs in CASES:
+    for h, pref in qs:
+        p = subprocess.run(["yt-dlp", "--no-cache-dir", "-f", select(h, pref), "--print", "%(format_id)s | %(vcodec)s | %(acodec)s | %(width)sx%(height)s", u], capture_output=True, text=True)
+        print(f"SEL {u.split('/')[2]}:{u.rstrip('/').split('/')[-1][:12]} h={h} pref={pref} -> " + (p.stdout.strip() or "ERR " + (p.stderr.strip().splitlines() or ['?'])[-1][:140]))
