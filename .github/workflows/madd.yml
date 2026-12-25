@@ -80,8 +80,10 @@ jobs:
           - { part: controls34, cls: ControlTest, api: 34 }
           - { part: cases, cls: CaseTest, api: 37.2 }
           - { part: cases36, cls: CaseTest, api: 36 }
-          - { part: media, cls: "MediaTest,ScreensTest", api: 37.2 }
-          - { part: media34, cls: "MediaTest,ScreensTest", api: 34 }
+          - { part: media, cls: MediaTest, api: 37.2 }
+          - { part: screens, cls: ScreensTest, api: 37.2 }
+          - { part: media34, cls: MediaTest, api: 34 }
+          - { part: screens34, cls: ScreensTest, api: 34 }
           - { part: file, cls: smoke, api: 37.2 }
           - { part: file34, cls: smoke, api: 34 }
           - { part: battery, cls: battery, api: 34 }
