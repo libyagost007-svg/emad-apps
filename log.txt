@@ -1,0 +1,36 @@
+API 37 release 17 size 1080 2400 d 2.625
+['I/MADDLAB ( 2867): ACT resume', 'I/MADDLAB ( 2867): FG up', 'I/MADDLAB ( 2867): A11Y up']
+== nav mode 0
+## fgs alt False ['I/MADDLAB ( 2867): STRIP on', 'I/MADDLAB ( 2867): INSETS ime=false/0 nav=true/126 status=true mand=126 tap=126', 'I/MADDLAB ( 2867): STRIP at 0,2164 1080x236']
+keyboard: []
+tap over keyboard bottom row: ['I/MADDLAB ( 2867): S DOWN 540,2242', 'I/MADDLAB ( 2867): S UP moves=0 dy=0']
+## fgs alt True ['I/MADDLAB ( 2867): STRIP on', 'I/MADDLAB ( 2867): INSETS ime=false/0 nav=true/126 status=true mand=126 tap=126', 'I/MADDLAB ( 2867): STRIP at 0,2164 1080x236']
+keyboard: ['I/MADDLAB ( 2867): INSETS ime=true/236 nav=true/126 status=true mand=126 tap=126']
+tap over keyboard bottom row: []
+full screen: ['I/MADDLAB ( 2867): INSETS ime=false/0 nav=false/0 status=false mand=126 tap=126']
+full screen swipe off=2: ['I/MADDLAB ( 2867): S DOWN 540,2393', 'I/MADDLAB ( 2867): S UP moves=12 dy=740'] top ly.emad.maddlab/.Act
+full screen swipe off=12: ['I/MADDLAB ( 2867): S DOWN 540,2367', 'I/MADDLAB ( 2867): S UP moves=12 dy=793'] top ly.emad.maddlab/.Act
+full screen swipe off=30: ['I/MADDLAB ( 2867): S DOWN 540,2320', 'I/MADDLAB ( 2867): S UP moves=15 dy=768'] top ly.emad.maddlab/.Act
+bank-like window hides overlays: isVisible ['true'] policyVis ['true', 'true']
+   swipe there: ['I/MADDLAB ( 2867): S DOWN 540,2268', 'I/MADDLAB ( 2867): S UP moves=15 dy=755']
+## a11y alt False ['I/MADDLAB ( 2867): STRIP on', 'I/MADDLAB ( 2867): INSETS ime=false/0 nav=false/0 status=false mand=126 tap=0', 'I/MADDLAB ( 2867): STRIP at 0,2164 1080x236']
+keyboard: []
+tap over keyboard bottom row: ['I/MADDLAB ( 2867): S DOWN 540,2242', 'I/MADDLAB ( 2867): S UP moves=0 dy=0']
+## a11y alt True ['I/MADDLAB ( 2867): STRIP on', 'I/MADDLAB ( 2867): INSETS ime=false/0 nav=false/0 status=false mand=126 tap=0', 'I/MADDLAB ( 2867): STRIP at 0,2164 1080x236']
+keyboard: ['I/MADDLAB ( 2867): INSETS ime=true/236 nav=false/0 status=false mand=126 tap=0']
+tap over keyboard bottom row: ['I/MADDLAB ( 2867): S DOWN 540,2242', 'I/MADDLAB ( 2867): S UP moves=0 dy=0']
+full screen: []
+full screen swipe off=2: ['I/MADDLAB ( 2867): S DOWN 540,2393', 'I/MADDLAB ( 2867): S UP moves=14 dy=773'] top ly.emad.maddlab/.Act
+full screen swipe off=12: ['I/MADDLAB ( 2867): S DOWN 540,2367', 'I/MADDLAB ( 2867): S UP moves=15 dy=754'] top ly.emad.maddlab/.Act
+full screen swipe off=30: ['I/MADDLAB ( 2867): S DOWN 540,2320', 'I/MADDLAB ( 2867): S UP moves=15 dy=768'] top ly.emad.maddlab/.Act
+bank-like window hides overlays: isVisible ['true'] policyVis ['true', 'true']
+   swipe there: ['I/MADDLAB ( 2867): S DOWN 540,2294', 'I/MADDLAB ( 2867): S UP moves=16 dy=809']
+tap passed on: ['I/MADDLAB ( 2867): S DOWN 540,2255', 'I/MADDLAB ( 2867): S UP moves=0 dy=0', 'I/MADDLAB ( 2867): S DOWN 540,2255', 'I/MADDLAB ( 2867): S UP moves=1 dy=0', 'I/MADDLAB ( 2867): REPLAY done 75ms', 'I/MADDLAB ( 2867): APP 0 541,2255', 'I/MADDLAB ( 2867): REPLAY done 70ms', 'I/MADDLAB ( 2867): APP 1 542,2255']
+tap passed on: ['I/MADDLAB ( 2867): S DOWN 540,2216', 'I/MADDLAB ( 2867): S UP moves=0 dy=0', 'I/MADDLAB ( 2867): S DOWN 540,2216', 'I/MADDLAB ( 2867): S UP moves=1 dy=0', 'I/MADDLAB ( 2867): REPLAY done 73ms', 'I/MADDLAB ( 2867): APP 0 541,2216', 'I/MADDLAB ( 2867): REPLAY done 70ms', 'I/MADDLAB ( 2867): APP 1 542,2216']
+landscape a11y off=2: ['I/MADDLAB ( 2867): S DOWN 1200,1073', 'I/MADDLAB ( 2867): S UP moves=15 dy=524'] ly.emad.maddlab/.Act
+landscape a11y off=12: ['I/MADDLAB ( 2867): S DOWN 1200,1047', 'I/MADDLAB ( 2867): S UP moves=15 dy=526'] ly.emad.maddlab/.Act
+landscape a11y off=30: ['I/MADDLAB ( 2867): S DOWN 1200,1000', 'I/MADDLAB ( 2867): S UP moves=15 dy=528'] ly.emad.maddlab/.Act
+landscape a11y off=50: ['I/MADDLAB ( 2867): S DOWN 1200,947', 'I/MADDLAB ( 2867): S UP moves=16 dy=534'] ly.emad.maddlab/.Act
+lock screen fgs [] ['mDreamingLockscreen=true', 'isKeyguardShowing=true']
+lock screen a11y ['I/MADDLAB ( 2867): S DOWN 540,2346', 'I/MADDLAB ( 2867): S UP moves=14 dy=763'] ['mDreamingLockscreen=true', 'isKeyguardShowing=true']
+disableSelf: ['I/MADDLAB ( 2867): A11Y down'] null
