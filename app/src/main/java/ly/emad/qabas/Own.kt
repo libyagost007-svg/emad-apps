@@ -35,7 +35,7 @@ class Sessions : VoiceInteractionSessionService() { override fun onNewSession(a:
 /** The frozen screen, laid over whatever app he is in. */
 class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     private lateinit var root: FrameLayout; var board: Board? = null; private set; var shown = false; private set
-    private var nodes: List<Node> = emptyList(); private var blocked = false; private val late = Runnable { if (board == null && shown) say(Words.LATE) }
+    private var nodes: List<Node> = emptyList(); private var blocked = false; private val late = Runnable { if (board == null && shown) say(if (Keep.sees(context) == false) Words.SEES else Words.LATE) }
     init { setTheme(R.style.Clear) }
     override fun onCreate() { super.onCreate(); live = this; Look.init(context); window.window?.let { w -> w.setDecorFitsSystemWindows(false); w.setBackgroundDrawable(null); w.attributes = w.attributes.also { it.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS; it.title = "qabas-board" }; w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING); w.statusBarColor = 0; w.navigationBarColor = 0; w.isNavigationBarContrastEnforced = false } }
     override fun onCreateContentView(): View = FrameLayout(context).also { root = it; it.layoutDirection = View.LAYOUT_DIRECTION_RTL }
@@ -47,8 +47,9 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
         if (f and SHOW_WITH_SCREENSHOT == 0) { say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }
         root.postDelayed(late, 4000)
     }
-    override fun onHandleScreenshot(b: Bitmap?) { Go.leave(); root.removeCallbacks(late); if (!shown || root.childCount > 0) return; if (b == null) { say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }; if (blocked || Scene.dark(b)) { say(Words.SHUT); return }
-        val v = Board(context, b, this); board = v; root.addView(v, FrameLayout.LayoutParams(-1, -1)); v.start(); if (nodes.isNotEmpty()) v.say(nodes) }
+    override fun onHandleScreenshot(b: Bitmap?) { Go.leave(); root.removeCallbacks(late); if (!shown || root.childCount > 0) return; if (b == null) { say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }; // the phone's own copy lives on the graphics chip: one plain copy is taken and that one is given back at once
+        val s = Reader.soft(b); if (s !== b) b.recycle(); if (blocked || Scene.dark(s)) { say(Words.SHUT); return }
+        val v = Board(context, s, this); board = v; root.addView(v, FrameLayout.LayoutParams(-1, -1)); v.start(); if (nodes.isNotEmpty()) v.say(nodes) }
     override fun onHandleAssist(s: AssistState) { val t = s.assistStructure ?: return; if (t.activityComponent?.packageName == context.packageName && t.activityComponent.className.endsWith(".Go")) return; val o = ArrayList<Node>(); var shut = false
         fun walk(n: AssistStructure.ViewNode, x: Float, y: Float, d: Int) { if (n.isAssistBlocked) { shut = true; return }; if (n.visibility != View.VISIBLE || d > 200 || o.size > 3000) return; val l = x + n.left; val u = y + n.top; val q = n.text; if (!q.isNullOrBlank() && n.width > 0 && n.height > 0) o += Node(q.toString().take(6000), l, u, l + n.width, u + n.height); for (i in 0 until n.childCount) walk(n.getChildAt(i), l - n.scrollX, u - n.scrollY, d + 1) }
         for (i in 0 until t.windowNodeCount) { val w = t.getWindowNodeAt(i); runCatching { walk(w.rootViewNode, w.left.toFloat(), w.top.toFloat(), 0) } }

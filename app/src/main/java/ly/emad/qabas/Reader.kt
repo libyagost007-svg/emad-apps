@@ -109,10 +109,11 @@ object Reader {
     /** One line, its words in reading order, boxes in the picture's pixels. */
     fun line(c: Context, im: Bitmap, z: RectF): List<Match.Word> {
         val ax = z.height() * .22f; val ay = z.height() * .06f; val strip = cut(im, z, ax, ay); val W = z.width() + 2 * ax; val x0 = z.left - ax; fun X(u: Float) = x0 + u * W
-        val seen = arabic(c, strip); val hasArabic = seen.count { Order.rtl(it.c) } >= 1 || old(str(seen)); val out = ArrayList<Match.Word>()
-        val second = if (!hasArabic || seen.count { Order.rtl(it.c) } < seen.size * .34f && !old(str(seen))) mend(latin(c, strip)) else null
+        val seen = arabic(c, strip); val out = ArrayList<Match.Word>(); val letters = seen.count { Order.rtl(it.c) }; val eastern = seen.count { old(it.c.toString()) }; val western = seen.count { ascii(it.c.toString()) }
+        // a stray old digit is a Latin letter badly seen: LY looks like ١٧. Only a line made mostly of them is such a line
+        val hasArabic = letters >= 1 || eastern > western; val second = if (!hasArabic || letters < seen.size * .34f && eastern <= western) mend(latin(c, strip)) else null
         // a line with no Arabic in it belongs to the second reader
-        if (second != null && second.isNotEmpty() && (!hasArabic || second.map { it.p }.average() > .9 && second.count { it.c != ' ' } >= seen.count { it.c != ' ' })) {
+        if (second != null && second.isNotEmpty() && (!hasArabic || second.map { it.p }.average() > .9 && second.count { it.c != ' ' } >= seen.count { it.c != ' ' } * .85f)) {
             val t = toks(second); for ((i, k) in t.withIndex()) { val l = if (i == 0) z.left else X((t[i - 1].b + k.a) / 2); val r = if (i == t.size - 1) z.right else X((k.b + t[i + 1].a) / 2); val box = room(k, l, r, z, ::X)
                 val (bad, alt) = if (k.s.count { it.isDigit() } >= 3) doubt(c, im, box, k) else emptySet<Int>() to null; out += Match.Word(k.s, box.left, box.right, k.p, bad, alt) }
             return out }

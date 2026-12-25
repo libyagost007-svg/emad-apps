@@ -26,6 +26,8 @@ object Look {
     fun Context.dp(v: Float) = v * resources.displayMetrics.density
     fun Context.dp(v: Int) = Math.round(v * resources.displayMetrics.density)
     fun text(c: Context, s: CharSequence, sp: Float, f: Typeface, color: Int) = Txt(c).apply { typeface = f; setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); setTextColor(color); text = s }
+    /** On buttons the letters grow with the phone's own size, but only as far as the button can hold them. */
+    private fun Txt.held(c: Context, dp: Float, most: Float) = apply { setTextSize(TypedValue.COMPLEX_UNIT_DIP, dp * minOf(c.resources.configuration.fontScale, most)) }
     fun icon(c: Context, res: Int, color: Int) = ImageView(c).apply { setImageResource(res); imageTintList = ColorStateList.valueOf(color); scaleType = ImageView.ScaleType.CENTER_INSIDE }
     fun round(color: Int, r: Float, line: Int = 0, w: Int = 0) = GradientDrawable().apply { setColor(color); cornerRadius = r; if (w > 0) setStroke(w, line) }
     fun press(d: Drawable, r: Float): Drawable = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), d, round(-1, r))
@@ -35,10 +37,10 @@ object Look {
     /** A wide button. The strong one is the thing the hand came for. */
     fun button(c: Context, label: String, res: Int, strong: Int, go: () -> Unit): LinearLayout = row(c).apply {
         val fill = when (strong) { 2 -> EMBER; 1 -> AQUA; else -> LIFT }; val ink = if (strong > 0) INK else PEARL; val r = c.dp(18f); gravity = Gravity.CENTER; background = press(round(fill, r), r); setPadding(c.dp(12), 0, c.dp(12), 0); isClickable = true; isFocusable = true; contentDescription = label
-        if (res != 0) addView(icon(c, res, ink), lp(c.dp(20), c.dp(20))); addView(text(c, label, 15.5f, bold, ink).one().center().apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, lp(WRAP, WRAP, 0f, if (res != 0) c.dp(7) else 0)); setOnClickListener { go() } }
+        if (res != 0) addView(icon(c, res, ink), lp(c.dp(20), c.dp(20))); addView(text(c, label, 15.5f, bold, ink).held(c, 15.5f, 1.12f).one().center().apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, lp(WRAP, WRAP, 0f, if (res != 0) c.dp(7) else 0)); setOnClickListener { go() } }
     /** A small tool: a sign and its name under it. */
     fun tool(c: Context, label: String, res: Int, go: () -> Unit): LinearLayout = col(c).apply { gravity = Gravity.CENTER; isClickable = true; isFocusable = true; contentDescription = label; background = press(round(0, c.dp(14f)), c.dp(14f)); setPadding(0, c.dp(6), 0, c.dp(5))
-        addView(icon(c, res, PEARL), lp(c.dp(22), c.dp(22))); addView(text(c, label, 11.5f, med, MUTED).one().center().apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, lp(FULL, WRAP, 0f, 0, c.dp(3))); setOnClickListener { go() } }
+        addView(icon(c, res, PEARL), lp(c.dp(22), c.dp(22))); addView(text(c, label, 11.5f, med, MUTED).held(c, 11.5f, 1.08f).one().center().apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, lp(FULL, WRAP, 0f, 0, c.dp(3))); setOnClickListener { go() } }
 }
 
 /** Tajawal text. The hamza above the alef stands higher than the font says, so the first line gets that much more room. */

@@ -14,7 +14,7 @@ import kotlin.math.min
 
 /** The frozen picture and everything drawn on it: the opening light, the finger's trail, the frame with its four corners, the marked words and their two handles. */
 class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole: Boolean) : View(c) {
-    interface Touch { fun began(); fun drew(xs: FloatArray, ys: FloatArray); fun framed(b: Box); fun handle(start: Boolean, x: Float, y: Float, last: Boolean) }
+    interface Touch { fun drawing(y: Boolean); fun began(); fun drew(xs: FloatArray, ys: FloatArray); fun framed(b: Box); fun handle(start: Boolean, x: Float, y: Float, last: Boolean) }
     var frame: Box? = null; private var marks: List<RectF> = emptyList(); private var doubts: List<RectF> = emptyList(); private var ends: Pair<PointF, PointF>? = null; private var rtl = true; private var endH = 0f
     private val m = Matrix(); private val back = Matrix(); private var k = 1f; private var shift = 0f; private var top = 0; private var low = 0; private var x0 = 0f; private var y0 = 0f
     private val d = c.dp(1f); private val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); private val trail = Path(); private val xs = ArrayList<Float>(); private val ys = ArrayList<Float>()
@@ -71,9 +71,9 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
         val a = floatArrayOf(e.x, e.y); back.mapPoints(a); val x = a[0].coerceIn(0f, pic.width - 1f); val y = a[1].coerceIn(0f, pic.height - 1f)
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> { calm(); held = near(e.x, e.y); hx = x; hy = y; start = frame; far = false; tx = e.x; ty = e.y; if (held == 0) { trail.reset(); trail.moveTo(e.x, e.y); xs.clear(); ys.clear(); xs += x; ys += y; to.began() } }
-            MotionEvent.ACTION_MOVE -> { if (!far && kotlin.math.hypot(e.x - tx, e.y - ty) > 7 * d) far = true; if (held != 0 && !far) return true; if (held == 0) { for (i in 0 until e.historySize) point(e.getHistoricalX(i), e.getHistoricalY(i)); point(e.x, e.y); invalidate() } else if (held < 5) { frame = moved(x, y); invalidate() } else to.handle(held == 5, x, y - lift(), false) }
-            MotionEvent.ACTION_UP -> { if (held == 0) { trail.reset(); invalidate(); to.drew(xs.toFloatArray(), ys.toFloatArray()) } else if (!far) { frame = start; to.began(); to.drew(floatArrayOf(x), floatArrayOf(y)) } else if (held < 5) moved(x, y)?.let { to.framed(it) } else to.handle(held == 5, x, y - lift(), true); held = 0 }
-            MotionEvent.ACTION_CANCEL -> { if (held in 1..4) frame = start; trail.reset(); held = 0; invalidate() }
+            MotionEvent.ACTION_MOVE -> { if (!far && kotlin.math.hypot(e.x - tx, e.y - ty) > 7 * d) { far = true; if (held == 0) to.drawing(true) }; if (held != 0 && !far) return true; if (held == 0) { for (i in 0 until e.historySize) point(e.getHistoricalX(i), e.getHistoricalY(i)); point(e.x, e.y); invalidate() } else if (held < 5) { frame = moved(x, y); invalidate() } else to.handle(held == 5, x, y - lift(), false) }
+            MotionEvent.ACTION_UP -> { to.drawing(false); if (held == 0) { trail.reset(); invalidate(); to.drew(xs.toFloatArray(), ys.toFloatArray()) } else if (!far) { frame = start; to.began(); to.drew(floatArrayOf(x), floatArrayOf(y)) } else if (held < 5) moved(x, y)?.let { to.framed(it) } else to.handle(held == 5, x, y - lift(), true); held = 0 }
+            MotionEvent.ACTION_CANCEL -> { to.drawing(false); if (held in 1..4) frame = start; trail.reset(); held = 0; invalidate() }
         }
         return true
     }
