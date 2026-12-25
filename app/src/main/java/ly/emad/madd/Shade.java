@@ -74,7 +74,7 @@ final class Shade implements Ctl.Watcher {
     private final List<Ctl.Item> items = new ArrayList<>();
     private final List<Object[]> mixLines = new ArrayList<>();
     int page;
-    private boolean finger, stale;      // إشعار جديد والإصبع على القائمة: لا نبدلها تحته حتى لا تضيع لمسته
+    private boolean finger, fresh;      // إشعار جديد والإصبع على القائمة: لا نبدلها تحته حتى لا تضيع لمسته
     String touched = "";      // للتجارب: كيف انتهت آخر لمسة
     private float pageShift;
     private boolean mixing;
@@ -377,7 +377,7 @@ final class Shade implements Ctl.Watcher {
         p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         p.setFitInsetsTypes(0);
         p.gravity = Gravity.TOP | Gravity.LEFT;
-        page = 0; pageShift = 0; mixing = false; finger = stale = false; show(pageA, true); show(pageB, false); show(grid, true); show(mixer, false); dots();
+        page = 0; pageShift = 0; mixing = false; finger = fresh = false; show(pageA, true); show(pageB, false); show(grid, true); show(mixer, false); dots();
         pageA.setTranslationX(0);
         pos = 0; pendingUp = -1;
         panel.setTranslationY(9999);
@@ -637,7 +637,7 @@ final class Shade implements Ctl.Watcher {
     // ---------------------------------------------------------------- الإشعارات
 
     /** تبدلت الإشعارات. */
-    void news() { if (finger) stale = true; else notes(); }
+    void news() { if (finger) fresh = true; else notes(); }
 
     private void notes() {
         if (!attached || noteBox == null) return;
@@ -800,7 +800,7 @@ final class Shade implements Ctl.Watcher {
             int k = e.getActionMasked();
             if (k == MotionEvent.ACTION_DOWN) finger = true;
             boolean r = super.dispatchTouchEvent(e);
-            if (k == MotionEvent.ACTION_UP || k == MotionEvent.ACTION_CANCEL) { finger = false; if (stale) { stale = false; post(() -> { if (attached && page == 1) notes(); }); } }
+            if (k == MotionEvent.ACTION_UP || k == MotionEvent.ACTION_CANCEL) { finger = false; if (fresh) { fresh = false; post(() -> { if (attached && page == 1) notes(); }); } }
             return r;
         }
 

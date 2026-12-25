@@ -40,6 +40,8 @@ public class HandTest {
         start(false, true); all("wifi,plane,loc"); tiles(QS); ways();
         press("plane", true); assertTrue(plane()); assertTrue(Hand.trace, Hand.trace.contains("panel") && !Hand.trace.contains("page")); press("plane", true); assertFalse(plane()); shut();
         for (int i = 0; i < 4; i++) press("plane", true); shut(); assertFalse(plane());
+        // with Wi-Fi off too, the Internet tile says "Airplane mode" under its own name: not that one
+        press("plane", true); sh("svc wifi disable"); nap(3000); press("plane", true); assertFalse("the right tile at once: " + Hand.trace, Hand.trace.contains("lost") || Hand.trace.contains("page")); sh("svc wifi enable"); shut(); assertFalse(plane());
         must("looks at the screen no more", 3000, () -> ui(() -> { android.accessibilityservice.AccessibilityServiceInfo n = FullService.me.getServiceInfo(); return n.eventTypes == 0 && (n.flags & android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS) == 0; }));
     }
 

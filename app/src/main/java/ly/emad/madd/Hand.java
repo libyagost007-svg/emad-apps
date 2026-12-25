@@ -236,12 +236,20 @@ final class Hand {
             AccessibilityNodeInfo k = n; int up = 0;
             while (k != null && !k.isClickable() && up++ < 4) k = k.getParent();
             if (k == null || !k.isClickable() || !k.isEnabled()) continue;
+            if (k != n && !names(k)) continue;               // زر الإنترنت يكتب تحته «وضع الطيران» وهو مفعّل، فليس هو
             int q = isSwitch(k) ? 3 : k == n ? 2 : 1;
             if (q == 1 && all(k).size() > 9) continue;       // حاوية كبيرة لا زر
             if (seen) q += 3;
             if (q > rank) { rank = q; best = k; }
         }
         return best;
+    }
+
+    /** أهذا اسم الزر نفسه، لا حالٌ مكتوبة تحت زر آخر؟ */
+    private boolean names(AccessibilityNodeInfo k) {
+        if (k.getContentDescription() != null && k.getContentDescription().length() > 0) return is(k.getContentDescription());
+        for (AccessibilityNodeInfo n : all(k)) for (CharSequence t : new CharSequence[]{n.getContentDescription(), n.getText()}) if (t != null && clean(t.toString()).length() > 0) return is(t);
+        return false;
     }
 
     private boolean is(CharSequence t) { return t != null && t.length() < 160 && match(t.toString(), names); }
