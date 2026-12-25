@@ -33,14 +33,14 @@ class CaseTest {
     }
     @Test fun c_rotationAndRecreationKeepEverything() {
         io { Kit.make("طويل", Kit.paragraphs(60)) }; Kit.start(); Kit.tapText("طويل"); Kit.openEditor(); val c = Kit.ime(); ui { c.setSelection(3000, 3010) }; Thread.sleep(400); val seen = Kit.editor.text.take(60)
-        try { Kit.dev.setOrientationLeft(); Thread.sleep(2500); Kit.shot("c_land"); assertTrue(Kit.hasText("طويل")); val d = Kit.ime(); ui { assertEquals(10, d.getSelectedText(0)!!.length); d.finishComposingText(); d.commitText("كلمة بعد الدوران", 1) }; Kit.waitSaved() } finally { Kit.dev.setOrientationNatural(); Thread.sleep(2000) }
+        try { Kit.dev.setOrientationLeft(); Thread.sleep(2500); Kit.shot("c_land"); Kit.editor; val d = Kit.ime(); ui { assertEquals(10, d.getSelectedText(0)!!.length); d.finishComposingText(); d.commitText("كلمة بعد الدوران", 1) }; Kit.waitSaved() } finally { Kit.dev.setOrientationNatural(); Thread.sleep(2000) }
         assertTrue(seen.isNotEmpty()); assertTrue(Kit.text(Kit.docs()[0].id)!!.contains("كلمة بعد الدوران")); assertTrue(Kit.editor.text.contains("كلمة بعد الدوران")); Kit.leave()
     }
     @Test fun d_leavingTheAppSavesAtOnce() {
         Kit.start(); Kit.newDoc("آخر جملة قبل الخروج"); Kit.dev.pressHome(); Thread.sleep(500); assertEquals("آخر جملة قبل الخروج", Kit.text(Kit.docs()[0].id)); assertEquals("20", "" + Kit.docs()[0].cursor.let { if (it == "آخر جملة قبل الخروج".length) 20 else it })
     }
     @Test fun e_untouchedNewDocumentIsNotKept() {
-        Kit.start(); Kit.newDoc(); Kit.leave(); assertEquals(0, Kit.docs().size); Kit.newDoc("نص"); Kit.waitSaved(); val c = Kit.ime(); ui { c.finishComposingText(); c.deleteSurroundingText(2, 0) }; Kit.waitSaved(); Kit.leave(); Thread.sleep(700); assertEquals("an empty document stayed, ${Kit.repo.faults}", 0, Kit.docs().size); Kit.newDoc(); Kit.back(); Kit.tapText(str(R.string.rename)); Kit.need(By.clazz("android.widget.EditText")).text = "فارغ مقصود"; Kit.tapText(str(R.string.save)); assertTrue(Kit.hasText("فارغ مقصود")); Kit.leave(); Thread.sleep(500); assertEquals("فارغ مقصود", Kit.docs().single().title)
+        Kit.start(); Kit.newDoc(); Kit.leave(); assertEquals(0, Kit.docs().size); Kit.newDoc("نص"); Kit.waitSaved(); val c = Kit.ime(); ui { c.finishComposingText(); c.deleteSurroundingText(2, 0) }; Kit.waitSaved(); Kit.leave(); Thread.sleep(700); assertEquals("an empty document stayed, ${Kit.repo.faults}", 0, Kit.docs().size); Kit.newDoc(); Kit.option(R.string.rename); Kit.need(By.clazz("android.widget.EditText")).text = "فارغ مقصود"; Kit.tapText(str(R.string.save)); assertTrue(Kit.hasText("فارغ مقصود")); Kit.leave(); Thread.sleep(500); assertEquals("فارغ مقصود", Kit.docs().single().title)
     }
     @Test fun f_oddTitles() {
         val long = "عنوان طويل جدًا يتجاوز عرض الشاشة ".repeat(5).take(118); listOf(long, "😀🎉", "same", "same", "Mixed عربي 2026").forEach { io { Kit.make(it, listOf("نص")) } }; io { Kit.make(null, listOf("", "  ")) }; Kit.start(); assertTrue(Kit.hasText("عنوان طويل")); assertTrue(Kit.hasText(str(R.string.untitled))); assertEquals(2, Kit.docs().count { it.title == "same" }); Kit.shot("c_titles")

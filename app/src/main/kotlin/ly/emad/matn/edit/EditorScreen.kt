@@ -126,7 +126,7 @@ import ly.emad.matn.ui.tones
                 val f = find; val width = LocalWindowInfo.current.containerDpSize.width
                 if (f != null) FindBar(f, { vm.search(it) }, { vm.step(it) }, { vm.closeFind() })
                 else EditorBar(s.engine, panel, wide || width >= 600.dp, slim, ::openPanel, { vm.openFind() }, { options = true }) { if (slim) Box(Modifier.padding(horizontal = 4.dp)) { SaveChip(saving) } }
-                panel?.let { PanelView(s.engine, it, wide || width >= 560.dp, (screen.screenHeightDp * .5f).dp) }
+                panel?.let { PanelView(s.engine, it, wide || width >= 560.dp, (screen.screenHeightDp * .55f).dp) }
             }
         }
     }

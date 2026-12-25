@@ -84,7 +84,9 @@ jobs:
           chmod +x gradlew; ./gradlew --no-daemon -q -Pemu assembleDebug assembleDebugAndroidTest assembleRelease 2>&1 | grep -vE "^w: |^warning" | head -150 | tee build.txt; C=${PIPESTATUS[0]}
           mkdir -p dev a; cp build.txt dev/; bash lab/push.sh emu dev; test $C = 0
           cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk a/; cp app/build/outputs/apk/release/app-release.apk a/app-shrunk.apk
-          M=$(gh release list -L 300 | grep -oE "midad-v[0-9.]+" | sort -uV | tail -1); gh release download "$M" -p "*.apk" -O a/midad.apk --clobber || true; echo "$M"; ls -la a
+          M=$(gh release list -L 300 | grep -oE "midad-v[0-9.]+" | sort -uV | tail -1); gh release download "$M" -p "*.apk" -O a/midad.apk --clobber || true; echo "$M"
+          # version 0.1 for the emulator, to install this build over it
+          git fetch -q --depth 1 origin matn-out-old01 && git show FETCH_HEAD:matn01-emu.apk > a/old01.apk; ls -la a
       - uses: actions/upload-artifact@v4
         with: { name: emu, retention-days: 3, path: a/ }
 
@@ -101,15 +103,18 @@ jobs:
           - { part: speed, cls: ly.emad.matn.SpeedTest, api: 36 }
           - { part: data, cls: ly.emad.matn.DataTest, api: 34 }
           - { part: flow, cls: ly.emad.matn.FlowTest, api: 35 }
+          - { part: format, cls: ly.emad.matn.FormatFlowTest, api: 35 }
+          - { part: format36, cls: ly.emad.matn.FormatFlowTest, api: 36 }
           - { part: look, cls: ly.emad.matn.LookTest, api: 35 }
           - { part: tablet, cls: ly.emad.matn.TabletTest, api: 34, profile: pixel_tablet }
           - { part: cases, cls: ly.emad.matn.CaseTest, api: 34 }
           - { part: midad, cls: ly.emad.matn.MidadTest, api: 35 }
           - { part: midad, cls: ly.emad.matn.MidadTest, api: 36, name: midad36 }
-          - { part: old29, cls: "ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest", api: 29 }
+          - { part: old29, cls: "ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest,ly.emad.matn.FormatFlowTest", api: 29 }
           - { part: a31, cls: "ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest", api: 31 }
           - { part: new36, cls: "ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest", api: 36 }
           - { part: shrunk, cls: smoke, api: 34 }
+          - { part: upgrade, cls: smoke, api: 35 }
     steps:
       - id: sel
         env: { MSG: "${{ github.event.head_commit.message }}", PART: "${{ matrix.name || matrix.part }}" }
@@ -141,7 +146,7 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: if [ "${{ matrix.part }}" = shrunk ]; then mkdir -p dev; python3 lab/smoke.py a/app-shrunk.apk > dev/smoke.txt 2>&1; echo $? > dev/code; cat dev/smoke.txt; adb logcat -d > dev/logcat.txt; else bash lab/dev.sh "${{ matrix.cls }}" ${{ matrix.part }}; fi
+          script: if [ "${{ matrix.part }}" = shrunk ]; then mkdir -p dev; python3 lab/smoke.py a/app-shrunk.apk > dev/smoke.txt 2>&1; echo $? > dev/code; cat dev/smoke.txt; adb logcat -d > dev/logcat.txt; elif [ "${{ matrix.part }}" = upgrade ]; then mkdir -p dev; python3 lab/upgrade.py a/old01.apk a/app-shrunk.apk > dev/smoke.txt 2>&1; echo $? > dev/code; cat dev/smoke.txt; adb logcat -d > dev/logcat.txt; else bash lab/dev.sh "${{ matrix.cls }}" ${{ matrix.part }}; fi
       - if: always() && steps.sel.outputs.run == 'true'
         name: What it saw
         run: |
@@ -161,7 +166,7 @@ jobs:
       matrix:
         include:
           - { part: a17-keys, cls: "ly.emad.matn.MidadTest,ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.DataTest" }
-          - { part: a17-flow, cls: "ly.emad.matn.FlowTest,ly.emad.matn.LookTest" }
+          - { part: a17-flow, cls: "ly.emad.matn.FlowTest,ly.emad.matn.FormatFlowTest,ly.emad.matn.LookTest" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

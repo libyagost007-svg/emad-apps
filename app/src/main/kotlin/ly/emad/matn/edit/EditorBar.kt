@@ -147,8 +147,8 @@ enum class Panel { FONT, COLOUR, PARA }
 private class Pick(val on: Boolean, val label: String, val icon: ImageVector? = null, val enabled: Boolean = true, val font: FontFamily? = null, val click: () -> Unit)
 /** صف خيارات. [one] واحد منها فقط، وإلا فكل زر وحده. */
 @Composable private fun Picks(items: List<Pick>, one: Boolean = true, toggles: Boolean = false) = Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(tones.surface).border(1.dp, tones.line, RoundedCornerShape(14.dp)).padding(2.dp).then(if (one) Modifier.selectableGroup() else Modifier), Arrangement.spacedBy(2.dp)) {
-    for (i in items) { val m = Modifier.weight(1f).heightIn(min = 46.dp).clip(RoundedCornerShape(12.dp)).background(if (i.on) tones.primary else Color.Transparent)
-        Box((if (one) m.selectable(i.on, i.enabled, Role.RadioButton, i.click) else if (toggles) m.toggleable(i.on, i.enabled, Role.Checkbox) { i.click() } else m.clickable(i.enabled, role = Role.Button, onClick = i.click)).alpha(if (i.enabled) 1f else .38f).padding(horizontal = 2.dp), Alignment.Center) {
+    for (i in items) { val m = Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(if (i.on) tones.primary else Color.Transparent)
+        Box((if (one) m.selectable(i.on, i.enabled, Role.RadioButton, onClick = i.click) else if (toggles) m.toggleable(i.on, i.enabled, Role.Checkbox) { i.click() } else m.clickable(i.enabled, role = Role.Button, onClick = i.click)).alpha(if (i.enabled) 1f else .38f).padding(horizontal = 2.dp), Alignment.Center) {
             val c = if (i.on) tones.onPrimary else tones.ink
             if (i.icon != null) Icon(i.icon, i.label, Modifier.size(22.dp), c) else Label(i.label, c, Type.small.copy(fontWeight = if (i.on) FontWeight.Bold else FontWeight.Normal, fontFamily = i.font ?: Type.small.fontFamily))
         } }
@@ -160,8 +160,8 @@ private class Pick(val on: Boolean, val label: String, val icon: ImageVector? = 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { for (row in Face.entries.chunked(3)) Picks(row.map { f -> Pick(now.sameFace && (now.fmt.face ?: Face.AMIRI) == f, stringResource(names[f]!!), font = remember(f) { FontFamily(FontFiles.face(c, f, false)) }) { e.format { it.copy(face = f.takeIf { x -> x != Face.AMIRI }) } } }) }
 }
 private val SIZES = listOf(10, 12, 14, 16, 18, 22, 28, 36)
-@Composable private fun Sizes(e: EditorEngine, now: Current) = Group(R.string.font_size, if (now.sameSize && now.size !in SIZES) " · ${Format.number(LocalContext.current, now.size)}" else "") {
-    val c = LocalContext.current; Picks(SIZES.map { n -> Pick(now.sameSize && now.size == n, Format.number(c, n)) { e.format { it.copy(size = n) } } })
+@Composable private fun Sizes(e: EditorEngine, now: Current) = Group(R.string.font_size, if (now.sameSize && now.size !in SIZES) " · ${Format.number(now.size)}" else "") {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { for (row in SIZES.chunked(4)) Picks(row.map { n -> Pick(now.sameSize && now.size == n, Format.number(n)) { e.format { it.copy(size = n) } } }) }
 }
 @Composable private fun Letters(e: EditorEngine, now: Current) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(2.dp)) {
     Toggle(R.string.bold, now.bold, false, !now.headings, Modifier.weight(1f), TextStyle(fontWeight = FontWeight.Bold)) { e.bold(it) }
@@ -170,11 +170,12 @@ private val SIZES = listOf(10, 12, 14, 16, 18, 22, 28, 36)
 }
 @Composable private fun Clear(e: EditorEngine) = Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button) { e.clearFormat() }.padding(horizontal = 8.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { Icon(Icons.clear, null, Modifier.size(20.dp), tones.primary); Label(stringResource(R.string.clear_format), tones.ink, Type.small) }
 
-@Composable private fun Dots(items: List<Triple<Color?, Int, Boolean>>, pick: (Int) -> Unit) = Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.Start) {
-    items.forEachIndexed { i, (c, name, on) -> val t = stringResource(name)
-        Box(Modifier.weight(1f).widthIn(max = 64.dp).height(48.dp).selectable(on, role = Role.RadioButton) { pick(i) }.semantics { contentDescription = t }, Alignment.Center) {
+/** أربعة ألوان في الصف حتى يبقى كل زر بعرض الإصبع على أصغر هاتف. */
+@Composable private fun Dots(items: List<Triple<Color?, Int, Boolean>>, pick: (Int) -> Unit) = Column(Modifier.fillMaxWidth().selectableGroup()) { val across = if (items.size > 6) 4 else items.size
+    items.withIndex().chunked(across).forEach { row -> Row(Modifier.fillMaxWidth()) { row.forEach { (i, item) -> val (c, name, on) = item; val t = stringResource(name)
+        Box(Modifier.weight(1f).height(48.dp).selectable(on, role = Role.RadioButton) { pick(i) }.semantics { contentDescription = t }, Alignment.Center) {
             Box(Modifier.size(38.dp).clip(CircleShape).border(2.dp, if (on) tones.primary else Color.Transparent, CircleShape).padding(5.dp).clip(CircleShape).then(if (c != null) Modifier.background(c).border(1.dp, tones.line, CircleShape) else Modifier), Alignment.Center) { if (c == null) Icon(Icons.none, null, Modifier.size(26.dp), tones.mute) }
-        } }
+        } } } }
 }
 @Composable private fun Inks(e: EditorEngine, now: Current) = Group(R.string.text_colour) {
     val names = listOf(R.string.colour_red, R.string.colour_orange, R.string.colour_green, R.string.colour_teal, R.string.colour_blue, R.string.colour_purple, R.string.colour_pink); val dark = tones.dark
@@ -197,7 +198,7 @@ private val SIZES = listOf(10, 12, 14, 16, 18, 22, 28, 36)
 
 /** شريط البحث داخل المستند، مكان شريط الأدوات. */
 @Composable fun FindBar(s: FindState, search: (String) -> Unit, step: (Int) -> Unit, close: () -> Unit) = Column { Rule()
-    val focus = remember { FocusRequester() }; val c = LocalContext.current; var v by remember { mutableStateOf(TextFieldValue(s.query, TextRange(0, s.query.length))) }
+    val focus = remember { FocusRequester() }; var v by remember { mutableStateOf(TextFieldValue(s.query, TextRange(0, s.query.length))) }
     Row(Modifier.fillMaxWidth().background(tones.surface).padding(start = 12.dp, end = 4.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).background(tones.back).border(1.dp, tones.line, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             val hint = stringResource(R.string.find_hint)
@@ -206,7 +207,7 @@ private val SIZES = listOf(10, 12, 14, 16, 18, 22, 28, 36)
                 BasicTextField(v, { if (it.text.length <= 200) { val was = v.text; v = it.copy(text = it.text.replace('\n', ' ')); if (v.text != was) search(v.text) } }, Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = hint }, textStyle = Type.body.copy(color = tones.ink, textDirection = TextDirection.Content, textAlign = TextAlign.Start), singleLine = true,
                     cursorBrush = SolidColor(tones.primary), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { step(1) }))
             }
-            if (s.searched) Text(if (s.count == 0) stringResource(R.string.find_none) else stringResource(R.string.find_of, Format.number(c, s.at + 1), Format.number(c, s.count) + if (s.more) "+" else ""), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = if (s.count == 0) tones.error else tones.mute, style = Type.tiny, maxLines = 1)
+            if (s.searched) Text(if (s.count == 0) stringResource(R.string.find_none) else stringResource(R.string.find_of, Format.number(s.at + 1), Format.number(s.count) + if (s.more) "+" else ""), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = if (s.count == 0) tones.error else tones.mute, style = Type.tiny, maxLines = 1)
         }
         IconBtn(Icons.up, stringResource(R.string.find_prev), if (s.count > 0) tones.ink else tones.line, enabled = s.count > 0) { step(-1) }; IconBtn(Icons.down, stringResource(R.string.find_next), if (s.count > 0) tones.ink else tones.line, enabled = s.count > 0) { step(1) }; IconBtn(Icons.close, stringResource(R.string.find_close), tones.ink, click = close)
     }

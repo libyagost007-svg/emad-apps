@@ -26,5 +26,8 @@ class TabletTest {
     @Test fun c_copyFromTheListHasTheLastLetters() {
         io { Kit.make("ألف", listOf("نص")) }; Kit.start(); Kit.tapText("ألف"); Kit.openEditor(); val c = Kit.ime(); ui { c.finishComposingText(); c.setSelection(2, 2); c.commitText(" آخر", 1) }; Kit.tapDesc(str(R.string.more)); val o = Kit.dev.findObjects(By.text(str(R.string.duplicate))); o.maxBy { it.visibleBounds.width() }.click(); Thread.sleep(1200); assertEquals(2, Kit.docs().size); assertTrue(Kit.docs().all { Kit.text(it.id) == "نص آخر" })
     }
+    @Test fun e_everythingInOneBar() {
+        io { Kit.make("ألف", listOf("نص للتنسيق هنا", "سطر آخر")) }; Kit.start(); Kit.tapText("ألف"); Kit.openEditor(); Thread.sleep(500); for (t in listOf(R.string.undo, R.string.redo, R.string.bold, R.string.italic, R.string.underline, R.string.colour, R.string.font, R.string.para, R.string.find, R.string.options)) Kit.need(By.text(str(t))); Kit.shot("t_bar"); val c = Kit.ime(); ui { c.setSelection(0, 2) }; Thread.sleep(300); Kit.tapText(str(R.string.bold)); Kit.tapText(str(R.string.para)); Kit.need(By.text(str(R.string.look))); Kit.shot("t_panel"); Kit.tapText(str(R.string.look_heading)); Kit.waitSaved(); assertEquals(ly.emad.matn.model.Look.HEADING, io { Kit.repo.load(Kit.docs()[0].id)!! }.blocks[0].style.look)
+    }
     @Test fun d_turningKeepsTheDocument() { io { Kit.make("ألف", Kit.paragraphs(30)) }; Kit.start(); Kit.tapText("ألف"); Kit.editor; try { Kit.dev.setOrientationPortrait(); Thread.sleep(2500); Kit.editor; Kit.shot("t_portrait") } finally { Kit.dev.setOrientationLandscape(); Thread.sleep(2000) }; Kit.editor }
 }
