@@ -1,6 +1,6 @@
 name: Jalib lab codecs
 on:
-  push: { branches: [jalib-lab-img], paths: [lab/codec-lab.py, .github/workflows/jalib-lab-codec.yml] }
+  push: { branches: [jalib-lab-img], paths: [lab/codec-lab.py, lab/visitor.js, .github/workflows/jalib-lab-codec.yml] }
 permissions: { contents: read }
 jobs:
   codec:
@@ -9,3 +9,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get install -y -qq ffmpeg > /dev/null; pip install -q -U yt-dlp && python3 lab/codec-lab.py
+  visitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir -p /tmp/shots && cd lab && npm i -s puppeteer@23 > /dev/null 2>&1 && node visitor.js
+      - uses: actions/upload-artifact@v4
+        with: { name: shots, path: /tmp/shots }
