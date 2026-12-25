@@ -1,0 +1,84 @@
+Success
+notification_cooldown_all=0
+notification_cooldown_enabled=0
+PASS: default SMS app
+OK
+tapped desc:المزيد (40, 282)
+tapped الضبط (137, 594)
+tapped الإشعارات ( (160, 518)
+tapped نغمة الإشعار (160, 316)
+saved
+chosen tone: Eureka
+back on the line page
+OK
+  A: RESULT key=0|ly.emad.rasaili|1002|null|10237 channel=line_1_1 sound=null soundKey=0|ly.emad.rasaili|1002|null|10237 played=message
+PASS: A: app put it on the line's channel with the chosen tone
+PASS: A: system played the line's own tone
+OK
+  B: RESULT key=0|ly.emad.rasaili|1003|null|10237 channel=line_1_1 sound=null soundKey=0|ly.emad.rasaili|1003|null|10237 played=message
+PASS: B: app put it on the line's channel with the chosen tone
+PASS: B: system played the line's own tone
+.github/tonetest.sh: line 50: echo: write error: Broken pipe
+PASS: big-debit alert shown
+OK
+  C: RESULT key=0|ly.emad.rasaili|1004|null|10237 channel=line_1_1 sound=null soundKey=0|ly.emad.rasaili|1004|null|10237 played=message
+PASS: C: app put it on the line's channel with the chosen tone
+PASS: C: system played the line's own tone
+.github/tonetest.sh: line 52: echo: write error: Broken pipe
+PASS: salary alert shown
+OK
+  D: RESULT key=0|ly.emad.rasaili|1005|null|10237 channel=line_1_1 sound=null soundKey=0|ly.emad.rasaili|1005|null|10237 played=message
+PASS: D: app put it on the line's channel with the chosen tone
+PASS: D: system played the line's own tone
+OK
+  E: RESULT key=0|ly.emad.rasaili|1006|null|10237 channel=line_1_1 sound=null soundKey=0|ly.emad.rasaili|1006|null|10237 played=message
+PASS: E: app put it on the line's channel with the chosen tone
+PASS: E: system played the line's own tone
+OK
+  E2: RESULT key=0|ly.emad.rasaili|1007|null|10237 channel=line_1_1 sound=null soundKey=0|ly.emad.rasaili|1007|null|10237 played=message
+PASS: E2: app put it on the line's channel with the chosen tone
+PASS: E2: system played the line's own tone
+OK
+  F: RESULT key=0|ly.emad.rasaili|1008|null|10237 channel=quiet sound=null soundKey=0|ly.emad.rasaili|1007|null|10237 played=no-new-sound
+PASS: F: stayed silent
+OK
+  G: RESULT key=0|ly.emad.rasaili|1009|null|10237 channel=line_1_1 sound=null soundKey=0|ly.emad.rasaili|1009|null|10237 played=message
+PASS: G: app put it on the line's channel with the chosen tone
+PASS: G: system played the line's own tone
+OK
+  I: RESULT key=0|ly.emad.rasaili|1010|null|10237 channel=line_1_1 sound=null soundKey=0|ly.emad.rasaili|1010|null|10237 played=message
+PASS: I: app put it on the line's channel with the chosen tone
+PASS: I: system played the line's own tone
+NotificationChannel{mId='bank_alert_q', mName=تنبيه المبالغ الكبيرة, mDescription=, mImportance=4, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=null, mLights=false, mLightColor=0, mVibrationPattern=null, mVibrat
+NotificationChannel{mId='bundles_sms_q', mName=انتهاء الباقات (مع رسالة الشركة), mDescription=, mImportance=3, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=null, mLights=false, mLightColor=0, mVibrationPattern=n
+NotificationChannel{mId='salary_q', mName=وصول الراتب, mDescription=, mImportance=4, mBypassDnd=false, mLockscreenVisibility=-1000, mSound=null, mLights=false, mLightColor=0, mVibrationPattern=null, mVibrationEffect=null
+PASS: bank_alert_q has no sound
+PASS: salary_q has no sound
+PASS: bundles_sms_q has no sound
+PASS: old loud companion channels removed
+line sub on this emulator: 1
+Broadcast completed: result=0
+  J: RESULT key=0|ly.emad.rasaili|99212|null|10237 channel=line_1_1 sound=null soundKey=0|ly.emad.rasaili|99212|null|10237 played=message
+PASS: J: app put it on the line's channel with the chosen tone
+PASS: J: system played the line's own tone
+Broadcast completed: result=0
+  J2: RESULT key=0|ly.emad.rasaili|99217|null|10237 channel=line_1_1 sound=null soundKey=0|ly.emad.rasaili|99217|null|10237 played=message
+PASS: J2: app put it on the line's channel with the chosen tone
+PASS: J2: system played the line's own tone
+12-25 02:15:17.832  5795  5807 I Rasaili : line of incoming: intent=-1 slot=-1 last=-1 def=1 -> 1
+0
+OK
+  M: RESULT key=0|ly.emad.rasaili|1011|null|10237 channel=line_1_2 sound=null soundKey=0|ly.emad.rasaili|1011|null|10237 played=message
+PASS: M: app put it on the line's channel with the chosen tone
+PASS: M: system played the line's own tone
+PASS: missing tone copy noticed and copied again
+PASS: tone copy back in the app
+OK
+  K: RESULT key=0|ly.emad.rasaili|1012|null|10237 channel=line_1_2 sound=null soundKey=0|ly.emad.rasaili|1012|null|10237 played=message
+PASS: K: app put it on the line's channel with the chosen tone
+PASS: K: system played the line's own tone
+OK
+  L: RESULT key=0|ly.emad.rasaili|1013|null|10237 channel=line_1_2 sound=null soundKey=0|ly.emad.rasaili|1013|null|10237 played=message
+PASS: L: app put it on the line's channel with the chosen tone
+PASS: L: system played the line's own tone
+ALL TESTS PASSED

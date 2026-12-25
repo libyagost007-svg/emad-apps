@@ -1,0 +1,2 @@
+12-25 02:15:23.231  5795  5807 W Rasaili : tone copy missing for tone_sub_1, source content://media/external_primary/audio/media/23?title=Eureka&canonical=1
+12-25 02:15:23.259  5795  5807 I Rasaili : incoming tone: kind=sms sub=1 channel=line_1_2 sound=content://ly.emad.rasaili.tones/tone_sub_1_1798164923237.ogg

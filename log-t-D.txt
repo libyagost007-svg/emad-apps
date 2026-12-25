@@ -1,0 +1,2 @@
+12-25 02:14:26.138  2700  2789 I Rasaili : incoming tone: kind=sms sub=1 channel=line_1_1 sound=content://ly.emad.rasaili.tones/tone_sub_1_1798164836732.ogg
+12-25 02:14:26.167  2700  2789 I Rasaili : alarm set at 1798189200000 (in 24333s) exact=true
