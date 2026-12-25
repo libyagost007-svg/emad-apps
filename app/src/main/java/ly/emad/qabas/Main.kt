@@ -24,7 +24,7 @@ class Main : Activity() {
         root.setOnApplyWindowInsetsListener { v, i -> val s = i.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout()); val t = s.top + dp(6); val e = s.bottom + dp(8); if (v.paddingTop != t || v.paddingBottom != e) { v.setPadding(dp(14), t, dp(14), e); v.post { draw() } }; i }
         // in half a screen, or with big letters, what is not needed now gives way: the next step is always there to be pressed
         root.addOnLayoutChangeListener { v, l, u, r, d, a, b, c, e -> if (r - l != c - a || d - u != e - b) v.post { draw() } } }
-    override fun onResume() { super.onResume(); draw() }
+    override fun onResume() { super.onResume(); draw(); Keep.wake(this) }
     override fun onDestroy() { if (live === this) live = null; super.onDestroy() }
 
     enum class State { CHOOSE, ROLE, SEES, READY, ASKS }

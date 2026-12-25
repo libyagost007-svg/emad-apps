@@ -32,6 +32,7 @@
         <service android:name=".Quick" android:exported="true" android:label="@string/app" android:icon="@drawable/i_full" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
         </service>
+        <receiver android:name=".Fresh" android:exported="false"><intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>
         <provider android:name=".Pics" android:authorities="${applicationId}.pics" android:exported="false" android:grantUriPermissions="true"/>
     </application>
 </manifest>

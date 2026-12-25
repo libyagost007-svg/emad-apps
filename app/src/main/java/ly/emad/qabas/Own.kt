@@ -25,6 +25,10 @@ class Keep : VoiceInteractionService() {
     fun call() { showSession(Bundle().apply { putBoolean("icon", true) }, VoiceInteractionSession.SHOW_WITH_ASSIST or VoiceInteractionSession.SHOW_WITH_SCREENSHOT) }
     companion object {
         @Volatile var me: Keep? = null; private set
+        private var woken = -99_999L; private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+        /** After an update of the app Android 17 now and then leaves the assistant switched off, though it is still the chosen one, until a restart. A word that this very part of the app has changed makes the phone start it again. Nothing is done while it runs. */
+        fun wake(c: Context) { val app = c.applicationContext; if (me == null) ui.postDelayed({ val t = android.os.SystemClock.uptimeMillis(); if (me == null && t - woken > 6000 && runCatching { held(app) }.getOrDefault(false)) { woken = t; android.util.Log.i("QABAS", "the assistant is started again"); val n = android.content.ComponentName(app, Keep::class.java); val p = app.packageManager
+            runCatching { p.setComponentEnabledSetting(n, if (p.getComponentEnabledSetting(n) == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP) } } }, 2500) }
         fun held(c: Context) = c.getSystemService(RoleManager::class.java).let { it.isRoleAvailable(RoleManager.ROLE_ASSISTANT) && it.isRoleHeld(RoleManager.ROLE_ASSISTANT) }
         /** From Android 17 the phone asks once whether the assistant may see the screen. true / false, or null where there is no such question. */
         fun sees(c: Context): Boolean? = if (Build.VERSION.SDK_INT < 37) null else runCatching { val k = Class.forName("android.app.voiceinteraction.VoiceInteractionManager"); k.getMethod("canReadScreenContext").invoke(c.getSystemService(k)) as Boolean || listOf("assist_screenshot_enabled", "assist_structure_enabled").all { android.provider.Settings.Secure.getInt(c.contentResolver, it, 0) == 1 } }.getOrNull()
@@ -33,6 +37,9 @@ class Keep : VoiceInteractionService() {
         fun ask(c: Context): Intent? = runCatching { val k = Class.forName("android.app.voiceinteraction.VoiceInteractionManager"); k.getMethod("createRequestReadScreenContextIntent").invoke(c.getSystemService(k)) as Intent }.getOrNull()
     }
 }
+
+/** Runs once, right after an update. */
+class Fresh : android.content.BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { if (i.action != Intent.ACTION_MY_PACKAGE_REPLACED || Keep.me != null) return; val r = goAsync(); Keep.wake(c); android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ r.finish() }, 6000) } }
 
 class Sessions : VoiceInteractionSessionService() { override fun onNewSession(a: Bundle?): VoiceInteractionSession = Sess(this) }
 

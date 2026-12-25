@@ -36,7 +36,7 @@ class Go : Activity() {
     override fun onCreate(b: Bundle?) { super.onCreate(b); val app = applicationContext
         // two quick presses are one: the second would only throw away the screen that was just frozen
         val n = intent.getIntExtra("again", 0); if (b == null && n == 0 && now() - last < 1300 || Sess.live?.shown == true) { finish(); return }; last = now(); live = this; val wait = P.wait(app) + if (intent.getBooleanExtra("tile", false)) 150 else 0; val held = Keep.held(app); val asks = P.way(app) == "ask"
-        if (n > 0) seen = n
+        if (n > 0) seen = n; if (held && !asks) Keep.wake(app)
         // opened in half a screen all the same: the half is given back first, and only when the app under it has the whole screen again is it frozen
         val tile = intent.getBooleanExtra("tile", false); if (n == 0) { Sess.careful = tile && held && !asks; Sess.shade = tile }; if (cut() && aside(n)) return
         if (asks || !held) { val go = { called = true; finish(); startActivity(Intent(app, if (asks) Ask::class.java else Main::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) }; if (n == 0) go() else { setContentView(View(this)); h.postDelayed({ if (!isFinishing) go() }, 500) }; return }
