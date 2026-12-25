@@ -29,7 +29,7 @@ for src,dst in ((sys.argv[1],'old.apk'),(sys.argv[2],'new.apk')): sp.run(f'{bt}/
 sh('shell settings put global hide_error_dialogs 1'); sh(f'uninstall {P}'); r=sp.run('adb install old.apk',shell=True,capture_output=True,text=True); print('old',r.stdout,r.stderr); assert 'Success' in r.stdout
 start(); find('Start your first document'); tap('New document'); time.sleep(2); sh(f'shell input text {MARK}sone'); sh('shell input keyevent 66'); sh('shell input text secondsline'); time.sleep(2); find('Saved'); sh('shell input keyevent 4'); time.sleep(1)
 if any('Document text' in n for n,_ in nodes()): sh('shell input keyevent 4'); time.sleep(1)   # 0.2 closes the keyboard first
-tap('Favourite'); time.sleep(1); shot('u1_old'); sh(f'shell am force-stop {P}')
+tap('Add to favourites' if any('Add to favourites' in n for n,_ in nodes()) else 'Favourite'); time.sleep(1); shot('u1_old'); sh(f'shell am force-stop {P}')
 v=lambda: re.search(r'versionCode=(\d+)',sh(f'shell dumpsys package {P}'))[1]
 a=v(); r=sp.run('adb install -r new.apk',shell=True,capture_output=True,text=True); print('new over old',r.stdout,r.stderr); assert 'Success' in r.stdout,'the new build does not install over the old one'; b=v(); print('versionCode',a,'->',b); assert int(b)>int(a)
 sh('logcat -c'); start(); find(MARK); shot('u2_new'); tap('Favourites'); find(MARK); tap(MARK); time.sleep(2); t=' '.join(n for n,_ in nodes()); assert 'secondsline' in t,t; shot('u3_open')
