@@ -31,12 +31,16 @@ def switches(): return sh("settings get secure assist_screenshot_enabled").strip
 def allow():
     """From Android 17: the phone's own question, answered the way he will."""
     sh(f"am start -n {P}/.Main"); time.sleep(3); press("مباشرة"); time.sleep(1.5); shot("before-the-question"); a=press("السماح بمحتوى الشاشة"); time.sleep(3); shot("the-phones-question"); b=press("Allow","Turn on","Yes","OK"); time.sleep(2.5); shot("after-the-question"); print("   switches after his yes:",switches()); ok("the phone's own question was answered",a and b and switches()=="11"); sh("input keyevent 3")
-def role(): sh(f"cmd role add-role-holder android.app.role.ASSISTANT {P}"); time.sleep(2); allow() if API>=37 else (sh("settings put secure assist_screenshot_enabled 1"),sh("settings put secure assist_structure_enabled 1"))
+def role():
+    """The assistant is chosen by hand, press by press, the way he does it."""
+    sh(f"am start -n {P}/.Main"); time.sleep(3); press("مباشرة"); time.sleep(1.5); a=press("اختيار «قَبَس» مساعدًا"); time.sleep(4); shot("the-phones-page"); b=press("Default digital assistant app","Digital assistant app","Digital assistant"); time.sleep(2.5); shot("the-phones-list"); c=press("قَبَس"); time.sleep(2); press("OK"); time.sleep(4); shot("after-his-choice")
+    ok("the assistant was chosen by pressing alone",a and b and c and P in sh("cmd role get-role-holders android.app.role.ASSISTANT"))
+    if API>=37: allow()
 def other(k): sh("logcat -c"); sh(f"am start -n {P}.test/{P}.other.Other --es k {k}"); until(lambda: "DRAWN" in sh("logcat -d -s OTHERAPP:I -v raw"),45); time.sleep(3.5); return {a[1]:list(map(int,a[2:])) for a in (l.split() for l in sh("logcat -d -s OTHERAPP:I -v raw").split("\n")) if a and a[0]=="POS"}
-def copy(n):
+def copy(n,flags=""):
     pos=other("text"); 
     if "a1" not in pos: ok(n+": other app",False); return
-    x,y,w,h=pos["a1"]; sh(f"am start -n {P}/.Go"); r=until(up,20); time.sleep(6); shot("board-"+re.sub(r"\W+","-",n)); print("   switches:",switches()); y0=y+h//2; X=[x+w+14-(w+28)*k//10 for k in range(11)]
+    x,y,w,h=pos["a1"]; sh(f"am start {flags} -n {P}/.Go"); r=until(up,20); time.sleep(6); shot("board-"+re.sub(r"\W+","-",n)); print("   switches:",switches()); y0=y+h//2; X=[x+w+14-(w+28)*k//10 for k in range(11)]
     sh("'"+";".join(f"input motionevent {'DOWN' if k==0 else 'MOVE'} {v} {y0+k//3}" for k,v in enumerate(X))+f";input motionevent UP {X[-1]} {y0+3}'"); time.sleep(5); ok(n+": frozen and read",r)
     for _ in range(3):
         if not press("نسخ الرقم") and up(): D=int(re.findall(r"density: (\d+)",sh("wm density"))[-1])/160; sh(f"input tap {int(x+w-71*D)} {int(y+h/2-41*D)}") # by its place, when the phone gives no list of what is on the screen
@@ -46,6 +50,7 @@ def restart(): adb("reboot"); time.sleep(15); adb("wait-for-device",200); until(
 apk,test=sys.argv[1:3]; print(adb(f"install -r {apk}",300)[-120:],adb(f"install -r {test}",200)[-120:]); sh("svc power stayon true")
 sh(f"am start -n {P}/.Main"); time.sleep(4); ok("settings open",f"{P}/.Main" in sh("dumpsys activity activities")); role(); copy("first time")
 t=sh(f"dumpsys package {P}"); print(re.findall(r"versionName=\S+|versionCode=\d+|targetSdk=\d+",t)[:3])
+copy("opened in half a screen","-f 0x18001000")
 restart(); copy("after a restart")
 adb("root"); time.sleep(3); adb("wait-for-device"); pid=sh(f"pidof {P}").strip(); sh(f"kill -9 {pid}"); time.sleep(3); copy("after being killed")
 print(adb(f"install -r {apk}",300)[-120:]); time.sleep(4); ok("still the phone's assistant after an update",P in sh("cmd role get-role-holders android.app.role.ASSISTANT")); copy("after an update")

@@ -15,4 +15,7 @@ object P {
     /** How long the side panel is given to slide away before the picture is taken. */
     fun wait(c: Context) = sp(c).getInt("wait", 400)
     fun wait(c: Context, v: Int) = sp(c).edit().putInt("wait", v).apply()
+    /** When he was sent to the phone's page to choose the assistant; 0 = not on the way there. */
+    fun sent(c: Context) = sp(c).getLong("sent", 0)
+    fun sent(c: Context, v: Long) = sp(c).edit().putLong("sent", v).commit()
 }

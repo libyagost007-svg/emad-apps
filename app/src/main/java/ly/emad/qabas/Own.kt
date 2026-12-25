@@ -17,7 +17,9 @@ import android.widget.FrameLayout
 
 /** The way that needs no question each time: the app is the phone's digital assistant, and the phone itself hands it the picture and the words of the screen when he calls it. Nothing runs in between. */
 class Keep : VoiceInteractionService() {
-    override fun onReady() { super.onReady(); me = this }
+    override fun onReady() { super.onReady(); me = this
+        // he has just chosen it on the phone's own page: back to the page that says what is next
+        val t = P.sent(this); if (t > 0) { P.sent(this, 0); if (System.currentTimeMillis() - t in 0..180_000) runCatching { startActivity(Intent(this, Main::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } }
     override fun onShutdown() { me = null; super.onShutdown() }
     override fun onDestroy() { me = null; super.onDestroy() }
     fun call() { showSession(Bundle().apply { putBoolean("icon", true) }, VoiceInteractionSession.SHOW_WITH_ASSIST or VoiceInteractionSession.SHOW_WITH_SCREENSHOT) }

@@ -25,9 +25,12 @@ class Notice(c: Context, val w: Words, host: Board.Host) : FrameLayout(c) {
     override fun onAttachedToWindow() { super.onAttachedToWindow(); requestApplyInsets() }
 }
 
+/** The phone's own page where the assistant is chosen. An app may not ask for that role itself: the phone shuts such a question at once and shows nothing. */
 object Setup {
+    const val PATH = "إعدادات الهاتف، ثم التطبيقات، ثم اختيار التطبيقات الافتراضية، ثم تطبيق المساعد الرقمي"
     fun assistant(): Intent = Intent(android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS)
-    fun role(): Intent = Intent("android.intent.action.MANAGE_DEFAULT_APP").putExtra(Intent.EXTRA_PACKAGE_NAME, "ly.emad.qabas").putExtra("android.intent.extra.ROLE_NAME", "android.app.role.ASSISTANT")
+    /** Opens the nearest page this phone has, and says over it what to press there. */
+    fun open(c: Context): Boolean { for (i in listOf(assistant(), Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS), Intent(android.provider.Settings.ACTION_SETTINGS))) if (runCatching { c.startActivity(if (c is android.app.Activity) i else i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) { android.widget.Toast.makeText(c, "اضغط «تطبيق المساعد الرقمي»، ثم اختر «قَبَس».", android.widget.Toast.LENGTH_LONG).show(); return true }; return false }
 }
 
 /** Asks for the screen's content. When the phone shuts its own question at once, as if it had been answered, the settings page opens instead, so a press never leads nowhere. */
@@ -35,5 +38,5 @@ class Permit : android.app.Activity() {
     private var at = 0L
     override fun onCreate(b: android.os.Bundle?) { super.onCreate(b); if (b == null) { at = android.os.SystemClock.uptimeMillis(); val i = Keep.ask(this); try { if (i == null) page() else @Suppress("DEPRECATION") startActivityForResult(i, 1) } catch (e: Exception) { page() } } }
     @Deprecated("") override fun onActivityResult(q: Int, r: Int, d: Intent?) { if (at > 0 && android.os.SystemClock.uptimeMillis() - at < 900 && (Keep.off(this) || Keep.sees(this) != true)) page() else finish() }
-    private fun page() { try { startActivity(Setup.assistant()) } catch (e: Exception) { }; finish() }
+    private fun page() { try { startActivity(Setup.assistant()) } catch (e: Exception) { runCatching { startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) } }; finish() }
 }
