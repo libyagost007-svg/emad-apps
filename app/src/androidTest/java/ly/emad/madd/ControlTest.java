@@ -69,7 +69,7 @@ public class ControlTest {
     @Test public void e_pagesOpen() {
         start(false, true); all("data,hot,plane,loc,saver,nfc,wifi,bt,torch,ring");
         String[][] w = {{"hot", "Tether"}, {"plane", "Network"}, {"loc", "Location"}, {"saver", "BatterySaver"}};
-        for (String[] x : w) { open(); tile(x[0]); must("page of " + x[0], 5000, () -> top().contains("settings")); gone(x[0]); String t = top(); log(API + " " + x[0] + " opens " + t); assertTrue(t, t.contains(x[1])); other(); }
+        for (String[] x : w) { open(); tile(x[0]); must("page of " + x[0], 5000, () -> top().contains("settings")); gone(x[0]); boolean y = until(6000, () -> top().contains(x[1])); log(API + " " + x[0] + " opens " + top()); assertTrue(top(), y); other(); }
         open(); tile("data"); gone("data"); nap(2000); shot("data-panel"); String f = focus(); log(API + " data opens " + f + " / " + top()); assertFalse(f, f.isEmpty() || f.contains("Other")); sh("input keyevent 4"); nap(600); other();
         // long press on a direct button opens its page as well
         open(); int[] m = mid(ui(() -> shade().tile("wifi").box)); swipe(m[0], m[1], m[0], m[1], 800); must("long press", 5000, () -> top().contains("settings")); other();

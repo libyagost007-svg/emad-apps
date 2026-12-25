@@ -347,7 +347,7 @@ final class Shade implements Ctl.Watcher {
         l.addView(noteBox, Ui.top(Ui.lp(Ui.MATCH, 0, 1), d(10)));
         Txt b = t("مسح الكل", 16, Ui.bold, Ui.INK).center();
         b.setBackground(Ui.press(c, Ui.PEARL, 24));
-        b.setOnClickListener(v -> { for (Notes.Note n : Notes.list(c)) if (n.n.isClearable()) Notes.clear(n); Ui.buzz(c, false); });
+        b.setOnClickListener(v -> { Notes.clearAll(c); Ui.buzz(c, false); });
         clearAll = b;
         l.addView(b, Ui.top(Ui.lp(Ui.MATCH, d(48)), d(8)));
         return l;

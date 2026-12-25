@@ -53,7 +53,29 @@ public class Notes extends NotificationListenerService {
         return r;
     }
 
-    static void clear(Note n) { try { if (me != null) me.cancelNotification(n.n.getKey()); } catch (RuntimeException ignored) { } }
+    /** يمسح واحدًا، وملخص مجموعته إن كان آخرها. */
+    static void clear(Note n) {
+        try {
+            if (me == null) return;
+            me.cancelNotification(n.n.getKey());
+            if (!n.n.isGroup()) return;
+            StatusBarNotification head = null;
+            for (StatusBarNotification s : me.getActiveNotifications()) {
+                if (!n.n.getGroupKey().equals(s.getGroupKey()) || s.getKey().equals(n.n.getKey())) continue;
+                if ((s.getNotification().flags & Notification.FLAG_GROUP_SUMMARY) == 0) return;
+                head = s;
+            }
+            if (head != null && head.isClearable()) me.cancelNotification(head.getKey());
+        } catch (RuntimeException ignored) { }
+    }
+
+    /** يمسح كل ما يُمسح، ومعه ملخصات المجموعات، ويترك المشغل. */
+    static void clearAll(Context c) {
+        try {
+            if (me != null) for (StatusBarNotification s : me.getActiveNotifications())
+                if (s.isClearable() && !s.getPackageName().equals(c.getPackageName()) && !s.getNotification().extras.containsKey(Notification.EXTRA_MEDIA_SESSION)) me.cancelNotification(s.getKey());
+        } catch (RuntimeException ignored) { }
+    }
 
     @Override public void onListenerConnected() { me = this; ping(); }
     @Override public void onListenerDisconnected() { me = null; ping(); }
