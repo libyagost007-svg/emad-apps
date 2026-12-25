@@ -224,7 +224,7 @@ public class GuardService extends AccessibilityService {
             if (op == TOGGLE) op = LOCK;
             h.removeCallbacksAndMessages(null); // لا تتداخل مؤقتات عملية سابقة مع هذه
             pinning = false; pinQ.clear();
-            intentIdx = 0; trail.clear(); choosing = false; maxDone = false; pendingChoices = null;
+            intentIdx = 0; reopened = false; trail.clear(); choosing = false; maxDone = false; pendingChoices = null;
             busy = true; listen(); scanning = false; selecting = false; target = name; back = backTo;
             toggled = entered = desiredSet = false; scrolls = 0; confirms = 0; wizardClicks = 0; lostAt = 0; lastSysCheck = 0; sysBefore = null; settled = false; settling = false; finishing = false; lastClickAt = 0; lastScrollAt = 0; lastWasSwipe = false; listEnd = false; clickedNav.clear(); sawSimPage = false; navClicks = 0; dismissClicks = 0; sawSimPage = false; navClicks = 0; dismissClicks = 0; lastSig = null;
             start = SystemClock.elapsedRealtime();
@@ -246,7 +246,7 @@ public class GuardService extends AccessibilityService {
             if (busy) return;
             pinning = false; pinQ.clear();
             h.removeCallbacksAndMessages(null);
-            intentIdx = 0; trail.clear();
+            intentIdx = 0; reopened = false; trail.clear();
             busy = true; listen(); scanning = true; selecting = false; back = backTo; target = null;
             toggled = entered = desiredSet = false; scrolls = 0; confirms = 0; wizardClicks = 0; lostAt = 0; lastSysCheck = 0; sysBefore = null; settled = false; settling = false; finishing = false; lastClickAt = 0; lastScrollAt = 0; lastWasSwipe = false; listEnd = false; clickedNav.clear(); sawSimPage = false; navClicks = 0; dismissClicks = 0;
             found.clear(); section = -1; stillPages = 0; lastSig = null;
@@ -268,7 +268,7 @@ public class GuardService extends AccessibilityService {
             pinning = false; pinQ.clear();
             op = operation; netArg = arg;
             h.removeCallbacksAndMessages(null);
-            intentIdx = 0; trail.clear();
+            intentIdx = 0; reopened = false; trail.clear();
             busy = true; listen(); scanning = false; selecting = true; target = name; back = backTo;
             entered = false; selPicked = false; selNav = 0; clickedNav.clear(); dismissClicks = 0;
             scrolls = 0; lastSig = null; toggled = false; desiredSet = false; lostAt = 0; confirms = 0;
@@ -508,6 +508,7 @@ public class GuardService extends AccessibilityService {
     }
 
     private int intentIdx;
+    private boolean reopened;
     private long openedAt;
 
     /** قائمة صفحات الإعدادات الحقيقية (للتشغيل من نشاط في المقدمة — يتجاوز حظر أندرويد للتشغيل من الخلفية). */
@@ -592,7 +593,11 @@ public class GuardService extends AccessibilityService {
         for (AccessibilityNodeInfo r : all) if (settingsLike(r)) ok.add(r);
         if (ok.isEmpty() && SystemClock.elapsedRealtime() - openedAt > 2200) {
             tr("no settings window (" + pkgs(all) + ") -> next page");
-            if (!openSettings()) tr("no more pages");
+            if (!openSettings()) {
+                // الصفحة اللي فتحناها تسكّرت قبل ما تبان (رجوع من تطبيق ثاني، ولا أندرويد أجّل فتحها): نفتحوها مرة ثانية من الأول
+                if (!reopened) { reopened = true; intentIdx = 0; tr("reopen first page"); openSettings(); }
+                else tr("no more pages");
+            }
         }
         return ok;
     }
