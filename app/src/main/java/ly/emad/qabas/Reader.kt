@@ -1,0 +1,124 @@
+package ly.emad.qabas
+
+import ai.onnxruntime.OnnxTensor
+import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtSession
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.RectF
+import org.json.JSONArray
+import java.nio.FloatBuffer
+import java.nio.LongBuffer
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+/** Reads a line of the frozen picture inside the phone. PP-OCRv5 finds the lines, Waraqa reads Arabic, and every number is read again by a second reader, several times. What comes back is only text. */
+object Reader {
+    private enum class Net(val file: String) { LINES("lines"), ARABIC("reader"), LATIN("latin") }
+    private val env by lazy { OrtEnvironment.getEnvironment() }
+    private val open = HashMap<Net, OrtSession>()
+    private var arabic: List<String>? = null
+    private var latin: List<String>? = null
+
+    @Synchronized private fun <T> use(c: Context, n: Net, f: (OrtSession) -> T): T = f(open.getOrPut(n) { val b = c.assets.open("m/${n.file}.onnx").use { it.readBytes() }
+        OrtSession.SessionOptions().use { o -> o.setIntraOpNumThreads(min(4, max(2, Runtime.getRuntime().availableProcessors() / 2))); o.setCPUArenaAllocator(false); o.setMemoryPatternOptimization(false); env.createSession(b, o) } })
+    @Synchronized fun close() { open.values.forEach { it.close() }; open.clear() }
+    /** Opens the readers ahead of the first selection. */
+    fun warm(c: Context) { for (n in Net.entries) use(c, n) { } }
+
+    /** The networks take a plain picture in memory. */
+    fun soft(b: Bitmap): Bitmap = if (b.config == Bitmap.Config.ARGB_8888) b else b.copy(Bitmap.Config.ARGB_8888, false)
+    private fun shrink(b: Bitmap, w: Int, h: Int): Bitmap { var s = b; while (s.width >= w * 2 && s.height >= h * 2) s = Bitmap.createScaledBitmap(s, s.width / 2, s.height / 2, true); return if (s.width == w && s.height == h) s else Bitmap.createScaledBitmap(s, w, h, true) }
+
+    /** Where there is writing: one box for each stretch of a line. */
+    fun zones(c: Context, im: Bitmap): List<RectF> {
+        val r = min(1f, 1472f / max(im.width, im.height)); val w = max(32, (im.width * r / 32).roundToInt() * 32); val h = max(32, (im.height * r / 32).roundToInt() * 32); val n = w * h
+        val p = IntArray(n); shrink(im, w, h).getPixels(p, 0, w, 0, 0, w, h); val f = FloatArray(3 * n)
+        for (i in 0 until n) { f[i] = ((p[i] and 255) / 255f - .485f) / .229f; f[n + i] = ((p[i] shr 8 and 255) / 255f - .456f) / .224f; f[2 * n + i] = ((p[i] shr 16 and 255) / 255f - .406f) / .225f }
+        val o = use(c, Net.LINES) { s -> OnnxTensor.createTensor(env, FloatBuffer.wrap(f), longArrayOf(1, 3, h.toLong(), w.toLong())).use { t -> s.run(mapOf(s.inputNames.first() to t)).use { r -> (r[0] as OnnxTensor).floatBuffer.let { b -> FloatArray(b.remaining()).also { b.get(it) } } } } }
+        return blobs(o, w, h, im.width / w.toFloat(), im.height / h.toFloat()).filter { it.width() >= 6 && it.height() >= 8 }.onEach { it.intersect(0f, 0f, im.width.toFloat(), im.height.toFloat()) }.sortedBy { it.centerY() }
+    }
+    private fun blobs(o: FloatArray, w: Int, h: Int, kx: Float, ky: Float): List<RectF> {
+        val seen = BooleanArray(o.size); val q = IntArray(o.size); val out = ArrayList<RectF>()
+        for (s in o.indices) { if (seen[s] || o[s] <= .3f) continue; var a = 0; var e = 0; q[e++] = s; seen[s] = true; var sum = 0f; var x0 = w; var x1 = 0; var y0 = h; var y1 = 0
+            while (a < e) { val i = q[a++]; val x = i % w; val y = i / w; sum += o[i]; x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y)
+                for (dy in -1..1) for (dx in -1..1) { val X = x + dx; val Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; val j = Y * w + X; if (!seen[j] && o[j] > .3f) { seen[j] = true; q[e++] = j } } }
+            if (e < 10 || sum / e < .5f) continue; val L = x1 - x0 + 1f; val T = y1 - y0 + 1f; val d = L * T * 1.6f / (2 * (L + T)); out += RectF((x0 - d) * kx, (y0 - d) * ky, (x1 + 1 + d) * kx, (y1 + 1 + d) * ky) }
+        return out
+    }
+
+    /** A piece of the picture with some room around it; beyond the picture its edge colour goes on. */
+    private fun cut(im: Bitmap, b: RectF, ax: Float, ay: Float): Bitmap {
+        val W = b.width() + 2 * ax; val H = b.height() + 2 * ay; val k = if (H > 128) 128f / H else 1f; val o = Bitmap.createBitmap(max(8, (W * k).roundToInt()), max(8, (H * k).roundToInt()), Bitmap.Config.ARGB_8888)
+        o.eraseColor(im.getPixel(b.left.toInt().coerceIn(0, im.width - 1), b.top.toInt().coerceIn(0, im.height - 1)) or (255 shl 24)); val m = Matrix(); m.setTranslate(-(b.left - ax), -(b.top - ay)); m.postScale(o.width / W, o.height / H); Canvas(o).drawBitmap(im, m, Paint(Paint.FILTER_BITMAP_FLAG)); return o
+    }
+    private fun ends(g: IntArray): Pair<Int, Int> { val h = IntArray(256); for (v in g) h[v]++; fun p(q: Float): Int { var k = (g.size * q).toInt(); for (i in 0..255) { k -= h[i]; if (k < 0) return i }; return 255 }; return p(.01f) to p(.99f) }
+    private fun pick(l: FloatBuffer, n: Int, k: Int, abc: List<String>, logs: Boolean): List<Glyph> { val o = ArrayList<Glyph>(); var prev = 0
+        for (i in 0 until n) { var b = 0; var v = l.get(i * k); for (j in 1 until k) { val x = l.get(i * k + j); if (x > v) { v = x; b = j } }; if (b != 0 && b != prev && b <= abc.size) for (c in abc[b - 1]) o += Glyph(c, (i + .5f) / n, if (logs) exp(v) else v); prev = b }
+        return o }
+
+    /** Waraqa: Arabic and mixed lines, letters in reading order. */
+    private fun arabic(c: Context, b: Bitmap): List<Glyph> {
+        val W = (b.width * 64f / b.height).roundToInt().coerceIn(8, 2048); val p = IntArray(W * 64); shrink(b, W, 64).getPixels(p, 0, W, 0, 0, W, 64)
+        val g = IntArray(p.size) { ((p[it] shr 16 and 255) * 77 + (p[it] shr 8 and 255) * 150 + (p[it] and 255) * 29) shr 8 }; var (lo, hi) = ends(g); val mid = (lo + hi) / 2f
+        if (hi - lo > 12 && g.count { it > mid } < g.size / 2) { for (i in g.indices) g[i] = 255 - g[i]; val t = lo; lo = 255 - hi; hi = 255 - t }
+        if (hi - lo in 3..99) { val k = 255f / (hi - lo); for (i in g.indices) g[i] = ((g[i] - lo) * k).roundToInt().coerceIn(0, 255) }
+        val P = (W + 16 + 3) / 4 * 4; val f = FloatArray(P * 64); for (y in 0 until 64) for (x in 0 until W) f[y * P + x] = 1f - g[y * W + x] / 255f
+        return use(c, Net.ARABIC) { s -> val abc = arabic ?: JSONArray(s.metadata.customMetadata["alphabet"]!!).let { a -> List(a.length()) { a.getString(it) } }.also { arabic = it }
+            OnnxTensor.createTensor(env, FloatBuffer.wrap(f), longArrayOf(1, 1, 64, P.toLong())).use { a -> OnnxTensor.createTensor(env, LongBuffer.wrap(longArrayOf(W.toLong())), longArrayOf(1)).use { w -> s.run(mapOf("image" to a, "widths" to w)).use { r ->
+                val t = r[0] as OnnxTensor; pick(t.floatBuffer, min((r[1] as OnnxTensor).longBuffer.get(0).toInt(), t.info.shape[1].toInt()), t.info.shape[2].toInt(), abc, true) } } } }
+    }
+    /** The second reader: Latin letters and western digits. */
+    private fun latin(c: Context, b: Bitmap, stretch: Float = 1f): List<Glyph> {
+        val W = max(8, (b.width * 48f / b.height * stretch).roundToInt()); val P = max(160, W); val p = IntArray(W * 48); shrink(b, W, 48).getPixels(p, 0, W, 0, 0, W, 48); val n = P * 48; val f = FloatArray(3 * n)
+        for (y in 0 until 48) for (x in 0 until W) { val v = p[y * W + x]; val i = y * P + x; f[i] = (v and 255) / 127.5f - 1; f[n + i] = (v shr 8 and 255) / 127.5f - 1; f[2 * n + i] = (v shr 16 and 255) / 127.5f - 1 }
+        val g = use(c, Net.LATIN) { s -> val abc = latin ?: (c.assets.open("m/latin.txt").bufferedReader().readLines().filter { it.isNotEmpty() } + " ").also { latin = it }
+            OnnxTensor.createTensor(env, FloatBuffer.wrap(f), longArrayOf(1, 3, 48, P.toLong())).use { t -> s.run(mapOf(s.inputNames.first() to t)).use { r -> val o = r[0] as OnnxTensor; pick(o.floatBuffer, o.info.shape[1].toInt(), o.info.shape[2].toInt(), abc, false) } } }
+        return g.map { Glyph(it.c, it.x * P / W, it.p) }.filter { it.x <= 1.02f }
+    }
+    private fun str(g: List<Glyph>) = String(CharArray(g.size) { g[it].c })
+    /** Between digits the letters O, I and l are digits. */
+    private fun mend(g: List<Glyph>): List<Glyph> { val d = g.count { it.c.isDigit() }; if (d < 4 || d < g.count { it.c != ' ' } * .7f) return g; return g.mapIndexed { i, x -> val c = when (x.c) { 'O', 'o', 'Q', 'D' -> '0'; 'I', 'l', '|' -> '1'; else -> x.c }; if (c != x.c && ((i > 0 && g[i - 1].c.isDigit()) || (i + 1 < g.size && g[i + 1].c.isDigit()))) Glyph(c, x.x, min(x.p, .75f)) else x } }
+
+    private class Tok(val g: List<Glyph>) { val s = str(g); val a = g.minOf { it.x }; val b = g.maxOf { it.x }; val p = g.minOf { it.p } }
+    private fun toks(g: List<Glyph>): List<Tok> { val o = ArrayList<Tok>(); var c = ArrayList<Glyph>(); for (x in g) if (x.c == ' ') { if (c.isNotEmpty()) o += Tok(c); c = ArrayList() } else c += x; if (c.isNotEmpty()) o += Tok(c); return o }
+    private fun ascii(s: String) = s.any { it in '0'..'9' || it in 'A'..'Z' || it in 'a'..'z' }
+    private fun old(s: String) = s.any { it in '٠'..'٩' || it in '۰'..'۹' }
+
+    /** A number is trusted when three looks at it agree and no digit was weak. Gives the places to be checked. */
+    private fun doubt(c: Context, im: Bitmap, box: RectF, t: Tok): Pair<Set<Int>, String?> {
+        val weak = t.g.indices.filter { t.g[it].p < .72f && !Order.rtl(t.g[it].c) }.toMutableSet(); var alt: String? = null
+        val looks = listOf(latin(c, cut(im, box, 0f, 0f), 1.12f), latin(c, cut(im, box, box.height() * .1f, box.height() * .14f)))
+        for (l in looks) { val s = str(mend(l)).replace(" ", ""); if (s != t.s && Order.digits(s) != Order.digits(t.s)) { alt = alt ?: s; weak += Match.differ(t.s, s) } }
+        return weak to alt
+    }
+
+    /** One line, its words in reading order, boxes in the picture's pixels. */
+    fun line(c: Context, im: Bitmap, z: RectF): List<Match.Word> {
+        val ax = z.height() * .22f; val ay = z.height() * .06f; val strip = cut(im, z, ax, ay); val W = z.width() + 2 * ax; val x0 = z.left - ax; fun X(u: Float) = x0 + u * W
+        val seen = arabic(c, strip); val hasArabic = seen.count { Order.rtl(it.c) } >= 1 || old(str(seen)); val out = ArrayList<Match.Word>()
+        val second = if (!hasArabic || seen.count { Order.rtl(it.c) } < seen.size * .34f && !old(str(seen))) mend(latin(c, strip)) else null
+        // a line with no Arabic in it belongs to the second reader
+        if (second != null && second.isNotEmpty() && (!hasArabic || second.map { it.p }.average() > .9 && second.count { it.c != ' ' } >= seen.count { it.c != ' ' })) {
+            val t = toks(second); for ((i, k) in t.withIndex()) { val l = if (i == 0) z.left else X((t[i - 1].b + k.a) / 2); val r = if (i == t.size - 1) z.right else X((k.b + t[i + 1].a) / 2); val box = room(k, l, r, z, ::X)
+                val (bad, alt) = if (k.s.count { it.isDigit() } >= 3) doubt(c, im, box, k) else emptySet<Int>() to null; out += Match.Word(k.s, box.left, box.right, k.p, bad, alt) }
+            return out }
+        val t = toks(Order.logical(seen)); val bySight = t.sortedBy { it.a }
+        for (k in t) { val at = bySight.indexOf(k); val l = if (at == 0) z.left else X((bySight[at - 1].b + k.a) / 2); val r = if (at == bySight.size - 1) z.right else X((k.b + bySight[at + 1].a) / 2); val box = room(k, l, r, z, ::X)
+            if (ascii(k.s) && k.s.none { Order.rtl(it) }) { val g = mend(latin(c, cut(im, box, 0f, ay))); val n = Tok(g.filter { it.c != ' ' }.ifEmpty { k.g }); val fits = Order.alike(n.s, k.s) >= .5f || k.p < .6f
+                val w = if (fits) n else k; val (bad, alt) = if (w.s.count { it.isDigit() } >= 3) doubt(c, im, box, w) else emptySet<Int>() to null; out += Match.Word(w.s, box.left, box.right, w.p, if (fits) bad else w.s.indices.toSet(), alt) }
+            // old Arabic digits have no second reader yet: always to be checked
+            else out += Match.Word(k.s, box.left, box.right, k.p, if (old(k.s)) k.s.indices.filter { old(k.s[it].toString()) }.toSet() else emptySet()) }
+        return out
+    }
+    /** From the middle of the gap before a word to the middle of the gap after it, but never far from its letters. */
+    private fun room(k: Tok, l: Float, r: Float, z: RectF, X: (Float) -> Float): RectF { val m = z.height() * .62f; return RectF(max(l, X(k.a) - m).coerceAtLeast(z.left - z.height() * .1f), z.top, min(r, X(k.b) + m).coerceAtMost(z.right + z.height() * .1f), z.bottom).also { if (it.width() < 4) it.right = it.left + 4 } }
+}

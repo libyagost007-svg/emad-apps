@@ -1,0 +1,67 @@
+package ly.emad.qabas
+
+import android.app.KeyguardManager
+import android.app.assist.AssistStructure
+import android.app.role.RoleManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.os.Build
+import android.os.Bundle
+import android.service.voice.VoiceInteractionService
+import android.service.voice.VoiceInteractionSession
+import android.service.voice.VoiceInteractionSessionService
+import android.view.View
+import android.view.WindowManager
+import android.widget.FrameLayout
+
+/** The way that needs no question each time: the app is the phone's digital assistant, and the phone itself hands it the picture and the words of the screen when he calls it. Nothing runs in between. */
+class Keep : VoiceInteractionService() {
+    override fun onReady() { super.onReady(); me = this }
+    override fun onShutdown() { me = null; super.onShutdown() }
+    override fun onDestroy() { me = null; super.onDestroy() }
+    fun call() { showSession(Bundle().apply { putBoolean("icon", true) }, VoiceInteractionSession.SHOW_WITH_ASSIST or VoiceInteractionSession.SHOW_WITH_SCREENSHOT) }
+    companion object {
+        @Volatile var me: Keep? = null; private set
+        fun held(c: Context) = c.getSystemService(RoleManager::class.java).let { it.isRoleAvailable(RoleManager.ROLE_ASSISTANT) && it.isRoleHeld(RoleManager.ROLE_ASSISTANT) }
+        /** From Android 17 the phone asks once whether the assistant may see the screen. true / false, or null where there is no such question. */
+        fun sees(c: Context): Boolean? = if (Build.VERSION.SDK_INT < 37) null else runCatching { val k = Class.forName("android.app.voiceinteraction.VoiceInteractionManager"); k.getMethod("canReadScreenContext").invoke(c.getSystemService(k)) as Boolean }.getOrNull()
+        fun ask(c: Context): Intent? = runCatching { val k = Class.forName("android.app.voiceinteraction.VoiceInteractionManager"); k.getMethod("createRequestReadScreenContextIntent").invoke(c.getSystemService(k)) as Intent }.getOrNull()
+    }
+}
+
+class Sessions : VoiceInteractionSessionService() { override fun onNewSession(a: Bundle?): VoiceInteractionSession = Sess(this) }
+
+/** The frozen screen, laid over whatever app he is in. */
+class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
+    private lateinit var root: FrameLayout; var board: Board? = null; private set; var shown = false; private set
+    private var nodes: List<Node> = emptyList(); private var blocked = false; private val late = Runnable { if (board == null && shown) say(Words.LATE) }
+    init { setTheme(R.style.Clear) }
+    override fun onCreate() { super.onCreate(); live = this; Look.init(context); window.window?.let { w -> w.setDecorFitsSystemWindows(false); w.setBackgroundDrawable(null); w.attributes = w.attributes.also { it.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS; it.title = "qabas-board" }; w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING); w.statusBarColor = 0; w.navigationBarColor = 0; w.isNavigationBarContrastEnforced = false } }
+    override fun onCreateContentView(): View = FrameLayout(context).also { root = it; it.layoutDirection = View.LAYOUT_DIRECTION_RTL }
+    override fun onComputeInsets(o: Insets) { super.onComputeInsets(o); o.contentInsets.set(0, 0, 0, 0); o.touchableInsets = Insets.TOUCHABLE_INSETS_FRAME }
+    override fun onShow(a: Bundle?, f: Int) {
+        super.onShow(a, f); clear(); shown = true; setKeepAwake(false)
+        // over the lock screen nothing is taken
+        if (context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) { say(Words.LOCKED); return }
+        if (f and SHOW_WITH_SCREENSHOT == 0) { say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }
+        root.postDelayed(late, 4000)
+    }
+    override fun onHandleScreenshot(b: Bitmap?) { Go.leave(); root.removeCallbacks(late); if (!shown || root.childCount > 0) return; if (b == null) { say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }; if (blocked || Scene.dark(b)) { say(Words.SHUT); return }
+        val v = Board(context, b, this); board = v; root.addView(v, FrameLayout.LayoutParams(-1, -1)); v.start(); if (nodes.isNotEmpty()) v.say(nodes) }
+    override fun onHandleAssist(s: AssistState) { val t = s.assistStructure ?: return; if (t.activityComponent?.packageName == context.packageName && t.activityComponent.className.endsWith(".Go")) return; val o = ArrayList<Node>(); var shut = false
+        fun walk(n: AssistStructure.ViewNode, x: Float, y: Float, d: Int) { if (n.isAssistBlocked) { shut = true; return }; if (n.visibility != View.VISIBLE || d > 200 || o.size > 3000) return; val l = x + n.left; val u = y + n.top; val q = n.text; if (!q.isNullOrBlank() && n.width > 0 && n.height > 0) o += Node(q.toString().take(6000), l, u, l + n.width, u + n.height); for (i in 0 until n.childCount) walk(n.getChildAt(i), l - n.scrollX, u - n.scrollY, d + 1) }
+        for (i in 0 until t.windowNodeCount) { val w = t.getWindowNodeAt(i); runCatching { walk(w.rootViewNode, w.left.toFloat(), w.top.toFloat(), 0) } }
+        if (shut && o.isEmpty()) blocked = true; if (!shown) return
+        nodes = nodes + o; if (blocked && nodes.isEmpty() && board == null && root.childCount == 0) return; board?.say(nodes) }
+    private fun say(w: Words) { Go.leave(); root.removeAllViews(); root.addView(Notice(context, w, this), FrameLayout.LayoutParams(-1, -1)) }
+    private fun clear() { root.removeCallbacks(late); board?.end(); board = null; nodes = emptyList(); blocked = false; root.removeAllViews() }
+    override fun onHide() { shown = false; clear(); Scene.pool.execute { if (!shown) Reader.close() }; super.onHide() }
+    override fun onDestroy() { if (live === this) live = null; board?.end(); super.onDestroy() }
+    override fun onBackPressed() = hide()
+    override fun onCloseSystemDialogs() = hide()
+    override fun onConfigurationChanged(n: android.content.res.Configuration) { super.onConfigurationChanged(n); if (shown && board != null) { val s = context.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds; val p = board!!.scene.shown; if ((s.width() > s.height()) != (p.width > p.height)) hide() } }
+    override fun close() = hide()
+    override fun go(i: Intent): Boolean = try { context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); hide(); true } catch (e: Exception) { false }
+    companion object { @Volatile var live: Sess? = null; private set }
+}

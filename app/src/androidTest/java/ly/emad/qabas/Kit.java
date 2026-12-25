@@ -1,0 +1,74 @@
+package ly.emad.qabas;
+
+import static org.junit.Assert.*;
+import android.app.Instrumentation;
+import android.app.UiAutomation;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.graphics.*;
+import android.os.*;
+import android.view.*;
+import androidx.test.platform.app.InstrumentationRegistry;
+import java.io.*;
+import java.util.*;
+import java.util.concurrent.Callable;
+import java.util.concurrent.atomic.AtomicReference;
+
+/** Hands and eyes of the device tests: a real finger through the input system, and the state of the app read inside its process. */
+class Kit {
+    static final Instrumentation I = InstrumentationRegistry.getInstrumentation(); static final Context C = I.getTargetContext(); static final UiAutomation U = I.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
+    static final String ME = "ly.emad.qabas"; static final int API = Build.VERSION.SDK_INT; static final float D = C.getResources().getDisplayMetrics().density; static final File OUT = C.getExternalFilesDir(null);
+    interface Ok { boolean is() throws Exception; }
+    static String sh(String c) { try (InputStream i = new ParcelFileDescriptor.AutoCloseInputStream(U.executeShellCommand(c))) { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[16384]; int n; while ((n = i.read(b)) > 0) o.write(b, 0, n); return o.toString("UTF-8"); } catch (Exception e) { throw new RuntimeException(e); } }
+    static void nap(long m) { SystemClock.sleep(m); }
+    static boolean until(long ms, Ok o) { long t = SystemClock.uptimeMillis() + ms; do { try { if (o.is()) return true; } catch (Exception ignored) { } nap(40); } while (SystemClock.uptimeMillis() < t); return false; }
+    static void must(String what, long ms, Ok o) { if (!until(ms, o)) { shot("FAIL-" + what.replaceAll("[^a-zA-Z0-9]+", "-")); fail(what + " | " + state()); } }
+    static <T> T ui(Callable<T> c) { AtomicReference<T> r = new AtomicReference<>(); AtomicReference<Throwable> x = new AtomicReference<>(); I.runOnMainSync(() -> { try { r.set(c.call()); } catch (Throwable e) { x.set(e); } }); if (x.get() != null) throw new RuntimeException(x.get()); return r.get(); }
+    static void log(String s) { android.util.Log.i("QABASTEST", s); try (FileWriter w = new FileWriter(new File(OUT, "log.txt"), true)) { w.write(s + "\n"); } catch (Exception ignored) { } }
+    static void shot(String n) { try { Bitmap b = U.takeScreenshot(); if (b == null) return; try (FileOutputStream f = new FileOutputStream(new File(OUT, API + "-" + n + ".png"))) { b.copy(Bitmap.Config.ARGB_8888, false).compress(Bitmap.CompressFormat.PNG, 90, f); } } catch (Exception ignored) { } }
+    static String state() { return ui(() -> { Sess s = Sess.Companion.getLive(); Board b = board0(); return "sess=" + (s == null ? "none" : "shown=" + s.getShown()) + " board=" + (b == null ? "none" : "ready=" + b.getReady() + " rows=" + (b.getScene().getRows() == null ? -1 : b.getScene().getRows().size()) + " chosen=" + b.getChosen() + " target=" + b.getTarget() + " sure=" + b.getSure() + " own=" + b.getOwn() + " said=" + b.getSaid() + " last=" + b.getLast() + " broken=" + b.getScene().getBroken()) + " ask=" + (Ask.Companion.getLive() != null); }) + " top=" + top(); }
+    static String top() { java.util.regex.Matcher m = java.util.regex.Pattern.compile("ResumedActivity[=:].*? (\\S+/\\S+)").matcher(sh("dumpsys activity activities")); return m.find() ? m.group(1) : "?"; }
+
+    static void ready() { sh("input keyevent 224"); sh("wm dismiss-keyguard"); sh("settings put system screen_off_timeout 1800000"); sh("settings put secure immersive_mode_confirmations confirmed"); sh("settings put system accelerometer_rotation 0"); sh("settings put system user_rotation 0"); }
+    static void see(boolean y) { sh("settings put secure assist_screenshot_enabled " + (y ? 1 : 0)); sh("settings put secure assist_structure_enabled " + (y ? 1 : 0)); }
+    static void role(boolean y) { sh("cmd role " + (y ? "add" : "remove") + "-role-holder android.app.role.ASSISTANT " + ME); if (y) { must("assistant up", 15000, () -> Keep.Companion.getMe() != null); see(true); } nap(400); }
+    static void prefs(String way) { ui(() -> { C.getSharedPreferences("p", 0).edit().clear().putString("way", way).commit(); return 0; }); }
+    static void own() { ready(); prefs("own"); role(true); }
+    static Map<String, int[]> pos = new HashMap<>();
+    /** Opens the other app and learns where it put its texts. */
+    static void other(String k) { sh("logcat -c"); sh("am start -n " + ME + ".test/" + ME + ".other.Other --es k " + k); must("other app", 9000, () -> top().contains("other.Other")); nap(1500); pos.clear(); for (String l : sh("logcat -d -s OTHERAPP:I -v raw").split("\n")) if (l.startsWith("POS ")) { String[] a = l.split(" "); pos.put(a[1], new int[]{Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4]), Integer.parseInt(a[5])}); } }
+    static void icon() { sh("am start -n " + ME + "/.Go"); }
+    static Board board0() { Sess s = Sess.Companion.getLive(); if (s != null && s.getShown() && s.getBoard() != null) return s.getBoard(); Ask a = Ask.Companion.getLive(); return a == null ? null : a.getBoard(); }
+    static Board board() { return ui(Kit::board0); }
+    static void frozen() { must("frozen", 15000, () -> board() != null); must("lines found", 25000, () -> ui(() -> board0().getReady())); nap(700); }
+    static void freeze() { icon(); frozen(); }
+    static void closed() { must("closed", 6000, () -> board() == null); nap(500); }
+    static void shut() { ui(() -> { Sess s = Sess.Companion.getLive(); if (s != null && s.getShown()) s.hide(); Ask a = Ask.Companion.getLive(); if (a != null) a.finish(); return 0; }); until(4000, () -> board() == null); nap(400); }
+
+    static void touch(long down, long at, int what, float x, float y) { MotionEvent e = MotionEvent.obtain(down, at, what, x, y, 1, 1, 0, 1, 1, 0, 0); e.setSource(InputDevice.SOURCE_TOUCHSCREEN); U.injectInputEvent(e, false); e.recycle(); }
+    /** A finger along the points, one report every 8 ms. */
+    static void draw(int ms, float... xy) { int n = Math.max(6, ms / 8), s = xy.length / 2 - 1; long t0 = SystemClock.uptimeMillis(); for (int i = 0; i <= n; i++) { long t = t0 + (long) ms * i / n, w = t - SystemClock.uptimeMillis(); if (w > 0) nap(w); float q = (float) i / n * s; int k = Math.min(s - 1, (int) q); q -= k; touch(t0, t, i == 0 ? 0 : 2, xy[2 * k] + (xy[2 * k + 2] - xy[2 * k]) * q, xy[2 * k + 1] + (xy[2 * k + 3] - xy[2 * k + 1]) * q); } touch(t0, t0 + ms + 1, 1, xy[xy.length - 2], xy[xy.length - 1]); nap(60); }
+    static int[] at(String k) { int[] p = pos.get(k); assertNotNull("place of " + k + " in " + pos.keySet(), p); return p; }
+    /** A stroke over a text of the other app, a little wobbly like a real one. */
+    static void stroke(String k) { int[] p = at(k); float y = p[1] + p[3] * .55f, x0 = p[0] + p[2] + 6 * D, x1 = p[0] - 6 * D; draw(380, x0, y - 3 * D, (x0 + x1) / 2, y + 2 * D, x1, y + 4 * D); done(); }
+    static void loop(float l, float t, float r, float b) { float x = (l + r) / 2, y = (t + b) / 2; draw(620, x, t, l + (x - l) * .3f, t + (y - t) * .3f, l, y, l + (x - l) * .3f, b - (b - y) * .3f, x, b, r - (r - x) * .3f, b - (b - y) * .3f, r, y, r - (r - x) * .3f, t + (y - t) * .3f, x + 4 * D, t + 5 * D); done(); }
+    static void done() { must("answer after the stroke", 25000, () -> ui(() -> board0() != null && board0().getReady() && (!board0().getTarget().isEmpty() || find0(board0(), "نسخ الصورة") != null || find0(board0(), "لا يوجد نص هنا") != null))); nap(350); }
+    static String chosen() { return ui(() -> board0().getChosen()); }
+    static String target() { return ui(() -> board0().getTarget()); }
+    static String clip() { return ui(() -> { android.content.ClipData c = C.getSystemService(ClipboardManager.class).getPrimaryClip(); return c == null ? "" : String.valueOf(c.getItemAt(0).getUri() != null ? c.getItemAt(0).getUri() : c.getItemAt(0).getText()); }); }
+    static String mail(String action) { return sh("dumpsys activity activities"); }
+
+    static View find(View r, String d) { return ui(() -> find0(r, d)); }
+    static View find0(View r, String d) { if (r.getVisibility() != View.VISIBLE) return null; if (r.getContentDescription() != null && r.getContentDescription().toString().startsWith(d)) return r; if (r instanceof android.widget.TextView && ((android.widget.TextView) r).getText().toString().startsWith(d)) return r; if (r instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) r).getChildCount(); i++) { View x = find0(((ViewGroup) r).getChildAt(i), d); if (x != null) return x; } return null; }
+    @SuppressWarnings("unchecked") static View any(String d) { return ui(() -> { List<View> l = android.view.inspector.WindowInspector.getGlobalWindowViews(); for (int i = l.size() - 1; i >= 0; i--) { View x = find0(l.get(i), d); if (x != null) return x; } return null; }); }
+    static void tap(View v) { int[] m = ui(() -> { int[] a = new int[2]; v.getLocationOnScreen(a); return new int[]{a[0] + v.getWidth() / 2, a[1] + v.getHeight() / 2}; }); long t = SystemClock.uptimeMillis(); touch(t, t, 0, m[0], m[1]); nap(50); touch(t, t + 50, 1, m[0], m[1]); nap(120); }
+    static void press(String d) { View[] v = new View[1]; must("button " + d.length() + " " + d, 6000, () -> (v[0] = any(d)) != null); nap(150); tap(v[0]); }
+    static String notice() { return ui(() -> { for (View v : android.view.inspector.WindowInspector.getGlobalWindowViews()) { Notice n = note0(v); if (n != null) return n.getW().name(); } return ""; }); }
+    static Notice note0(View v) { if (v instanceof Notice) return (Notice) v; if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) { Notice n = note0(((ViewGroup) v).getChildAt(i)); if (n != null) return n; } return null; }
+
+    /** Everything written lies inside the screen and no line is cut by its own box. */
+    static void fits(String what) { Point s = new Point(); C.getSystemService(WindowManager.class).getDefaultDisplay().getRealSize(s); String bad = ui(() -> { StringBuilder b = new StringBuilder(); List<View> l = android.view.inspector.WindowInspector.getGlobalWindowViews(); fit0(l.get(l.size() - 1), s, b, false); return b.toString(); }); if (!bad.isEmpty()) { shot("FIT-" + what); fail(what + " doesn't fit: " + bad); } }
+    private static void fit0(View v, Point s, StringBuilder b, boolean side) { if (v.getVisibility() != View.VISIBLE || v.getAlpha() == 0) return; if (v instanceof android.widget.HorizontalScrollView) side = true;
+        if (v instanceof android.widget.TextView && ((android.widget.TextView) v).length() > 0) { android.widget.TextView t = (android.widget.TextView) v; int[] a = new int[2]; v.getLocationOnScreen(a); if (!side && a[0] < -1 || a[1] < -1 || !side && a[0] + v.getWidth() > s.x + 1 || a[1] + v.getHeight() > s.y + 1) b.append(t.getText()).append(" outside; "); android.text.Layout l = t.getLayout(); if (l != null && t.getMaxLines() != 5 && l.getHeight() + v.getPaddingTop() + v.getPaddingBottom() > v.getHeight() + 2) b.append(t.getText()).append(" cut; "); if (l != null && t.getMaxLines() == 1) for (int i = 0; i < l.getLineCount(); i++) if (l.getEllipsisCount(i) > 0) b.append(t.getText()).append(" shortened; "); }
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) fit0(((ViewGroup) v).getChildAt(i), s, b, side); }
+}

@@ -1,0 +1,59 @@
+package ly.emad.qabas
+
+import org.junit.Assert.*
+import org.junit.Test
+
+/** Every name and number here is invented. */
+class LogicTest {
+    private fun kinds(s: String) = Kind.all(s).map { it.k.name + ":" + it.clean }
+    @Test fun phones() {
+        for ((t, w) in listOf("0910000123" to "0910000123", "091-000 0123" to "0910000123", "091 000 01 23" to "0910000123", "+218 91-000-0123" to "+218910000123", "00218910000123" to "+218910000123", "218910000123" to "+218910000123", "910000123" to "0910000123",
+            "٠٩١٠٠٠٠١٢٣" to "0910000123", "0610000123" to "0610000123", "021 000 0123" to "0210000123", "+20 100 000 0123" to "+201000000123", "+216 20 000 123" to "+21620000123", "(091) 000 0123" to "0910000123", "\u200e+218 92 000 0123\u200e" to "+218920000123")) assertEquals(t, listOf("PHONE:$w"), kinds(t))
+        assertEquals(listOf("PHONE:0910000123"), kinds("يرجى الاتصال على الرقم 0910000123 قبل الساعة 5"))
+        assertEquals(listOf("PHONE:0910000123", "PHONE:0920000456"), kinds("0910000123 - 0920000456"))
+        assertEquals(listOf("PHONE:0910000123", "PHONE:0920000456"), kinds("هاتف: 0910000123/0920000456"))
+        assertEquals(listOf("PHONE:0910000123", "PHONE:0940000456"), kinds("المبيعات 0910000123\nالدعم 094-0000456"))
+    }
+    @Test fun notPhones() {
+        for (t in listOf("099123456780012", "0960000123", "091000012", "09100001234", "2027/03/14", "14-03-2027", "12:45", "10.0.0.138")) assertTrue(t + kinds(t), kinds(t).none { it.startsWith("PHONE") })
+        assertEquals(listOf("ACCOUNT:099123456780012"), kinds("099123456780012")); assertEquals(listOf("ACCOUNT:099123456780012"), kinds("رقم الحساب 0991 2345 6780 012"))
+        assertEquals(listOf("NUMBER:48213"), kinds("رقم الطلب 48213")); assertTrue(kinds("الساعة 5").isEmpty())
+    }
+    @Test fun others() {
+        assertEquals(listOf("IBAN:LY38021001000000123456789"), kinds("LY38 0210 0100 0000 1234 5678 9")); assertEquals(listOf("IBAN:LY38021001000000123456789"), kinds("الآيبان LY38021001000000123456789"))
+        assertEquals(listOf("AMOUNT:1275.500"), kinds("المبلغ 1,275.500 دينار")); assertEquals(listOf("AMOUNT:0.250"), kinds("0.250"))
+        assertEquals(listOf("EMAIL:hello@example.com"), kinds("البريد hello@example.com للاستفسار")); assertEquals(listOf("LINK:https://example.com/a?b=1"), kinds("افتح https://example.com/a?b=1، ثم")); assertEquals(listOf("LINK:www.example.ly"), kinds("موقعنا www.example.ly."))
+        assertEquals("0991 2345 6780 012", Kind.group("099123456780012")); assertTrue(Kind.bare("٠٩٩ ١٢٣")); assertFalse(Kind.bare("رقم 1"))
+        assertEquals(Kind.K.PHONE, Kind.main("الهاتف 0910000123 الطلب 48213")!!.k); assertNull(Kind.main("كلام بلا أرقام"))
+    }
+    private fun g(s: String) = s.mapIndexed { i, c -> Glyph(c, i / 100f, 1f) }
+    private fun s(l: List<Glyph>) = l.joinToString("") { it.c.toString() }
+    @Test fun order() {
+        assertEquals("اتصل على 0910000123 الآن", s(Order.logical(g("نآلا 0910000123 ىلع لصتا")))); assertEquals("خصم 10%", s(Order.logical(g("%10 مصخ")))); assertEquals("0910000123", s(Order.logical(g("0910000123"))))
+        val l = Order.logical(g("نآلا 0910000123 ىلع لصتا")); assertEquals(.05f, l[9].x, .001f); assertTrue(l[0].x > .2f)
+        assertEquals("(سالم)", s(Order.logical(g("(ملاس)"))))
+    }
+    private fun w(t: String, a: Float, b: Float, bad: Set<Int> = emptySet()) = Match.Word(t, a, b, .9f, bad)
+    @Test fun ownWords() {
+        val text = "يرجى الاتصال على الرقم 0910000123 أو مراجعة الفرع الرئيسي في أوقات الدوام"; val n = listOf(Node(text, 0f, 0f, 900f, 200f))
+        // the reader slipped on two words; the app's own spelling wins and boxes stay
+        val o = Match.own(listOf(w("يرجي", 800f, 890f), w("الاتصل", 650f, 790f), w("على", 580f, 640f), w("الرقم", 450f, 570f), w("0910000123", 200f, 440f), w("أو", 150f, 190f)), n, 400f, 50f)!!
+        assertEquals("يرجى الاتصال على الرقم 0910000123 أو", o.joinToString(" ") { it.text }); assertEquals(200f, o[4].x0, 1f); assertEquals(440f, o[4].x1, 1f); assertTrue(o.all { it.own && it.bad.isEmpty() })
+        assertNull("something else is drawn there", Match.own(listOf(w("نافذة", 1f, 2f), w("فوق", 3f, 4f), w("الصفحة", 5f, 6f)), n, 400f, 50f))
+    }
+    @Test fun coveredNumber() {
+        val n = listOf(Node("099123456780012", 0f, 0f, 900f, 90f))
+        assertNull("another number is on the picture", Match.own(listOf(w("088555551110099", 1f, 9f)), n, 5f, 5f))
+        val o = Match.own(listOf(w("099123456780013", 100f, 400f)), n, 5f, 5f)!!; assertEquals("099123456780012", o[0].text); assertEquals("099123456780013", o[0].alt); assertEquals(setOf(14), o[0].bad)
+        val q = Match.own(listOf(w("099123456780013", 100f, 400f, setOf(14))), n, 5f, 5f)!!; assertTrue("the picture itself was in doubt", q[0].bad.isEmpty())
+    }
+    @Test fun browserBoxes() {
+        val n = listOf(Node("اتصل على 0910000123 قبل الساعة 5", 5000f, 5000f, 6000f, 5100f), Node("اتصل على 0910000124 قبل الساعة 5", 5000f, 6000f, 6000f, 6100f))
+        val o = Match.own(listOf(w("اتصل", 80f, 90f), w("علي", 70f, 79f), w("0910000124", 40f, 69f), w("قبل", 30f, 39f)), n, 50f, 50f)!!; assertEquals("على", o[1].text); assertEquals("0910000124", o[2].text)
+        assertNull(Match.own(listOf(w("0910000125", 40f, 69f)), n, 50f, 50f))
+    }
+    @Test fun splitWords() {
+        val o = Match.own(listOf(w("رقمالحساب", 100f, 300f), w("099123", 10f, 90f)), listOf(Node("رقم الحساب 099123", 0f, 0f, 400f, 50f)), 100f, 20f)!!
+        assertEquals(listOf("رقم", "الحساب", "099123"), o.map { it.text }); assertTrue(o[0].x0 > o[1].x0); assertEquals(300f, o[0].x1, 1f); assertEquals(100f, o[1].x0, 1f)
+    }
+}

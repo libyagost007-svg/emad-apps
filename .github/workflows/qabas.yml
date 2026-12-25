@@ -1,0 +1,158 @@
+name: Build Qabas APK
+on:
+  push: { branches: [qabas] }
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: "qabas-${{ github.ref_name }}", cancel-in-progress: true }
+env: { GH_TOKEN: "${{ github.token }}" }
+
+# «قَبَس» — freezes the screen, a stroke selects and copies (ly.emad.qabas), with its own signing key.
+# Everything runs side by side. Between rounds, [part:name,name] in the commit message runs only those parts and publishes nothing.
+jobs:
+  build:
+    name: البناء والتوقيع واختبارات المنطق
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs: { v: "${{ steps.ver.outputs.v }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      # the app's own key: made once, kept between builds, pinned in .github/qabas-key.sha256 after the first release
+      - uses: actions/cache@v4
+        with: { path: /tmp/fallback.keystore, key: qabas-fallback-keystore-v1 }
+      - name: Signing key
+        run: |
+          if [ ! -s /tmp/fallback.keystore ]; then
+            if [ -f .github/qabas-key.sha256 ]; then echo "::error::signing key missing from the cache: a new key would not install over the published app"; exit 1; fi
+            echo "::notice::first build: making the app's own signing key"
+            keytool -genkeypair -keystore /tmp/fallback.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=Qabas, O=Emad Bkkar, C=LY"
+          fi
+          cp /tmp/fallback.keystore app/app.keystore
+          keytool -list -v -keystore app/app.keystore -storepass android -alias androiddebugkey | grep -E "SHA256:" | sed 's/.*SHA256: //' | tee key-sha256.txt
+          if [ -f .github/qabas-key.sha256 ] && [ "$(cat key-sha256.txt)" != "$(cat .github/qabas-key.sha256)" ]; then echo "::error::signing key changed"; exit 1; fi
+      - name: Logic tests, the phone build, the test build
+        run: |
+          chmod +x gradlew; mkdir -p out dev a
+          ./gradlew --no-daemon -q --continue testDebugUnitTest assembleRelease 2>&1 | grep -vE "^w: |^warning" | tee dev/build.txt | head -150; C=${PIPESTATUS[0]}
+          python3 - <<'PY' | tee dev/logic.txt
+          import glob, xml.etree.ElementTree as ET
+          t = f = 0
+          for p in glob.glob('app/build/test-results/**/*.xml', recursive=True):
+              r = ET.parse(p).getroot(); t += int(r.get('tests')); f += int(r.get('failures')) + int(r.get('errors'))
+              for tc in r.iter('testcase'):
+                  if tc.find('failure') is not None: print("FAIL", tc.get('classname'), tc.get('name'), (tc.find('failure').text or '')[:900])
+          print(f"LOGIC {t} tests, {f} failures")
+          PY
+          cp key-sha256.txt dev/; bash lab/push.sh build dev; test $C = 0; cp app/build/outputs/apk/release/app-release.apk out/
+      - id: ver
+        name: Version, package, permissions
+        run: |
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle); echo "V=$V" >> "$GITHUB_ENV"; echo "v=$V" >> "$GITHUB_OUTPUT"
+          mv out/app-release.apk "out/Qabas-$V.apk"; A="out/Qabas-$V.apk"; ls -la "$A"
+          AAPT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt
+          "$AAPT" dump badging "$A" | grep -E "^package:|application-label|uses-permission|dkVersion" | tee badging.txt
+          grep -q "name='ly.emad.qabas'" badging.txt || { echo "::error::wrong package"; exit 1; }
+          if grep -qE "permission.INTERNET|SMS|CONTACTS|RECORD_AUDIO|LOCATION|ALERT_WINDOW|ACCESSIBILITY|READ_|WRITE_|BOOT|WAKE_LOCK|POST_NOTIF" badging.txt; then echo "::error::a permission the app must not ask for"; exit 1; fi
+          unzip -l "$A" | grep -q ' lib/arm64-v8a/' && ! unzip -l "$A" | grep -qE ' lib/(x86|armeabi)' && echo "arm64-v8a only"; unzip -l "$A" | awk '{print $1,$4}' | sort -rn | head -8
+          ! grep -rnE "\bLog\.[vdiwe]\(|printStackTrace" app/src/main
+      - name: Installs over the previous release (same key, higher version)
+        run: python3 .github/tools/release-guard.py qabas-v "out/Qabas-$V.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: phone, retention-days: 3, path: "out/\nkey-sha256.txt" }
+
+  # the same code for the emulator's processor: a test build, its tests, and the shrunk build
+  emu:
+    name: بناء نسخة المحاكي
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: |
+          chmod +x gradlew; mkdir -p a dev; ./gradlew --no-daemon -q -Pemu assembleDebug assembleDebugAndroidTest assembleRelease 2>&1 | grep -vE "^w: |^warning" | tee dev/build.txt | head -150; C=${PIPESTATUS[0]}; bash lab/push.sh emu dev; test $C = 0
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk a/; cp $(ls app/build/outputs/apk/release/*.apk) a/app-release.apk; ls -la a
+      - uses: actions/upload-artifact@v4
+        with: { name: emu, retention-days: 3, path: a/ }
+
+  device:
+    name: محاكي · ${{ matrix.part }} · ${{ matrix.api }}
+    needs: emu
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: flow, cls: FlowTest, api: 37.2 }
+          - { part: flow36, cls: FlowTest, api: 36 }
+          - { part: flow34, cls: FlowTest, api: 34 }
+          - { part: cases, cls: CaseTest, api: 37.2 }
+          - { part: cases36, cls: CaseTest, api: 36 }
+          - { part: cases34, cls: CaseTest, api: 34 }
+          - { part: ask, cls: AskTest, api: 37.2 }
+          - { part: ask34, cls: AskTest, api: 34 }
+          - { part: read, cls: ReadTest, api: 36 }
+          - { part: screens, cls: ScreensTest, api: 37.2 }
+          - { part: screens36ar, cls: ScreensTest, api: 36, lang: ar-LY }
+          - { part: file, cls: smoke, api: 37.2 }
+          - { part: file34, cls: smoke, api: 34 }
+          - { part: battery, cls: battery, api: 34 }
+    steps:
+      - id: sel
+        env: { MSG: "${{ github.event.head_commit.message }}", PART: "${{ matrix.part }}" }
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import os, re
+          m = re.search(r"\[part:([^\]]*)\]", os.environ.get("MSG", ""))
+          print("run=" + ("true" if m is None or os.environ["PART"] in [x.strip() for x in m.group(1).split(",")] else "false"))
+          PY
+      - if: steps.sel.outputs.run == 'true'
+        uses: actions/checkout@v4
+      - if: steps.sel.outputs.run == 'true'
+        uses: actions/download-artifact@v4
+        with: { name: emu, path: a }
+      - if: steps.sel.outputs.run == 'true'
+        name: Emulator
+        run: bash lab/emu.sh ${{ matrix.api }}
+      - if: steps.sel.outputs.run == 'true'
+        name: Tests (${{ matrix.part }}, Android API ${{ matrix.api }})
+        env:
+          COMMIT_MSG: "${{ github.event.head_commit.message }}"
+          BATTERY_SETUP: "cmd role add-role-holder android.app.role.ASSISTANT ly.emad.qabas;settings put secure assist_screenshot_enabled 1;settings put secure assist_structure_enabled 1"
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"; mkdir -p dev; echo 1 > dev/code
+          case ${{ matrix.cls }} in
+            smoke) python3 lab/smoke.py a/app-release.apk a/app-debug-androidTest.apk 2>&1 | tee dev/smoke.txt || true; adb logcat -d > dev/logcat.txt;;
+            battery) python3 .github/tools/battery-check.py measure a/app-release.apk battery.json 180; adb shell input keyevent 224; adb shell dumpsys activity services ly.emad.qabas | grep -c Keep | tee dev/strip.txt; cat battery-raw.txt | head -60 || true; cat battery.json; cp battery* dev/; python3 .github/tools/battery-check.py compare qabas-v battery.json && grep -qv '^0' dev/strip.txt && echo 0 > dev/code || true;;
+            *) [ -z "${{ matrix.lang }}" ] || bash lab/lang.sh "${{ matrix.lang }}"; bash lab/dev.sh "${{ matrix.cls }}";;
+          esac
+      - if: always() && steps.sel.outputs.run == 'true'
+        name: What it saw
+        run: |
+          cat dev/files/log.txt || true; head -40 dev/crash.txt || true
+          gzip -f dev/logcat.txt || true; [ $(stat -c %s dev/logcat.txt.gz) -lt 9000000 ] || rm -f dev/logcat.txt.gz; bash lab/push.sh ${{ matrix.part }} dev
+          test "$(cat dev/code)" = 0
+      - if: steps.sel.outputs.run == 'true' && matrix.part == 'battery'
+        uses: actions/upload-artifact@v4
+        with: { name: battery-json, path: "battery*.json", retention-days: 3, if-no-files-found: ignore }
+
+  release:
+    if: ${{ !contains(github.event.head_commit.message, '[part:') }}
+    needs: [build, device]
+    runs-on: ubuntu-latest
+    env: { V: "${{ needs.build.outputs.v }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: phone, path: phone }
+      - uses: actions/download-artifact@v4
+        with: { name: battery-json, path: . }
+      - name: Publish release
+        run: |
+          cp "phone/out/Qabas-$V.apk" . ; KEY=$(cat phone/key-sha256.txt)
+          gh release delete "qabas-v$V" -y --cleanup-tag || true
+          gh release create "qabas-v$V" "Qabas-$V.apk" battery.json --target qabas --title "قَبَس $V" --latest=false \
+            --notes "تحديد من الشاشة ونسخ النص والأرقام (ly.emad.qabas). بلا إذن إنترنت. بصمة مفتاح التوقيع SHA-256: $KEY. ملف التثبيت: Qabas-$V.apk"
+          gh release view "qabas-v$V" --json assets --jq '.assets[]|[.name,.size]|@tsv'

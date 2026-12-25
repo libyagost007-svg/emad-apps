@@ -1,0 +1,18 @@
+package ly.emad.qabas
+
+import android.content.Context
+
+/** The few choices he makes. Nothing that was selected or copied is ever kept. */
+object P {
+    private fun sp(c: Context) = c.getSharedPreferences("p", Context.MODE_PRIVATE)
+    /** "" = not chosen yet, "own" = the phone's assistant, "ask" = asks before each picture. */
+    fun way(c: Context) = sp(c).getString("way", "")!!
+    fun way(c: Context, v: String) = sp(c).edit().putString("way", v).apply()
+    fun quick(c: Context) = sp(c).getBoolean("quick", false)
+    fun quick(c: Context, v: Boolean) = sp(c).edit().putBoolean("quick", v).apply()
+    fun direct(c: Context) = sp(c).getBoolean("direct", false)
+    fun direct(c: Context, v: Boolean) = sp(c).edit().putBoolean("direct", v).apply()
+    /** How long the side panel is given to slide away before the picture is taken. */
+    fun wait(c: Context) = sp(c).getInt("wait", 400)
+    fun wait(c: Context, v: Int) = sp(c).edit().putInt("wait", v).apply()
+}

@@ -1,0 +1,40 @@
+"""The very file he installs (built for the emulator's processor): the icon freezes the app he is in, a stroke reads the number, copy puts it on the clipboard; also after a restart, a kill and an update."""
+import re, subprocess, sys, time
+P="ly.emad.qabas"; bad=0
+def adb(c,t=120):
+    try: return subprocess.run("adb "+c,shell=True,capture_output=True,text=True,timeout=t).stdout
+    except subprocess.TimeoutExpired: return "TIMEOUT"
+def sh(c): return adb("shell "+c)
+def ok(n,v):
+    global bad; print(("PASS " if v else "FAIL ")+n,flush=True); bad+=not v; shot(("" if v else "FAIL-")+re.sub(r"\W+","-",n)[:60])
+def shot(n): subprocess.run(f"adb exec-out screencap -p > dev/{n}.png",shell=True)
+def until(f,s=20):
+    t=time.time()+s
+    while time.time()<t:
+        if f(): return True
+        time.sleep(.6)
+    return False
+def up(): return "qabas-board" in sh("dumpsys window windows") or f"{P}/{P}.Ask" in sh("dumpsys window windows")
+def role(): sh(f"cmd role add-role-holder android.app.role.ASSISTANT {P}"); sh("settings put secure assist_screenshot_enabled 1"); sh("settings put secure assist_structure_enabled 1"); time.sleep(2)
+def other(k): sh("logcat -c"); sh(f"am start -n {P}.test/{P}.other.Other --es k {k}"); time.sleep(3.5); return {a[1]:list(map(int,a[2:])) for a in (l.split() for l in sh("logcat -d -s OTHERAPP:I -v raw").split("\n")) if a and a[0]=="POS"}
+def copy(n):
+    pos=other("text"); 
+    if "a1" not in pos: ok(n+": other app",False); return
+    x,y,w,h=pos["a1"]; sh(f"am start -n {P}/.Go"); r=until(up,20); time.sleep(6); y0=y+h//2; X=[x+w+14-(w+28)*k//10 for k in range(11)]
+    sh("'"+";".join(f"input motionevent {'DOWN' if k==0 else 'MOVE'} {v} {y0+k//3}" for k,v in enumerate(X))+f";input motionevent UP {X[-1]} {y0+3}'"); time.sleep(5); ok(n+": frozen and read",r)
+    W,H=map(int,re.findall(r"(\d+)x(\d+)",sh("wm size"))[-1]); D=int(re.findall(r"density: (\d+)",sh("wm density"))[-1])/160
+    # the strong copy button: right half of the lower strip
+    for dy in (128,140,116,150):
+        sh(f"input tap {int(W*.76)} {int(H-dy*D)}")
+        if until(lambda: not up(),3): break
+    other("edit"); sh("input keyevent 279"); time.sleep(1.5); got=re.findall(r"PASTED (.*)",sh("logcat -d -s OTHERAPP:I -v raw")); ok(n+": the number is on the clipboard, digit for digit",bool(got) and got[-1].strip()=="099123456780012"); print("   pasted:",got[-1:] )
+def restart(): adb("reboot"); time.sleep(15); adb("wait-for-device",200); until(lambda: sh("getprop sys.boot_completed").strip()=="1",240); time.sleep(12); sh("input keyevent 82"); sh("wm dismiss-keyguard"); time.sleep(3)
+apk,test=sys.argv[1:3]; print(adb(f"install -r {apk}",300)[-120:],adb(f"install -r {test}",200)[-120:]); sh("svc power stayon true")
+sh(f"am start -n {P}/.Main"); time.sleep(4); ok("settings open",f"{P}/.Main" in sh("dumpsys activity activities")); role(); copy("first time")
+t=sh(f"dumpsys package {P}"); print(re.findall(r"versionName=\S+|versionCode=\d+|targetSdk=\d+",t)[:3])
+restart(); copy("after a restart")
+adb("root"); time.sleep(3); adb("wait-for-device"); pid=sh(f"pidof {P}").strip(); sh(f"kill -9 {pid}"); time.sleep(3); copy("after being killed")
+print(adb(f"install -r {apk}",300)[-120:]); time.sleep(4); ok("still the phone's assistant after an update",P in sh("cmd role get-role-holders android.app.role.ASSISTANT")); copy("after an update")
+v=sh("settings get secure voice_recognition_service"); ok("the phone's speech service was left alone",P not in v)
+log=adb("logcat -d -b crash"); ok("no crash",P not in log); print(log[-1500:] if P in log else "")
+open("dev/code","w").write(str(1 if bad else 0)); sys.exit(1 if bad else 0)

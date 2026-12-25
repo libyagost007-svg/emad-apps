@@ -1,0 +1,38 @@
+package ly.emad.qabas;
+
+import static ly.emad.qabas.Kit.*;
+import static org.junit.Assert.*;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.junit.runners.MethodSorters;
+
+/** «ماذا لو»: every case of the preview page, one test each. */
+@RunWith(AndroidJUnit4.class) @FixMethodOrder(MethodSorters.NAME_ASCENDING)
+public class CaseTest {
+    @BeforeClass public static void up() { own(); }
+    @After public void down() { shut(); if (API >= 34) ui(() -> { if (Main.Companion.getLive() != null) Main.Companion.getLive().finish(); return 0; }); sh("input keyevent 3"); nap(400); }
+    static void notice(String w) { must("notice " + w, 15000, () -> Kit.notice().equals(w)); nap(300); fits("notice-" + w); shot("case-" + w.toLowerCase()); }
+
+    @Test public void a_protectedScreen() { other("text,secure"); icon(); notice("SHUT"); assertNull(board()); press("إغلاق"); must("gone", 5000, () -> Kit.notice().isEmpty()); if (API < 37) { sh("input keyevent 219"); notice("SHUT"); } }
+    @Test public void b_lockedPhone() { other("text"); sh("locksettings set-pin 1234"); try { sh("input keyevent 223"); nap(1500); sh("input keyevent 224"); nap(1200); sh("input keyevent 219"); nap(3500); assertNull("no picture over the lock", board()); String n = Kit.notice(); assertTrue(n, n.isEmpty() || n.equals("LOCKED")); } finally { shut(); sh("locksettings clear --old 1234"); sh("input keyevent 82"); sh("wm dismiss-keyguard"); nap(1500); } }
+    @Test public void c_screenPermissionOff() { other("text"); see(false); try { icon(); notice(API >= 37 ? "SEES" : "OFF"); assertNotNull(any(API >= 37 ? "فتح الإذن" : "فتح الصفحة")); press(API >= 37 ? "فتح الإذن" : "فتح الصفحة"); must("the phone's page", 9000, () -> !top().contains("other.Other")); shot("case-permission-page"); } finally { see(true); } }
+    @Test public void d_otherAssistantChosen() { role(false); try { other("text"); icon(); must("the settings say what is missing", 9000, () -> Main.Companion.getLive() != null && ui(() -> Main.Companion.getLive().state()) == Main.State.ROLE); nap(600); shot("case-role"); fits("role"); } finally { role(true); } }
+    @Test public void e_nothingWritten() { other("empty"); freeze(); draw(400, 200, 900, 800, 910); done(); assertEquals("", chosen()); assertNotNull(any("نسخ الصورة")); shot("case-empty"); press("نسخ الصورة"); closed(); }
+    @Test public void f_twoFastPresses() { other("text"); icon(); icon(); icon(); frozen(); nap(1500); stroke("a1"); assertEquals("099123456780012", target()); assertEquals("one board", 1, (int) ui(() -> { int n = 0; for (android.view.View v : android.view.inspector.WindowInspector.getGlobalWindowViews()) n += count(v); return n; })); }
+    static int count(android.view.View v) { if (v instanceof Board) return 1; int n = 0; if (v instanceof android.view.ViewGroup) for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) n += count(((android.view.ViewGroup) v).getChildAt(i)); return n; }
+    @Test public void g_backAndHome() { other("text"); freeze(); sh("input keyevent 4"); closed(); assertTrue(top(), top().contains("other.Other")); freeze(); stroke("a1"); sh("input keyevent 4"); closed(); freeze(); sh("input keyevent 3"); closed(); }
+    @Test public void h_turnedPhone() { other("text"); freeze(); stroke("a1"); sh("settings put system user_rotation 1"); sh("wm user-rotation lock 1"); nap(1500); sh("am start -n " + ME + ".test/" + ME + ".other.Other --es k land"); nap(1500); assertTrue("closed or still right: " + state(), board() == null || target().equals("099123456780012")); sh("wm user-rotation lock 0"); sh("settings put system user_rotation 0"); nap(1200); shut(); other("text"); freeze(); stroke("a1"); assertEquals("099123456780012", target()); }
+    @Test public void i_wideScreen() { other("text,land"); nap(1200); freeze(); stroke("a1"); assertEquals("099123456780012", target()); shot("case-wide"); shut(); }
+    @Test public void j_paintedScreen() { other("canvas"); freeze(); stroke("a1"); assertEquals("099123456780012", target()); assertFalse(ui(() -> board0().getOwn())); assertTrue(state(), ui(() -> board0().getSure())); stroke("p3"); assertEquals("0910000123", target()); stroke("n2"); assertEquals("ورشة الساحل للصيانة", chosen()); }
+    @Test public void k_windowOverThePage() { other("text,dialog"); if (API >= 37) sh("input keyevent 219"); else icon(); frozen(); stroke("dialog"); String s = chosen(); log("over the page: " + s); assertTrue(s, s.contains("773184")); assertFalse("not the text hidden under it", s.contains("099123456780012")); }
+    @Test public void l_browser() { other("web"); nap(2500); freeze(); java.util.List<Box> r = ui(() -> board0().getScene().getRows()); int hit = 0; for (Box b : r) { float y = b.getCy(); if (y < 80 * D || b.getW() < 60 * D) continue; if (y > API * 100) break; draw(320, b.getR() + 4 * D, y, b.getL() - 4 * D, y + 2 * D); done(); String t = target(); if (t.equals("099123456780012") || t.equals("0910000123") || t.equals("088200417735006")) hit++; if (hit == 3) break; } assertEquals(state(), 3, hit); }
+    @Test public void m_oldDigitsAreFlagged() { other("canvas,indic"); freeze(); stroke("a2"); assertFalse("digits read from a picture in the old shape are always for him to check: " + state(), ui(() -> board0().getSure())); assertNotNull(any("تصحيح")); shot("case-doubt"); fits("doubt"); }
+    @Test public void n_correctByHand() { other("canvas,indic"); freeze(); stroke("a2"); press("تصحيح"); nap(1200); shot("case-correct"); android.widget.EditText e = (android.widget.EditText) any("تصحيح الرقم"); assertNotNull(e); ui(() -> { e.setText("088200417735006"); return 0; }); press("اعتماد التصحيح"); nap(500); assertEquals("088200417735006", target()); press("نسخ الرقم"); closed(); assertEquals("088200417735006", clip()); }
+    @Test public void o_oldDigitsFromTheAppItself() { other("text,indic"); sh("input keyevent 219"); frozen(); stroke("p3"); assertEquals("0910000123", target()); assertTrue(state(), ui(() -> board0().getSure() && board0().getOwn())); }
+    @Test public void p_updateOrRestartOfTheAssistant() { other("text"); role(false); role(true); other("text"); icon(); frozen(); stroke("a1"); assertEquals("099123456780012", target()); }
+    @Test public void q_strokeBeforeLinesAreFound() { other("text"); icon(); must("frozen", 15000, () -> board() != null); int[] p = at("a1"); draw(200, p[0] + p[2] + 6 * D, p[1] + p[3] * .5f, p[0] - 6 * D, p[1] + p[3] * .55f); must("answer comes", 25000, () -> ui(() -> board0().getTarget().equals("099123456780012"))); }
+    @Test public void r_blackPage() { other("black"); icon(); notice("SHUT"); }
+    @Test public void s_bigLetters() { sh("settings put system font_scale 1.3"); try { nap(1500); other("text"); freeze(); stroke("p3"); assertEquals("0910000123", target()); fits("board-big"); shot("case-big-letters"); int[] p = at("para"); loop(p[0] - 8 * D, p[1] - 5 * D, p[0] + p[2] + 8 * D, p[1] + p[3] + 5 * D); fits("block-big"); shot("case-big-block"); } finally { shut(); sh("settings put system font_scale 1.0"); nap(1500); } }
+    @Test public void t_manyTimes() { other("text"); for (int i = 0; i < 12; i++) { freeze(); stroke(i % 2 == 0 ? "a1" : "a2"); assertEquals(i % 2 == 0 ? "099123456780012" : "088200417735006", target()); sh("input keyevent 4"); closed(); } android.os.Debug.MemoryInfo m = new android.os.Debug.MemoryInfo(); nap(2500); Runtime.getRuntime().gc(); android.os.Debug.getMemoryInfo(m); log("memory after 12 rounds: " + m.getTotalPss() / 1024 + " MB"); assertTrue("" + m.getTotalPss(), m.getTotalPss() < 420_000); }
+}
