@@ -1,0 +1,21 @@
+12-25 15:11:56.089  2925  2925 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 15:11:56.093  2925  2925 I AndroidRuntime: Using default boot image
+12-25 15:11:56.093  2925  2925 I AndroidRuntime: Leaving lock profiling enabled
+12-25 15:11:56.420  2925  2925 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-25 15:12:14.680  2957  3009 I MADDTEST: 36 buttons-full swipe 120 ms: first picture after 1116 ms
+12-25 15:12:17.597  2957  3009 I MADDTEST: 36 buttons-full swipe 260 ms: first picture after 373 ms
+12-25 15:12:20.024  2957  3009 I MADDTEST: 36 buttons-full swipe 700 ms: first picture after 440 ms
+12-25 15:12:41.072  2957  4560 I MADDTEST: 36 buttons-light swipe 120 ms: first picture after 193 ms
+12-25 15:12:43.284  2957  4560 I MADDTEST: 36 buttons-light swipe 260 ms: first picture after 288 ms
+12-25 15:12:45.266  2957  4560 I MADDTEST: 36 buttons-light swipe 700 ms: first picture after 350 ms
+12-25 15:13:07.246  2957  5164 I MADDTEST: 36 gestures-full swipe 120 ms: first picture after 78 ms
+12-25 15:13:08.863  2957  5164 I MADDTEST: 36 gestures-full swipe 260 ms: first picture after 80 ms
+12-25 15:13:10.583  2957  5164 I MADDTEST: 36 gestures-full swipe 700 ms: first picture after 103 ms
+12-25 15:13:21.210  2957  5164 I MADDTEST: handed on: --------- beginning of main T0 962,2268 flags=0 T1 962,2268 flags=0 
+12-25 15:13:22.980  2957  5164 I MADDTEST: long press handed on: --------- beginning of main T0 963,2268 flags=0 T1 963,2268 flags=0 
+12-25 15:13:29.467  2957  5505 I MADDTEST: 36 gestures-light swipe 120 ms: first picture after 154 ms
+12-25 15:13:31.138  2957  5505 I MADDTEST: 36 gestures-light swipe 260 ms: first picture after 74 ms
+12-25 15:13:33.026  2957  5505 I MADDTEST: 36 gestures-light swipe 700 ms: first picture after 90 ms
+12-25 15:15:48.185  2957  6778 I MADDTEST: 36 30 openings, first picture after 67 ms on average
+12-25 15:15:48.299  2957  6778 I MADDTEST: 36 after 30 openings:           TOTAL PSS:    55303            TOTAL RSS:   200144      TOTAL SWAP (KB):        0
+12-25 15:16:05.082  2925  2925 I AndroidRuntime: VM exiting with result code 0.
