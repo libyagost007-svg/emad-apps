@@ -1,3 +1,0 @@
-<data-extraction-rules>
-    <cloud-backup><exclude domain="root" /><exclude domain="file" /><exclude domain="database" /><exclude domain="sharedpref" /></cloud-backup>
-</data-extraction-rules>

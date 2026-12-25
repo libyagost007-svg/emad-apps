@@ -1,0 +1,1 @@
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android" android:accessibilityEventTypes="" android:canTakeScreenshot="true" android:canRetrieveWindowContent="true" android:accessibilityFlags="flagDefault"/>
