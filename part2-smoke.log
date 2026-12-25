@@ -1,0 +1,293 @@
+Performing Streamed Install
+Success
+PASS: install
+PASS: default SMS app role
+PASS: main screen opens
+OK
+OK
+OK
+OK
+PASS: incoming code SMS saved by the app
+PASS: incoming bank SMS saved
+PASS: incoming person SMS saved
+PASS: code notification with copy button
+PASS: big amount alert (750 >= 500)
+PASS: bank notification content hidden
+found
+PASS: conversation list shows new threads
+found
+PASS: tabs shown
+found
+PASS: big unread title
+== part 2 of 3 ==
+tapped desc:المزيد (40, 282)
+tapped الضبط (137, 594)
+found
+found
+PASS: settings screen
+tapped ضبط الدردشة (160, 197)
+found
+found
+PASS: send and delivery settings
+found
+PASS: chat settings link to each line's page
+tapped الإشعارات ( (160, 518)
+found
+found
+found
+found
+PASS: per-line notifications page
+tapped نغمة الإشعار (160, 316)
+saved
+chosen tone: Eureka
+back on the line page
+found
+PASS: back on the line page after picking a tone
+12-25 02:13:16.525  3082  3082 I Rasaili : tone picked for tone_sub_1: content://media/external_primary/audio/media/1000000022?title=Eureka&canonical=1 -> content://ly.emad.rasaili.tones/tone_sub_1_1798164796513.ogg
+OK
+PASS: line tone is played from the app's copy
+PASS: system kept the line tone
+found
+found
+found
+PASS: delivery style and line icon rows
+tapped رقم الخط (160, 460)
+tapped حفظ (96, 286)
+PASS: line number saved on the line page
+OK
+OK
+OK
+OK
+OK
+OK
+OK
+OK
+OK
+OK
+OK
+OK
+OK
+PASS: salary notification
+PASS: bundle expiry reminder
+PASS: no message tone muted by the salary, big-debit or bundle alerts
+PASS: «وصل الراتب» shows without a sound of its own
+PASS: «تنبيه: خصم كبير» shows without a sound of its own
+PASS: «تنتهي اليوم» shows without a sound of its own
+PASS: SMS from the AlwahaBank sender saved
+PASS: bank code notification keeps its copy button
+PASS: bank code raised no big debit alert
+tapped المصارف (189, 333)
+found
+found
+PASS: bank sender stays in the banks tab when its last message is a code
+tapped الأكواد (133, 333)
+found
+PASS: last code card shows the bank code
+absent
+PASS: bank conversation not listed under codes
+found
+PASS: other code senders stay under codes
+OK
+OK
+OK
+PASS: code from WAHDA keeps its copy button
+PASS: Google G- code recognised with copy button
+PASS: WhatsApp 123-456 code recognised with copy button
+PASS: code notification «نسخ 918273» plays the line tone (line_1_1)
+PASS: code notification «نسخ 552299» plays the line tone (line_1_1)
+PASS: code notification «نسخ 123456» plays the line tone (line_1_1)
+tapped المصارف (189, 333)
+found
+PASS: bank named without the word bank stays in banks
+tapped الأكواد (133, 333)
+found
+found
+PASS: Google and WhatsApp codes listed under codes
+absent
+PASS: WAHDA not listed under codes
+found
+PASS: last code card shows the WhatsApp code
+tapped desc:المزيد (40, 282)
+tapped ملخص الحسابات (137, 503)
+found
+found
+PASS: duplicate bank SMS not counted
+PASS: bank code not counted in the summary
+PASS: expense grouped by payee
+tapped desc:جهة محطة وقود الهواري (160, 629)
+found
+found
+PASS: payee movements screen
+tapped desc:إضافة حساب (256, 361)
+tapped class:android.widget.EditText#1 (160, 330)
+tapped إضافة (92, 277)
+found
+PASS: transfer to my own account not counted
+tapped عرض الحركات التي لم تُحتسب (140, 408)
+found
+found
+PASS: excluded movements screen
+tapped راتب  (160, 449)
+found
+found
+found
+PASS: salary screen with 6-month chart
+tapped desc:المزيد (40, 282)
+tapped الضبط (137, 594)
+tapped رصيد الخطوط (160, 557)
+found
+found
+PASS: line balance and bundle card
+found
+found
+PASS: bundle expiry and recharge button
+tapped تعبئة كرت (229, 384)
+found
+PASS: recharge dialog
+tapped التقارير والإحصائيات (160, 418)
+found
+found
+found
+found
+PASS: reports: month totals
+found
+PASS: reports: line shows its number
+PASS: reports: categories
+PASS: reports: by day
+system SIM names before: displayName=T-Mobile carrierName=T-Mobile isOpportunistic=0 groupUuid= groupOwner= displayNameSource=CARRIER iconTint=-15502541 number=+15551234567 dataRoaming=0 mcc=310 mnc=260 ehplmns= hplmns= cardString=89860318640220133897 cardId=0 nativeAccessRules= carrierConfigAccessRules=00000001000000040000002092B5F8117FBD9BD5738FF168A4FA12CBE284BE834EDE1A7BB44DD8455BA15920000000000000000000000000203D1A4BEF6EE7AF7D34D120E7B1AAC0DD245585DE6237CF100F68333AFACFF562000000000000000000000000206892793FC413019D2DF609DFED7AF622D0F2D8FCF96EFA7E3FB87EEA34E10B93000000000000000000000000207B68FD9D4E7610C9CB35FC0C6CC06EA04C6906E3DFA9F48F9A05460AF36BFFFC000000000000000000 countryIso=us profileClass=-1 type=LOCAL_SIM areUiccApplicationsEnabled=1 usageSetting=DEFAULT isEnhanced4GModeEnabled=-1 isVideoTelephonyEnabled=-1 isWifiCallingEnabled=-1 isWifiCallingEnabledForRoaming=-1 wifiCallingMode=UNKNOWN wifiCallingModeForRoaming=UNKNOWN enabledMobileDataPolicies= imsi=310260000000000 rcsUceEnabled=0 crossSimCallingEnabled=0 rcsConfig= allowedNetworkTypesForReasons=user=50055 deviceToDeviceStatusSharingPreference=0 isVoImsOptInEnabled=0 deviceToDeviceStatusSharingContacts= numberFromCarrier= numberFromIms= userId=-10000 isSatelliteEnabled=-1 isGroupDisabled=false] displayName=null 
+tapped أسماء الخطوط (160, 486)
+found
+PASS: line names page lists lines with the SIM name
+tapped اسمها في الجوال: (186, 226)
+tapped =حفظ (96, 267)
+found
+absent
+PASS: line name saved and cut at 20 letters
+PASS: line's notification channel takes the new name
+PASS: system SIM name untouched
+tapped Work line name with (186, 196)
+tapped =حفظ (96, 267)
+absent
+found
+PASS: empty name falls back to the SIM name
+found
+PASS: telecom tab shows the line balance
+PASS: chat with a person opens
+found
+PASS: incoming location shows a map card
+tapped 0123456789012 (234, 201)
+found
+found
+PASS: tap account number opens copy sheet
+tapped 0925112349 (248, 249)
+found
+found
+PASS: tap phone number opens call/copy sheet
+tapped desc:المزيد (26, 52)
+tapped بحث في المحادثة (137, 61)
+found
+PASS: search inside the chat counts matches
+tapped desc:النتيجة السابقة (94, 369)
+found
+PASS: search arrows move between matches
+tapped desc:إغلاق البحث (286, 52)
+found
+PASS: search closes back to the chat
+long-pressed See you after Asr (233, 154)
+tapped ذكّرني لاحقاً (137, 256)
+found
+PASS: remind-me-later sheet
+tapped desc:بعد ساعة (160, 245)
+long-pressed See you after Asr (233, 154)
+found
+PASS: reminder saved on the message
+tapped desc:إرسال (27, 373)
+tapped desc:إرسال عبر * (160, 306)
+tapped desc:تراجع عن الإرسال (53, 311)
+found
+PASS: undo puts the text back in the box
+PASS: undo stopped the message
+tapped desc:إرسال (27, 373)
+tapped desc:إرسال عبر * (160, 306)
+PASS: message goes out after the undo time
+send button at: 27 373
+tapped desc:إرسال (27, 373)
+found
+PASS: line dialog shows the line number
+absent
+PASS: line dialog without the monthly count
+tapped desc:إرسال عبر * (160, 306)
+found
+PASS: send button shows during the countdown
+send-now tapped 1s after the check
+PASS: send-now sent at once (before the 5 seconds)
+tapped desc:إرسال (27, 373)
+tapped desc:إرسال عبر * (160, 306)
+found
+PASS: bubble effect: the sent message shows in its place
+PASS: bubble effect: check mark once the network confirms
+PASS: chat alive with animations on
+absent
+PASS: undo bar gone after send-now
+OK
+tapped desc:خيارات الإرسال (204, 608)
+tapped إرسال موقعي (183, 585)
+OK
+found
+PASS: location sheet shows the current position
+tapped desc:إرسال الموقع (230, 497)
+tapped desc:إرسال عبر * (160, 306)
+PASS: location sent as a maps link
+found
+PASS: sent location shows a map
+tapped desc:المزيد (26, 52)
+tapped جدولة رسالة (137, 107)
+tapped اختيار الوقت (96, 386)
+tapped OK (260, 547)
+tapped OK (260, 502)
+found
+PASS: schedule dialog with repeat choices
+expected hijri date: 16 رجب 1448
+found
+PASS: hijri date under the date (16 رجب 1448)
+tapped desc:كل سنة بالهجري (160, 501)
+tapped جدولة (96, 563)
+tapped desc:المزيد (40, 282)
+tapped الرسائل المجدولة (137, 411)
+found
+found
+PASS: hijri yearly message in the scheduled list
+Night mode: yes
+PASS: dark mode
+Night mode: no
+      type=RTC_WAKEUP origWhen=2026-12-25 02:29:00.772 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x5
+      type=RTC_WAKEUP origWhen=2026-12-25 03:21:47.006 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x5
+PASS: reminder and scheduled message are set as exact alarms (2)
+restarting adbd as root
+uid=0(root) gid=0(root) groups=0(root),1004(input),1007(log),1011(adb),1015(sdcard_rw),1028(sdcard_r),1078(ext_data_rw),1079(ext_obb_rw),3001(net_bt_admin),3002(net_bt),3003(inet),3006(net_bw_stats),3009(readproc),3011(uhid),3012(readtracefs) context=u:r:su:s0
+Broadcasting: Intent { flg=0x400000 cmp=ly.emad.rasaili/.Receivers$Alarm (has extras) }
+Broadcast completed: result=0
+Broadcasting: Intent { flg=0x400000 cmp=ly.emad.rasaili/.Receivers$Alarm (has extras) }
+Broadcast completed: result=0
+Broadcasting: Intent { flg=0x400000 cmp=ly.emad.rasaili/.Receivers$Alarm (has extras) }
+Broadcast completed: result=0
+PASS: reminder notification when its alarm fires
+PASS: reminder has the «بعد ساعة» button
+Broadcasting: Intent { flg=0x400000 cmp=ly.emad.rasaili/.Receivers$Alarm (has extras) }
+Broadcast completed: result=0
+PASS: scheduled message sends when its alarm fires
+12-25 02:24:36.045  3082  3082 I Rasaili : alarm set at 1798165740772 (in 264s) exact=true
+12-25 02:25:02.711  3082  3317 I Rasaili : alarm set at 1798168907006 (in 3404s) exact=true
+12-25 02:25:28.309  3082  3082 I Rasaili : alarm fired: remind 1
+12-25 02:25:28.328  3082  3082 I Rasaili : alarm fired: remind 2
+12-25 02:25:28.345  3082  3082 I Rasaili : alarm fired: remind 3
+12-25 02:25:31.541  3082  3082 I Rasaili : alarm fired: sched 1
+12-25 02:25:31.582  3082  3317 I Rasaili : alarm set at 1828751340000 (in 30585808s) exact=true
+12-25 02:25:31.583  3082  3317 I Rasaili : alarm set at 1828731600000 (in 30566068s) exact=true
+tapped desc:المزيد (40, 282)
+tapped الرسائل المجدولة (137, 411)
+found
+found
+PASS: next send moves to the same hijri day next year
+PASS: no crash in log
+ALL TESTS PASSED

@@ -1,0 +1,274 @@
+Performing Streamed Install
+Success
+PASS: install
+PASS: default SMS app role
+PASS: main screen opens
+OK
+OK
+OK
+OK
+PASS: incoming code SMS saved by the app
+PASS: incoming bank SMS saved
+PASS: incoming person SMS saved
+PASS: code notification with copy button
+PASS: big amount alert (750 >= 500)
+PASS: bank notification content hidden
+found
+PASS: conversation list shows new threads
+found
+PASS: tabs shown
+found
+PASS: big unread title
+== part 1 of 3 ==
+found
+PASS: cold start shows the list within 3 seconds
+tapped الأكواد (133, 333)
+found
+PASS: codes tab shows last code card
+tapped المصارف (216, 333)
+found
+PASS: banks tab shows balance card
+tapped صندوق الوارد (263, 333)
+found
+PASS: swipe right goes to next category (banks)
+found
+PASS: swipe left goes back to inbox
+bank row y: 544, person row y: 492
+region 0,432-80,640: 0.126 not background
+region changed from rest: 0.132
+PASS: pager: the next tab shows beside the finger mid-drag (no blank area)
+absent
+found
+PASS: swipe call: light right swipe switches tab
+absent
+found
+PASS: swipe call: quick long flick stays a tab switch
+absent
+absent
+PASS: swipe call: diagonal swipe neither calls nor switches tab
+absent
+PASS: swipe call: swipe from the screen edge never calls
+PASS: main list after an edge swipe
+absent
+PASS: swipe call: bank / short-code sender never calls
+found
+found
+PASS: swipe call: green area shows the name and number
+other row x: before 160, mid-call 160
+absent
+PASS: swipe call: page stays in place, only the row moves
+found
+PASS: swipe call: letting go past a third shows the line list
+found
+absent
+absent
+PASS: swipe call: clean list, tab not switched
+absent
+PASS: swipe call: tapping outside cancels, no call
+absent
+absent
+PASS: swipe call: dragging back before letting go does nothing
+12-25 02:16:14.881  5475  5475 I Rasaili : swipe up: dx=-28 calling=true result=nothing v=0dp/s reached=true action=1
+replay.dex: 1 file pushed, 0 skipped. 66.2 MB/s (4440 bytes in 0.000s)
+.github/gesture/clip-1.20.txt: 1 file pushed, 0 skipped. 17.1 MB/s (722 bytes in 0.000s)
+.github/gesture/fast.txt: 1 file pushed, 0 skipped. 1.7 MB/s (78 bytes in 0.000s)
+.github/gesture/light.txt: 1 file pushed, 0 skipped. 3.3 MB/s (167 bytes in 0.000s)
+.github/gesture/short.txt: 1 file pushed, 0 skipped. 3.0 MB/s (142 bytes in 0.000s)
+replay rows: person 492, bank 544, density 1.0
+replay done: 566ms, 228px, late 0ms
+12-25 02:16:33.669  5475  5475 I Rasaili : swipe start: mode=row v=604dp/s
+12-25 02:16:34.209  5475  5475 I Rasaili : swipe up: dx=219 calling=true result=call v=0dp/s reached=true action=1
+PASS: clip replay (your video's speed and path): only the row moves, from the first move
+region 0,529-320,559: 0.134 not background
+region changed from rest: 0.000 (max 0.02)
+PASS: clip replay: the other rows stay still mid-drag (no jump)
+region 0,477-320,507: 0.365 not background
+region changed from rest: 0.499
+PASS: clip replay: the swiped row itself moved mid-drag
+320 640
+found
+absent
+PASS: clip replay: letting go opens the line list, tab not switched
+absent
+PASS: clip replay: tapping outside cancels, no call
+replay done: 377ms, 228px, late 0ms
+found
+PASS: clip replay at 1.5x speed: still row-only and the line list
+replay done: 100ms, 250px, late 1ms
+region 0,529-320,559: 0.030 not background
+region changed from rest: 0.164
+PASS: flick from the start: the page moves from the first move
+absent
+found
+PASS: flick from the start: switches tab, no call
+replay done: 90ms, 70px, late 1ms
+absent
+found
+PASS: light short swipe on a callable row: row moves, then tab
+replay done: 800ms, 40px, late 0ms
+absent
+absent
+PASS: short slow swipe held and let go: row goes back, nothing else
+person row y after relaunch: 492
+tapped desc:اتصال بـ* (160, 306)
+PASS: swipe call: permission refused opens the dialer, no call
+PASS: main list after the dialer
+tapped desc:اتصال بـ* (160, 306)
+PASS: swipe call: call placed after picking the line
+PASS: swipe call: call goes through the chosen SIM's phone account
+PASS: main list after the call
+OK
+otp provider answer to shell: Result: Bundle[{}]
+PASS: otp hand-off: an app that isn't مِداد gets nothing
+PASS: otp hand-off: the code never goes to the log
+tapped 19564 (160, 380)
+PASS: chat opens
+found
+PASS: chat shows messages within 2 seconds
+tapped desc:إرسال (27, 366)
+found
+PASS: asks which line before sending
+absent
+absent
+PASS: line list has no title, no roaming label and no warning (1.19)
+absent
+PASS: line dialog shows no message count (1.18)
+INFO: emulator SIM does not report its number
+tapped desc:إرسال عبر * (160, 306)
+found
+PASS: undo bar after choosing the line
+PASS: outgoing message saved
+delivery status row: Row: 0 body=hello from test, status=0
+PASS: delivery report requested for sent message
+PASS: after sending
+tapped desc:إرسال (27, 373)
+tapped desc:إرسال عبر * (160, 306)
+PASS: send failure notification (airplane mode)
+PASS: failure notification has a resend button
+PASS: after send failure
+tapped desc:المزيد (40, 282)
+tapped الضبط (137, 594)
+found
+found
+PASS: settings screen
+tapped ضبط الدردشة (160, 197)
+found
+found
+PASS: send and delivery settings
+found
+PASS: chat settings link to each line's page
+tapped الإشعارات ( (160, 518)
+found
+found
+found
+found
+PASS: per-line notifications page
+tapped نغمة الإشعار (160, 316)
+saved
+chosen tone: Eureka
+back on the line page
+found
+PASS: back on the line page after picking a tone
+12-25 02:21:34.004  7570  7570 I Rasaili : tone picked for tone_sub_1: content://media/external_primary/audio/media/1000000022?title=Eureka&canonical=1 -> content://ly.emad.rasaili.tones/tone_sub_1_1798165293994.ogg
+OK
+PASS: line tone is played from the app's copy
+PASS: system kept the line tone
+found
+found
+found
+PASS: delivery style and line icon rows
+tapped رقم الخط (160, 460)
+tapped حفظ (96, 286)
+PASS: line number saved on the line page
+tapped معاينة إشعار التسليم (160, 197)
+PASS: delivery preview (style 2: envelope on the right)
+conversation shortcut mentions: 2
+tapped شكل إشعار التسليم (160, 126)
+tapped 1.  (160, 282)
+PASS: delivery preview style 1
+tapped شكل إشعار التسليم (160, 126)
+tapped 3.  (160, 378)
+PASS: delivery preview style 3
+tapped شكل إشعار التسليم (160, 126)
+tapped 2.  (160, 330)
+PASS: delivery preview style 2
+tapped أيقونة الخط ولونها (186, 318)
+found
+found
+PASS: line icon page
+tapped desc:شكل درع (195, 541)
+found
+PASS: line icon colors
+tapped desc:لون بنفسجي (90, 381)
+found
+PASS: line icon shape and color saved
+tapped حرف « (92, 327)
+found
+PASS: line icon content letter
+tapped سجل التسليم (160, 572)
+found
+found
+PASS: send failure listed in the log
+PASS: failure reason in log
+PASS: delivered message with send and delivery time in log
+tapped «hello (160, 477)
+found
+found
+found
+PASS: delivery details timeline
+tapped desc:تبويب فشل (47, 336)
+found
+PASS: failed tab
+tapped desc:تبويب تم التسليم (197, 336)
+found
+PASS: delivered tab
+tapped desc:تبويب الكل (272, 336)
+tapped desc:فترة شهر (194, 200)
+PASS: range: month
+tapped desc:فترة أسبوع (263, 200)
+tapped desc:من تاريخ * (229, 260)
+found
+PASS: date picker (from)
+tapped خيارات السجل (160, 398)
+found
+found
+PASS: log options
+tapped مزيد من الضبط (160, 402)
+found
+PASS: extra settings screen
+tapped desc:المزيد (40, 282)
+tapped الرسائل المميزة بعلامة النجمة (137, 273)
+found
+PASS: starred screen
+tapped desc:المزيد (40, 282)
+tapped الرسائل المحظورة (137, 319)
+found
+PASS: blocked screen
+tapped desc:المزيد (40, 282)
+tapped تعديل الفئات (137, 227)
+found
+PASS: categories screen
+tapped desc:المزيد (40, 282)
+tapped ملخص الحسابات (137, 503)
+found
+PASS: accounts summary
+PASS: arabic bank SMS saved
+found
+PASS: summary counts a debit that has لصالح
+PASS: summary ignores debits without لصالح
+tapped desc:المزيد (40, 282)
+tapped الرسائل المجدولة (137, 411)
+found
+PASS: scheduled screen
+tapped desc:المزيد (40, 282)
+tapped سلة المحذوفات (137, 365)
+found
+PASS: trash screen
+tapped desc:بحث (84, 282)
+found
+PASS: search finds message
+tapped desc:محادثة جديدة (46, 586)
+found
+PASS: compose screen
+PASS: no crash in log
+ALL TESTS PASSED

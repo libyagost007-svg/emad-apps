@@ -1,0 +1,175 @@
+Performing Streamed Install
+Success
+PASS: install
+PASS: default SMS app role
+PASS: main screen opens
+OK
+OK
+OK
+OK
+PASS: incoming code SMS saved by the app
+PASS: incoming bank SMS saved
+PASS: incoming person SMS saved
+PASS: code notification with copy button
+PASS: big amount alert (750 >= 500)
+PASS: bank notification content hidden
+found
+PASS: conversation list shows new threads
+found
+PASS: tabs shown
+found
+PASS: big unread title
+== part 3 of 3 ==
+tapped desc:المزيد (40, 282)
+tapped الضبط (137, 594)
+found
+found
+PASS: settings screen
+tapped ضبط الدردشة (160, 197)
+found
+found
+PASS: send and delivery settings
+found
+PASS: chat settings link to each line's page
+tapped الإشعارات ( (160, 518)
+found
+found
+found
+found
+PASS: per-line notifications page
+tapped نغمة الإشعار (160, 316)
+saved
+chosen tone: Eureka
+back on the line page
+found
+PASS: back on the line page after picking a tone
+12-25 02:15:27.396  3432  3432 I Rasaili : tone picked for tone_sub_1: content://media/external_primary/audio/media/1000000022?title=Eureka&canonical=1 -> content://ly.emad.rasaili.tones/tone_sub_1_1798164927387.ogg
+OK
+PASS: line tone is played from the app's copy
+PASS: system kept the line tone
+found
+found
+found
+PASS: delivery style and line icon rows
+tapped رقم الخط (160, 460)
+tapped حفظ (96, 286)
+PASS: line number saved on the line page
+uid=2000(shell) gid=2000(shell) groups=2
+PASS: reply sent outside the app is in the phone's messages
+tapped desc:المزيد (40, 282)
+tapped الضبط (137, 594)
+tapped سجل التسليم (160, 572)
+tapped «call-reject-reply (160, 527)
+found
+found
+PASS: log explains a reply sent outside the app has no report
+absent
+PASS: no wrong advice to turn on delivery reports
+tapped desc:المزيد (40, 282)
+tapped الضبط (137, 594)
+tapped رفض المكالمات برسالة (160, 635)
+found
+found
+found
+PASS: reject-with-message settings: all permissions allowed
+found
+PASS: ready replies listed
+tapped + إضافة رد (160, 525)
+tapped class:android.widget.EditText#1 (160, 330)
+tapped حفظ (96, 269)
+PASS: new ready reply saved
+OK
+PASS: رسائلي button over the incoming call
+found
+found
+PASS: reply sheet shows the ready replies
+tapped سأعاود الاتصال بك. (160, 287)
+PASS: call rejected by رسائلي
+Row: 0 address=0911333777, body=سأعاود الاتصال بك., type=2, status=0
+PASS: reply to the rejected call delivered (report came back)
+tapped desc:المزيد (40, 282)
+tapped الضبط (137, 594)
+tapped سجل التسليم (160, 572)
+tapped «سأعاود (160, 527)
+found
+found
+PASS: delivery log marks the reply to a rejected call
+tapped 0911333777 (160, 380)
+found
+PASS: chat shows the call-reply tag
+OK
+tapped =صندوق الوارد (263, 333)
+absent
+PASS: offers chat stays out of the inbox while its tab is shown
+tapped desc:تصفية (128, 282)
+tapped =العروض (137, 567)
+found
+PASS: offers chat in the offers tab
+tapped desc:تصفية (128, 282)
+tapped =الكل (137, 337)
+long-pressed =المصارف (189, 333)
+found
+found
+found
+PASS: long-press tab menu
+tapped =اجعله الأول (137, 341)
+before: المصارف (275, 333) صندوق الوارد (201, 333)
+PASS: bank tab moved first
+tapped desc:تصفية (128, 282)
+before: المصارف (137, 337) الكل (137, 383)
+PASS: filter menu follows the new order
+tapped =العروض (137, 567)
+long-pressed =العروض (86, 333)
+tapped =إخفاء التبويب (137, 433)
+absent
+PASS: offers tab hidden
+tapped =صندوق الوارد (201, 333)
+found
+PASS: hidden offers tab: its chats show in the inbox
+tapped =المصارف (275, 333)
+selected
+PASS: bank tab selected
+selected
+PASS: swiping goes to the next tab in the new order
+tapped desc:المزيد (40, 282)
+tapped الضبط (137, 594)
+found
+PASS: settings summary shows the new order
+tapped =ترتيب التبويبات (160, 339)
+found
+PASS: tab order screen with the hidden tab
+absent
+PASS: chat counts under the tab names
+PASS: open-on choices shown
+drag from 56,412 to above 286
+before: الأكواد (223, 276) المصارف (223, 339)
+PASS: drag by the handle reorders the tabs
+tapped =آخر تبويب فتحته (180, 514)
+selected
+PASS: open-on choice saved
+before: الأكواد (290, 333) المصارف (234, 333)
+PASS: main tabs follow the dragged order
+tapped desc:تصفية (128, 282)
+tapped =الأشخاص (137, 521)
+selected
+PASS: opens on the last tab opened
+tapped desc:المزيد (40, 282)
+tapped الضبط (137, 594)
+tapped =ترتيب التبويبات (160, 339)
+tapped =أول تبويب في الترتيب (180, 455)
+selected
+PASS: opens on the first tab in the order
+tapped desc:المزيد (40, 282)
+tapped الضبط (137, 594)
+tapped =ترتيب التبويبات (160, 339)
+tapped =استعادة الترتيب الأصلي (160, 585)
+tapped =استعادة (96, 374)
+before: صندوق الوارد (222, 276) المصارف (223, 339)
+PASS: reset restores the original order
+absent
+PASS: reset shows every tab again
+tapped =صندوق الوارد (283, 333)
+absent
+PASS: offers tab back: its chats out of the inbox again
+PASS: no crash in log
+ALL TESTS PASSED
