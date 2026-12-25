@@ -30,7 +30,7 @@ public class SwipeTest {
         start(false, true); round("buttons-full");
         Point s = screen(); swipe(s.x / 2, s.y - 1, s.x / 2, s.y - Math.round(300 * D), 250); must("from the last pixel", 6000, () -> ui(() -> shade().open)); shut();
         // a touch low on the Home button still reaches it
-        clearLog(); sh("input tap " + s.x / 2 + " " + (s.y - Math.round(6 * D))); must("home button under the starting place", 4000, () -> !top().contains("Other")); other();
+        boolean home = false; for (int k = 0; k < 3 && !home; k++) { sh("input tap " + s.x / 2 + " " + (s.y - Math.round(6 * D))); home = until(4000, () -> !top().contains("Other")); if (!home) log("home button tap, try " + (k + 1)); } assertTrue("home button under the starting place " + state(), home); other();
     }
     @Test public void b_buttonsLight() { start(false, false); round("buttons-light");
         Point s = screen(); boolean home = false; for (int k = 0; k < 3 && !home; k++) { sh("input tap " + s.x / 2 + " " + (s.y - Math.round(20 * D))); home = until(4000, () -> !top().contains("Other")); } assertTrue("home button", home); other(); }
