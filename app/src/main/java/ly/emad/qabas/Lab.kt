@@ -24,6 +24,8 @@ object Lab {
     fun black(b: Bitmap): Float { var n = 0; var k = 0; for (y in b.height / 5 until b.height * 4 / 5 step 23) for (x in 0 until b.width step 17) { n++; if (b.getPixel(x, y) and 0xffffff == 0) k++ }; return k / n.toFloat() }
 }
 class Go : Activity() { override fun onCreate(b: Bundle?) { super.onCreate(b); Lab.mark("go"); finish(); overridePendingTransition(0, 0); val k = Keep.me; if (k == null) { startActivity(Intent(this, Ask::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return }; Handler(Looper.getMainLooper()).postDelayed({ k.go("icon") }, Lab.delay) } }
+class Via : Activity() { override fun onCreate(b: Bundle?) { super.onCreate(b); Lab.mark("via") }
+    override fun onResume() { super.onResume(); window.decorView.postDelayed({ Lab.mark("show"); Lab.err += " showAssist=" + showAssist(Bundle()); window.decorView.postDelayed({ finish() }, 600) }, Lab.delay) } }
 class Keep : VoiceInteractionService() {
     companion object { var me: Keep? = null }
     override fun onReady() { super.onReady(); me = this; Lab.mark("ready") }
