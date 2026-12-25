@@ -77,4 +77,25 @@ public class OtpTest {
         assertEquals(null, Otp.pastableCode(""));
         assertEquals(null, Otp.pastableCode(null));
     }
+
+    /** 3.1.11: a field named for a code is a code field (the self-fill's target); words, not pieces of words. */
+    @Test public void fieldNames() {
+        int N = InputType.TYPE_CLASS_NUMBER, T = InputType.TYPE_CLASS_TEXT;
+        assertTrue(Otp.nameSaysCode("otp_input"));
+        assertTrue(Otp.nameSaysCode("verificationCode"));
+        assertTrue(Otp.nameSaysCode("com.example:id/etPin"));
+        assertTrue(Otp.nameSaysCode("sms-code"));
+        assertFalse(Otp.nameSaysCode("shipping"));
+        assertFalse(Otp.nameSaysCode("spinner"));
+        assertFalse(Otp.nameSaysCode("amount"));
+        assertFalse(Otp.nameSaysCode(null));
+        assertEquals(Otp.CODE, Otp.fieldKind(N, null, null, "otp_box_1"));
+        assertEquals(Otp.NUMBER, Otp.fieldKind(N, null, null, "amount"));
+        assertEquals(Otp.CODE, Otp.fieldKind(N, null, "رمز التحقق", null));                  // the label says so
+        assertEquals(Otp.CODE, Otp.fieldKind(T | InputType.TYPE_TEXT_VARIATION_PASSWORD, null, null, "pinCode"));
+        assertEquals(Otp.NONE, Otp.fieldKind(T | InputType.TYPE_TEXT_VARIATION_PASSWORD, null, null, "password"));
+        assertEquals(Otp.NONE, Otp.fieldKind(T | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, null, null, "code"));
+        assertEquals(Otp.CODE, Otp.fieldKind(InputType.TYPE_CLASS_PHONE, null, null, "otp"));
+        assertEquals(Otp.TEXT, Otp.fieldKind(T, "اكتب رسالة", null, "message"));
+    }
 }

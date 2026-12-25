@@ -196,8 +196,12 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         passwordField = password;
         noCorrect = noSuggest || addr;
         noLearn = password || (info != null && (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0);
-        otpKind = ly.emad.midad.otp.Otp.fieldKind(type, info == null ? null : info.hintText);
+        otpKind = ly.emad.midad.otp.Otp.fieldKind(type, info == null ? null : info.hintText,
+                info == null ? null : info.label, info == null ? null : info.fieldName);
         startSeq++;
+        // 3.1.11: when this field opened, and the code already there then (that one is only offered in the bar)
+        fieldAt = System.currentTimeMillis();
+        fieldOtpId = otp == null ? null : otp.id;
         closeSearch(false);
         closePanelQuiet();
         closeStrip();
@@ -385,6 +389,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     // ================================================================== 3.1.6 verification codes from رسائلي
     private ly.emad.midad.otp.Otp otp;
     private int otpKind = ly.emad.midad.otp.Otp.NONE;
+    /** 3.1.11: when the field opened (epoch ms), and the code already offered then. A code that came (رسائلي's arrival time)
+     *  before the field opened, beyond ARRIVE_MS, is only offered in the bar: it was meant for another screen or is older. */
+    private long fieldAt;
+    private String fieldOtpId;
+    static final long ARRIVE_MS = 1500;
     private String otpLeft;                     // split one-digit boxes: what is still to type as the focus moves
     private long otpLeftUntil;
     /** Tells رسائلي a code was used (set by MidadIME). */
@@ -403,10 +412,17 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         otp = o != null && o.fresh(now) ? o : null;
         if (otp != null) {
             CharSequence b0 = editor.before(40), a0 = editor.after(40);
-            otpAutoLine = "kind " + otpKind + " on " + (src.b(Prefs.OTP_AUTO, false) ? 1 : 0) + " money " + (otp.money ? 1 : 0)
+            otpAutoLine = "kind " + otpKind + " on " + (src.b(Prefs.OTP_AUTO, true) ? 1 : 0) + " money " + (otp.money ? 1 : 0)
                     + " before " + (b0 == null ? "null" : b0.length()) + " after " + (a0 == null ? "null" : a0.length()) + " seq " + startSeq;
         }
-        if (otp != null && otp.autoFill(otpKind, src.b(Prefs.OTP_AUTO, false), editor.before(40), editor.after(40), now)) {
+        // 3.1.11 his words «نبي بعد يجي الكود يتعبي تلقاي في تطبيق المعني»: a new code that arrives while a code field is open
+        // and focused (it opened before the code came) and empty is typed by itself, once, with no Enter or send. Not a bank
+        // or payment code, not with the screen locked, never a code that was already there when the field opened.
+        boolean arrivedOpen = otp != null && !otp.id.equals(fieldOtpId) && (was == null || !was.id.equals(otp.id))
+                && otp.at >= fieldAt - ARRIVE_MS && !screenLocked() && !live;
+        if (otp != null) otpAutoLine += " open " + (arrivedOpen ? 1 : 0);
+        if (arrivedOpen && otp.autoFill(otpKind, src.b(Prefs.OTP_AUTO, true), editor.before(40), editor.after(40), now)) {
+            otpAutoLine += " typed";
             fillOtp();
             return;
         }

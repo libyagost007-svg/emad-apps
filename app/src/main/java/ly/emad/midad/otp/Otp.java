@@ -63,6 +63,35 @@ public final class Otp {
     static final String[] CODE_WORDS = {"رمز", "الرمز", "كود", "الكود", "التحقق", "التفعيل", "otp", "code", "verification",
             "verify", "one-time", "one time", "passcode", "sms", "pin"};
 
+    /** 3.1.11: also the field's label and its own name in the app (EditorInfo.label, fieldName, such as «otp_input» or
+     *  «verificationCode»): many code screens show no hint, but name the field. The name is split into words, so «shipping»
+     *  never reads as «pin». */
+    public static int fieldKind(int inputType, CharSequence hint, CharSequence label, String fieldName) {
+        StringBuilder h = new StringBuilder();
+        if (hint != null) h.append(hint).append(' ');
+        if (label != null) h.append(label);
+        int k = fieldKind(inputType, h.toString().trim().isEmpty() ? null : h);
+        if (k == CODE || !nameSaysCode(fieldName)) return k;
+        // named for a code: a code field, also a password or phone-type box (some apps use those for codes); never an address
+        int cls = inputType & 0x0000000f, var = inputType & 0x00000ff0;
+        boolean addr = cls == 0x1 && (var == 0x20 || var == 0xd0 || var == 0x10);
+        return addr || cls == 0x4 ? k : CODE;          // 0x4: date and time
+    }
+
+    static final String[] NAME_WORDS = {"otp", "code", "verification", "verify", "passcode", "pin", "sms", "token", "mfa", "2fa", "tfa"};
+
+    /** «otp_input», «verificationCode», «etPin», «sms-code» → true; «shipping», «spinner», «address» → false. */
+    public static boolean nameSaysCode(String name) {
+        if (name == null || name.isEmpty()) return false;
+        String n = name.substring(name.lastIndexOf('/') + 1).replaceAll("([a-z0-9])([A-Z])", "$1 $2").toLowerCase(Locale.ROOT);
+        for (String part : n.split("[^a-z0-9]+")) {
+            if (part.isEmpty()) continue;
+            for (String w : NAME_WORDS) if (part.equals(w)) return true;
+            if (part.startsWith("otp") || part.endsWith("otp")) return true;
+        }
+        return false;
+    }
+
     /** inputType and the field's hint (EditorInfo.hintText) or label, may be null. */
     public static int fieldKind(int inputType, CharSequence hint) {
         int cls = inputType & 0x0000000f, var = inputType & 0x00000ff0;

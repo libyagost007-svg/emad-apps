@@ -241,6 +241,8 @@ HINT_OF = {"code": "رمز التحقق", "plain": "رسالة", "login": "اس�
 
 def text(desc):
     t = ui.edit_text(field(desc)) or ""
+    if desc.startswith("box") and t == "code":      # boxes started with the hint «code» (3.1.11)
+        return ""
     return "" if t == HINT_OF.get(desc) else t     # an empty field shows its hint
 
 
@@ -283,6 +285,7 @@ def main():
           + ui.sh("getprop ro.build.version.release").strip(), flush=True)
     ui.sh("ime enable " + IME)
     ui.sh("ime set " + IME)
+    set_auto(False)   # 3.1.11: the tap checks below run with the self-fill off (on by default now); section 5 turns it on
     for cmd in [c for c in RAS_SETUP.split(";") if c.strip()]:
         ui.sh(cmd.strip())
     for _ in range(15):
@@ -414,6 +417,8 @@ def main():
         time.sleep(0.5)
     check(ok, "with the setting on, a plain code fills the empty code field by itself (%r)" % text("code"))
     check(ui.find("desc:code") is not None, "and nothing was sent: the test screen is still open")
+    check(chip(2) is None, "and once typed it is gone from the bar")
+    self_fill()
     set_auto(False)
 
     # 6. expired: after 5 minutes the code leaves the bar by itself
@@ -494,6 +499,67 @@ def screenshot():
             return name
         time.sleep(0.5)
     return None
+
+
+def self_fill():
+    """3.1.11 his words «نبي بعد يجي الكود يتعبي تلقاي في تطبيق المعني» (the setting on, as it is by default): only a new code
+    that arrives while an empty code field is open is typed by itself; every other case keeps the code in the bar."""
+    # a code that came before the field opened stays in the bar
+    host()
+    focus("plain")
+    sms(PLAIN_FROM, plain("246813"))
+    check(chip(12) is not None, "self-fill: a code that comes while a text field is open shows in the bar")
+    time.sleep(1.0)
+    check(text("plain") == "", "self-fill: a text field is never filled by itself (%r)" % text("plain"))
+    focus("code")
+    c = chip(4)
+    time.sleep(1.5)
+    check(c is not None and text("code") == "", "self-fill: the code field opened after the code came: it waits in the bar (%r)"
+          % text("code"))
+    if c:
+        c = chip(2) or c
+        kb.tap(c[1], c[2])
+        check(text_is("code", "246813") == "246813", "self-fill: his tap still fills it")
+    # a field with something in it is never overwritten
+    host()
+    focus("code")
+    ui.text_input("9")
+    time.sleep(0.8)
+    sms(PLAIN_FROM, plain("357924"))
+    c = chip(12)
+    time.sleep(1.0)
+    check(c is not None and text("code") == "9", "self-fill: a field with something typed keeps it, the code waits (%r)" % text("code"))
+    # two codes close together: the first is typed once, the second waits in the bar
+    host()
+    focus("code")
+    sms(PLAIN_FROM, plain("468035"), wait=False)
+    got = text_is("code", "468035", timeout=8)
+    sms(PLAIN_FROM, plain("579146"), wait=False)
+    c = chip(10)
+    time.sleep(1.0)
+    check(got == "468035" and text("code") == "468035" and c is not None,
+          "self-fill: two codes close together: the first typed once, the second waits in the bar (%r, %r)" % (text("code"), c and c[0]))
+    # six one-digit boxes that say they are for a code: all six by themselves
+    host(extra="--es box_hint code")
+    focus("box1")
+    sms(PLAIN_FROM, plain("680257"), wait=False)
+    got, end = "", time.time() + 10
+    while time.time() < end and len(got) < 6:
+        time.sleep(0.5)
+        got = "".join(text("box%d" % i) for i in range(1, 7))
+    check(got == "680257", "self-fill: six one-digit boxes for a code get one digit each by themselves (%r)" % got)
+    # the switch off: the code waits in the bar
+    set_auto(False)
+    host()
+    focus("code")
+    sms(PLAIN_FROM, plain("791368"))
+    c = chip(12)
+    time.sleep(1.5)
+    check(c is not None and text("code") == "", "self-fill off: the code waits in the bar (%r)" % text("code"))
+    if c:
+        kb.tap(c[1], c[2])
+        time.sleep(0.8)
+    set_auto(True)
 
 
 def tap_desc(desc):
@@ -846,7 +912,8 @@ def ras_off():
 def set_auto(on):
     """مِداد's «تعبئة الرمز دون ضغط», through the same test hook the suite uses for its settings."""
     import suite  # noqa: E402
-    suite.set_prefs({"otp_auto": True if on else None}, "otp auto " + ("on" if on else "off"))
+    # 3.1.11: «otp_auto2», on by default; the tap checks run with it off, the self-fill checks with it on
+    suite.set_prefs({"otp_auto2": None if on else False}, "otp auto " + ("on" if on else "off"))
 
 
 def main_stress(mode):
@@ -878,6 +945,7 @@ def main_stress(mode):
           + ui.sh("getprop ro.build.version.release").strip(), flush=True)
     ui.sh("ime enable " + IME)
     ui.sh("ime set " + IME)
+    set_auto(False)   # 3.1.11: the tap checks below run with the self-fill off (on by default now); section 5 turns it on
     for cmd in [c for c in RAS_SETUP.split(";") if c.strip()]:
         ui.sh(cmd.strip())
     time.sleep(3)

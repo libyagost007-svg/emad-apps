@@ -21,7 +21,9 @@ public class CodeActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         EditText[] boxes = new EditText[6];
         for (int i = 0; i < 6; i++) {
-            boxes[i] = field("box" + (i + 1), "", InputType.TYPE_CLASS_NUMBER);
+            // «box_hint» (3.1.11): boxes whose hint says they are for a code, as many code screens draw them
+            String bh = getIntent().getStringExtra("box_hint");
+            boxes[i] = field("box" + (i + 1), bh == null ? "" : bh, InputType.TYPE_CLASS_NUMBER);
             boxes[i].setFilters(new InputFilter[]{new InputFilter.LengthFilter(1)});
             row.addView(boxes[i], new LinearLayout.LayoutParams(0, -2, 1f));
         }
