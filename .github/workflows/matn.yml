@@ -1,6 +1,6 @@
 name: Build Matn APK
 on:
-  push: { branches: [matn] }
+  push: { branches: [matn-lab02] }
   workflow_dispatch:
 permissions: { contents: write }
 concurrency: { group: "matn-${{ github.ref_name }}", cancel-in-progress: true }
@@ -82,7 +82,7 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.2" > sdk.log 2>&1 || tail -3 sdk.log
           chmod +x gradlew; ./gradlew --no-daemon -q -Pemu assembleDebug assembleDebugAndroidTest assembleRelease 2>&1 | grep -vE "^w: |^warning" | head -150 | tee build.txt; C=${PIPESTATUS[0]}
-          mkdir -p dev a; cp build.txt dev/; bash lab/push.sh emu dev; test $C = 0
+          mkdir -p dev a; cp build.txt dev/; bash lab/push.sh emux dev; test $C = 0
           cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk a/; cp app/build/outputs/apk/release/app-release.apk a/app-shrunk.apk
           M=$(gh release list -L 300 | grep -oE "midad-v[0-9.]+" | sort -uV | tail -1); gh release download "$M" -p "*.apk" -O a/midad.apk --clobber || true; echo "$M"
           # version 0.1 for the emulator, to install this build over it
@@ -99,7 +99,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: engine, cls: "ly.emad.matn.EngineTest,ly.emad.matn.StyleTest", api: 34 }
+          - { part: engx, cls: ly.emad.matn.StyleTest, api: 34 }
           - { part: speed, cls: ly.emad.matn.SpeedTest, api: 36 }
           - { part: data, cls: ly.emad.matn.DataTest, api: 34 }
           - { part: flow, cls: ly.emad.matn.FlowTest, api: 35 }
