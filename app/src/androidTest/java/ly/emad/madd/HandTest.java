@@ -27,7 +27,7 @@ public class HandTest {
     /** Pressed on the shade: the state changes, the shade stays, the system's panel is gone again. */
     private void press(String id, boolean stays) {
         boolean was = real(id); open(); long t = android.os.SystemClock.uptimeMillis(); tile(id);
-        boolean y = until(16000, () -> real(id) != was); long ms = android.os.SystemClock.uptimeMillis() - t; until(6000, () -> !busy());
+        boolean y = until(24000, () -> real(id) != was); long ms = android.os.SystemClock.uptimeMillis() - t; until(6000, () -> !busy());
         String tr = Hand.trace; log(API + " " + id + " " + was + ">" + !was + " in " + ms + " ms |" + tr); if (!y) shot("FAIL-hand-" + id);
         assertTrue(id + " did not change: " + tr + " | " + state(), y);
         if (stays) { nap(900); assertTrue("the shade stays: " + tr, ui(() -> shade().open)); must("its button says so", 4000, () -> ui(() -> shade().tile(id).on()) == !was); if (!was) shot("hand-" + id); }
@@ -46,7 +46,7 @@ public class HandTest {
     /** The tile is not in the phone's own quick panel: its page. Where Android hides that switch from such services, the page is left for him and says so. */
     @Test public void b_planeByItsPage() {
         start(true, true); all("wifi,plane,loc"); ways(); ui(() -> { P.way(C, "plane", Hand.PAGE); return 0; });
-        boolean hidden = false; open(); tile("plane"); boolean y = until(14000, () -> plane()); until(9000, () -> !busy());
+        boolean hidden = false; open(); tile("plane"); boolean y = until(24000, () -> plane()); until(9000, () -> !busy());
         android.view.accessibility.AccessibilityNodeInfo r = U.getRootInActiveWindow(); if (!y && android.os.Build.VERSION.SDK_INT >= 34 && r != null) hidden = sensitive(r);
         log(API + " plane by its page: " + y + ", hidden from services: " + hidden + " |" + Hand.trace + " | " + top()); shot("plane-page");
         if (!y) { assertTrue("not pressed though it could be seen", hidden); assertTrue("page left open", top().contains("settings")); assertEquals("tries the panel first next time", 0, (int) ui(() -> P.way(C, "plane"))); }

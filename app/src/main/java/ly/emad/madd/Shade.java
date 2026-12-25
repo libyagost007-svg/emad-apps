@@ -74,6 +74,7 @@ final class Shade implements Ctl.Watcher {
     private final List<Ctl.Item> items = new ArrayList<>();
     private final List<Object[]> mixLines = new ArrayList<>();
     int page;
+    String touched = "";      // للتجارب: كيف انتهت آخر لمسة
     private float pageShift;
     private boolean mixing;
     private float k = 1;       // معامل التصغير حتى تبقى كلها على الشاشة
@@ -808,6 +809,11 @@ final class Shade implements Ctl.Watcher {
             return true;
         }
 
+        private void follow(MotionEvent e) {
+            if (axis == 1) { float q = p0 - (e.getRawY() - y0) / Math.max(1, panel.getHeight()); if (q > 1) q = 1; bend(e.getRawX(), .6f); put(Math.max(0, q)); }
+            else if (axis == 2 && !outside) slide(e.getRawX() - x0);
+        }
+
         @Override public boolean onInterceptTouchEvent(MotionEvent e) {
             if (e.getActionMasked() == MotionEvent.ACTION_MOVE && e.getPointerCount() == 1) return decide(e);
             return false;
@@ -818,10 +824,11 @@ final class Shade implements Ctl.Watcher {
                 case MotionEvent.ACTION_DOWN: return true;
                 case MotionEvent.ACTION_MOVE:
                     if (!decide(e)) return true;
-                    if (axis == 1) { float q = p0 - (e.getRawY() - y0) / Math.max(1, panel.getHeight()); if (q > 1) q = 1; bend(e.getRawX(), .6f); put(Math.max(0, q)); }
-                    else if (axis == 2 && !outside) slide(e.getRawX() - x0);
+                    follow(e);
                     return true;
                 case MotionEvent.ACTION_UP: case MotionEvent.ACTION_CANCEL:
+                    // هاتف مشغول قد يسلمنا السحبة كلها دفعة واحدة مع رفع الإصبع
+                    if (e.getActionMasked() == MotionEvent.ACTION_UP && decide(e)) follow(e);
                     float vx = 0, vy = 0;
                     if (v != null) { v.computeCurrentVelocity(1000); vx = v.getXVelocity(); vy = v.getYVelocity(); v.recycle(); v = null; }
                     if (axis == 1) { float fast = 420 * unit, mean = (e.getRawY() - yDown) * 1000 / Math.max(1, e.getEventTime() - e.getDownTime()); settle(vy < -fast || vy < fast && mean < 200 * unit && pos > .62f, -vy); }
@@ -831,6 +838,7 @@ final class Shade implements Ctl.Watcher {
                         if (go && ok) turnPage(1 - page); else turnPage(page);
                         pageShift = 0;
                     } else if (axis == 0 && outside && e.getActionMasked() == MotionEvent.ACTION_UP) close();
+                    touched = "axis=" + axis + " end=" + e.getActionMasked() + " outside=" + outside + " vx=" + Math.round(vx) + " dx=" + Math.round(e.getRawX() - x0) + " page=" + page;
                     axis = 0;
                     return true;
             }

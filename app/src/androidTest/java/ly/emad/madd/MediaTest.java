@@ -28,6 +28,13 @@ public class MediaTest {
         tap(see(root(), "رسالة 3")); must("opens its app", 5000, () -> top().contains("Other")); gone("notification"); must("and goes away", 4000, () -> !sh("cmd notification list").contains("|3|"));
         notes(12); open(); turn(true); nap(600); see(root(), "و"); shot("notes-many"); fits(root(), "many notes"); tap(see(root(), "مسح الكل")); must("all cleared", 6000, () -> !sh("cmd notification list").contains(OTHER)); must("none of them left on the page", 3000, () -> find(root(), "رسالة") == null && find(root(), "مسح الكل") == null); assertNull("nothing about ourselves", find(root(), "مَدّ")); shot("notes-none"); sh("input keyevent 4"); must("back to the first page", 2000, () -> ui(() -> shade().page) == 0); shut();
     }
+    /** The whole swipe can reach a busy phone at once, with the finger already up. */
+    @Test public void b2_swipeInOnePiece() {
+        start(true, false); open(); android.view.View r = root(); long t = android.os.SystemClock.uptimeMillis();
+        ui(() -> { float y = r.getHeight() - shade().panelHeight() + 80 * D, w = r.getWidth();
+            for (int k = 0; k < 2; k++) { android.view.MotionEvent e = android.view.MotionEvent.obtain(t, t + 200 * k, k, k == 0 ? w * .15f : w * .85f, y, 0); r.dispatchTouchEvent(e); e.recycle(); } return 0; });
+        must("second page from one piece", 1500, () -> ui(() -> shade().page) == 1); nap(300); for (int k = 0; k < 6; k++) { boolean b = k % 2 == 1; turn(b); must("page turned, " + k, 2500, () -> ui(() -> shade().page) == (b ? 1 : 0)); nap(200); } shut();
+    }
     @Test public void c_withoutPermission() {
         start(false, true); sh("cmd notification disallow_listener " + NOTES); must("not allowed", 5000, () -> !Notes.allowed(C)); other("play"); open(); shot("no-listener"); turn(true); must("second page", 2500, () -> ui(() -> shade().page) == 1); tap(see(root(), "السماح بقراءة")); must("opens the page of the permission", 5000, () -> top().contains("settings")); other("stop"); perms(true);
     }

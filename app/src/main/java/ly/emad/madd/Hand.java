@@ -35,6 +35,7 @@ final class Hand {
     /** آخر ما جرى، للتجارب وحدها. */
     static String trace = "";
     static boolean debug;
+    private boolean warm;      // فُتحت لوحة النظام من قبل وظهرت أزرارها كاملة
 
     private final FullService s;
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -123,7 +124,11 @@ final class Hand {
         if (way == PANEL) {
             if (!roots.isEmpty() && scrolls == 0 && now - began > 1300) { scrolls = 1; trace += " again"; s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS); }
             else if (scrolls > 0 && scrolls < 4 && now - began > 1700 + 500 * scrolls) { scrolls++; AccessibilityNodeInfo sc = scroller(roots); if (sc != null) { trace += " turn"; sc.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD); } }
-            if (now - began > 4000) { lose(false); return; }
+            boolean tiles = tiles(roots);
+            // أول فتح للوحة منذ عمل الخدمة قد تنقصه أزرار الصفحة الظاهرة، ويكتمل إن أُغلقت وفُتحت مرة ثانية
+            if (!warm && now - began > (tiles ? 3800 : 6500)) { warm = true; trace += " reopen"; shutPanel(); h.postDelayed(() -> { if (!busy) return; if (state.on() == want) { step(); return; } begin(PANEL); if (s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)) h.postDelayed(tick, 120); else page(); }, 700); return; }
+            // هاتف بطيء لم تظهر فيه أزرار اللوحة بعد: نصبر عليه أكثر
+            if (now - began > (tiles ? 4000 : 7000)) { lose(false); return; }
         } else {
             if (loaded == 0 && open(roots)) loaded = now;
             if (loaded > 0 && scrolls < 2 && now - loaded > 1300 + 900 * scrolls) { scrolls++; AccessibilityNodeInfo sc = scroller(roots); if (sc != null) { trace += " scroll"; sc.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD); } }
@@ -138,6 +143,7 @@ final class Hand {
     private void again(long ms) { h.removeCallbacks(tick); h.postDelayed(tick, ms); }
 
     private void win(long now) {
+        if (way == PANEL) warm = true;
         trace += " ok " + (now - began) + "ms";
         P.way(s, it.id, way);
         if (way == PANEL) { shutPanel(); finish(true, 0); }
@@ -166,6 +172,7 @@ final class Hand {
     private void finish(boolean ok, int left) {
         h.removeCallbacksAndMessages(null);
         busy = false;
+        android.util.Log.i("madd", trace);
         End e = end; end = null; leaving = null; state = null;
         if (e != null) e.done(ok, left);
         h.postDelayed(() -> { if (!busy) { wide = false; s.listen(); } }, 300);
@@ -201,6 +208,9 @@ final class Hand {
         for (AccessibilityNodeInfo r : roots) for (String id : new String[]{"android:id/button1", "com.android.settings:id/button1"}) try { if (!r.findAccessibilityNodeInfosByViewId(id).isEmpty()) return true; } catch (RuntimeException ignored) { }
         return false;
     }
+
+    /** أزرار اللوحة نفسها ظاهرة في الشجرة، لا شريط الحالة وحده. */
+    private static boolean tiles(List<AccessibilityNodeInfo> roots) { int k = 0; for (AccessibilityNodeInfo r : roots) for (AccessibilityNodeInfo n : all(r)) if (isSwitch(n) && ++k > 1) return true; return false; }
 
     private AccessibilityNodeInfo find(List<AccessibilityNodeInfo> roots) {
         AccessibilityNodeInfo best = null; int rank = 0;
