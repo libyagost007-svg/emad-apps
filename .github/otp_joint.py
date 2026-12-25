@@ -297,6 +297,9 @@ def main():
         # the six one-digit boxes alone, several times: with «late_start» the keys start on each new box 400 ms after Android
         # moved the keyboard there (the Android 17 race: the box just filled was checked after the move and the rest dropped)
         for n, code in enumerate(("593716", "618204", "730591", "842617", "951378", "164829")):
+            # Android 14 can leave its own keyboard active after the start (3.1.8 round: box 1 got the code while Gboard was
+            # the active keyboard, so مِداد never saw it): put مِداد back before each try, as the other sections do
+            ensure_ime("boxes %d" % (n + 1))
             host()
             focus("box1")
             sms(PLAIN_FROM, plain(code))
