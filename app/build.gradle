@@ -3,7 +3,7 @@ def T = (project.findProperty("t") ?: "28") as Integer
 android {
     namespace "ly.emad.maddlab"
     compileSdk 35
-    defaultConfig { applicationId "ly.emad.maddlab"; minSdk 29; targetSdk T; versionCode 1; versionName "0" }
+    defaultConfig { applicationId((project.findProperty("id") ?: "ly.emad.maddlab") as String); minSdk 29; targetSdk T; versionCode 1; versionName "0" }
     lint { checkReleaseBuilds false; abortOnError false }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

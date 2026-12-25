@@ -7,7 +7,7 @@ def adb(c,t=60):
     except subprocess.TimeoutExpired: return "TIMEOUT"
 def sh(c,t=60): return adb("shell "+c,t)
 def clear(): adb("logcat -c")
-def log(): return [l.split("MADDLAB : ",1)[-1].split("MADDLAB: ",1)[-1] for l in adb("logcat -d -s MADDLAB:I -v brief").splitlines() if "MADDLAB" in l]
+def log(): return [l.split("): ",1)[-1] for l in adb("logcat -d -s MADDLAB:I -v brief").splitlines() if "MADDLAB" in l]
 def cmd(**k):
     s=f"am broadcast -n {P}/.Cmd"
     for a,b in k.items():
@@ -32,7 +32,7 @@ def main(part):
     global MODES; MODES={'0':(False,),'1':(True,)}.get(part[-1],(True,False))
     adb("install -r a.apk"); sh(f"appops set {P} SYSTEM_ALERT_WINDOW allow"); sh(f"appops set {P} WRITE_SETTINGS allow"); sh(f"cmd notification allow_dnd {P}"); sh(f"pm grant {P} android.permission.POST_NOTIFICATIONS"); sh(f"pm grant {P} android.permission.BLUETOOTH_CONNECT")
     sh("settings put secure immersive_mode_confirmations confirmed"); sh("svc power stayon true"); act(); sh(f"am start-foreground-service -n {P}/.Fg"); sh(f"settings put secure enabled_accessibility_services {P}/{P}.A11y"); time.sleep(3); say(log())
-    {"map":mapping,"rest":rest,"ctl":ctl}[part[:4].strip("01")]()
+    {"map":mapping,"rest":rest,"ctl":ctl,"quick":quick}[part[:4].strip("01")]()
 def mapping():
     for g in MODES:
         nav(g)
@@ -50,6 +50,18 @@ def mapping():
                 for xo in (2,10,20):
                     for off in (60,140): one(f"{host} side excl={ex}",W-1-xo*D,off,up=250)
                 cmd(cmd="off",host=host)
+def quick():
+    B="ly.emad.maddbank"; adb("install -r bank.apk")
+    for g in (False,True):
+        nav(g)
+        for host in ("fgs","a11y"):
+            cmd(cmd="off",host="fgs"); cmd(cmd="off",host="a11y"); act(); clear(); cmd(cmd="strip",host=host,h=100); time.sleep(1)
+            for off in (1,6,12,18,24,30,34,38,44,50,60): one(host,W*.5,off)
+            for off in (6,20,40): one(host+" slow",W-20*D,off,ms=800)
+            for ex in ("","--ez hide true"):
+                sh(f"am force-stop {B}"); sh(f"am start -n {B}/ly.emad.maddlab.Act {ex}"); time.sleep(2.5); clear(); swipe(W*.5,56); time.sleep(.8); say(f"other app {ex or 'plain'} {host}: ",log()); shot(f"bank-{g}-{host}-{len(ex)}")
+            clear(); sh("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS"); sh("cmd statusbar expand-notifications"); time.sleep(1.5); swipe(W*.5,56); time.sleep(.8); say("over the system shade",host,log()); sh("cmd statusbar collapse"); time.sleep(1)
+        # how soon may a tap be handed on
 def rest():
     for g in MODES:
         nav(g)
