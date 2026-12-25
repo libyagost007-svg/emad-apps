@@ -30,6 +30,9 @@ final class P {
     static int reach(Context c) { return sp(c).getInt("reach", 1); }
     static boolean line(Context c) { return sp(c).getBoolean("line", true); }
     static boolean haptic(Context c) { return sp(c).getBoolean("haptic", true); }
+    /** الطريق الذي نجح مع زر من أزرار النظام: ‎1 لوحة، ‎2 صفحة، ‎0 لم يُعرف. */
+    static int way(Context c, String id) { return sp(c).getInt("way_" + id, 0); }
+    static void way(Context c, String id, int v) { if (way(c, id) != v) sp(c).edit().putInt("way_" + id, v).apply(); }
     static boolean lock(Context c) { return sp(c).getBoolean("lock", false); }
     static boolean full(Context c) { return sp(c).getBoolean("full", false); }
     static void set(Context c, String k, boolean v) { sp(c).edit().putBoolean(k, v).apply(); }

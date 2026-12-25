@@ -33,4 +33,12 @@ public class LogicTest {
         String[] d = P.TILES.split(","); assertEquals(P.MAX_TILES, d.length); for (String x : d) assertTrue(s.contains(x));
         for (Ctl.Item i : Ctl.ALL) if (i.page) assertNotNull(i.action);
     }
+
+    @Test public void namesOfSystemSwitches() {
+        java.util.Set<String> n = new java.util.LinkedHashSet<>(); for (String x : Hand.known("plane")) n.add(Hand.clean(x));
+        for (String y : new String[]{"وضع الطيران", "\u200Fوضع الطيران\u200F", "وضع الطيران, إيقاف, زر", "وضع الطيران،مشغّل", "Flight mode,Off,Button", "Airplane mode.", "AIRPLANE MODE", "وضع\u00A0الطيران"}) assertTrue(y, Hand.match(y, n));
+        for (String x : new String[]{"وضع الطيران الآلي", "إيقاف وضع الطيران", "Airplane mode helper", "وضع", "", "واي فاي"}) assertFalse(x, Hand.match(x, n));
+        n.clear(); for (String x : Hand.known("loc")) n.add(Hand.clean(x)); assertFalse(Hand.match("مشاركة الموقع", n)); assertFalse(Hand.match("خدمات الموقع", n)); assertTrue(Hand.match("الموقع", n));
+        for (String id : Hand.IDS) { assertTrue(id, Hand.known(id).length > 0); assertTrue(id, Ctl.of(id).page); }
+    }
 }

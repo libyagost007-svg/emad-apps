@@ -42,7 +42,7 @@ public class CaseTest {
             start0(); start(false, false); sh("input keyevent 223"); nap(1000); sh("input keyevent 224"); must("light mode is off on the lock screen", 6000, () -> ui(() -> dock().hidden())); nap(1500); assertTrue("and stays off", ui(() -> dock().hidden())); start0(); must("back after unlocking", 6000, () -> !ui(() -> dock().hidden())); other(); open(); shut();
         } finally { start0(); sh("locksettings clear --old 1111"); }
     }
-    private static void start0() { sh("input keyevent 224"); nap(500); sh("wm dismiss-keyguard"); nap(900); sh("input text 1111"); sh("input keyevent 66"); nap(1500); }
+    static void start0() { sh("input keyevent 224"); nap(500); sh("wm dismiss-keyguard"); nap(900); sh("input text 1111"); sh("input keyevent 66"); nap(1500); }
 
     @Test public void e_bankSwitch() {
         start(false, true); app("banks"); nap(500); android.view.View r = activity(); shot("banks-full"); tap(see(r, "أوقف الوضع الكامل")); must("accessibility is off", 6000, () -> Dock.full == null && !MainActivity.fullOn(C));

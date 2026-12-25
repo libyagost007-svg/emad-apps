@@ -290,7 +290,7 @@ final class Shade implements Ctl.Watcher {
         for (int i = 0; i < ids.size(); i++) {
             Ctl.Item it = Ctl.of(ids.get(i));
             if (row == null || row.getChildCount() == 5) { row = Ui.row(c); row.setGravity(Gravity.TOP); g.addView(row, Ui.top(Ui.lp(Ui.MATCH, Ui.WRAP), g.getChildCount() == 0 ? 0 : d(9))); }
-            Tile t = new Tile(c, size, sp(12.5f), it.page);
+            Tile t = new Tile(c, size, sp(12.5f), Ctl.arrow(it));
             t.setOnClickListener(v -> press(it));
             t.setOnLongClickListener(v -> { if (it.action == null) return false; openPage(it); return true; });
             tiles.add(t); items.add(it);
@@ -699,11 +699,32 @@ final class Shade implements Ctl.Watcher {
             return;
         }
         if (!ctl.has(it)) { Ui.toast(c, "غير متوفر في هذا الهاتف"); return; }
+        if (dock.isFull && Hand.IDS.contains(it.id)) { hand(it); return; }
+        if (Hand.IDS.contains(it.id) && !dock.locked) Ui.toast(c, "يعمل بضغطة واحدة في الوضع الكامل");
         Ctl.Do r = ctl.press(it);
         if (r == Ctl.Do.DONE) changed();
         else if (r == Ctl.Do.PAGE) openPage(it);
         else if (r == Ctl.Do.REFUSED) { if (it.action != null) openPage(it); else Ui.toast(c, "الكشاف مشغول بتطبيق آخر"); }
         else need(r);
+    }
+
+    private long asked;
+    /** ما لا يبدله تطبيق: تضغطه خدمة الوضع الكامل في لوحة النظام، والستارة باقية في مكانها. */
+    private void hand(Ctl.Item it) {
+        if (!free()) return;
+        Hand a = ((FullService) c).hand;
+        if (a.busy()) return;
+        boolean to = !ctl.real(it.id);
+        if (it.id.equals("plane") && to && ctl.calling() && SystemClock.uptimeMillis() - asked > 5000) { asked = SystemClock.uptimeMillis(); Ui.toast(c, "وضع الطيران يقطع المكالمة. اضغط مرة أخرى للتأكيد"); return; }
+        asked = 0;
+        Tile t = tile(it.id);
+        if (t != null) t.waiting(true);
+        a.run(it, to, () -> ctl.real(it.id), this::close, (ok, left) -> {
+            Tile n = tile(it.id);
+            if (n != null) n.waiting(false);
+            if (attached) changed();
+            if (!ok) Ui.toast(c, left ? "لم يتبدل «" + it.name + "». أكمل من هذه الصفحة" : "لم يتبدل «" + it.name + "»");
+        });
     }
 
     private void openPage(Ctl.Item it) { if (!free()) return; close(); Ctl.page(c, it); }

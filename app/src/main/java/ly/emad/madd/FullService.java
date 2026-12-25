@@ -6,10 +6,14 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.view.accessibility.AccessibilityEvent;
 
-/** الوضع الكامل. لا يقرأ محتوى الشاشة: يستقبل اسم التطبيق المفتوح فقط، وفقط إن اخترت تطبيقات مستثناة. */
+/**
+ * الوضع الكامل. لا ينظر في الشاشة إلا حين تضغط زرًا من أزرار النظام (وضع الطيران وأخواته)، فيبحث عن مفتاحه في لوحة النظام أو الإعدادات وحدها.
+ * وفي غير ذلك يستقبل اسم التطبيق المفتوح فقط، وفقط إن اخترت تطبيقات مستثناة.
+ */
 public class FullService extends AccessibilityService {
     static FullService me;
     private Dock mine;
+    final Hand hand = new Hand(this);
 
     @Override protected void onServiceConnected() {
         super.onServiceConnected();
@@ -27,12 +31,19 @@ public class FullService extends AccessibilityService {
         AccessibilityServiceInfo i = getServiceInfo();
         if (i == null) return;
         int want = P.skip(this).isEmpty() ? 0 : AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED;
-        if (i.eventTypes != want) { i.eventTypes = want; setServiceInfo(i); }
+        int flags = i.flags & ~(AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS | AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS);
+        int all = want;
+        // ثانية أو ثانيتان وهو يضغط الزر، ثم يعود كل شيء إلى ما كان
+        if (hand.wide()) {
+            all |= AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED | AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED | AccessibilityEvent.TYPE_WINDOWS_CHANGED;
+            flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS | AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
+        }
+        if (i.eventTypes != all || i.flags != flags) { i.eventTypes = all; i.flags = flags; setServiceInfo(i); }
         if (want == 0 && mine != null && mine.skipped) { mine.skipped = false; mine.place(); }
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) {
-        if (mine == null || e == null || e.getPackageName() == null) return;
+        if (mine == null || e == null || e.getPackageName() == null || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || hand.busy()) return;
         String k = e.getPackageName().toString();
         if (k.equals(getPackageName()) || k.equals("com.android.systemui") || k.equals("android")) return;
         CharSequence cl = e.getClassName();
@@ -50,6 +61,7 @@ public class FullService extends AccessibilityService {
 
     private void end() {
         if (mine == null) return;
+        hand.stop();
         mine.run(false);
         if (Dock.full == mine) Dock.full = null;
         mine = null;

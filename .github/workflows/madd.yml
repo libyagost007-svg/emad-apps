@@ -86,6 +86,9 @@ jobs:
           - { part: screens34, cls: ScreensTest, api: 34 }
           - { part: file, cls: smoke, api: 37.2 }
           - { part: file34, cls: smoke, api: 34 }
+          - { part: plane, cls: HandTest, api: 37.2 }
+          - { part: plane36ar, cls: HandTest, api: 36, lang: ar-LY }
+          - { part: plane34, cls: HandTest, api: 34 }
           - { part: battery, cls: battery, api: 34 }
     steps:
       - id: sel
@@ -114,7 +117,7 @@ jobs:
           case ${{ matrix.cls }} in
             smoke) python3 lab/smoke.py a/app-release.apk 2>&1 | tee dev/smoke.txt || true; adb logcat -d > dev/logcat.txt;;
             battery) python3 .github/tools/battery-check.py measure a/app-release.apk battery.json 180; adb shell input keyevent 224; adb shell dumpsys window windows | grep -c madd-strip | tee dev/strip.txt; cat battery-raw.txt | head -60 || true; cat battery.json; cp battery* dev/; python3 .github/tools/battery-check.py compare madd-v battery.json && grep -qv '^0' dev/strip.txt && echo 0 > dev/code || true;;
-            *) bash lab/dev.sh "${{ matrix.cls }}";;
+            *) [ -z "${{ matrix.lang }}" ] || bash lab/lang.sh "${{ matrix.lang }}"; bash lab/dev.sh "${{ matrix.cls }}";;
           esac
       - if: always() && steps.sel.outputs.run == 'true'
         name: What it saw

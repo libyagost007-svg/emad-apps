@@ -56,6 +56,9 @@ final class Ctl {
 
     static Item of(String id) { for (Item i : ALL) if (i.id.equals(id)) return i; return null; }
 
+    /** يفتح صفحته: لا وضع كاملًا يضغطه عنك. */
+    static boolean arrow(Item i) { return i.page && !(Dock.full != null && Hand.IDS.contains(i.id)); }
+
     interface Watcher { void changed(); }
 
     final Context c;
@@ -136,7 +139,7 @@ final class Ctl {
         return now;
     }
 
-    private boolean real(String id) {
+    boolean real(String id) {
         try {
             switch (id) {
                 case "wifi": { int s = c.getSystemService(WifiManager.class).getWifiState(); return s == WifiManager.WIFI_STATE_ENABLED || s == WifiManager.WIFI_STATE_ENABLING; }
@@ -147,7 +150,7 @@ final class Ctl {
                 case "rot": return Settings.System.getInt(c.getContentResolver(), Settings.System.ACCELEROMETER_ROTATION, 0) == 1;
                 case "awake": return Dock.awake;
                 case "data": return c.getSystemService(TelephonyManager.class).isDataEnabled();
-                case "hot": { Intent s = c.registerReceiver(null, new IntentFilter("android.net.wifi.WIFI_AP_STATE_CHANGED")); return s != null && s.getIntExtra("wifi_state", 11) == 13; }
+                case "hot": { Intent s = c.registerReceiver(null, new IntentFilter("android.net.wifi.WIFI_AP_STATE_CHANGED")); int w = s == null ? 11 : s.getIntExtra("wifi_state", 11); return w == 13 || w == 12; }
                 case "plane": return Settings.Global.getInt(c.getContentResolver(), Settings.Global.AIRPLANE_MODE_ON, 0) == 1;
                 case "loc": return c.getSystemService(LocationManager.class).isLocationEnabled();
                 case "saver": return c.getSystemService(PowerManager.class).isPowerSaveMode();
@@ -203,20 +206,27 @@ final class Ctl {
         return m == AudioManager.RINGER_MODE_VIBRATE ? AudioManager.RINGER_MODE_SILENT : AudioManager.RINGER_MODE_NORMAL;
     }
 
+    /** مكالمة عادية أو عبر تطبيق: وضع الطيران يقطعها. */
+    boolean calling() { int m = audio.getMode(); return m == AudioManager.MODE_IN_CALL || m == AudioManager.MODE_IN_COMMUNICATION || m == AudioManager.MODE_RINGTONE; }
+
     private void wait(String id, boolean to) {
         pending.put(id, new Object[]{to, android.os.SystemClock.uptimeMillis() + 6000});
         h.postDelayed(tell, 6100);   // إن لم ينفذ النظام الطلب عاد الزر إلى الحالة الحقيقية
     }
 
     /** يفتح صفحة الزر من النظام؛ إن لم توجد فالإعدادات. */
-    static boolean page(Context c, Item i) {
+    static boolean page(Context c, Item i) { return page(c, i, 0); }
+    static boolean page(Context c, Item i, int flags) {
         if (i.action == null) return false;
         String[] tries = i.id.equals("data") ? new String[]{i.action, Settings.ACTION_DATA_ROAMING_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS, Settings.ACTION_SETTINGS}
             : i.id.equals("hot") ? new String[]{i.action, "android.settings.WIFI_TETHERING_SETTING", Settings.ACTION_WIRELESS_SETTINGS, Settings.ACTION_SETTINGS}
             : new String[]{i.action, Settings.ACTION_SETTINGS};
-        for (String a : tries) if (go(c, new Intent(a))) return true;
+        for (String a : tries) if (go(c, new Intent(a).addFlags(flags))) return true;
         return false;
     }
+
+    /** صفحة أخرى فيها المفتاح نفسه في بعض الهواتف. */
+    static Intent second(String id) { return id.equals("data") ? new Intent(Settings.ACTION_DATA_USAGE_SETTINGS) : null; }
 
     static boolean go(Context c, Intent i) {
         try { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; }

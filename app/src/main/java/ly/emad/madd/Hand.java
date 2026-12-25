@@ -1,0 +1,279 @@
+package ly.emad.madd;
+
+import android.accessibilityservice.AccessibilityService;
+import android.accessibilityservice.GestureDescription;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.Resources;
+import android.graphics.Path;
+import android.graphics.Rect;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * أزرار لا يسمح أندرويد لتطبيق بتبديلها (وضع الطيران وأخواته). في الوضع الكامل، وبضغطة منك فقط، نفتح لوحة النظام السريعة ونضغط زرها
+ * ثم نغلقها. وإن لم يكن الزر فيها فتحنا صفحته وضغطنا مفتاحها ورجعنا. ننظر في نوافذ النظام والإعدادات وحدها، ولا نقول «تم» إلا إن تبدلت الحال فعلًا.
+ */
+final class Hand {
+    interface State { boolean on(); }
+    /** @param ok تبدلت الحال، @param left بقيت الصفحة مفتوحة ليكمل منها */
+    interface End { void done(boolean ok, boolean left); }
+
+    static final int PANEL = 1, PAGE = 2;
+    static final Set<String> IDS = new LinkedHashSet<>(Arrays.asList("plane", "data", "hot", "loc", "saver", "nfc"));
+    /** آخر ما جرى، للتجارب وحدها. */
+    static String trace = "";
+
+    private final FullService s;
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private Ctl.Item it;
+    private boolean want, busy, wide;
+    private State state;
+    private End end;
+    private Runnable leaving;
+    private Set<String> names;
+    private int way, scrolls, presses;
+    private long began, lastMove, pressedAt;
+    private int window = -1;
+    private boolean second;
+    private Rect seen;
+    private final Runnable tick = this::step;
+
+    Hand(FullService s) { this.s = s; }
+
+    boolean busy() { return busy; }
+    String id() { return busy ? it.id : null; }
+    boolean wide() { return wide; }
+
+    /** @param leaving ما يُفعل قبل أن نغادر إلى الصفحة (إغلاق الستارة). */
+    boolean run(Ctl.Item it, boolean want, State state, Runnable leaving, End end) {
+        if (busy) return false;
+        busy = true; wide = true; this.it = it; this.want = want; this.state = state; this.leaving = leaving; this.end = end; second = false;
+        names = names(s, it.id); trace = it.id + ">" + want + ":";
+        s.listen();
+        if (P.way(s, it.id) == PAGE) page(); else panel();
+        return true;
+    }
+
+    /** أُطفئت الخدمة ونحن في الطريق. */
+    void stop() { h.removeCallbacksAndMessages(null); busy = wide = false; }
+
+    private void begin(int w) { way = w; window = -1; scrolls = presses = 0; pressedAt = 0; seen = null; began = lastMove = SystemClock.uptimeMillis(); }
+
+    private void panel() {
+        begin(PANEL); trace += " panel";
+        if (!s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)) { page(); return; }
+        h.postDelayed(tick, 120);
+    }
+
+    private void page() {
+        begin(PAGE); trace += " page";
+        if (leaving != null) leaving.run();
+        if (!Ctl.page(s, it, Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)) { finish(false, false); return; }
+        h.postDelayed(tick, 200);
+    }
+
+    private void shutPanel() {
+        if (Build.VERSION.SDK_INT >= 31) s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE);
+        else try { s.sendBroadcast(new Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS)); } catch (RuntimeException ignored) { }
+    }
+
+    private void step() {
+        if (!busy) return;
+        long now = SystemClock.uptimeMillis();
+        if (state.on() == want) { win(now); return; }
+        if (Build.VERSION.SDK_INT >= 33) s.clearCache();
+        List<AccessibilityNodeInfo> roots = roots();
+        if (pressedAt > 0) {
+            long since = now - pressedAt;
+            // لم تتبدل: محاولة ثانية بلمسة حقيقية على المكان نفسه، ثم نترك الأمر له
+            if (since > 1600 && presses == 1 && !dialog(roots)) { AccessibilityNodeInfo n = find(roots); if (n != null) { presses = 2; pressedAt = now; trace += " touch"; touch(n); } else presses = 2; }
+            else if (since > (presses == 1 ? 4000 : 2600)) { lose(true); return; }
+            again(80); return;
+        }
+        AccessibilityNodeInfo n = find(roots);
+        if (n != null) {
+            Rect r = new Rect(); n.getBoundsInScreen(r);
+            // ننتظر حتى تستقر اللوحة في مكانها
+            if (r.equals(seen) || now - began > 1500) { presses = 1; pressedAt = now; window = n.getWindowId(); trace += " press"; if (!press(n)) touch(n); }
+            seen = r; again(60); return;
+        }
+        long limit = way == PANEL ? 2200 : 6000, pause = way == PANEL ? 450 : 1200;
+        if (!roots.isEmpty() && now - lastMove > pause && scrolls < 3) {
+            AccessibilityNodeInfo sc = scroller(roots);
+            if (sc != null && now - began > pause) { scrolls++; trace += " scroll"; sc.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD); }
+            lastMove = now;
+        }
+        if (now - began > limit + scrolls * pause) { lose(false); return; }
+        again(70);
+    }
+
+    private void again(long ms) { h.removeCallbacks(tick); h.postDelayed(tick, ms); }
+
+    private void win(long now) {
+        trace += " ok " + (now - began) + "ms";
+        P.way(s, it.id, way);
+        if (way == PANEL) { shutPanel(); finish(true, false); }
+        else h.postDelayed(() -> { if (window < 0 || there()) s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); finish(true, false); }, 260);
+    }
+
+    /** نرجع من الصفحة التي فتحناها وحدها. */
+    private boolean there() { for (AccessibilityNodeInfo r : roots()) if (r.getWindowId() == window) return true; return false; }
+
+    private void lose(boolean pressed) {
+        trace += pressed ? " no-change" : " not-found";
+        if (way == PANEL) { shutPanel(); h.postDelayed(this::page, 250); return; }
+        Intent other = second || pressed ? null : Ctl.second(it.id);
+        if (other != null && Ctl.go(s, other)) { second = true; begin(PAGE); trace += " second"; h.postDelayed(tick, 200); return; }
+        P.way(s, it.id, 0);
+        finish(false, true);
+    }
+
+    private void finish(boolean ok, boolean left) {
+        h.removeCallbacksAndMessages(null);
+        busy = false;
+        End e = end; end = null; leaving = null; state = null;
+        if (e != null) e.done(ok, left);
+        h.postDelayed(() -> { if (!busy) { wide = false; s.listen(); } }, 300);
+    }
+
+    // ---------------------------------------------------------------- النظر في نوافذ النظام
+
+    private static boolean ours(CharSequence p, int way) {
+        String k = String.valueOf(p);
+        if (way == PANEL) return k.equals("com.android.systemui");
+        return k.equals("com.android.settings") || k.equals("com.android.systemui") || k.startsWith("com.samsung.android.app.telephonyui") || k.equals("com.android.phone") || k.startsWith("com.samsung.android.lool") || k.startsWith("com.samsung.android.sm");
+    }
+
+    private List<AccessibilityNodeInfo> roots() {
+        List<AccessibilityNodeInfo> l = new ArrayList<>();
+        try {
+            for (AccessibilityWindowInfo w : s.getWindows()) {
+                AccessibilityNodeInfo r = w.getRoot();
+                if (r != null && ours(r.getPackageName(), way) && r.getChildCount() > 0) l.add(r);
+            }
+        } catch (RuntimeException ignored) { }
+        return l;
+    }
+
+    /** سؤال من النظام ظهر بعد الضغط: جوابه له وحده. */
+    private static boolean dialog(List<AccessibilityNodeInfo> roots) {
+        for (AccessibilityNodeInfo r : roots) for (String id : new String[]{"android:id/button1", "com.android.settings:id/button1"}) try { if (!r.findAccessibilityNodeInfosByViewId(id).isEmpty()) return true; } catch (RuntimeException ignored) { }
+        return false;
+    }
+
+    private AccessibilityNodeInfo find(List<AccessibilityNodeInfo> roots) {
+        AccessibilityNodeInfo best = null; int rank = 0;
+        for (AccessibilityNodeInfo r : roots) for (AccessibilityNodeInfo n : all(r)) {
+            if (!n.isVisibleToUser() || !(is(n.getContentDescription()) || is(n.getText()))) continue;
+            if (way == PAGE) { AccessibilityNodeInfo k = rowSwitch(n, r); if (k != null) return k; continue; }
+            AccessibilityNodeInfo k = n; int up = 0;
+            while (k != null && !k.isClickable() && up++ < 4) k = k.getParent();
+            if (k == null || !k.isClickable() || !k.isEnabled()) continue;
+            int q = isSwitch(k) ? 3 : k == n ? 2 : 1;
+            if (q == 1 && all(k).size() > 9) continue;       // حاوية كبيرة لا زر
+            if (q > rank) { rank = q; best = k; }
+        }
+        return best;
+    }
+
+    private boolean is(CharSequence t) { return t != null && t.length() < 160 && match(t.toString(), names); }
+
+    /** المفتاح الذي في صف هذا الاسم؛ أو المفتاح الرئيس في صفحة لها مفتاح واحد. */
+    private static AccessibilityNodeInfo rowSwitch(AccessibilityNodeInfo n, AccessibilityNodeInfo root) {
+        AccessibilityNodeInfo a = n;
+        for (int i = 0; i < 6 && a != null; i++, a = a.getParent()) {
+            List<AccessibilityNodeInfo> l = switches(a);
+            if (l.size() == 1) return l.get(0);
+            if (l.size() > 1) return null;
+        }
+        List<AccessibilityNodeInfo> l = switches(root);
+        return l.size() == 1 ? l.get(0) : null;
+    }
+
+    private static List<AccessibilityNodeInfo> switches(AccessibilityNodeInfo r) { List<AccessibilityNodeInfo> l = new ArrayList<>(); for (AccessibilityNodeInfo n : all(r)) if (isSwitch(n) && n.isVisibleToUser() && !inside(n, l)) l.add(n); return l; }
+    // صف يُعد مفتاحًا وفي داخله مفتاح: واحد لا اثنان
+    private static boolean inside(AccessibilityNodeInfo n, List<AccessibilityNodeInfo> l) { AccessibilityNodeInfo p = n.getParent(); for (int i = 0; i < 4 && p != null; i++, p = p.getParent()) if (l.contains(p)) return true; return false; }
+
+    private static boolean isSwitch(AccessibilityNodeInfo n) { String k = String.valueOf(n.getClassName()); return k.contains("Switch") || k.contains("Toggle") || k.contains("CheckBox") || n.isCheckable() && !k.contains("Radio"); }
+
+    private static List<AccessibilityNodeInfo> all(AccessibilityNodeInfo r) {
+        List<AccessibilityNodeInfo> l = new ArrayList<>(); ArrayDeque<AccessibilityNodeInfo> q = new ArrayDeque<>(); q.add(r);
+        while (!q.isEmpty() && l.size() < 900) { AccessibilityNodeInfo n = q.poll(); l.add(n); for (int i = 0; i < n.getChildCount(); i++) { AccessibilityNodeInfo k = n.getChild(i); if (k != null) q.add(k); } }
+        return l;
+    }
+
+    private static AccessibilityNodeInfo scroller(List<AccessibilityNodeInfo> roots) { for (AccessibilityNodeInfo r : roots) for (AccessibilityNodeInfo n : all(r)) if (n.isScrollable() && n.isVisibleToUser() && n.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD)) return n; return null; }
+
+    private static boolean press(AccessibilityNodeInfo n) {
+        AccessibilityNodeInfo k = n;
+        for (int i = 0; i < 5 && k != null; i++, k = k.getParent()) if (k.isClickable()) return k.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        return false;
+    }
+
+    private void touch(AccessibilityNodeInfo n) {
+        Rect r = new Rect(); n.getBoundsInScreen(r);
+        if (r.isEmpty()) return;
+        Path p = new Path(); p.moveTo(r.exactCenterX(), r.exactCenterY());
+        s.dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p, 0, 60)).build(), null, null);
+    }
+
+    // ---------------------------------------------------------------- الأسماء
+
+    /** الاسم وحده، أو الاسم ثم فاصلة والحال («وضع الطيران، إيقاف، زر»). «مشاركة الموقع» ليست «الموقع». */
+    static boolean match(String text, Set<String> names) {
+        String t = clean(text);
+        for (String n : names) if (t.equals(n) || t.length() > n.length() && t.startsWith(n) && ",،.:;؛\n".indexOf(t.charAt(n.length())) >= 0) return true;
+        return false;
+    }
+
+    /** سامسونج تضع علامات اتجاه خفية في الواجهة العربية. */
+    static String clean(String s) { return s.replaceAll("[\\u200B-\\u200F\\u202A-\\u202E\\u2066-\\u2069\\uFEFF\\u0640]", "").replaceAll("[ \\u00A0\\t]+", " ").trim().toLowerCase(Locale.ROOT); }
+
+    /** الأسماء المعروفة بالعربية والإنجليزية، ومعها ما تسميه به لوحة هذا الهاتف وإعداداته بلغته الحالية. */
+    static Set<String> names(Context c, String id) {
+        Set<String> r = new LinkedHashSet<>();
+        for (String x : known(id)) r.add(clean(x));
+        String[] keys = keys(id);
+        for (String pkg : new String[]{"com.android.systemui", "com.android.settings"}) try {
+            Resources q = c.getPackageManager().getResourcesForApplication(pkg);
+            for (String k : keys) { int i = q.getIdentifier(k, "string", pkg); if (i != 0) { String v = clean(q.getString(i)); if (v.length() > 1 && v.length() < 60) r.add(v); } }
+        } catch (Exception ignored) { }
+        return r;
+    }
+
+    static String[] known(String id) {
+        switch (id) {
+            case "plane": return new String[]{"وضع الطيران", "نمط الطيران", "وضع الطائرة", "Airplane mode", "Aeroplane mode", "Flight mode"};
+            case "data": return new String[]{"بيانات الهاتف المحمول", "بيانات الجوال", "بيانات الهاتف", "بيانات المحمول", "Mobile data", "Cellular data"};
+            case "hot": return new String[]{"نقطة اتصال الهاتف المحمول", "نقطة الاتصال المحمولة", "نقطة اتصال محمولة", "نقطة اتصال الجوال", "نقطة اتصال", "نقطة الاتصال", "نقطة اتصال Wi-Fi", "نقطة اتصال Wi‑Fi", "Mobile hotspot", "Hotspot", "Wi-Fi hotspot", "Wi‑Fi hotspot"};
+            case "loc": return new String[]{"الموقع", "استخدام الموقع", "استخدام الموقع الجغرافي", "الموقع الجغرافي", "Location", "Use location"};
+            case "saver": return new String[]{"توفير الطاقة", "توفير شحن البطارية", "موفر البطارية", "استخدام ميزة \"توفير شحن البطارية\"", "Power saving", "Power saving mode", "Battery Saver", "Use Battery Saver"};
+            case "nfc": return new String[]{"NFC", "NFC والمدفوعات دون تلامس", "NFC والدفع دون تلامس", "NFC and contactless payments", "Use NFC", "الاتصال القريب المدى (NFC)"};
+        }
+        return new String[0];
+    }
+
+    private static String[] keys(String id) {
+        switch (id) {
+            case "plane": return new String[]{"airplane_mode", "quick_settings_airplane_mode_label"};
+            case "data": return new String[]{"mobile_data_settings_title", "data_usage_enable_mobile", "quick_settings_cellular_detail_title", "quick_settings_mobile_data_label"};
+            case "hot": return new String[]{"quick_settings_hotspot_label", "wifi_hotspot_checkbox_text", "quick_settings_mobile_hotspot_label"};
+            case "loc": return new String[]{"quick_settings_location_label", "location_settings_title", "location_settings_primary_switch_title"};
+            case "saver": return new String[]{"battery_detail_switch_title", "battery_saver", "battery_saver_master_switch_title"};
+            case "nfc": return new String[]{"quick_settings_nfc_label", "nfc_quick_toggle_title", "nfc_main_switch_title"};
+        }
+        return new String[0];
+    }
+}

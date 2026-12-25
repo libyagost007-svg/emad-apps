@@ -69,6 +69,9 @@ final class Tile extends LinearLayout {
 
     boolean on() { return on; }
 
+    /** ينتظر جواب النظام: يخفت قليلًا ولا يغير حاله قبل أن تتغير فعلًا. */
+    void waiting(boolean v) { icon.animate().alpha(v ? .35f : 1).setDuration(120).start(); }
+
     void look(boolean v) {
         on = v;
         float r = getResources().getDisplayMetrics().density;

@@ -49,6 +49,8 @@ public class Other extends Activity {
             c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
             if (full) c.hide(WindowInsets.Type.systemBars()); else c.show(WindowInsets.Type.systemBars()); }, 300);
         if (i.getBooleanExtra("play", false)) play(); if (i.getBooleanExtra("stop", false) && session != null) { session.release(); session = null; }
+        if (i.getBooleanExtra("call", false)) getSystemService(android.media.AudioManager.class).setMode(3);
+        if (i.getBooleanExtra("hang", false)) getSystemService(android.media.AudioManager.class).setMode(0);
         int n = i.getIntExtra("notes", 0); if (n != 0) notes(n);
     }
     void state(int s) { session.setPlaybackState(new PlaybackState.Builder().setState(s, 1000, 1).setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_PLAY_PAUSE).build()); }

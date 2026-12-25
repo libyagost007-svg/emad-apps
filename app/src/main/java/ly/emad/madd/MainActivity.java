@@ -184,7 +184,7 @@ public class MainActivity extends Activity {
         }
         space();
         if (choose) {
-            root.addView(mode("الوضع الكامل", "الأفضل للسحبة: من الحافة نفسها. يستعمل إمكانية الوصول، ولا يقرأ شاشتك.", true, () -> { turn(true); ask("full"); }));
+            root.addView(mode("الوضع الكامل", "الأفضل للسحبة: من الحافة نفسها. يستعمل إمكانية الوصول، فيعمل وضع الطيران بضغطة.", true, () -> { turn(true); ask("full"); }));
             root.addView(mode("الوضع الخفيف", "بلا إمكانية وصول. تبدأ السحبة فوق أزرار الهاتف بقليل.", false, () -> { turn(true); ask("over"); }), Ui.top(Ui.lp(Ui.MATCH, Ui.WRAP), dp(9)));
             return;
         }
@@ -245,7 +245,7 @@ public class MainActivity extends Activity {
             if (i % 5 == 0) { row = Ui.row(this); row.setGravity(Gravity.TOP); c.addView(row, Ui.top(Ui.lp(Ui.MATCH, Ui.WRAP), i == 0 ? 0 : dp(8))); }
             if (i >= have.size()) { row.addView(new View(this), Ui.lp(0, 1, 1)); continue; }
             Ctl.Item it = Ctl.of(have.get(i));
-            Tile x = new Tile(this, dp(48), Ui.dpf(this, 12 * s), it.page);
+            Tile x = new Tile(this, dp(48), Ui.dpf(this, 12 * s), Ctl.arrow(it));
             x.set(it.name, it.icon, held == i);
             int at = i;
             x.setContentDescription("مكان " + Ui.num(i + 1) + ": " + it.name);
@@ -258,13 +258,13 @@ public class MainActivity extends Activity {
         }
         root.addView(c, Ui.top(Ui.lp(Ui.MATCH, Ui.WRAP), dp(12)));
         space();
-        root.addView(t("كل الأزرار. السهم يعني أنه يفتح صفحة النظام.", 14.5f, Ui.reg, Ui.MUTED));
+        root.addView(t(Dock.full != null ? "كل الأزرار تعمل بضغطة، والضغط الطويل يفتح صفحة الزر." : "كل الأزرار. السهم يعني أنه يفتح صفحة النظام، ويعمل بضغطة في الوضع الكامل.", 14.5f, Ui.reg, Ui.MUTED));
         LinearLayout all = Ui.col(this);
         for (int i = 0; i < Ctl.ALL.length; i++) {
             Ctl.Item it = Ctl.ALL[i];
             if (i % 5 == 0) { row = Ui.row(this); row.setGravity(Gravity.TOP); all.addView(row, Ui.top(Ui.lp(Ui.MATCH, Ui.WRAP), i == 0 ? 0 : dp(9))); }
             boolean in = have.contains(it.id);
-            Tile x = new Tile(this, dp(52), Ui.dpf(this, 12 * s), it.page);
+            Tile x = new Tile(this, dp(52), Ui.dpf(this, 12 * s), Ctl.arrow(it));
             x.set(it.name, it.icon, in);
             x.setContentDescription((in ? "إزالة " : "إضافة ") + it.name);
             if (!ctl.has(it)) x.setAlpha(.4f);
