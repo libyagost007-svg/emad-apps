@@ -21,7 +21,7 @@ class EditorFonts(val key: Any?, val get: (Face?, Boolean) -> Typeface?) {
     override fun hashCode() = key.hashCode()
 }
 
-/** اللون والخط السفلي لا يغيّران القياس، فلا تنقطع عندهما الحروف العربية المتصلة. واللون يُقرأ وقت الرسم، فيتبدل مع الوضع الداكن بلا تخطيط جديد. */
+/** اللون والخط السفلي لا يغيّران القياس. واللون يُقرأ وقت الرسم، فيتبدل مع الوضع الداكن بلا تخطيط جديد. */
 internal class InkSpan(private val e: EditorEngine, private val f: Fmt) : CharacterStyle() {
     override fun updateDrawState(p: TextPaint) { f.ink?.let { p.color = if (e.dark) it.dark else it.light }; if (f.underline) p.isUnderlineText = true }
 }
@@ -44,7 +44,7 @@ internal class FormSpan(private val form: String) : MetricAffectingSpan() {
 private fun Fmt.metric() = copy(underline = false, ink = null, mark = null)
 
 /**
- * يضع التنسيق على نص الفقرة. أندرويد يشكّل كل مقطع مختلف القياس وحده، فلو نُسّق نصف كلمة عربية انقطعت حروفها عند الحد.
+ * يضع التنسيق على نص الفقرة. أندرويد يشكّل كل مقطع مختلف التنسيق وحده، ولو كان الاختلاف في اللون فقط، فلو نُسّق نصف كلمة عربية انقطعت حروفها عند الحد.
  * لذلك تأخذ حروف تلك الكلمة وحدها أشكالها المتصلة صراحة.
  */
 internal fun dress(own: SpannableString, runs: Runs, e: EditorEngine, look: Look) {
@@ -54,8 +54,8 @@ internal fun dress(own: SpannableString, runs: Runs, e: EditorEngine, look: Look
         if (z > a) {
             if (!m.plain) own.setSpan(RunSpan(e, m, look), a, z, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             if (f.ink != null || f.underline) own.setSpan(InkSpan(e, f), a, z, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            if (last != null && last != m && a > 0 && joins(own, a)) join(own, a)
-            last = m
+            val shown = f.copy(mark = null); if (last != null && last != shown && a > 0 && joins(own, a)) join(own, a)
+            last = shown
         }
     }
 }

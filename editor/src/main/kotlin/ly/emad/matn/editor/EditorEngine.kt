@@ -104,7 +104,7 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
     init {
         text.append(source.text)
         Selection.setSelection(text, 0)
-        text.filters = arrayOf(InputFilter { src, a, z, dest, da, dz -> admit(src, a, z, dest.length - (dz - da)) })
+        text.filters = arrayOf(InputFilter { src, a, z, dest, da, dz -> if (forced != null) null else admit(src, a, z, dest.length - (dz - da)) })   // ما يعيده التراجع كان في المستند كما هو
         text.setSpan(Watch(), 0, text.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
     }
     private fun admit(src: CharSequence, a: Int, z: Int, kept: Int): CharSequence? {

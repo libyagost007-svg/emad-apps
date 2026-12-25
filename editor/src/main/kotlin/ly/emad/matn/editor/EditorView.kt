@@ -2,9 +2,11 @@ package ly.emad.matn.editor
 
 import android.graphics.Paint
 import android.graphics.Path
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -92,6 +94,11 @@ class EditorTouch {
     fun close(): Boolean { val was = menu; menu = false; return was }
 }
 
+/** المحرك وحده يُظهر المؤشر. من غير هذا تحرّك Compose المستند من عندها كلما ظهرت لوحة المفاتيح أو اختفت، فيضيع مكان الكتابة. */
+@OptIn(ExperimentalFoundationApi::class)
+private object Still : BringIntoViewSpec { override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = 0f }
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun EditorView(
     engine: EditorEngine, fonts: EditorFonts, size: TextUnit, colors: EditorColors, labels: EditorLabels, menuStyle: TextStyle,
@@ -123,7 +130,7 @@ fun EditorView(
                     pasteText { onClip(android.R.id.paste, clips.paste()); true }
                     if (engine.hasSelection) { copyText { onClip(android.R.id.copy, clips.copy()); true }; cutText { onClip(android.R.id.cut, clips.cut()); true } }
                 }
-                .scrollable(scroll, Orientation.Vertical)
+                .scrollable(scroll, Orientation.Vertical, overscrollEffect = null, bringIntoViewSpec = Still)
                 .pointerInput(engine, sidePx) {
                     val reach = 28.dp.toPx(); val slop = viewConfiguration.touchSlop; val edge = 44.dp.toPx(); var lastTap = 0L; var lastAt = Offset.Zero
                     fun ask() { focus.requestFocus(); engine.showKeyboard?.invoke() }

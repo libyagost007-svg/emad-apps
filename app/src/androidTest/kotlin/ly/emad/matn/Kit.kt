@@ -85,6 +85,8 @@ object Kit {
     fun leave() { tap(By.pkg(app.packageName).desc(str(R.string.back))); check(gone(By.desc(str(R.string.doc_label)))) { "the editor stayed open" }; Thread.sleep(300) }
     /** ورقة خيارات المستند المفتوح، ثم أحد سطورها. */
     fun option(id: Int) { tapText(str(R.string.options)); need(By.text(str(R.string.duplicate))); Thread.sleep(400); tapText(str(id)); Thread.sleep(900) }
+    /** حقل البحث داخل المستند: أقصر الحقلين الظاهرين. */
+    fun finder(): UiObject2 { need(By.desc(str(R.string.find_close))); repeat(30) { try { val l = dev.findObjects(By.pkg(app.packageName).clazz("android.widget.EditText")); if (l.size > 1) return l.minBy { it.visibleBounds.height() } } catch (_: StaleObjectException) { }; Thread.sleep(100) }; error("no search field") }
     fun engine() = ime().let { c -> val f = c.javaClass.declaredMethods.first { it.name.startsWith("getEngine") }; f.isAccessible = true; f.invoke(c) as ly.emad.matn.editor.EditorEngine }
     fun newDoc(text: String? = null) { tapText(str(R.string.new_doc)); need(By.desc(str(R.string.doc_label))); ime(); Thread.sleep(500); if (text != null) type(text) }
     fun center(o: UiObject2): Point = o.visibleCenter
