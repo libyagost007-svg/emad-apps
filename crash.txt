@@ -1,0 +1,11 @@
+12-25 15:12:31.580  3186  3186 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 15:12:31.584  3186  3186 I AndroidRuntime: Using default boot image
+12-25 15:12:31.585  3186  3186 I AndroidRuntime: Leaving lock profiling enabled
+12-25 15:12:31.703  3186  3186 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-25 15:15:56.930  3229  8239 I MADDTEST: 37 enabled services after the switch: null
+12-25 15:16:07.982  3229  8558 I MADDTEST: 37 light mode over an app that hides overlays: shown=false open=false
+12-25 15:16:08.679  3229  8558 I MADDTEST: 37 touch there: --------- beginning of main T0 540,1200 flags=0 T1 540,1200 flags=0
+12-25 15:16:19.983  3229  8558 I MADDTEST: 37 plain app under the full mode: --------- beginning of main T0 540,1200 flags=0 T1 540,1200 flags=0
+12-25 15:16:24.954  3229  8558 I MADDTEST: 37 plain app under the light mode: --------- beginning of main T0 540,1200 flags=2 T1 540,1200 flags=2
+12-25 15:17:33.965  3229 10571 I MADDTEST: split: ly.emad.madd/.MainActivity
+12-25 15:18:12.971  3186  3186 I AndroidRuntime: VM exiting with result code 0.

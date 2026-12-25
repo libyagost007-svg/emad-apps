@@ -1,0 +1,6 @@
+37 enabled services after the switch: null
+37 light mode over an app that hides overlays: shown=false open=false
+37 touch there: --------- beginning of main T0 540,1200 flags=0 T1 540,1200 flags=0
+37 plain app under the full mode: --------- beginning of main T0 540,1200 flags=0 T1 540,1200 flags=0
+37 plain app under the light mode: --------- beginning of main T0 540,1200 flags=2 T1 540,1200 flags=2
+split: ly.emad.madd/.MainActivity
