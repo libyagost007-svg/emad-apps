@@ -172,7 +172,6 @@ final class Hand {
     private void finish(boolean ok, int left) {
         h.removeCallbacksAndMessages(null);
         busy = false;
-        android.util.Log.i("madd", trace);
         End e = end; end = null; leaving = null; state = null;
         if (e != null) e.done(ok, left);
         h.postDelayed(() -> { if (!busy) { wide = false; s.listen(); } }, 300);

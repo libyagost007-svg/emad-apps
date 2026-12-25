@@ -36,7 +36,7 @@ sh(f"settings put secure enabled_accessibility_services {P}/{P}.FullService"); o
 def plane(n):
     on=lambda: sh("settings get global airplane_mode_on").strip()=="1"
     for want in (True,False):
-        sh("input keyevent 3"); time.sleep(1.2); swipe(3); until(lambda: win("madd-shade"),6); time.sleep(2.5); sh(f"input tap {W//2} {int(H*.806)}"); ok(f"{n}: airplane mode {'on' if want else 'off'} with one press",until(lambda: on()==want,25)); time.sleep(3); shot(f"plane-{n}-{want}"); print(adb("logcat -d -s madd:I")[-700:],flush=True); ok(f"{n}: no page of the settings",'com.android.settings' not in "".join(l for l in sh("dumpsys activity activities").split("\n") if "ResumedActivity" in l)); sh("input keyevent 4"); time.sleep(1)
+        sh("input keyevent 3"); time.sleep(1.2); swipe(3); until(lambda: win("madd-shade"),6); time.sleep(2.5); sh(f"input tap {W//2} {int(H*.806)}"); ok(f"{n}: airplane mode {'on' if want else 'off'} with one press",until(lambda: on()==want,25)); time.sleep(3); shot(f"plane-{n}-{want}"); ok(f"{n}: no page of the settings",'com.android.settings' not in "".join(l for l in sh("dumpsys activity activities").split("\n") if "ResumedActivity" in l)); sh("input keyevent 4"); time.sleep(1)
     sh("cmd connectivity airplane-mode disable")
 if prev:
     print(adb(f"install -r {apk}",200)[-100:]); ok("over 1.0: comes back by itself, full mode still on",until(lambda: win("madd-strip"),40) and "FullService" in sh("settings get secure enabled_accessibility_services")); time.sleep(3); opens("over 1.0",3)
