@@ -3,7 +3,7 @@ package ly.emad.matn.model
 /** ألوان النص والتمييز بأسمائها لا بدرجاتها: لكل اسم درجة نهارية وأخرى ليلية، والملف المصدَّر يأخذ النهارية. */
 enum class Ink(val code: String, val light: Int, val dark: Int) {
     RED("red", 0xFFA3261D.toInt(), 0xFFFF9A8F.toInt()), ORANGE("orange", 0xFF8F4400.toInt(), 0xFFF0B070.toInt()), GREEN("green", 0xFF1F6A42.toInt(), 0xFF8FDCAE.toInt()), TEAL("teal", 0xFF0B6473.toInt(), 0xFF7FD5E2.toInt()),
-    BLUE("blue", 0xFF1F4FA3.toInt(), 0xFF9DC0FF.toInt()), PURPLE("purple", 0xFF6A3AA0.toInt(), 0xFFCDAAF5.toInt()), PINK("pink", 0xFFA01F63.toInt(), 0xFFF7A3CC.toInt()), GREY("grey", 0xFF625868.toInt(), 0xFFC6BBCB.toInt());
+    BLUE("blue", 0xFF1F4FA3.toInt(), 0xFF9DC0FF.toInt()), PURPLE("purple", 0xFF6A3AA0.toInt(), 0xFFCDAAF5.toInt()), PINK("pink", 0xFFA01F63.toInt(), 0xFFF7A3CC.toInt());
     companion object { fun of(code: String?) = entries.firstOrNull { it.code == code } }
 }
 enum class Mark(val code: String, val light: Int, val dark: Int) {

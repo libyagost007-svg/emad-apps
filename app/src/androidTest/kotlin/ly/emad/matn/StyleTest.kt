@@ -50,7 +50,7 @@ class StyleTest {
             repeat(180) { n ->
                 val a = r.nextInt(e.text.length + 1); val b = minOf(e.text.length, a + if (r.nextInt(5) == 0) r.nextInt(900) else r.nextInt(12)); e.select(a, b, show = false)
                 when (r.nextInt(12)) {
-                    0, 1, 2 -> e.insert(bits[r.nextInt(bits.size)]); 3 -> e.bold(!e.current().bold); 4 -> e.format { it.copy(ink = Ink.entries[r.nextInt(8)], mark = Mark.entries[r.nextInt(5)]) }; 5 -> e.format { it.copy(size = Sizes.all[r.nextInt(16)], face = Face.entries[r.nextInt(6)]) }
+                    0, 1, 2 -> e.insert(bits[r.nextInt(bits.size)]); 3 -> e.bold(!e.current().bold); 4 -> e.format { it.copy(ink = Ink.entries[r.nextInt(7)], mark = Mark.entries[r.nextInt(5)]) }; 5 -> e.format { it.copy(size = Sizes.all[r.nextInt(16)], face = Face.entries[r.nextInt(6)]) }
                     6 -> e.paragraph { it.copy(look = Look.entries[r.nextInt(3)]) }; 7 -> e.list(ListKind.entries[1 + r.nextInt(2)]); 8 -> e.indent(if (r.nextBoolean()) 1 else -1); 9 -> e.align(Align.entries[1 + r.nextInt(4)]); 10 -> { e.select(a); if (r.nextBoolean()) e.enter() else e.backspace() }; else -> if (r.nextInt(4) == 0) e.clearFormat() else if (r.nextBoolean()) e.undo() else e.redo()
                 }
                 steps++; if (n % 4 == 0) check(e); if (n % 9 == 0) e.scrollBy(r.nextInt(4000) - 2000f); if (n % 6 == 0) store.take(e)

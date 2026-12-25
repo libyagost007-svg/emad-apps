@@ -88,9 +88,11 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
     internal var restartKeyboard: (() -> Unit)? = null
     internal var showKeyboard: (() -> Unit)? = null
     internal var wantsFocus = false
+    /** يعيد لوحة المفاتيح بعد إغلاق لوحة التنسيق. */
+    fun keyboard() { showKeyboard?.invoke() }
     /** تُفتح لوحة المفاتيح مع ظهور المستند: مستند جديد، أو شاشة دارت أثناء الكتابة. */
     var openKeyboard = false
-    fun paused() { openKeyboard = wantsFocus }
+    fun paused(keys: Boolean = true) { openKeyboard = wantsFocus && keys }
     /** عدد الفقرات التي حُسب تخطيطها، للاختبارات. */
     var laidOut = 0; private set
 
@@ -434,10 +436,16 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
     /** تنسيق اختاره المستخدم والمؤشر واقف: يأخذه ما يُكتب بعده في المكان نفسه. */
     private var pending: Fmt? = null; private var pendingAt = -1
     private fun typingFmt(): Fmt { val at = caret; if (pending != null && pendingAt == at) return pending!!; return before(at, 0).near }
+    private var seen: Current? = null; private var seenAt = LongArray(3); private var seenFmt: Fmt? = null
+    /** يُقرأ مع كل إطار، فلا يُحسب إلا إذا تغيّر النص أو التحديد. */
     fun current(): Current {
+        val p = if (pendingAt == caret) pending else null; seen?.let { if (seenAt[0] == revision && seenAt[1] == anchor.toLong() && seenAt[2] == caret.toLong() && seenFmt == p) return it }
+        return count().also { seen = it; seenAt = longArrayOf(revision, anchor.toLong(), caret.toLong()); seenFmt = p }
+    }
+    private fun count(): Current {
         val a = selectionStart; val b = selectionEnd
         if (a == b) { val i = indexAt(a); val f = typingFmt(); val y = paragraphs[i].style
-            return Current(f, f.bold || y.look != Look.BODY, f.italic, f.underline, true, true, true, true, if (f.size > 0) f.size else y.look.size, y, true, true, true, true, y.look != Look.BODY, isRtl(i), y.level < ParaStyle.MAX_LEVEL, y.level > 0) }
+            return Current(f, f.bold || y.look != Look.BODY, f.italic, f.underline, true, true, true, true, if (f.size > 0) f.size else y.look.size, y, true, true, true, true, y.look != Look.BODY, isRtl(i), canIndent = ParaStyle.MAX_LEVEL > y.level, canOutdent = y.level > 0) }
         var f: Fmt? = null; var y: ParaStyle? = null; var size = 0; var bold = true; var italic = true; var under = true; var ink = true; var mark = true; var face = true; var sameSize = true
         var look = true; var align = true; var list = true; var dir = true; var heads = true; var more = false; var less = false
         val from = indexAt(a); var i = from; var s = startOf(i)
@@ -518,6 +526,7 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
     /** ما وجده البحث، وأيها الحالي. يُمسح مع أي تعديل لأن الأماكن تتغيّر. */
     var found: Finder.Found? = null; private set
     var foundAt = -1; private set
+    fun markFound(f: Finder.Found?, at: Int = -1) { found = f; foundAt = at; version.intValue++ }
     fun showFound(f: Finder.Found?, at: Int = -1) { found = f; foundAt = at; if (f != null && at in 0 until f.size) reveal(f.at[at]); version.intValue++ }
 
     // ــ ما يُنسخ ــ

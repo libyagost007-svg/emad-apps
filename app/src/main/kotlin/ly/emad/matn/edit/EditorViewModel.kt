@@ -30,6 +30,7 @@ import ly.emad.matn.editor.EditorEngine
 import ly.emad.matn.editor.EditorSource
 import ly.emad.matn.model.Document
 import ly.emad.matn.model.DocumentChange
+import ly.emad.matn.model.Finder
 import ly.emad.matn.model.SaveState
 import java.io.File
 import javax.inject.Inject
@@ -41,6 +42,9 @@ sealed interface EditState {
     class Broken(val code: String) : EditState
     class Ready(val engine: EditorEngine) : EditState
 }
+
+/** البحث داخل المستند: [at] رقم النتيجة الحالية من صفر، أو -1. */
+data class FindState(val query: String, val count: Int = 0, val at: Int = -1, val more: Boolean = false, val searched: Boolean = false)
 
 @HiltViewModel class EditorViewModel @Inject constructor(saved: SavedStateHandle, private val repo: DocumentRepository, private val closing: Closing, private val messages: Messages, private val prefs: Prefs, @AppScope private val app: CoroutineScope) : ViewModel() {
     private val route = saved.toRoute<EditRoute>(); val id = route.id
@@ -64,14 +68,34 @@ sealed interface EditState {
             // حالة Compose داخل المحرك لا تُنشأ إلا في خيط الشاشة: غير ذلك يفشل فتح المستند أحيانًا
             val e = EditorEngine(source, repo::newBlockId, prefs.arabic); e.openKeyboard = c == null; create = c == null; written = if (c == null) 0 else e.revision
             c?.document?.cursor?.let { e.select(it) }
-            e.onEdit = ::edited; e.onLimit = { messages.show(R.string.limit_reached) }
+            e.onEdit = ::edited; e.onFind = ::openFind; e.onLimit = { messages.show(R.string.limit_reached) }
             engine = e; _counts.value = e.counts(); closing.opened(id, ::flush); _state.value = EditState.Ready(e)
         } catch (x: CancellationException) { throw x } catch (x: Exception) { repo.note(x); _state.value = EditState.Broken(DocumentRepository.code(x)) }
     } }
     private fun edited() {
         saver.changed()
+        if (_find.value != null) search(_find.value!!.query, 300, keep = true)
         if (counting?.isActive != true) counting = viewModelScope.launch { delay(250); engine?.let { _counts.value = it.counts() } }
     }
+
+    private val _find = MutableStateFlow<FindState?>(null); val find: StateFlow<FindState?> = _find
+    private var finding: Job? = null; private var from = 0
+    fun openFind() { val e = engine ?: return; if (_find.value != null) return; from = e.selectionStart; val picked = if (e.hasSelection && e.selectionEnd - e.selectionStart <= 60) e.text.substring(e.selectionStart, e.selectionEnd).takeIf { '\n' !in it } else null; _find.value = FindState(picked ?: ""); if (picked != null) search(picked, 0) }
+    /** البحث على نسخة من النص خارج خيط الشاشة. إن تغيّر النص أثناءه أُعيد. */
+    fun search(q: String, wait: Long = 150, keep: Boolean = false) {
+        _find.value = (_find.value ?: return).copy(query = q); finding?.cancel()
+        finding = viewModelScope.launch {
+            delay(wait); val e = engine ?: return@launch
+            while (true) {
+                val rev = e.revision; val t = e.text.toString(); val f = withContext(Dispatchers.Default) { Finder.find(t, q) }; if (e.revision != rev) continue
+                val start = if (keep) e.selectionStart else from; val at = if (f.size == 0) -1 else f.at.indexOfFirst { it >= start }.let { if (it < 0) 0 else it }
+                if (keep) e.markFound(f, at) else e.showFound(f, at); _find.value = FindState(q, f.size, at, f.more, q.isNotBlank()); break
+            }
+        }
+    }
+    fun step(by: Int) { val e = engine ?: return; val f = e.found ?: return; if (f.size == 0) return; val at = ((e.foundAt + by) % f.size + f.size) % f.size; from = f.at[at]; e.showFound(f, at); _find.value = _find.value?.copy(at = at) }
+    /** النتيجة الحالية تبقى محددة بعد إغلاق البحث، فتُنسّق أو يُكتب فوقها مباشرة. */
+    fun closeFind() { finding?.cancel(); _find.value = null; val e = engine ?: return; val f = e.found; val at = e.foundAt; e.showFound(null); if (f != null && at in 0 until f.size) e.select(f.at[at], f.end[at]) }
     fun retry() = saver.retry()
     suspend fun flush(): Boolean = saver.flush()
     /** التطبيق لم يعد ظاهرًا. */

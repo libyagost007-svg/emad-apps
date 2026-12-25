@@ -1,0 +1,221 @@
+package ly.emad.matn.edit
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import ly.emad.matn.FontFiles
+import ly.emad.matn.Format
+import ly.emad.matn.R
+import ly.emad.matn.editor.Current
+import ly.emad.matn.editor.EditorEngine
+import ly.emad.matn.model.Align
+import ly.emad.matn.model.Direction
+import ly.emad.matn.model.Document
+import ly.emad.matn.model.Face
+import ly.emad.matn.model.Ink
+import ly.emad.matn.model.ListKind
+import ly.emad.matn.model.Look
+import ly.emad.matn.model.Mark
+import ly.emad.matn.ui.IconBtn
+import ly.emad.matn.ui.Icons
+import ly.emad.matn.ui.Label
+import ly.emad.matn.ui.Sheet
+import ly.emad.matn.ui.SheetRow
+import ly.emad.matn.ui.SheetTitle
+import ly.emad.matn.ui.Type
+import ly.emad.matn.ui.tones
+
+enum class Panel { FONT, COLOUR, PARA }
+
+/**
+ * شريط واحد أسفل المستند. وهو يكتب: تراجع وإعادة وخط وفقرة وبحث وخيارات. ومع التحديد: أدوات التنسيق.
+ * على الشاشة الواسعة تظهر كلها معًا. [slim] أيقونات بلا أسماء للهاتف بالعرض.
+ */
+@Composable fun EditorBar(e: EditorEngine, panel: Panel?, wide: Boolean, slim: Boolean, open: (Panel) -> Unit, find: () -> Unit, options: () -> Unit, lead: @Composable () -> Unit = {}) {
+    val now by remember(e) { derivedStateOf { e.version.intValue; e.current() } }; val undo by remember(e) { derivedStateOf { e.version.intValue; e.canUndo } }; val redo by remember(e) { derivedStateOf { e.version.intValue; e.canRedo } }
+    val picked by remember(e) { derivedStateOf { e.version.intValue; e.hasSelection } }
+    Column { Rule()
+        Row(Modifier.fillMaxWidth().background(tones.surface).padding(horizontal = 4.dp, vertical = if (slim) 0.dp else 3.dp), Arrangement.Center, Alignment.CenterVertically) {
+            lead()
+            Act(Icons.undo, R.string.undo, slim, undo) { e.undo() }
+            if (wide || !picked) Act(Icons.redo, R.string.redo, slim, redo) { e.redo() }
+            if (wide || picked) {
+                Toggle(R.string.bold, now.bold, slim, !now.headings, Modifier.weight(1f), TextStyle(fontWeight = FontWeight.Bold)) { e.bold(it) }
+                Toggle(R.string.italic, now.italic, slim, true, Modifier.weight(1f), TextStyle(fontStyle = FontStyle.Italic)) { e.italic(it) }
+                Toggle(R.string.underline, now.underline, slim, true, Modifier.weight(1f), TextStyle(textDecoration = TextDecoration.Underline)) { e.underline(it) }
+                Act(Icons.drop, R.string.colour, slim, on = panel == Panel.COLOUR) { open(Panel.COLOUR) }
+            }
+            Act(Icons.font, R.string.font, slim, on = panel == Panel.FONT) { open(Panel.FONT) }; Act(Icons.lines, R.string.para, slim, on = panel == Panel.PARA) { open(Panel.PARA) }
+            if (wide || !picked) { Act(Icons.search, R.string.find, slim, click = find); Act(Icons.more, R.string.options, slim, click = options) }
+        }
+    }
+}
+@Composable private fun Rule() = Box(Modifier.fillMaxWidth().height(1.dp).background(tones.line))
+@Composable private fun RowScope.Act(icon: ImageVector, text: Int, slim: Boolean, enabled: Boolean = true, on: Boolean = false, click: () -> Unit) = Column(
+    Modifier.weight(1f).widthIn(max = 96.dp).heightIn(min = if (slim) 48.dp else 54.dp).clip(RoundedCornerShape(14.dp)).background(if (on) tones.soft else Color.Transparent).clickable(enabled, role = Role.Button, onClick = click).alpha(if (enabled) 1f else .38f).padding(vertical = 4.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+    val c = if (on) tones.primary else tones.ink; Icon(icon, if (slim) stringResource(text) else null, Modifier.size(22.dp), c); if (!slim) Label(stringResource(text), if (on) tones.primary else tones.mute, Type.tiny)
+}
+/** زر يحمل حرفًا بالشكل الذي يصنعه. */
+@Composable private fun Toggle(text: Int, on: Boolean, slim: Boolean, enabled: Boolean, modifier: Modifier, shape: TextStyle, change: (Boolean) -> Unit) = Column(
+    modifier.widthIn(max = 96.dp).heightIn(min = if (slim) 48.dp else 54.dp).clip(RoundedCornerShape(14.dp)).background(if (on) tones.soft else Color.Transparent).toggleable(on, enabled, Role.Checkbox) { change(it) }.alpha(if (enabled) 1f else .5f).padding(vertical = 4.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+    val name = stringResource(text); val c = if (on) tones.primary else tones.ink
+    Box(Modifier.height(22.dp).then(if (slim) Modifier.semantics { contentDescription = name } else Modifier), Alignment.Center) { Text(stringResource(R.string.glyph), Modifier.clearAndSetSemantics { }, color = c, style = Type.item.merge(TextStyle(fontWeight = FontWeight.Normal, fontSize = 17.sp, lineHeight = 22.sp)).merge(shape), maxLines = 1) }
+    if (!slim) Label(name, if (on) tones.primary else tones.mute, Type.tiny)
+}
+
+/** اللوحة تحل محل لوحة المفاتيح ولا تغطي المستند، فيُرى التغيير فيه مباشرة. [max] أعلى ارتفاع، وما زاد يُمرَّر داخلها. */
+@Composable fun PanelView(e: EditorEngine, panel: Panel, two: Boolean, max: Dp) {
+    val now by remember(e) { derivedStateOf { e.version.intValue; e.current() } }; val name = stringResource(when (panel) { Panel.FONT -> R.string.font; Panel.COLOUR -> R.string.colour; Panel.PARA -> R.string.para })
+    Column(Modifier.fillMaxWidth().heightIn(max = max).background(tones.back).semantics { paneTitle = name }) { Rule()
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 10.dp), Arrangement.spacedBy(8.dp)) {
+            when (panel) {
+                Panel.FONT -> { Pair(two, { Faces(e, now) }, { Sizes(e, now) }); Pair(two, { Letters(e, now) }, { Clear(e) }, true) }
+                Panel.COLOUR -> Pair(two, { Inks(e, now) }, { Marks(e, now) })
+                Panel.PARA -> { Pair(two, { Looks(e, now) }, { Aligns(e, now) }); Pair(two, { Pair(true, { Lists(e, now) }, { Indents(e, now) }) }, { Directions(e, now) }) }
+            }
+        }
+    }
+}
+@Composable private fun Pair(two: Boolean, a: @Composable () -> Unit, b: @Composable () -> Unit, always: Boolean = false) = if (two || always) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) { Box(Modifier.weight(1f)) { a() }; Box(Modifier.weight(1f)) { b() } } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { a(); b() }
+@Composable private fun Group(title: Int, extra: String = "", content: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Text(stringResource(title) + extra, Modifier.semantics { heading() }, color = tones.mute, style = Type.tiny, maxLines = 1); content() }
+
+private class Pick(val on: Boolean, val label: String, val icon: ImageVector? = null, val enabled: Boolean = true, val font: FontFamily? = null, val click: () -> Unit)
+/** صف خيارات. [one] واحد منها فقط، وإلا فكل زر وحده. */
+@Composable private fun Picks(items: List<Pick>, one: Boolean = true, toggles: Boolean = false) = Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(tones.surface).border(1.dp, tones.line, RoundedCornerShape(14.dp)).padding(2.dp).then(if (one) Modifier.selectableGroup() else Modifier), Arrangement.spacedBy(2.dp)) {
+    for (i in items) { val m = Modifier.weight(1f).heightIn(min = 46.dp).clip(RoundedCornerShape(12.dp)).background(if (i.on) tones.primary else Color.Transparent)
+        Box((if (one) m.selectable(i.on, i.enabled, Role.RadioButton, i.click) else if (toggles) m.toggleable(i.on, i.enabled, Role.Checkbox) { i.click() } else m.clickable(i.enabled, role = Role.Button, onClick = i.click)).alpha(if (i.enabled) 1f else .38f).padding(horizontal = 2.dp), Alignment.Center) {
+            val c = if (i.on) tones.onPrimary else tones.ink
+            if (i.icon != null) Icon(i.icon, i.label, Modifier.size(22.dp), c) else Label(i.label, c, Type.small.copy(fontWeight = if (i.on) FontWeight.Bold else FontWeight.Normal, fontFamily = i.font ?: Type.small.fontFamily))
+        } }
+}
+
+@Composable private fun Faces(e: EditorEngine, now: Current) = Group(R.string.font_kind) {
+    val c = LocalContext.current; val names = mapOf(Face.AMIRI to R.string.font_amiri, Face.PLEX to R.string.font_plex, Face.CAIRO to R.string.font_cairo, Face.ALMARAI to R.string.font_almarai, Face.MARKAZI to R.string.font_markazi, Face.RUQAA to R.string.font_ruqaa)
+    // «أميري» خط المستند نفسه، فاختياره يزيل ما غيّره
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { for (row in Face.entries.chunked(3)) Picks(row.map { f -> Pick(now.sameFace && (now.fmt.face ?: Face.AMIRI) == f, stringResource(names[f]!!), font = remember(f) { FontFamily(FontFiles.face(c, f, false)) }) { e.format { it.copy(face = f.takeIf { x -> x != Face.AMIRI }) } } }) }
+}
+private val SIZES = listOf(10, 12, 14, 16, 18, 22, 28, 36)
+@Composable private fun Sizes(e: EditorEngine, now: Current) = Group(R.string.font_size, if (now.sameSize && now.size !in SIZES) " · ${Format.number(LocalContext.current, now.size)}" else "") {
+    val c = LocalContext.current; Picks(SIZES.map { n -> Pick(now.sameSize && now.size == n, Format.number(c, n)) { e.format { it.copy(size = n) } } })
+}
+@Composable private fun Letters(e: EditorEngine, now: Current) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(2.dp)) {
+    Toggle(R.string.bold, now.bold, false, !now.headings, Modifier.weight(1f), TextStyle(fontWeight = FontWeight.Bold)) { e.bold(it) }
+    Toggle(R.string.italic, now.italic, false, true, Modifier.weight(1f), TextStyle(fontStyle = FontStyle.Italic)) { e.italic(it) }
+    Toggle(R.string.underline, now.underline, false, true, Modifier.weight(1f), TextStyle(textDecoration = TextDecoration.Underline)) { e.underline(it) }
+}
+@Composable private fun Clear(e: EditorEngine) = Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button) { e.clearFormat() }.padding(horizontal = 8.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { Icon(Icons.clear, null, Modifier.size(20.dp), tones.primary); Label(stringResource(R.string.clear_format), tones.ink, Type.small) }
+
+@Composable private fun Dots(items: List<Triple<Color?, Int, Boolean>>, pick: (Int) -> Unit) = Row(Modifier.fillMaxWidth().selectableGroup(), Arrangement.Start) {
+    items.forEachIndexed { i, (c, name, on) -> val t = stringResource(name)
+        Box(Modifier.weight(1f).widthIn(max = 64.dp).height(48.dp).selectable(on, role = Role.RadioButton) { pick(i) }.semantics { contentDescription = t }, Alignment.Center) {
+            Box(Modifier.size(38.dp).clip(CircleShape).border(2.dp, if (on) tones.primary else Color.Transparent, CircleShape).padding(5.dp).clip(CircleShape).then(if (c != null) Modifier.background(c).border(1.dp, tones.line, CircleShape) else Modifier), Alignment.Center) { if (c == null) Icon(Icons.none, null, Modifier.size(26.dp), tones.mute) }
+        } }
+}
+@Composable private fun Inks(e: EditorEngine, now: Current) = Group(R.string.text_colour) {
+    val names = listOf(R.string.colour_red, R.string.colour_orange, R.string.colour_green, R.string.colour_teal, R.string.colour_blue, R.string.colour_purple, R.string.colour_pink); val dark = tones.dark
+    Dots(listOf(Triple<Color?, Int, Boolean>(tones.ink, R.string.colour_auto, now.sameInk && now.fmt.ink == null)) + Ink.entries.map { Triple(Color(if (dark) it.dark else it.light), names[it.ordinal], now.sameInk && now.fmt.ink == it) }) { i -> e.format { it.copy(ink = if (i == 0) null else Ink.entries[i - 1]) } }
+}
+@Composable private fun Marks(e: EditorEngine, now: Current) = Group(R.string.highlight) {
+    val names = listOf(R.string.colour_yellow, R.string.colour_green, R.string.colour_blue, R.string.colour_pink, R.string.colour_purple); val dark = tones.dark
+    Dots(listOf(Triple<Color?, Int, Boolean>(null, R.string.mark_none, now.sameMark && now.fmt.mark == null)) + Mark.entries.map { Triple(Color(if (dark) it.dark else it.light), names[it.ordinal], now.sameMark && now.fmt.mark == it) }) { i -> e.format { it.copy(mark = if (i == 0) null else Mark.entries[i - 1]) } }
+}
+@Composable private fun Looks(e: EditorEngine, now: Current) = Group(R.string.look) { Picks(listOf(Look.BODY to R.string.look_body, Look.HEADING to R.string.look_heading, Look.TITLE to R.string.look_title).map { (l, t) -> Pick(now.sameLook && now.style.look == l, stringResource(t)) { e.paragraph { it.copy(look = l) } } }) }
+/** ترتيب الأزرار ثابت كمكانها في الصفحة: اليمين يمينًا واليسار يسارًا في اللغتين. */
+@Composable private fun Aligns(e: EditorEngine, now: Current) = Group(R.string.align) {
+    val at = when (now.style.align) { Align.START -> if (now.rtl) Align.RIGHT else Align.LEFT; else -> now.style.align }; val all = listOf(Triple(Align.RIGHT, R.string.align_right, Icons.alignRight), Triple(Align.CENTER, R.string.align_center, Icons.alignCenter), Triple(Align.LEFT, R.string.align_left, Icons.alignLeft))
+    Picks((if (LocalLayoutDirection.current == LayoutDirection.Rtl) all else all.reversed()).plus(Triple(Align.JUSTIFY, R.string.align_justify, Icons.justify)).map { (a, t, i) -> Pick(now.sameAlign && at == a, stringResource(t), i) { e.align(a) } })
+}
+@Composable private fun Lists(e: EditorEngine, now: Current) = Group(R.string.list) { val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Picks(listOf(Triple(ListKind.BULLET, R.string.list_bullet, Icons.bullets), Triple(ListKind.NUMBER, R.string.list_number, if (rtl) Icons.numbersRtl else Icons.numbersLtr)).map { (k, t, i) -> Pick(now.sameList && now.style.list == k, stringResource(t), i) { e.list(k) } }, one = false, toggles = true) }
+@Composable private fun Indents(e: EditorEngine, now: Current) = Group(R.string.indent) { Picks(listOf(Pick(false, stringResource(R.string.indent_less), Icons.outdent, now.canOutdent) { e.indent(-1) }, Pick(false, stringResource(R.string.indent_more), Icons.indent, now.canIndent) { e.indent(1) }), one = false) }
+@Composable private fun Directions(e: EditorEngine, now: Current) = Group(R.string.direction) { Picks(listOf(Direction.AUTO to R.string.dir_auto, Direction.RTL to R.string.dir_rtl, Direction.LTR to R.string.dir_ltr).map { (d, t) -> Pick(now.sameDirection && now.style.direction == d, stringResource(t)) { e.paragraph { it.copy(direction = d) } } }) }
+
+/** شريط البحث داخل المستند، مكان شريط الأدوات. */
+@Composable fun FindBar(s: FindState, search: (String) -> Unit, step: (Int) -> Unit, close: () -> Unit) = Column { Rule()
+    val focus = remember { FocusRequester() }; val c = LocalContext.current; var v by remember { mutableStateOf(TextFieldValue(s.query, TextRange(0, s.query.length))) }
+    Row(Modifier.fillMaxWidth().background(tones.surface).padding(start = 12.dp, end = 4.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).background(tones.back).border(1.dp, tones.line, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            val hint = stringResource(R.string.find_hint)
+            Box(Modifier.weight(1f), Alignment.CenterStart) {
+                if (v.text.isEmpty()) Text(hint, Modifier.clearAndSetSemantics { }, color = tones.mute, style = Type.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicTextField(v, { if (it.text.length <= 200) { val was = v.text; v = it.copy(text = it.text.replace('\n', ' ')); if (v.text != was) search(v.text) } }, Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = hint }, textStyle = Type.body.copy(color = tones.ink, textDirection = TextDirection.Content, textAlign = TextAlign.Start), singleLine = true,
+                    cursorBrush = SolidColor(tones.primary), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { step(1) }))
+            }
+            if (s.searched) Text(if (s.count == 0) stringResource(R.string.find_none) else stringResource(R.string.find_of, Format.number(c, s.at + 1), Format.number(c, s.count) + if (s.more) "+" else ""), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = if (s.count == 0) tones.error else tones.mute, style = Type.tiny, maxLines = 1)
+        }
+        IconBtn(Icons.up, stringResource(R.string.find_prev), if (s.count > 0) tones.ink else tones.line, enabled = s.count > 0) { step(-1) }; IconBtn(Icons.down, stringResource(R.string.find_next), if (s.count > 0) tones.ink else tones.line, enabled = s.count > 0) { step(1) }; IconBtn(Icons.close, stringResource(R.string.find_close), tones.ink, click = close)
+    }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+}
+
+/** ما يخص المستند كله. */
+@Composable fun OptionsSheet(doc: Document?, close: () -> Unit, name: () -> Unit, favorite: (Boolean) -> Unit, share: () -> Unit, copy: () -> Unit, delete: () -> Unit) = Sheet(close) {
+    val on = doc?.favorite == true; fun go(f: () -> Unit) { close(); f() }
+    SheetTitle(stringResource(R.string.more)); SheetRow(Icons.pen, stringResource(R.string.rename)) { go(name) }; SheetRow(if (on) Icons.starFull else Icons.star, stringResource(if (on) R.string.fav_remove else R.string.fav_add)) { go { favorite(!on) } }
+    SheetRow(Icons.share, stringResource(R.string.share)) { go(share) }; SheetRow(Icons.copy, stringResource(R.string.duplicate)) { go(copy) }; SheetRow(Icons.trash, stringResource(R.string.delete), danger = true) { go(delete) }
+}

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
@@ -33,10 +34,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -61,7 +62,6 @@ import ly.emad.matn.editor.EditorColors
 import ly.emad.matn.editor.EditorLabels
 import ly.emad.matn.editor.EditorTouch
 import ly.emad.matn.editor.EditorView
-import ly.emad.matn.model.Document
 import ly.emad.matn.model.Limits
 import ly.emad.matn.model.SaveError
 import ly.emad.matn.model.SaveState
@@ -71,7 +71,6 @@ import ly.emad.matn.ui.Confirm
 import ly.emad.matn.ui.Empty
 import ly.emad.matn.ui.IconBtn
 import ly.emad.matn.ui.Icons
-import ly.emad.matn.ui.Label
 import ly.emad.matn.ui.MainButton
 import ly.emad.matn.ui.QuietButton
 import ly.emad.matn.ui.Sheet
@@ -84,25 +83,31 @@ import ly.emad.matn.ui.tones
 @Composable fun EditorScreen(vm: EditorViewModel, size: WritingSize, wide: Boolean, back: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle(); val doc by vm.document.collectAsStateWithLifecycle(); val saving by vm.saving.collectAsStateWithLifecycle(); val counts by vm.counts.collectAsStateWithLifecycle()
     val context = LocalContext.current; var naming by rememberSaveable { mutableStateOf(false) }; var leaving by rememberSaveable { mutableStateOf(false) }; var gone by remember { mutableStateOf(false) }
+    var panel by rememberSaveable { mutableStateOf<Panel?>(null) }; var fromKeys by rememberSaveable { mutableStateOf(false) }; var options by rememberSaveable { mutableStateOf(false) }; val find by vm.find.collectAsStateWithLifecycle()
+    val keys = WindowInsets.isImeVisible; val keyboard = LocalSoftwareKeyboardController.current; val screen = LocalConfiguration.current; val slim = screen.screenHeightDp < 480 && (keys || panel != null || find != null)
     val touch = remember(vm) { EditorTouch() }; val untitled = stringResource(R.string.untitled); val title = doc?.title?.ifBlank { untitled } ?: untitled
     fun exit() { if (!gone) { gone = true; back() } }
     fun leave() { touch.close(); vm.leave({ exit() }, { leaving = true }) }
     fun share() = vm.share(untitled) { shareText(context, it) }
-    BackHandler { if (!touch.close()) leave() }   // الرجوع من الهاتف يغلق القائمة العائمة أولًا
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.hidden() }; LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { (state as? EditState.Ready)?.engine?.paused() }; LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.visible() }
+    fun openPanel(p: Panel) { touch.close(); if (panel == null) fromKeys = keys; if (panel != p) { panel = p; keyboard?.hide() } else { panel = null; if (fromKeys) (state as? EditState.Ready)?.engine?.keyboard() } }
+    // الرجوع من الهاتف يغلق أقرب شيء مفتوح: القائمة العائمة، ثم اللوحة، ثم البحث، ثم المستند
+    BackHandler { if (touch.close()) Unit else if (panel != null) panel = null else if (find != null) vm.closeFind() else leave() }
+    LaunchedEffect(keys) { if (keys) panel = null }   // لمس النص يعيد لوحة المفاتيح مكان اللوحة
+    LaunchedEffect(find != null) { if (find != null) { panel = null; touch.close() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.hidden() }; LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { (state as? EditState.Ready)?.engine?.paused(panel == null && find == null) }; LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.visible() }
     LaunchedEffect(doc?.trashedAt) { if (doc?.trashedAt != null) exit() }
 
     Column(Modifier.fillMaxSize().background(tones.surface)) {
-        Column(Modifier.fillMaxWidth().padding(start = 6.dp, end = 14.dp, top = 4.dp, bottom = 6.dp)) {
+        // الهاتف بالعرض ومعه لوحة المفاتيح: السطور القليلة الباقية للكتابة، وحالة الحفظ تنتقل إلى الشريط
+        if (!slim || state !is EditState.Ready) Column(Modifier.fillMaxWidth().padding(start = 6.dp, end = 14.dp, top = 4.dp, bottom = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 IconBtn(Icons.back, stringResource(R.string.back), tones.ink) { leave() }
                 Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable(state is EditState.Ready, onClickLabel = stringResource(R.string.rename), role = Role.Button) { naming = true }.padding(horizontal = 4.dp), Alignment.CenterStart) { UserText(title, Type.item, tones.ink, Modifier.fillMaxWidth()) }
                 if (state is EditState.Ready) SaveChip(saving)
             }
-            // الهاتف بالعرض ومعه لوحة المفاتيح: السطور القليلة الباقية للكتابة
-            if (state is EditState.Ready && !(WindowInsets.isImeVisible && LocalConfiguration.current.screenHeightDp < 480)) Banner(Format.plural(context, R.plurals.words_count, counts.words), Format.plural(context, R.plurals.chars_count, counts.chars), plain = true, modifier = Modifier.padding(horizontal = 12.dp))
+            if (state is EditState.Ready) Banner(Format.plural(context, R.plurals.words_count, counts.words), Format.plural(context, R.plurals.chars_count, counts.chars), plain = true, modifier = Modifier.padding(horizontal = 12.dp))
         }
-        Box(Modifier.fillMaxWidth().size(1.dp).background(tones.line))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(tones.line))
         when (val s = state) {
             EditState.Loading -> Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) { Text(stringResource(R.string.loading), color = tones.mute, style = Type.body) }
             EditState.Missing -> Empty(stringResource(R.string.missing_title), stringResource(R.string.missing_text), Modifier.weight(1f))
@@ -118,10 +123,14 @@ import ly.emad.matn.ui.tones
                             r == ClipResult.EMPTY && id == android.R.id.paste -> vm.say(R.string.clip_empty)
                         } })
                 }
-                if (!WindowInsets.isImeVisible) Tools(doc, { naming = true }, { vm.favorite(it) }, { share() }, context.getString(R.string.copy_of, title).let { t -> { vm.duplicate(t) } }, { vm.trash() })
+                val f = find; val width = LocalWindowInfo.current.containerDpSize.width
+                if (f != null) FindBar(f, { vm.search(it) }, { vm.step(it) }, { vm.closeFind() })
+                else EditorBar(s.engine, panel, wide || width >= 600.dp, slim, ::openPanel, { vm.openFind() }, { options = true }) { if (slim) Box(Modifier.padding(horizontal = 4.dp)) { SaveChip(saving) } }
+                panel?.let { PanelView(s.engine, it, wide || width >= 560.dp, (screen.screenHeightDp * .5f).dp) }
             }
         }
     }
+    if (options) OptionsSheet(doc, { options = false }, { naming = true }, { vm.favorite(it) }, { share() }, context.getString(R.string.copy_of, title).let { t -> { vm.duplicate(t) } }, { vm.trash() })
     if (naming) RenameSheet(doc?.takeIf { !it.autoTitle }?.title ?: "", doc?.title.orEmpty(), { naming = false }) { vm.rename(it); naming = false }
     if (leaving) Confirm(stringResource(R.string.leave_title), stringResource(R.string.leave_text), stringResource(R.string.leave_stay), stringResource(R.string.leave_go), { leaving = false }) { leaving = false; exit() }
 }
@@ -137,19 +146,6 @@ import ly.emad.matn.ui.tones
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Icon(Icons.warn, null, Modifier.size(22.dp), tones.error)
         Column { Text(stringResource(if (r == SaveError.NO_SPACE) R.string.no_space else R.string.save_failed), color = tones.ink, style = Type.item); Text(stringResource(if (r == SaveError.NO_SPACE) R.string.no_space_text else R.string.save_failed_text), color = tones.ink, style = Type.small) } }
     Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp)) { MainButton(stringResource(R.string.retry), Modifier.weight(1f), click = retry); QuietButton(stringResource(R.string.share_copy), Modifier.weight(1f), click = share) }
-}
-
-/** أدوات المستند في الأسفل، وتختفي حين تظهر لوحة المفاتيح. */
-@Composable private fun Tools(doc: Document?, name: () -> Unit, favorite: (Boolean) -> Unit, share: () -> Unit, copy: () -> Unit, delete: () -> Unit) = Column {
-    Box(Modifier.fillMaxWidth().size(1.dp).background(tones.line))
-    Row(Modifier.fillMaxWidth().background(tones.surface).padding(horizontal = 6.dp, vertical = 4.dp), Arrangement.Center) {
-        val on = doc?.favorite == true
-        @Composable fun tool(i: ImageVector, t: Int, tint: Color = tones.ink, label: Int = t, click: () -> Unit) = Column(Modifier.weight(1f).widthIn(max = 110.dp).heightIn(min = 54.dp).clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = stringResource(label), role = Role.Button, onClick = click).padding(vertical = 5.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-            Icon(i, null, Modifier.size(22.dp), tint); Label(stringResource(t), tones.mute, Type.tiny)
-        }
-        tool(Icons.pen, R.string.rename, click = name); tool(if (on) Icons.starFull else Icons.star, R.string.favorite, if (on) tones.gold else tones.ink, if (on) R.string.fav_remove else R.string.fav_add) { favorite(!on) }
-        tool(Icons.share, R.string.share, click = share); tool(Icons.copy, R.string.duplicate, click = copy); tool(Icons.trash, R.string.delete, tones.error, click = delete)
-    }
 }
 
 @Composable fun RenameSheet(current: String, auto: String, close: () -> Unit, save: (String) -> Unit) = Sheet(close) {
