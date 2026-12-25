@@ -101,8 +101,8 @@ public final class Asr {
                     if (cb != null && done - last > (1 << 20)) { cb.on(done, total); last = done; }
                 }
             }
-            if (tmp.length() < MODEL_MIN_BYTES || (total > 0 && tmp.length() != total)) { lastError = "الملف ناقص"; tmp.delete(); return false; }
-            if (!tmp.renameTo(f)) { lastError = "ما قدرتش نحفظ المحرك"; return false; }
+            if (tmp.length() < MODEL_MIN_BYTES || (total > 0 && tmp.length() != total)) { lastError = "الملف غير مكتمل"; tmp.delete(); return false; }
+            if (!tmp.renameTo(f)) { lastError = "تعذّر حفظ المحرك"; return false; }
             dropOldModel(c);
             if (cb != null) cb.on(f.length(), f.length());
             return true;
@@ -122,7 +122,7 @@ public final class Asr {
             String info = new String(java.nio.file.Files.readAllBytes(new File("/proc/cpuinfo").toPath()));
             StringBuilder miss = new StringBuilder();
             for (String f : new String[]{"asimddp", "fphp", "i8mm"}) if (!info.contains(" " + f)) miss.append(f).append(' ');
-            return miss.length() == 0 ? null : "معالج الجوال ناقصه: " + miss.toString().trim();
+            return miss.length() == 0 ? null : "معالج الهاتف ينقصه: " + miss.toString().trim();
         } catch (Throwable t) { return null; }
     }
 
@@ -132,7 +132,7 @@ public final class Asr {
         if (cpu != null) { lastError = cpu; Diag.log(c, "تفريغ", cpu); return false; }
         if (!libOk() || !modelReady(c)) return false;
         ctx = nInit(modelFile(c).getPath());
-        if (ctx == 0) lastError = "المحرك ما تحمّلش";
+        if (ctx == 0) lastError = "تعذّر تحميل المحرك";
         return ctx != 0;
     }
 

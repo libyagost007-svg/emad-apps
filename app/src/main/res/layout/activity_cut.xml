@@ -20,14 +20,14 @@
     </LinearLayout>
 
     <TextView android:id="@+id/who" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center" android:maxLines="1" android:ellipsize="end" android:textColor="@color/sub" android:textSize="14sp" android:text="" />
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center" android:textColor="@color/sub" android:textSize="13sp" android:text="حدد الجزء اللي ما تبيهش واضغط «احذف هذا الجزء»، وكرّر لأي جزء ثاني" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center" android:textColor="@color/sub" android:textSize="13sp" android:text="حدّد الجزء الذي لا تريده واضغط «احذف هذا الجزء»، وكرّر ذلك لأي جزء آخر" />
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical" android:background="@drawable/bg_tile" android:paddingHorizontal="12dp" android:paddingTop="14dp" android:paddingBottom="10dp">
         <FrameLayout android:layout_width="match_parent" android:layout_height="120dp">
             <ly.emad.sada.WaveformView android:id="@+id/wave" android:layout_width="match_parent" android:layout_height="match_parent" android:layoutDirection="ltr" />
             <LinearLayout android:id="@+id/waveLoading" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:orientation="horizontal" android:gravity="center_vertical">
                 <ProgressBar android:layout_width="22dp" android:layout_height="22dp" android:indeterminateTint="@color/gold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="@color/sub" android:textSize="13sp" android:text="جاري تحميل الصوت…" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="@color/sub" android:textSize="13sp" android:text="جارٍ تحميل الصوت…" />
             </LinearLayout>
         </FrameLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal" android:layoutDirection="ltr">
@@ -62,7 +62,7 @@
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical" android:background="@drawable/bg_tile" android:padding="12dp">
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/gold" android:textSize="13sp" android:textStyle="bold" android:text="الأجزاء المحذوفة" />
-        <TextView android:id="@+id/cutsEmpty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="@color/sub" android:textSize="13sp" android:text="لين توا ما حذفت شي" />
+        <TextView android:id="@+id/cutsEmpty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="@color/sub" android:textSize="13sp" android:text="لم تحذف شيئاً حتى الآن" />
         <LinearLayout android:id="@+id/cuts" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
     </LinearLayout>
 
@@ -74,8 +74,8 @@
         <TextView android:id="@+id/resultLen" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="end" android:textColor="@color/sub" android:textSize="14sp" android:text="" />
     </LinearLayout>
 
-    <TextView android:id="@+id/save" android:layout_width="match_parent" android:layout_height="54dp" android:layout_marginTop="16dp" android:gravity="center" android:background="@drawable/bg_btn_gold" android:text="احفظ في «المعدلة»" android:textColor="@color/bg" android:textSize="17sp" android:textStyle="bold" />
-    <TextView android:id="@+id/toMerge" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="10dp" android:gravity="center" android:background="@drawable/bg_btn_dark" android:text="أو: دمج هذا التسجيل مع تسجيلات ثانية" android:textColor="@color/ink" android:textSize="14sp" />
+    <TextView android:id="@+id/save" android:layout_width="match_parent" android:layout_height="54dp" android:layout_marginTop="16dp" android:gravity="center" android:background="@drawable/bg_btn_gold" android:text="احفظ في «المعدّلة»" android:textColor="@color/bg" android:textSize="17sp" android:textStyle="bold" />
+    <TextView android:id="@+id/toMerge" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="10dp" android:gravity="center" android:background="@drawable/bg_btn_dark" android:text="أو: دمج هذا التسجيل مع تسجيلات أخرى" android:textColor="@color/ink" android:textSize="14sp" />
     <ProgressBar android:id="@+id/busy" android:layout_width="36dp" android:layout_height="36dp" android:layout_gravity="center" android:layout_marginTop="10dp" android:indeterminateTint="@color/gold" android:visibility="gone" />
 </LinearLayout>
 </ScrollView>

@@ -142,7 +142,7 @@ public class PlayerActivity extends AppCompatActivity {
 
     private void paintFav(ImageView fav) {
         fav.setImageResource(rec.favorite ? R.drawable.ic_star_on : R.drawable.ic_star);
-        fav.setContentDescription(rec.favorite ? "إزالة من المفضلة" : "إضافة للمفضلة");
+        fav.setContentDescription(rec.favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة");
     }
 
     private void setupSpeeds() {
@@ -212,9 +212,8 @@ public class PlayerActivity extends AppCompatActivity {
         findViewById(R.id.txCancel).setOnClickListener(v -> editTranscript(false));
         findViewById(R.id.txSave).setOnClickListener(v -> saveTranscript());
         renderTranscript();
-        // التسجيل المفتوح يتفرّغ قبل أي تسجيل ثاني في الطابور
+        // التفريغ ما يبداش بروحه: بس بزر «فرّغ». لو التسجيل المفتوح في الطابور من قبل (بضغطة منك)، يتقدّم قدام الباقي
         if (Transcripts.isPending(rec)) Transcripts.enqueueNow(this, rec, null);
-        else if (!Transcripts.has(this, rec) && Transcripts.available(this) && !rec.silent) startTranscribe();
     }
 
     private void addSegRow(LinearLayout list, Asr.Seg s, float d) {
@@ -253,11 +252,11 @@ public class PlayerActivity extends AppCompatActivity {
                 int pc = Math.round(Transcripts.progress(rec) * 100);
                 pb.setIndeterminate(pc == 0);
                 pb.setProgress(pc);
-                st.setText(pc == 0 ? "جاري التفريغ…" : "جاري التفريغ… " + pc + "%");
+                st.setText(pc == 0 ? "جارٍ التفريغ…" : "جارٍ التفريغ… " + pc + "%");
             } else {
                 int ahead = Transcripts.ahead(rec);
                 pb.setIndeterminate(true);
-                st.setText(ahead > 0 ? "يكمّل تسجيل ثاني ويبدأ في هذا…" : "يبدأ التفريغ…");
+                st.setText(ahead > 0 ? "يُنهي تسجيلاً آخر ثم يبدأ بهذا…" : "يبدأ التفريغ…");
             }
             for (Asr.Seg s : Transcripts.partial(rec)) addSegRow(list, s, d);
             h.postDelayed(txTick, 600);
@@ -272,13 +271,13 @@ public class PlayerActivity extends AppCompatActivity {
             findViewById(R.id.txEditBtn).setVisibility(View.GONE);
             st.setVisibility(View.VISIBLE);
             String err = Transcripts.lastError(rec);
-            st.setText(err != null ? "ما زبطش التفريغ: " + err :
-                    Transcripts.has(this, rec) ? "ما فيش كلام واضح في التسجيل." :
-                    (Transcripts.available(this) ? "اضغط «فرّغ» وتقرا المكالمة بدل ما تسمعها." : "نزّل محرك التفريغ مرة وحدة من الإعدادات، وبعدها يخدم بدون نت."));
+            st.setText(err != null ? "لم ينجح التفريغ: " + err :
+                    Transcripts.has(this, rec) ? "لا يوجد كلام واضح في التسجيل." :
+                    (Transcripts.available(this) ? "اضغط «فرّغ» لتقرأ المكالمة بدل الاستماع إليها." : "نزّل محرك التفريغ مرة واحدة من الإعدادات، وبعدها يعمل دون إنترنت."));
             return;
         }
         act.setVisibility(View.VISIBLE);
-        ((TextView) act).setText("عاود");
+        ((TextView) act).setText("أعد التفريغ");
         findViewById(R.id.txCopy).setVisibility(View.VISIBLE);
         findViewById(R.id.txEditBtn).setVisibility(View.VISIBLE);
         st.setVisibility(View.GONE);
@@ -321,7 +320,7 @@ public class PlayerActivity extends AppCompatActivity {
         String txt = ((EditText) findViewById(R.id.txEdit)).getText().toString();
         List<Asr.Seg> segs = Transcripts.fromText(txt, Transcripts.load(this, rec.file));
         Transcripts.save(this, rec.file, segs);
-        Toast.makeText(this, "انحفظ النص", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "حُفظ النص", Toast.LENGTH_SHORT).show();
         editTranscript(false);
     }
 
@@ -329,7 +328,7 @@ public class PlayerActivity extends AppCompatActivity {
         if (!Transcripts.available(this)) {
             new AlertDialog.Builder(this)
                     .setTitle("محرك التفريغ")
-                    .setMessage("التفريغ يخدم داخل جوالك بدون نت. يحتاج تنزيل المحرك مرة وحدة (قرابة 870 م.ب) من الإعدادات.")
+                    .setMessage("يعمل التفريغ داخل هاتفك دون إنترنت. يحتاج إلى تنزيل المحرك مرة واحدة (نحو 870 م.ب) من الإعدادات.")
                     .setPositiveButton("فتح الإعدادات", (d, w) -> startActivity(new Intent(this, SettingsActivity.class)))
                     .setNegativeButton("لاحقًا", null)
                     .show();
@@ -338,9 +337,9 @@ public class PlayerActivity extends AppCompatActivity {
         if (!Transcripts.load(this, rec.file).isEmpty()) {
             // فيه نص: نعاودوا التفريغ بعد تأكيد، لأن النص الحالي (وتعديلاتك عليه) يتبدل
             new AlertDialog.Builder(this)
-                    .setTitle("نعاودوا التفريغ؟")
-                    .setMessage("النص الحالي وأي تعديل درته عليه يتبدل بالنص الجديد.")
-                    .setPositiveButton("عاود", (d, w) -> {
+                    .setTitle("إعادة التفريغ؟")
+                    .setMessage("سيُستبدل النص الحالي وأي تعديل أجريته عليه بالنص الجديد.")
+                    .setPositiveButton("أعد التفريغ", (d, w) -> {
                         Transcripts.delete(this, rec.file);
                         Transcripts.enqueueNow(this, rec, (segs, err) -> runOnUiThread(this::renderTranscript));
                         renderTranscript();
@@ -354,7 +353,7 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     private void pickCategory() {
-        final String[] cats = {"شغل", "عائلة", "مهم", "مصرف", "بدون تصنيف"};
+        final String[] cats = {"عمل", "عائلة", "مهم", "مصرف", "بدون تصنيف"};
         new AlertDialog.Builder(this)
                 .setTitle("تصنيف المكالمة")
                 .setItems(cats, (d, w) -> {
@@ -520,7 +519,7 @@ public class PlayerActivity extends AppCompatActivity {
     private void confirmDelete() {
         new AlertDialog.Builder(this)
                 .setTitle("حذف التسجيل")
-                .setMessage("التسجيل يتمسح نهائيًا، ومعاه نصه.")
+                .setMessage("سيُحذف التسجيل نهائياً مع نصه.")
                 .setPositiveButton("حذف", (d, w) -> {
                     if (rec.external) {
                         try {

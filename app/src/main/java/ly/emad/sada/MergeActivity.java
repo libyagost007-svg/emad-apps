@@ -99,7 +99,7 @@ public class MergeActivity extends AppCompatActivity {
     private void pick() {
         final List<Rec> pool = new ArrayList<>();
         for (Rec r : library) if (!items.contains(r)) pool.add(r);
-        if (pool.isEmpty()) { Toast.makeText(this, "ما فيش تسجيلات ثانية في المكتبة", Toast.LENGTH_SHORT).show(); return; }
+        if (pool.isEmpty()) { Toast.makeText(this, "لا توجد تسجيلات أخرى في المكتبة", Toast.LENGTH_SHORT).show(); return; }
         SimpleDateFormat df = new SimpleDateFormat("d MMM hh:mm a", new Locale("ar"));
         String[] labels = new String[pool.size()];
         for (int i = 0; i < pool.size(); i++) {
@@ -108,7 +108,7 @@ public class MergeActivity extends AppCompatActivity {
         }
         final boolean[] chk = new boolean[pool.size()];
         new AlertDialog.Builder(this)
-                .setTitle("اختار التسجيلات")
+                .setTitle("اختر التسجيلات")
                 .setMultiChoiceItems(labels, chk, (d, w, on) -> chk[w] = on)
                 .setPositiveButton("إضافة", (d, w) -> {
                     for (int i = 0; i < chk.length; i++) if (chk[i]) items.add(pool.get(i));
@@ -123,7 +123,7 @@ public class MergeActivity extends AppCompatActivity {
     }
 
     private void merge() {
-        if (items.size() < 2) { Toast.makeText(this, "اختار تسجيلين على الأقل", Toast.LENGTH_SHORT).show(); return; }
+        if (items.size() < 2) { Toast.makeText(this, "اختر تسجيلين على الأقل", Toast.LENGTH_SHORT).show(); return; }
         findViewById(R.id.busy).setVisibility(View.VISIBLE);
         findViewById(R.id.doMerge).setEnabled(false);
         final String outName = ((EditText) findViewById(R.id.outName)).getText().toString().trim();
@@ -133,7 +133,7 @@ public class MergeActivity extends AppCompatActivity {
             try {
                 Rec r = mergeAndSave(this, store, order, gap, outName);
                 runOnUiThread(() -> {
-                    Toast.makeText(this, "انحفظ التسجيل المدموج في المكتبة", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "حُفظ التسجيل المدموج في المكتبة", Toast.LENGTH_LONG).show();
                     Intent it = new Intent(this, PlayerActivity.class);
                     it.putExtra("file", r.file);
                     startActivity(it);

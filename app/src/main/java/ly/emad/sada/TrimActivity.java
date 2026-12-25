@@ -218,14 +218,14 @@ public class TrimActivity extends AppCompatActivity {
     private void confirmReplace() {
         new AlertDialog.Builder(this)
                 .setTitle("استبدال الأصلي")
-                .setMessage("التسجيل الأصلي يتبدّل بالنتيجة، وما يرجعش.")
+                .setMessage("سيُستبدل التسجيل الأصلي بالنتيجة، ولا يمكن التراجع.")
                 .setPositiveButton("استبدال", (d, w) -> save(true))
                 .setNegativeButton("إلغاء", null)
                 .show();
     }
 
     private void save(boolean replace) {
-        if (pcm == null) { Toast.makeText(this, "لحظة، الصوت يتجهّز…", Toast.LENGTH_SHORT).show(); return; }
+        if (pcm == null) { Toast.makeText(this, "لحظة، جارٍ تجهيز الصوت…", Toast.LENGTH_SHORT).show(); return; }
         stopPreview();
         setBusy(true);
         final boolean fade = ((SwitchCompat) findViewById(R.id.fade)).isChecked();
@@ -235,7 +235,7 @@ public class TrimActivity extends AppCompatActivity {
                 Rec r = saveEdited(this, store, rec, out, keepMode ? " (مقطع)" : " (مقصوص)", replace);
                 runOnUiThread(() -> {
                     setBusy(false);
-                    Toast.makeText(this, replace ? "تم استبدال التسجيل" : "انحفظت النسخة الجديدة في المكتبة", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, replace ? "تم استبدال التسجيل" : "حُفظت النسخة الجديدة في المكتبة", Toast.LENGTH_LONG).show();
                     android.content.Intent it = new android.content.Intent(this, PlayerActivity.class);
                     it.putExtra("file", r.file);
                     startActivity(it);

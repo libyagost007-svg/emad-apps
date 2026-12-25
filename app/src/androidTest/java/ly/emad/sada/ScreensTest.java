@@ -201,7 +201,7 @@ public class ScreensTest {
             assertNotNull(dev.findObject(By.res(PKG, "txCopy")));
             // تسجيل متفرّغ: الزر «عاود»، ويسأل قبل ما يبدّل النص، و«لا» تخلّي النص زي ما هو
             UiObject2 again = scrollToId("txAction");
-            assertEquals("عاود", again.getText());
+            assertEquals("أعد التفريغ", again.getText());
             again.click();
             UiObject2 no = dev.wait(Until.findObject(By.text("لا")), 4000);
             assertNotNull("ما سألش قبل ما يعاود التفريغ", no);
@@ -240,7 +240,7 @@ public class ScreensTest {
     @Test public void c_merge() {
         Intent it = new Intent(Seed.app(), MergeActivity.class).putExtra("file", line.file);
         try (ActivityScenario<MergeActivity> s = ActivityScenario.launch(it)) {
-            waitText("اختار التسجيلات");
+            waitText("اختر التسجيلات");
             Seed.shot("09-merge-pick");
             waitText("مكالمة واتساب").click();
             waitText("سارة").click();
@@ -265,7 +265,7 @@ public class ScreensTest {
             assertTrue("الموجة ما تحمّلتش", dev.wait(Until.gone(By.res(PKG, "waveLoading")), 60_000));
             Seed.shot("14-cut");
             waitId("addCut").click();
-            waitText("رجّعه");
+            waitText("استرجعه");
             waitId("addCut").click();
             SystemClock.sleep(400);
             Seed.shot("15-cut-two-parts");
@@ -296,11 +296,11 @@ public class ScreensTest {
         try (ActivityScenario<SettingsActivity> s = ActivityScenario.launch(SettingsActivity.class)) {
             Seed.shot("12a-settings-top");
             scrollTo("قواعد التسجيل");
-            scrollTo("سجّل أرقام معيّنة بس").click();
+            scrollTo("سجّل أرقاماً معيّنة فقط").click();
             scrollTo("+ رقم أو اسم");
             Seed.shot("12-settings-rules");
             scrollTo("نموذج الكلام");
-            scrollTo("الأقدم من 30 يوم").click();
+            scrollTo("الأقدم من 30 يوماً").click();
             SystemClock.sleep(500);
             Seed.shot("13-settings-transcribe-cleanup");
             assertEquals(Rules.ONLY, st.ruleMode());
@@ -324,7 +324,7 @@ public class ScreensTest {
             SystemClock.sleep(400);
             assertEquals("السهم ما رتّبش", Integer.valueOf(1), Tabs.fullOrder(st.tabOrder()).get(0));
             Seed.shot("12b-settings-tab-order");
-            scrollTo("الأيقونة بس").click();
+            scrollTo("الأيقونة فقط").click();
             SystemClock.sleep(300);
             assertEquals(Sims.SHOW_ICON, st.simShow());
             Seed.shot("12c-settings-sim");

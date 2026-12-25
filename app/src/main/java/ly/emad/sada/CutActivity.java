@@ -164,7 +164,7 @@ public class CutActivity extends AppCompatActivity {
             t.setTextSize(15);
             row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
             TextView x = new TextView(this);
-            x.setText("رجّعه");
+            x.setText("استرجعه");
             x.setTextColor(ContextCompat.getColor(this, R.color.gold_soft));
             x.setTextSize(14);
             x.setPadding((int) (12 * d), (int) (8 * d), (int) (12 * d), (int) (8 * d));
@@ -216,8 +216,8 @@ public class CutActivity extends AppCompatActivity {
 
     // ----- الحفظ -----
     private void save() {
-        if (cuts.isEmpty()) { Toast.makeText(this, "حدد جزء واضغط «احذف هذا الجزء» أول", Toast.LENGTH_SHORT).show(); return; }
-        if (pcm == null) { Toast.makeText(this, "لحظة، الصوت يتجهّز…", Toast.LENGTH_SHORT).show(); return; }
+        if (cuts.isEmpty()) { Toast.makeText(this, "حدّد جزءاً واضغط «احذف هذا الجزء» أولاً", Toast.LENGTH_SHORT).show(); return; }
+        if (pcm == null) { Toast.makeText(this, "لحظة، جارٍ تجهيز الصوت…", Toast.LENGTH_SHORT).show(); return; }
         stop();
         findViewById(R.id.busy).setVisibility(View.VISIBLE);
         findViewById(R.id.save).setEnabled(false);
@@ -226,7 +226,7 @@ public class CutActivity extends AppCompatActivity {
             try {
                 Rec r = saveCut(this, store, rec, pcm, cs);
                 runOnUiThread(() -> {
-                    Toast.makeText(this, "انحفظ في «المعدلة»", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "حُفظ في «المعدّلة»", Toast.LENGTH_LONG).show();
                     Intent it = new Intent(this, PlayerActivity.class);
                     it.putExtra("file", r.file);
                     startActivity(it);

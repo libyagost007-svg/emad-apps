@@ -105,7 +105,7 @@ public class MainActivity extends AppCompatActivity {
         connectorPrompted = true;
         connectorDialog = new AlertDialog.Builder(this)
                 .setTitle("تفعيل التقاط صوت المكالمة")
-                .setMessage("ليسجّل «صدى» مكالمات الخط، فعّل خدمة «الموصّل» (نفس طريقة كيوب وACR):\n\n1) إذا طلعتلك «إعداد مقيّد»: معلومات التطبيق ← ⋮ فوق ← السماح بالإعدادات المقيدة.\n2) الإعدادات ← إمكانية الوصول ← التطبيقات المثبتة ← صدى ← تشغيل.\n\nبدونها أندرويد يكتم تسجيل مكالمات الخط.")
+                .setMessage("ليسجّل «صدى» مكالمات الخط، فعّل خدمة «الموصّل» (بطريقة كيوب وACR نفسها):\n\n1) إذا ظهر لك «إعداد مقيّد»: معلومات التطبيق ← ⋮ في الأعلى ← السماح بالإعدادات المقيّدة.\n2) الإعدادات ← إمكانية الوصول ← التطبيقات المثبتة ← صدى ← تشغيل.\n\nدونها يكتم أندرويد تسجيل مكالمات الخط.")
                 .setNeutralButton("معلومات التطبيق", (d, w) -> {
                     try { startActivity(new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + getPackageName()))); }
                     catch (Throwable ignore) {}
@@ -313,8 +313,8 @@ public class MainActivity extends AppCompatActivity {
         if (rings == 0) { ringBar.setVisibility(View.GONE); return; }
         ringBar.setVisibility(View.VISIBLE);
         ringBar.setText(store.showRings()
-                ? "تعرض حتى " + rings + " ملف كيوب رنين بس (ما ردّوش) · اضغط لإخفائهم"
-                : "خفّيت " + rings + " ملف كيوب رنين بس (ما ردّوش) · اعرض الكل");
+                ? "تُعرض أيضاً " + rings + " ملفات رنين من كيوب (لم يُرَد عليها) · اضغط لإخفائها"
+                : "أُخفيت " + rings + " ملفات رنين من كيوب (لم يُرَد عليها) · اعرض الكل");
     }
 
     private void styleChip(android.widget.TextView t, boolean on) {
@@ -532,16 +532,16 @@ public class MainActivity extends AppCompatActivity {
                 if ((tab == 2 || tab == 3) && query.isEmpty()) {
                     String who = tab == 2 ? "كيوب" : "سامسونج";
                     if (!hasFilesAccess()) {
-                        empty.setText("صدى يحتاج «الوصول لكل الملفات» حتى يقرا تسجيلات " + who + ".\n\nاضغط هنا وفعّله لصدى.");
+                        empty.setText("يحتاج صدى إلى «الوصول إلى كل الملفات» ليقرأ تسجيلات " + who + ".\n\nاضغط هنا وفعّله لصدى.");
                         empty.setOnClickListener(v -> requestFilesAccess());
                     } else if (tab == 2) {
-                        empty.setText("ما لقيت تسجيلات كيوب في مجلده المعتاد.\n\nلو كيوب يحفظ في مجلد ثاني، اضغط هنا واختاره من «مجلد تسجيلات كيوب».");
+                        empty.setText("لم يُعثر على تسجيلات كيوب في مجلده المعتاد.\n\nإذا كان كيوب يحفظ في مجلد آخر، اضغط هنا واختره من «مجلد تسجيلات كيوب».");
                     } else {
-                        empty.setText("ما لقيت تسجيلات سامسونج في مجلد Recordings/Call.");
+                        empty.setText("لم يُعثر على تسجيلات سامسونج في مجلد Recordings/Call.");
                     }
                 } else {
                     empty.setText(allData.isEmpty()
-                            ? "لا توجد تسجيلات بعد.\n\nمكالمات الخط والتطبيقات يسجّلها صدى تلقائيًا."
+                            ? "لا توجد تسجيلات بعد.\n\nيسجّل صدى مكالمات الخط والتطبيقات تلقائياً."
                             : "لا نتائج مطابقة.");
                 }
             }
@@ -559,11 +559,11 @@ public class MainActivity extends AppCompatActivity {
         boolean calls = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED;
         boolean contacts = Contacts.allowed(this);
         if (mic && (!conn || !calls || !contacts)) {
-            bannerState.setText("● ناقص خطوة");
+            bannerState.setText("● تنقص خطوة");
             bannerState.setTextColor(ContextCompat.getColor(this, R.color.gold_soft));
-            bannerSub.setText(!conn ? "«الموصّل» مطفي: صوت الطرف الثاني في الخط ما يتسجّلش · اضغط"
-                    : !contacts ? "إذن جهات الاتصال مقفول: الأسماء ما تبانش · اضغط"
-                    : "إذن سجل المكالمات ناقص: الرنين ما يتقصّش · اضغط");
+            bannerSub.setText(!conn ? "«الموصّل» معطّل: لن يُسجَّل صوت الطرف الآخر في الخط · اضغط"
+                    : !contacts ? "إذن جهات الاتصال مرفوض: لن تظهر الأسماء · اضغط"
+                    : "إذن سجل المكالمات غير ممنوح: لن يُقصّ الرنين · اضغط");
         } else if (mic) {
             bannerState.setText("● يعمل");
             bannerState.setTextColor(ContextCompat.getColor(this, R.color.green));
@@ -623,14 +623,14 @@ public class MainActivity extends AppCompatActivity {
         boolean mic = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
                 == PackageManager.PERMISSION_GRANTED;
         StringBuilder msg = new StringBuilder();
-        msg.append(CallConnectorService.isEnabled(this) ? "✓ " : "• ").append("خدمة «الموصّل» في إمكانية الوصول (أساسية لمكالمات الخط، بدون خيارات مطور)\n");
+        msg.append(CallConnectorService.isEnabled(this) ? "✓ " : "• ").append("خدمة «الموصّل» في إمكانية الوصول (أساسية لمكالمات الخط، دون خيارات المطوّر)\n");
         msg.append(mic ? "✓ " : "• ").append("الميكروفون (أساسي للتسجيل)\n");
-        msg.append(isNotifEnabled() ? "✓ " : "• ").append("الوصول للإشعارات (لمكالمات واتساب وتيلجرام)\n");
+        msg.append(isNotifEnabled() ? "✓ " : "• ").append("الوصول إلى الإشعارات (لمكالمات واتساب وتيليجرام)\n");
         boolean calls = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED;
-        msg.append(calls ? "✓ " : "• ").append("سجل المكالمات (يعرف لحظة الرد ويشيل الرنين من التسجيل)\n");
+        msg.append(calls ? "✓ " : "• ").append("سجل المكالمات (لمعرفة لحظة الرد وإزالة الرنين من التسجيل)\n");
         msg.append(Contacts.allowed(this) ? "✓ " : "• ").append("جهات الاتصال (اسم المتصل على كل تسجيل)\n");
         msg.append(hasFilesAccess() ? "✓ " : "• ").append("قراءة الملفات (لعرض تسجيلات كيوب وسامسونج)\n\n");
-        msg.append("التسجيل يبدأ من لحظة الرد، والمكالمة اللي ما يتردّش عليها ما تنحفظش.");
+        msg.append("يبدأ التسجيل من لحظة الرد، ولا تُحفظ المكالمة التي لم يُرَد عليها.");
         new AlertDialog.Builder(this)
                 .setTitle("إكمال التفعيل")
                 .setMessage(msg.toString())
@@ -708,7 +708,7 @@ public class MainActivity extends AppCompatActivity {
             m.setSpan(new android.text.style.ForegroundColorSpan(Kind.color(kind)), 0, type.length(), 0);
             m.append(" · ").append(r.incoming ? "وارد" : "صادر");
             if (!TextUtils.isEmpty(r.number) && !nm.equals(r.number)) m.append(" · ").append("\u200E").append(Phone.local(r.number)).append("\u200F");
-            if (Tabs.isRing(r)) m.append(" · رنين بس");
+            if (Tabs.isRing(r)) m.append(" · رنين فقط");
             if (r.silent) m.append(" · بدون صوت");
             h.meta.setText(m);
             h.meta.setContentDescription("type:" + type);

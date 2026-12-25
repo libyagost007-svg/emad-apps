@@ -128,8 +128,9 @@ public class Store {
     public void setShowRings(boolean on) { sp.edit().putBoolean("showRings", on).apply(); }
 
     /** من 1.03: التفريغ بالزر بس، إلا لو شغّلت التلقائي من الإعدادات (مفتاح جديد، فالقديم المشغول ما يتنقلش). */
-    public boolean autoTranscribe() { return sp.getBoolean("autoTx2", false); }
-    public void setAutoTranscribe(boolean on) { sp.edit().putBoolean("autoTx2", on).apply(); }
+    /** التفريغ بعد كل مكالمة: مقفول دايماً إلا لو شغّلته بيدك. مفتاح جديد حتى أي تشغيل قديم (autoTx / autoTx2) ما يرجعش مع التحديث. */
+    public boolean autoTranscribe() { return sp.getBoolean("autoTx3", false); }
+    public void setAutoTranscribe(boolean on) { sp.edit().putBoolean("autoTx3", on).apply(); }
 
     /** يمسح تسجيلات صدى الأقدم من المدة المختارة، ويخلي المفضلة. يرجع عدد الممسوح. */
     public synchronized int cleanup() {

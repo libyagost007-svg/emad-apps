@@ -82,7 +82,7 @@ public final class AudioEdit {
                 String mime = f.getString(MediaFormat.KEY_MIME);
                 if (mime != null && mime.startsWith("audio/")) { track = i; fmt = f; break; }
             }
-            if (track < 0) throw new IOException("الملف ما فيهش صوت");
+            if (track < 0) throw new IOException("الملف لا يحتوي على صوت");
             ex.selectTrack(track);
             String mime = fmt.getString(MediaFormat.KEY_MIME);
             MediaCodec dec = MediaCodec.createDecoderByType(mime);
@@ -148,7 +148,7 @@ public final class AudioEdit {
             }
             dec.stop();
             dec.release();
-            if (out.size == 0) throw new IOException("ما قدرتش نفك الصوت");
+            if (out.size == 0) throw new IOException("تعذّر فك ترميز الصوت");
             return new Pcm(out.toArray(), rate);
         } finally {
             ex.release();
@@ -542,7 +542,7 @@ public final class AudioEdit {
             encode(cut, tmp, fmt, 24000);
             kept = cut.durationMs();
         }
-        if (!f.delete() || !tmp.renameTo(f)) throw new IOException("ما قدرتش نبدّل الملف");
+        if (!f.delete() || !tmp.renameTo(f)) throw new IOException("تعذّر استبدال الملف");
         if (n.endsWith(".ogg") || n.endsWith(".opus")) OggPack.repack(f);
         return kept;
     }

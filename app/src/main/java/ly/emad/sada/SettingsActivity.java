@@ -60,7 +60,7 @@ public class SettingsActivity extends AppCompatActivity {
                         folderLabel.setText(count > 0 ? ("✓ وُجد " + count + " تسجيل في المجلد") : "⚠ المجلد لا يحتوي تسجيلات مقروءة");
                     Toast.makeText(this, count > 0
                             ? ("تم العثور على " + count + " تسجيل")
-                            : "ما لقيت تسجيلات في هذا المجلد — جرّب مجلد كيوب الصحيح", Toast.LENGTH_LONG).show();
+                            : "لم يُعثر على تسجيلات في هذا المجلد. اختر مجلد كيوب الصحيح.", Toast.LENGTH_LONG).show();
                 });
             }).start();
         });
@@ -86,7 +86,7 @@ public class SettingsActivity extends AppCompatActivity {
         final String[] fmts = {"Opus — موصى بها · أصغر حجم وأعلى وضوح",
                 "AMR-WB — حجم صغير، وضوح متوسط",
                 "AMR-NB — الأخف، صوت هاتف قديم",
-                "AAC — يشتغل في أي جهاز"};
+                "AAC — يعمل على أي جهاز"};
         RadioGroup rg = new RadioGroup(this);
         for (int i = 0; i < fmts.length; i++) {
             RadioButton rb = new RadioButton(this);
@@ -125,7 +125,7 @@ public class SettingsActivity extends AppCompatActivity {
         LinearLayout qbox = col();
         qbox.addView(qg);
         TextView qh = new TextView(this);
-        qh.setText("النجمة ★ يعني الموصى بها: وضوح عالي بحجم صغير");
+        qh.setText("النجمة ★ تعني الموصى بها: وضوح عالٍ بحجم صغير");
         qh.setTextColor(ContextCompat.getColor(this, R.color.sub));
         qh.setTextSize(12);
         qh.setPadding(0, dp(6), 0, 0);
@@ -135,18 +135,18 @@ public class SettingsActivity extends AppCompatActivity {
         // صدى 8
         header("الحجم");
         LinearLayout s8 = col();
-        View s8t = toggle("صدى 8: الدقيقة حوالي 58 كيلو بدل 117", store.sada8(), (bv, on) -> store.setSada8(on));
+        View s8t = toggle("صدى 8: الدقيقة نحو 58 كيلوبايت بدل 117", store.sada8(), (bv, on) -> store.setSada8(on));
         s8t.setContentDescription("sada8");
         s8.addView(s8t);
         TextView s8h = new TextView(this);
-        s8h.setText("بعد ما تسكّر المكالمة ينضغط التسجيل على المستوى اللي تختاره: الكلام ياخذ أغلب البتات والسكوت تقريباً ببلاش. صوت الطرف الثاني الواطي يترفع لمستوى صوتك، والضجة الخفيفة تنشال، وصوتك ياخذ نطاقه العريض حتى في مكالمات الخط. نفس الحجم، والملف يشتغل في أي مشغل.");
+        s8h.setText("بعد انتهاء المكالمة يُضغط التسجيل بالمستوى الذي تختاره: يأخذ الكلام معظم البيانات ويكاد السكوت لا يأخذ شيئاً. يُرفع صوت الطرف الآخر المنخفض إلى مستوى صوتك، وتُزال الضوضاء الخفيفة، ويأخذ صوتك نطاقه العريض حتى في مكالمات الخط. الحجم نفسه، والملف يعمل في أي مشغّل.");
         s8h.setTextColor(ContextCompat.getColor(this, R.color.ink));
         s8h.setAlpha(0.7f);
         s8h.setTextSize(13);
         s8h.setPadding(0, 6, 0, 0);
         s8.addView(s8h);
         TextView s8l = new TextView(this);
-        s8l.setText("مستوى الضغط (كل ما زاد الرقم الصوت أوضح والملف أكبر):");
+        s8l.setText("مستوى الضغط (كلما زاد الرقم كان الصوت أوضح والملف أكبر):");
         s8l.setTextColor(ContextCompat.getColor(this, R.color.sub));
         s8l.setTextSize(13);
         s8l.setPadding(0, dp(10), 0, dp(2));
@@ -176,7 +176,7 @@ public class SettingsActivity extends AppCompatActivity {
         s8.addView(kg);
         s8.addView(s8size);
         TextView s8q = new TextView(this);
-        s8q.setText("مع صدى 8 الملف الأخير يتحدد بالمستوى هذا، مش بالجودة اللي فوق.");
+        s8q.setText("مع صدى 8 يتحدد الملف النهائي بهذا المستوى، لا بالجودة أعلاه.");
         s8q.setTextColor(ContextCompat.getColor(this, R.color.sub));
         s8q.setTextSize(12);
         s8q.setPadding(0, dp(4), 0, 0);
@@ -187,7 +187,7 @@ public class SettingsActivity extends AppCompatActivity {
         header("ترتيب التبويبات");
         LinearLayout tb = col();
         TextView tbh = new TextView(this);
-        tbh.setText("اسحب من ≡ أو استعمل الأسهم. الأول يبان على اليمين. العين تخفي التبويب أو تظهره. وفي الشاشة الرئيسية: اضغط مطوّل على أي تبويب واسحبه لمكانه.");
+        tbh.setText("اسحب من ≡ أو استخدم الأسهم. يظهر الأول على اليمين. العين تخفي التبويب أو تظهره. وفي الشاشة الرئيسية: اضغط مطوّلاً على أي تبويب واسحبه إلى مكانه.");
         tbh.setTextColor(ContextCompat.getColor(this, R.color.sub));
         tbh.setTextSize(12);
         tbh.setPadding(0, 0, 0, dp(6));
@@ -198,12 +198,12 @@ public class SettingsActivity extends AppCompatActivity {
         header("عرض الخط");
         LinearLayout sm = col();
         TextView smh = new TextView(this);
-        smh.setText("على كل مكالمة خط: الشريحة اللي طلعت منها المكالمة أو جت عليها.");
+        smh.setText("على كل مكالمة خط: الشريحة التي أُجريت منها المكالمة أو وردت عليها.");
         smh.setTextColor(ContextCompat.getColor(this, R.color.sub));
         smh.setTextSize(12);
         sm.addView(smh);
         RadioGroup sg = new RadioGroup(this);
-        final String[] sms = {"الرقم والأيقونة", "الرقم بس", "الأيقونة بس", "لا شي"};
+        final String[] sms = {"الرقم والأيقونة", "الرقم فقط", "الأيقونة فقط", "لا شيء"};
         for (int i = 0; i < sms.length; i++) {
             RadioButton rb = new RadioButton(this);
             rb.setId(3200 + i);
@@ -217,18 +217,18 @@ public class SettingsActivity extends AppCompatActivity {
         sg.setOnCheckedChangeListener((g, id) -> store.setSimShow(id - 3200));
         sm.addView(sg);
         TextView smn = new TextView(this);
-        smn.setText("لو الشريحة ما تعطيش رقمها، تبان الأيقونة بس.");
+        smn.setText("إذا لم تُظهر الشريحة رقمها، تظهر الأيقونة فقط.");
         smn.setTextColor(ContextCompat.getColor(this, R.color.sub));
         smn.setTextSize(12);
         sm.addView(smn);
         card(sm);
 
         // ما يتم تسجيله
-        header("ما يتم تسجيله");
+        header("ما يُسجَّل");
         LinearLayout apps = col();
         apps.addView(toggle("مكالمات الخط", store.recordLine(), (bv, on) -> store.setRecordLine(on)));
         apps.addView(toggle("واتساب", store.recordApp("wa", true), (bv, on) -> store.setRecordApp("wa", on)));
-        apps.addView(toggle("تيلجرام", store.recordApp("tg", true), (bv, on) -> store.setRecordApp("tg", on)));
+        apps.addView(toggle("تيليجرام", store.recordApp("tg", true), (bv, on) -> store.setRecordApp("tg", on)));
         apps.addView(toggle("ماسنجر", store.recordApp("ms", true), (bv, on) -> store.setRecordApp("ms", on)));
         apps.addView(toggle("فايبر", store.recordApp("vb", true), (bv, on) -> store.setRecordApp("vb", on)));
         for (String lb : new String[]{"إيمو", "سيجنال", "بوتيم", "زووم", "قوقل ميت", "سكايب", "تيمز", "إنستغرام", "ديسكورد", "سناب شات"})
@@ -239,7 +239,7 @@ public class SettingsActivity extends AppCompatActivity {
         header("قواعد التسجيل");
         LinearLayout rules = col();
         RadioGroup rmg = new RadioGroup(this);
-        final String[] rms = {"سجّل الكل", "سجّل أرقام معيّنة بس", "سجّل الكل إلا ناس معيّنين"};
+        final String[] rms = {"سجّل الكل", "سجّل أرقاماً معيّنة فقط", "سجّل الكل باستثناء أشخاص معيّنين"};
         for (int i = 0; i < rms.length; i++) {
             RadioButton rb = new RadioButton(this);
             rb.setId(3000 + i);
@@ -259,7 +259,7 @@ public class SettingsActivity extends AppCompatActivity {
             final android.widget.EditText et = new android.widget.EditText(this);
             et.setHint("مثلاً 0912345678 أو اسم جهة الاتصال");
             new androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setTitle("إضافة للقائمة").setView(et)
+                    .setTitle("إضافة إلى القائمة").setView(et)
                     .setPositiveButton("إضافة", (d, w) -> addRule(et.getText().toString().trim()))
                     .setNegativeButton("إلغاء", null).show();
         });
@@ -267,7 +267,7 @@ public class SettingsActivity extends AppCompatActivity {
         addContact.setOnClickListener(v -> {
             try {
                 contactPicker.launch(new Intent(Intent.ACTION_PICK, android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI));
-            } catch (Exception e) { Toast.makeText(this, "ما فيش تطبيق جهات اتصال", Toast.LENGTH_SHORT).show(); }
+            } catch (Exception e) { Toast.makeText(this, "لا يوجد تطبيق جهات اتصال", Toast.LENGTH_SHORT).show(); }
         });
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, -2, 1f);
         blp.setMarginEnd(dp(8));
@@ -279,7 +279,7 @@ public class SettingsActivity extends AppCompatActivity {
         card(rules);
 
         // التفريغ النصي
-        header("تحويل المكالمة لنص (في الجوال، بدون إنترنت)");
+        header("تحويل المكالمة إلى نص (على الهاتف، دون إنترنت)");
         LinearLayout tx = col();
         asrStatus = new TextView(this);
         asrStatus.setTextColor(ContextCompat.getColor(this, R.color.ink));
@@ -288,7 +288,7 @@ public class SettingsActivity extends AppCompatActivity {
         TextView txHint = new TextView(this);
         txHint.setTextColor(ContextCompat.getColor(this, R.color.sub));
         txHint.setTextSize(12);
-        txHint.setText("ينزّل نموذج الكلام مرة وحدة (حوالي 870 ميجا، الأفضل على واي فاي). بعدها كل التفريغ يصير على الجهاز بدون نت، وتقدر تدوّر بأي كلمة قيلت في المكالمة.");
+        txHint.setText("يُنزَّل نموذج الكلام مرة واحدة (نحو 870 ميجابايت، ويُفضَّل عبر الواي فاي). بعدها يتم التفريغ كله على الجهاز دون إنترنت، ويمكنك البحث عن أي كلمة قيلت في المكالمة.");
         LinearLayout.LayoutParams thp = new LinearLayout.LayoutParams(-1, -2);
         thp.topMargin = dp(4); thp.bottomMargin = dp(8);
         txHint.setLayoutParams(thp);
@@ -308,18 +308,18 @@ public class SettingsActivity extends AppCompatActivity {
         asrTest.setLayoutParams(atp);
         asrTest.setOnClickListener(v -> testAsr(asrTest));
         tx.addView(asrTest);
-        tx.addView(toggle("فرّغ كل مكالمة تلقائياً بعد ما تخلص", store.autoTranscribe(), (bv, on) -> store.setAutoTranscribe(on)));
+        tx.addView(toggle("فرّغ كل مكالمة تلقائياً بعد انتهائها", store.autoTranscribe(), (bv, on) -> store.setAutoTranscribe(on)));
         card(tx);
         paintAsr();
 
         // Gemini: أدق للهجة لما فيه نت، والمحرك الداخلي لما ما فيش
-        header("التفريغ الأدق بـ Gemini (لما فيه نت)");
+        header("تفريغ أدق عبر Gemini (عند توفر الإنترنت)");
         LinearLayout gm = col();
         TextView gHint = new TextView(this);
         gHint.setTextColor(ContextCompat.getColor(this, R.color.sub));
         gHint.setTextSize(12);
-        gHint.setText("لما فيه نت يتفرّغ التسجيل بـ Gemini (أدق للهجة)، ولما ما فيش نت أو فشل يخدم المحرك اللي في الجوال. "
-                + "صوت المكالمة يمشي لقوقل بس في هذي الحالة. الصق مفتاحك (نفس اللي في ناسخ):");
+        gHint.setText("عند توفر الإنترنت يُفرَّغ التسجيل عبر Gemini (أدق في اللهجة)، وعند انقطاعه أو فشله يعمل المحرك الموجود على الهاتف. "
+                + "يُرسَل صوت المكالمة إلى Google في هذه الحالة فقط. الصق مفتاحك (نفسه المستخدم في ناسخ):");
         gm.addView(gHint);
         final android.widget.EditText gKey = new android.widget.EditText(this);
         gKey.setId(View.generateViewId());
@@ -340,7 +340,7 @@ public class SettingsActivity extends AppCompatActivity {
         gemStatus.setTextColor(ContextCompat.getColor(this, R.color.ink));
         gemStatus.setTextSize(13);
         gm.addView(gemStatus);
-        gm.addView(toggle("استعمل Gemini لما فيه نت", store.geminiOn(), (bv, on) -> { store.setGeminiOn(on); paintGem(); }));
+        gm.addView(toggle("استخدم Gemini عند توفر الإنترنت", store.geminiOn(), (bv, on) -> { store.setGeminiOn(on); paintGem(); }));
         final Button gTest = new Button(this);
         gTest.setText("جرّب Gemini على جملة جاهزة");
         gTest.setAllCaps(false);
@@ -355,7 +355,7 @@ public class SettingsActivity extends AppCompatActivity {
         header("التنظيف التلقائي");
         LinearLayout cl = col();
         RadioGroup cg = new RadioGroup(this);
-        final String[] cls = {"ما تمسحش شي", "امسح الأقدم من 7 أيام", "امسح الأقدم من 30 يوم", "امسح الأقدم من 90 يوم"};
+        final String[] cls = {"لا تحذف شيئاً", "احذف الأقدم من 7 أيام", "احذف الأقدم من 30 يوماً", "احذف الأقدم من 90 يوماً"};
         final int[] dys = {0, 7, 30, 90};
         for (int i = 0; i < cls.length; i++) {
             RadioButton rb = new RadioButton(this);
@@ -371,14 +371,14 @@ public class SettingsActivity extends AppCompatActivity {
             store.setAutoDeleteDays(d);
             if (d > 0) new Thread(() -> {
                 int n = store.cleanup();
-                if (n > 0) runOnUiThread(() -> Toast.makeText(this, "انمسح " + n + " تسجيل قديم", Toast.LENGTH_SHORT).show());
+                if (n > 0) runOnUiThread(() -> Toast.makeText(this, "حُذف " + n + " تسجيل قديم", Toast.LENGTH_SHORT).show());
             }).start();
         });
         cl.addView(cg);
         TextView clHint = new TextView(this);
         clHint.setTextColor(ContextCompat.getColor(this, R.color.sub));
         clHint.setTextSize(12);
-        clHint.setText("يمسح تسجيلات صدى الأقدم من المدة المختارة. المكالمات المميّزة بنجمة ما تنمسحش أبداً.");
+        clHint.setText("يحذف تسجيلات صدى الأقدم من المدة المختارة. المكالمات المميّزة بنجمة لا تُحذف أبداً.");
         cl.addView(clHint);
         card(cl);
 
@@ -401,7 +401,7 @@ public class SettingsActivity extends AppCompatActivity {
         TextView fhint = new TextView(this);
         fhint.setTextColor(ContextCompat.getColor(this, R.color.sub));
         fhint.setTextSize(12);
-        fhint.setText("لو ما ظهرت تسجيلات كيوب تلقائيًا، اضغط واختر مجلد CubeCallRecorder (أو مجلد التسجيلات في إعدادات كيوب).");
+        fhint.setText("إذا لم تظهر تسجيلات كيوب تلقائياً، اضغط واختر مجلد CubeCallRecorder (أو مجلد التسجيلات في إعدادات كيوب).");
         LinearLayout.LayoutParams fhp = new LinearLayout.LayoutParams(-1, -2);
         fhp.topMargin = dp(4); fhp.bottomMargin = dp(8);
         fhint.setLayoutParams(fhp);
@@ -418,7 +418,7 @@ public class SettingsActivity extends AppCompatActivity {
 
         // دليل مكالمات الخط
         TextView g = new TextView(this);
-        g.setText("مكالمات الخط يسجّلها صدى بنفسه عن طريق خدمة «الموصّل» في إمكانية الوصول (نفس طريقة كيوب وACR)، بدون خيارات المطور وبدون التصحيح اللاسلكي. مكالمات واتساب وتيلجرام وماسنجر وفايبر تتسجّل من نفس الخدمة.");
+        g.setText("يسجّل صدى مكالمات الخط بنفسه عبر خدمة «الموصّل» في إمكانية الوصول (بطريقة كيوب وACR نفسها)، دون خيارات المطوّر ودون التصحيح اللاسلكي. وتُسجَّل مكالمات واتساب وتيليجرام وماسنجر وفايبر عبر الخدمة نفسها.");
         g.setTextColor(ContextCompat.getColor(this, R.color.sub));
         g.setTextSize(12);
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, -2);
@@ -470,7 +470,7 @@ public class SettingsActivity extends AppCompatActivity {
         java.util.List<String> l = store.ruleList();
         if (l.isEmpty()) {
             TextView t = new TextView(this);
-            t.setText(store.ruleMode() == Rules.ONLY ? "القائمة فاضية: ما راح يتسجّل شي لين تضيف أرقام." : "القائمة فاضية: يتسجّل الكل.");
+            t.setText(store.ruleMode() == Rules.ONLY ? "القائمة فارغة: لن يُسجَّل شيء حتى تضيف أرقاماً." : "القائمة فارغة: يُسجَّل الكل.");
             t.setTextColor(ContextCompat.getColor(this, R.color.sub));
             t.setTextSize(12);
             t.setPadding(0, dp(6), 0, dp(6));
@@ -512,9 +512,9 @@ public class SettingsActivity extends AppCompatActivity {
     // ----- نموذج التفريغ -----
     /** تجربة حقيقية على الجوال: يفرّغ جملة مسجّلة داخل التطبيق ويقول قداش خذا وقت (أو الخطأ بالضبط). */
     private void testAsr(Button b) {
-        if (!Asr.modelReady(this)) { Toast.makeText(this, "نزّل نموذج الكلام أول", Toast.LENGTH_SHORT).show(); return; }
+        if (!Asr.modelReady(this)) { Toast.makeText(this, "نزّل نموذج الكلام أولاً", Toast.LENGTH_SHORT).show(); return; }
         b.setEnabled(false);
-        asrStatus.setText("نجرّب التفريغ…");
+        asrStatus.setText("جارٍ تجربة التفريغ…");
         new Thread(() -> {
             String msg;
             try {
@@ -526,14 +526,14 @@ public class SettingsActivity extends AppCompatActivity {
                 long t = System.currentTimeMillis();
                 java.util.List<Asr.Seg> segs = Asr.transcribe(this, AudioEdit.toFloat16k(p), null, null);
                 long took = System.currentTimeMillis() - t;
-                if (segs == null) msg = "ما زبطش: " + Asr.lastError;
+                if (segs == null) msg = "لم ينجح: " + Asr.lastError;
                 else {
                     StringBuilder sb = new StringBuilder();
                     for (Asr.Seg s : segs) sb.append(s.text).append(' ');
                     msg = "✓ " + (p.durationMs() / 1000) + " ث كلام في " + String.format(java.util.Locale.US, "%.1f", took / 1000f) + " ث:\n" + sb.toString().trim();
                 }
                 Diag.log(this, "تفريغ", "تجربة الإعدادات: " + msg.replace('\n', ' '));
-            } catch (Throwable t) { msg = "ما زبطش: " + t.getClass().getSimpleName() + " " + t.getMessage(); }
+            } catch (Throwable t) { msg = "لم ينجح: " + t.getClass().getSimpleName() + " " + t.getMessage(); }
             final String m = msg;
             runOnUiThread(() -> { b.setEnabled(true); asrStatus.setText(m); });
         }).start();
@@ -544,16 +544,16 @@ public class SettingsActivity extends AppCompatActivity {
     private void paintGem() {
         if (gemStatus == null) return;
         boolean key = !store.geminiKey().isEmpty();
-        gemStatus.setText(!key ? "ما فيش مفتاح: التفريغ بالمحرك اللي في الجوال بس"
-                : !store.geminiOn() ? "Gemini مطفي: التفريغ بالمحرك اللي في الجوال بس"
-                : GeminiAsr.online(this) ? "✓ فيه نت: التفريغ بـ Gemini، وبدون نت بالمحرك اللي في الجوال"
-                : "✓ المفتاح محفوظ. توا ما فيش نت، فالتفريغ بالمحرك اللي في الجوال");
+        gemStatus.setText(!key ? "لا يوجد مفتاح: التفريغ بمحرك الهاتف فقط"
+                : !store.geminiOn() ? "Gemini معطّل: التفريغ بمحرك الهاتف فقط"
+                : GeminiAsr.online(this) ? "✓ الإنترنت متوفر: التفريغ عبر Gemini، ودون إنترنت بمحرك الهاتف"
+                : "✓ المفتاح محفوظ. لا يوجد إنترنت الآن، فالتفريغ بمحرك الهاتف");
     }
 
     private void testGemini(Button b) {
-        if (store.geminiKey().isEmpty()) { Toast.makeText(this, "الصق المفتاح أول", Toast.LENGTH_SHORT).show(); return; }
+        if (store.geminiKey().isEmpty()) { Toast.makeText(this, "الصق المفتاح أولاً", Toast.LENGTH_SHORT).show(); return; }
         b.setEnabled(false);
-        gemStatus.setText("نجرّب Gemini…");
+        gemStatus.setText("جارٍ تجربة Gemini…");
         new Thread(() -> {
             String msg;
             try {
@@ -564,14 +564,14 @@ public class SettingsActivity extends AppCompatActivity {
                 long t = System.currentTimeMillis();
                 java.util.List<Asr.Seg> segs = GeminiAsr.transcribe(this, f.getPath());
                 long took = System.currentTimeMillis() - t;
-                if (segs == null) msg = "ما زبطش: " + GeminiAsr.lastError;
+                if (segs == null) msg = "لم ينجح: " + GeminiAsr.lastError;
                 else {
                     StringBuilder sb = new StringBuilder();
                     for (Asr.Seg s2 : segs) sb.append(s2.text).append(' ');
                     msg = "✓ Gemini في " + String.format(java.util.Locale.US, "%.1f", took / 1000f) + " ث:\n" + sb.toString().trim();
                 }
                 Diag.log(this, "تفريغ", "تجربة Gemini: " + msg.replace('\n', ' '));
-            } catch (Throwable t) { msg = "ما زبطش: " + t.getClass().getSimpleName(); }
+            } catch (Throwable t) { msg = "لم ينجح: " + t.getClass().getSimpleName(); }
             final String m = msg;
             runOnUiThread(() -> { b.setEnabled(true); gemStatus.setText(m); });
         }).start();
@@ -581,22 +581,22 @@ public class SettingsActivity extends AppCompatActivity {
         if (asrStatus == null) return;
         boolean ok = Asr.modelReady(this);
         if (downloading) return;
-        asrStatus.setText(ok ? "✓ النموذج جاهز — التفريغ يشتغل بدون نت" : "النموذج مش منزّل");
-        asrBtn.setText(ok ? "حذف النموذج (يفضّي 870 ميجا)" : "تنزيل نموذج الكلام");
+        asrStatus.setText(ok ? "✓ النموذج جاهز — التفريغ يعمل دون إنترنت" : "النموذج غير منزّل");
+        asrBtn.setText(ok ? "حذف النموذج (يوفّر 870 ميجابايت)" : "تنزيل نموذج الكلام");
     }
 
     private void downloadModel() {
         if (downloading) return;
         if (Asr.modelReady(this)) {
             new androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setMessage("تمسح نموذج الكلام؟ التفريغات القديمة تبقى، بس التفريغ الجديد يحتاج تنزيله من جديد.")
-                    .setPositiveButton("امسح", (d, w) -> { Asr.modelFile(this).delete(); paintAsr(); })
+                    .setMessage("حذف نموذج الكلام؟ تبقى التفريغات السابقة، لكن التفريغ الجديد يحتاج إلى تنزيله من جديد.")
+                    .setPositiveButton("احذف", (d, w) -> { Asr.modelFile(this).delete(); paintAsr(); })
                     .setNegativeButton("لا", null).show();
             return;
         }
         downloading = true;
         asrBtn.setEnabled(false);
-        asrStatus.setText("جاري التنزيل…");
+        asrStatus.setText("جارٍ التنزيل…");
         new Thread(() -> {
             final long[] last = {0};
             boolean ok = Asr.download(this, (done, total) -> {
@@ -604,21 +604,25 @@ public class SettingsActivity extends AppCompatActivity {
                 if (now - last[0] < 400) return;
                 last[0] = now;
                 runOnUiThread(() -> asrStatus.setText(total > 0
-                        ? ("جاري التنزيل… " + (done * 100 / total) + "%  (" + (done >> 20) + " من " + (total >> 20) + " ميجا)")
-                        : ("جاري التنزيل… " + (done >> 20) + " ميجا")));
+                        ? ("جارٍ التنزيل… " + (done * 100 / total) + "%  (" + (done >> 20) + " من " + (total >> 20) + " ميجابايت)")
+                        : ("جارٍ التنزيل… " + (done >> 20) + " ميجابايت")));
             });
             runOnUiThread(() -> {
                 downloading = false;
                 asrBtn.setEnabled(true);
                 paintAsr();
                 if (!ok) {
-                    asrStatus.setText("تعذّر التنزيل: " + (Asr.lastError == null ? "تأكد من النت وعاود" : Asr.lastError));
+                    asrStatus.setText("تعذّر التنزيل: " + (Asr.lastError == null ? "تأكد من الاتصال بالإنترنت وأعد المحاولة" : Asr.lastError));
                 } else {
-                    Toast.makeText(this, "النموذج جاهز — نفرّغ المكالمات القديمة في الخلفية", Toast.LENGTH_LONG).show();
-                    new Thread(() -> { for (Rec r : store.all()) if (!r.silent && !Transcripts.has(getApplicationContext(), r)) Transcripts.enqueue(getApplicationContext(), r, null); }).start();
+                    afterModelReady();
                 }
             });
         }).start();
+    }
+
+    /** بعد تنزيل النموذج: رسالة بس. ما يتحطش حتى تسجيل في طابور التفريغ (التفريغ بزر «فرّغ» بس). */
+    void afterModelReady() {
+        Toast.makeText(this, "النموذج جاهز. اضغط «فرّغ» في أي تسجيل لتفريغه.", Toast.LENGTH_LONG).show();
     }
 
     // ----- أدوات بناء -----
@@ -704,8 +708,8 @@ public class SettingsActivity extends AppCompatActivity {
 
     static String sada8SizeText(int k) {
         int kb = Math.round(k * 60f / 8f * 0.97f);
-        String q = k <= 8 ? "أصغر حجم، كلام واضح بس فيه خشونة" : k <= 12 ? "أنعم بكثير، حجم معقول" : k <= 16 ? "نقي، قريب من الأصل" : "أنقى شي، تقريباً نفس الأصل";
-        return k + " كيلوبت: الدقيقة حوالي " + kb + " كيلو · " + q;
+        String q = k <= 8 ? "أصغر حجم، كلام واضح مع بعض الخشونة" : k <= 12 ? "أنعم بكثير، بحجم معقول" : k <= 16 ? "نقي، قريب من الأصل" : "الأنقى، يكاد يطابق الأصل";
+        return k + " كيلوبت: الدقيقة نحو " + kb + " كيلوبايت · " + q;
     }
 
     private void applyState(TextView state, boolean on) {

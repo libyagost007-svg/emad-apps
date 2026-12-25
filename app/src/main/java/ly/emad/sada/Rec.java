@@ -70,6 +70,7 @@ public class Rec {
         r.secret = o.optBoolean("secret");
         r.silent = o.optBoolean("silent");
         r.category = o.optString("category");
+        if ("شغل".equals(r.category)) r.category = "عمل"; // اسم التصنيف القديم قبل 1.04
         r.note = o.optString("note");
         r.edited = o.optBoolean("edited");
         r.video = o.optBoolean("video");

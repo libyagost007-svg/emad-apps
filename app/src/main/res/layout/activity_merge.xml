@@ -14,7 +14,7 @@
         <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center" android:text="دمج التسجيلات" android:textColor="@color/ink" android:textSize="20sp" android:textStyle="bold" />
         <View android:layout_width="44dp" android:layout_height="44dp" />
     </LinearLayout>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:textColor="@color/sub" android:textSize="14sp" android:text="اسحب المقاطع لترتيبها، وتنحفظ كتسجيل واحد" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:textColor="@color/sub" android:textSize="14sp" android:text="اسحب المقاطع لترتيبها، وتُحفظ تسجيلاً واحداً" />
 
     <androidx.recyclerview.widget.RecyclerView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="12dp" />
 
@@ -25,8 +25,8 @@
 
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:textColor="@color/sub" android:textSize="13sp" android:text="بين المقاطع" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal" android:background="@drawable/bg_tile" android:padding="4dp">
-        <TextView android:id="@+id/gap0" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:gravity="center" android:textSize="14sp" android:text="بدون فاصل" />
-        <TextView android:id="@+id/gap1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:gravity="center" android:textSize="14sp" android:text="نص ثانية" />
+        <TextView android:id="@+id/gap0" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:gravity="center" android:textSize="14sp" android:text="دون فاصل" />
+        <TextView android:id="@+id/gap1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:gravity="center" android:textSize="14sp" android:text="نصف ثانية" />
         <TextView android:id="@+id/gap2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="44dp" android:gravity="center" android:textSize="14sp" android:text="ثانية" />
     </LinearLayout>
 

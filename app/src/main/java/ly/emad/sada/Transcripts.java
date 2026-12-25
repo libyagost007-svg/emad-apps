@@ -49,6 +49,8 @@ public final class Transcripts {
 
     public static boolean has(Context c, Rec r) { return r != null && r.file != null && fileFor(c, r.file).exists(); }
     public static boolean isPending(Rec r) { return r != null && pending.contains(r.file); }
+    /** كم تسجيل في الطابور (للاختبارات ولمحلّل الأخطاء). */
+    public static int pendingCount() { return pending.size(); }
 
     public static List<Asr.Seg> load(Context c, String recFile) {
         List<Asr.Seg> out = new ArrayList<>();
@@ -116,7 +118,7 @@ public final class Transcripts {
         try { f = Io.readText(mark).trim(); } catch (Throwable ignore) {}
         mark.delete();
         if (!f.isEmpty()) {
-            errors.put(f, "التطبيق قفل وسط التفريغ المرة اللي فاتت");
+            errors.put(f, "أُغلق التطبيق أثناء التفريغ في المرة السابقة");
             Diag.log(c, "تفريغ", "توقف مفاجئ وسط تفريغ " + new File(f).getName() + " (المحرك قفل التطبيق)");
         }
     }
@@ -162,7 +164,7 @@ public final class Transcripts {
                 else Diag.log(c, "تفريغ", "Gemini ما زبطش (" + GeminiAsr.lastError + ") — نكملوا بالمحرك الداخلي");
             }
             if (segs != null) { /* تم بـ Gemini */ }
-            else if (!Asr.modelReady(c)) err = gem ? "Gemini: " + GeminiAsr.lastError + "، والمحرك الداخلي مش منزّل" : "محرك التفريغ مش منزّل";
+            else if (!Asr.modelReady(c)) err = gem ? "Gemini: " + GeminiAsr.lastError + "، والمحرك الداخلي غير منزّل" : "محرك التفريغ غير منزّل";
             else {
                 AudioEdit.Pcm p = AudioEdit.decode(c, r.file);
                 audioMs = p.durationMs();
