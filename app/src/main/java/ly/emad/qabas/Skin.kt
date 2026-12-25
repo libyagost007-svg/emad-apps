@@ -39,25 +39,25 @@ object Skin {
             if (!on) { p.style = Paint.Style.STROKE; p.shader = edge; val q = RectF(b); q.inset(.5f * d, .5f * d); p.strokeWidth = 2.6f * d; p.alpha = 70; c.drawRoundRect(q, r, r, p); p.strokeWidth = 1.1f * d; p.alpha = 235; c.drawRoundRect(q, r, r, p) }; p.shader = null }
         override fun setAlpha(a: Int) {}; override fun setColorFilter(f: ColorFilter?) {}; @Deprecated("") override fun getOpacity() = PixelFormat.TRANSLUCENT
     }
-    private val GLOW = listOf(15f to 14, 11f to 20, 7.5f to 30, 4.5f to 44, 2f to 70)
+    private val GLOW = listOf(15f to 20, 11f to 28, 7.5f to 40, 4.5f to 56, 2f to 80)
 
     /** Frosted glass: the frozen picture under it, made tiny and so without any detail, washed with pale blue and mint. */
     class Glass(private val d: Float, private val tiny: Bitmap, private val at: (Matrix) -> Unit) : Drawable() {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); private val sh = BitmapShader(tiny, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP); private val m = Matrix()
         override fun draw(c: Canvas) { val b = RectF(bounds); val r = b.height() / 2; m.reset(); at(m); sh.setLocalMatrix(m); p.shader = sh; p.alpha = 255; c.drawRoundRect(b, r, r, p); p.shader = null; p.color = 0x33000000; c.drawRoundRect(b, r, r, p)
-            p.color = -1; p.shader = LinearGradient(b.left, 0f, b.right, 0f, intArrayOf(0x94CCE0F9.toInt(), 0x94D2EBF5.toInt(), 0x94D8F3EC.toInt()), null, Shader.TileMode.CLAMP); c.drawRoundRect(b, r, r, p); p.shader = null }
+            p.color = -1; p.shader = LinearGradient(b.left, 0f, b.right, 0f, intArrayOf(0x86CCE0F9.toInt(), 0x86D2EBF5.toInt(), 0x86D8F3EC.toInt()), null, Shader.TileMode.CLAMP); c.drawRoundRect(b, r, r, p); p.shader = null }
         override fun setAlpha(a: Int) {}; override fun setColorFilter(f: ColorFilter?) {}; @Deprecated("") override fun getOpacity() = PixelFormat.TRANSLUCENT
     }
 
     /** A pill to press: its sign, then its words. Without words it is round. */
     fun pill(c: Context, label: String, res: Int, name: String = label, on: Boolean = false, tint: Int = INK, go: () -> Unit) = LinearLayout(c).apply { val h = c.dp(HALO).toInt(); gravity = Gravity.CENTER; layoutDirection = View.LAYOUT_DIRECTION_RTL; background = ripple(Pill(c.dp(1f), on), h, c.dp(14f)); contentDescription = name; isClickable = true; isFocusable = true; setOnClickListener { go() }
-        val round = label.isEmpty(); minimumWidth = c.dp(28) + 2 * h; if (round) setPadding(h, h, h, h) else setPaddingRelative(c.dp(12) + h, h, c.dp(12) + h, h)
-        addView(icon(c, res, tint), LinearLayout.LayoutParams(c.dp(14), c.dp(14))); if (!round) addView(text(c, label, 12f, face, tint).apply { maxLines = 1; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = c.dp(7) }) }
+        val round = label.isEmpty(); minimumWidth = c.dp(28) + 2 * h; if (round) setPadding(h, h, h, h) else setPaddingRelative(c.dp(10.5f).toInt() + h, h, c.dp(12) + h, h)
+        addView(icon(c, res, tint), LinearLayout.LayoutParams(c.dp(16), c.dp(16))); if (!round) addView(text(c, label, 12f, face, tint).apply { maxLines = 1; importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, LinearLayout.LayoutParams(-2, -2).apply { marginStart = c.dp(6) }) }
     fun pillHeight(c: Context) = c.dp(28) + 2 * c.dp(HALO).toInt()
 
     /** One round white button of the glass strip; the whole cell takes the touch. */
     fun disk(c: Context, name: String, res: Int, go: () -> Unit) = FrameLayout(c).apply { contentDescription = name; isClickable = true; isFocusable = true; setOnClickListener { go() }
-        addView(View(c).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(DISK) } }, FrameLayout.LayoutParams(c.dp(28), c.dp(28), Gravity.CENTER)); addView(icon(c, res), FrameLayout.LayoutParams(c.dp(16), c.dp(16), Gravity.CENTER)); foreground = RippleDrawable(ColorStateList.valueOf(0x22304080), null, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(-1) }) }
+        addView(View(c).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(DISK) } }, FrameLayout.LayoutParams(c.dp(28), c.dp(28), Gravity.CENTER)); addView(icon(c, res), FrameLayout.LayoutParams(c.dp(17), c.dp(17), Gravity.CENTER)); foreground = RippleDrawable(ColorStateList.valueOf(0x22304080), null, GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(-1) }) }
 
     fun card(c: Context) = Look.col(c).apply { background = GradientDrawable().apply { setColor(0xFFFBFBFE.toInt()); cornerRadius = c.dp(22f); setStroke(c.dp(1), 0x18304080) }; elevation = c.dp(8f); isClickable = true; layoutDirection = View.LAYOUT_DIRECTION_RTL }
 }
