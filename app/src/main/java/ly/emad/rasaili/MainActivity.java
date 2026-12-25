@@ -440,13 +440,14 @@ public class MainActivity extends Activity {
 
     /**
      * حاوية القائمة: تلتقط السحب الأفقي فقط، وتترك التمرير العادي والصفوف الأفقية في الرأس.
-     * سحبة خفيفة يمين أو يسار = تبويب، والتبويب اللي جنبه يبان مع الصبع. السحبة السريعة ديما تبويب.
-     * سحبة طويلة على مهل يمين على محادثة فيها رقم: بعد ثلث الشاشة الصفحة ترجع مكانها، والصف بروحه يكمل مع الصبع
-     * وتحته شريط أخضر فيه الاسم والرقم. الترك بعد الثلث = قائمة الخطوط، والرجوع قبل الترك = ما يصير شي.
+     * القرار من أول السحبة، والصفحة والصف عمرهم ما يتبادلوا في نفس السحبة (فيديو 1.20: الصفحة كانت تتحرك وبعدين ترجع فجأة):
+     * يسار، أو على محادثة بدون رقم، أو نفضة من أولها = الصفحة تتبع الصبع والتبويب اللي جنبه يبان (تبويب).
+     * يمين على مهل على محادثة فيها رقم = الصف بروحه يتحرك من أول لحظة وتحته الأخضر بالاسم والرقم.
+     * الترك بعد الثلث = قائمة الخطوط، نفضة = تبويب، رجوع بعد ما جهز = ما يصير شي، ترك قبل الثلث بحركة خفيفة = تبويب.
      */
     private final class SwipeFrame extends FrameLayout {
         private float sx, sy;
-        private boolean dragging, blocked, calling;
+        private boolean dragging, blocked, calling, reached;
         private View callRow;
         private android.graphics.drawable.Drawable rowBg;
         private Sms.Thread callThread;
@@ -491,7 +492,7 @@ public class MainActivity extends Activity {
         /** الصفحة ترجع مكانها، والصف بروحه يتبع الصبع وتحته الأخضر بالاسم والرقم. */
         private void startCalling(float dx) {
             calling = true;
-            performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            reached = false;
             if (settleAnim != null) settleAnim.cancel();
             hidePeek();
             soloRow = callRow;
@@ -520,20 +521,25 @@ public class MainActivity extends Activity {
                 v.setLayoutParams(lp);
                 v.setVisibility(View.VISIBLE);
             }
-            moveRow(dx);
+            moveRow(dx, 0);
         }
 
-        private void moveRow(float dx) {
+        /** قبل الثلث: «اسحب للاتصال» بأخضر خافت. بعده على مهل: «اترك لاختيار الخط» بأخضر كامل ورجفة. رجع بعدها: «اترك للإلغاء». */
+        private void moveRow(float dx, float vx) {
             float d = Math.max(0, dx);
             callRow.setTranslationX(d);
-            boolean ready = CallSwipe.inCallZone(d, getWidth());
+            boolean zone = CallSwipe.inCallZone(d, getWidth());
+            boolean ready = zone && CallSwipe.slowEnough(vx, getResources().getDisplayMetrics().density);
+            boolean first = ready && !reached;
+            if (ready) reached = true;
             String who = (String) callText.getTag();
-            String line = ready ? "اترك لاختيار الخط" : "اترك للإلغاء";
+            String line = zone ? "اترك لاختيار الخط" : reached ? "اترك للإلغاء" : "اسحب للاتصال";
+            callBg.setAlpha(zone ? 1f : 0.55f);
             if (!line.equals(callText.getContentDescription())) {
                 callText.setText(who + "\n" + line);
                 callText.setContentDescription(line);
-                if (ready) performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
             }
+            if (first) performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
         }
 
         private void stopCalling() {
@@ -584,6 +590,12 @@ public class MainActivity extends Activity {
                         sx = e.getX() - (dx > 0 ? slop : -slop) * 0.5f;
                         getParent().requestDisallowInterceptTouchEvent(true);
                         clearPressed();
+                        float v0 = 0;
+                        if (vt != null) { vt.computeCurrentVelocity(1000); v0 = vt.getXVelocity(); }
+                        float den = getResources().getDisplayMetrics().density;
+                        boolean row = CallSwipe.rowFirst(callRow != null && callRow.getParent() == list, dx, v0, den);
+                        android.util.Log.i("Rasaili", "swipe start: mode=" + (row ? "row" : "page") + " v=" + (int) CallSwipe.dps(v0, den) + "dp/s");
+                        if (row) startCalling(e.getX() - sx);
                         return true;
                     }
                     return false;
@@ -601,12 +613,11 @@ public class MainActivity extends Activity {
             boolean edge = tabOrder.size() < 2 || (dx > 0 && idx >= tabOrder.size() - 1) || (dx < 0 && idx <= 0);
             switch (e.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_MOVE: {
-                    if (calling) { moveRow(dx); return true; }
-                    if (callRow != null && callRow.getParent() == list && dx > 0 && CallSwipe.inCallZone(dx, w)) {
+                    if (calling) {
                         float vx = 0;
                         if (vt != null) { vt.computeCurrentVelocity(1000); vx = vt.getXVelocity(); }
-                        if (CallSwipe.slowEnough(vx, getResources().getDisplayMetrics().density)) { startCalling(dx); return true; } // على مهل: اتصال
-                        // سريعة: تقعد تبويب
+                        moveRow(dx, vx);
+                        return true;
                     }
                     if (!edge) showPeek(dx > 0 ? 1 : -1);
                     setDrag(edge ? dx * 0.25f : dx, !edge);
@@ -619,11 +630,17 @@ public class MainActivity extends Activity {
                     dragging = false;
                     boolean up = e.getActionMasked() == android.view.MotionEvent.ACTION_UP;
                     if (calling) {
-                        boolean call = up && CallSwipe.inCallZone(dx, w);
-                        android.util.Log.i("Rasaili", "swipe up: dx=" + (int) dx + " calling=true call=" + call + " action=" + e.getActionMasked());
+                        float den = getResources().getDisplayMetrics().density;
+                        int r = up ? CallSwipe.release(dx, w, vx, den, reached) : CallSwipe.NOTHING;
+                        android.util.Log.i("Rasaili", "swipe up: dx=" + (int) dx + " calling=true result=" + (r == CallSwipe.CALL ? "call" : r == CallSwipe.TAB ? "tab" : "nothing")
+                                + " v=" + (int) CallSwipe.dps(vx, den) + "dp/s reached=" + reached + " action=" + e.getActionMasked());
                         final Sms.Thread t = callThread; final String n = callNumber;
                         stopCalling();
-                        if (call) startCall(t, n);
+                        if (r == CallSwipe.CALL) startCall(t, n);
+                        else if (r == CallSwipe.TAB) {
+                            if (edge) performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                            else settle(w, vx); // الصف يرجع والصفحة تمشي للتبويب اللي جنبها، من غير قفزة
+                        }
                         return true;
                     }
                     android.util.Log.i("Rasaili", "swipe up: dx=" + (int) dx + " calling=false vx=" + (int) vx + " action=" + e.getActionMasked());

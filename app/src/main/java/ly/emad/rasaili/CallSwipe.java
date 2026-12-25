@@ -21,8 +21,43 @@ final class CallSwipe {
     private CallSwipe() { }
 
     static final int REQ_CALL = 41;
-    /** بعد ثلث عرض الشاشة السحبة على مهل تتحول اتصال. أسرع من 1500dp في الثانية = نفضة = تبويب. */
+    /** بعد ثلث عرض الشاشة الترك = اختيار الخط. أسرع من 1500dp في الثانية = نفضة = تبويب. */
     static final float CALL_AT = 1f / 3f, FLICK_DP = 1500f;
+    /**
+     * القرار من أول السحبة (من 1.21): يمين على محادثة فيها رقم وبدايتها أبطأ من 1800dp في الثانية = الصف بروحه يتحرك
+     * من أول لحظة، والصفحة ما تتحركش أبداً في نفس السحبة. أسرع من هذا من البداية = صفحة (تبويب).
+     * سحبة الاتصال في فيديو 1.20 بدت حوالي 900dp في الثانية.
+     */
+    static final float START_FLICK_DP = 1800f;
+    /**
+     * ترك الصف قبل الثلث: نفس قاعدة الصفحة في 1.20 (ربع الشاشة، أو حركة يمين أسرع من 350dp في الثانية) = تبويب،
+     * أقل من هذا = يرجع الصف وما يصير شي.
+     */
+    static final float TAB_AT = 0.25f, TAB_FLING_DP = 350f;
+    static final int NOTHING = 0, CALL = 1, TAB = 2;
+
+    static float dps(float velocityPxPerSec, float density) {
+        return velocityPxPerSec / Math.max(0.5f, density);
+    }
+
+    /** السحبة تبدا بالصف بروحه (مش الصفحة): يمين، على محادثة فيها رقم، ومش نفضة من أولها. */
+    static boolean rowFirst(boolean callable, float dx, float startVelocityPx, float density) {
+        return callable && dx > 0 && Math.abs(dps(startVelocityPx, density)) < START_FLICK_DP;
+    }
+
+    /**
+     * ترك الصبع والصف متسحب: بعد الثلث ومش نفضة = اتصال، نفضة يمين = تبويب،
+     * وصل الأخضر الجاهز ورجع قبل الثلث = ما يصير شي، قبل الثلث بعد ربع الشاشة أو بحركة خفيفة يمين = تبويب، غير هذا ما يصير شي.
+     */
+    static int release(float dragPx, float width, float velocityPx, float density, boolean reached) {
+        float v = dps(velocityPx, density);
+        boolean flick = v >= FLICK_DP;
+        if (inCallZone(dragPx, width) && !flick) return CALL;
+        if (flick) return TAB;
+        if (reached) return NOTHING;
+        if (v >= TAB_FLING_DP || (width > 0 && dragPx > width * TAB_AT)) return TAB;
+        return NOTHING;
+    }
 
     private static String pendingNumber;
     private static int pendingSub = -1;

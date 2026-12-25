@@ -2,7 +2,8 @@
 """منطقة من لقطة شاشة خام (adb exec-out screencap بدون -p) فاضية ولا لا.
 blank.py FILE x0 y0 x1 y1 MIN [--differs REST MIN2]
  - لازم MIN على الأقل من النقاط تختلف عن لون المنطقة الغالب (مش فاضية)،
- - ومع --differs: لازم MIN2 على الأقل من النقاط تختلف عن نفس المنطقة في لقطة REST (يعني الصفحة فعلاً تحركت)."""
+ - ومع --differs: لازم MIN2 على الأقل من النقاط تختلف عن نفس المنطقة في لقطة REST (يعني الصفحة فعلاً تحركت).
+ - ومع --same REST MAX: لازم MAX على الأكثر من النقاط تختلف عن لقطة REST (يعني المنطقة ما تحركتش)."""
 import sys, collections
 def load(f):
     b = open(f, 'rb').read()
@@ -38,4 +39,13 @@ if "--differs" in sys.argv:
     diff = sum(1 for p, q in zip(px, rp) if far(p, q)) / len(px)
     print(f"region changed from rest: {diff:.3f}")
     ok = ok and diff >= mn2
+if "--same" in sys.argv:
+    i = sys.argv.index("--same"); rest, mx = sys.argv[i + 1], float(sys.argv[i + 2])
+    rb, rw, rh, rhdr = load(rest)
+    if (rw, rh) != (w, h):
+        print("rest size differs"); sys.exit(2)
+    rp = pixels(rb, rhdr)
+    diff = sum(1 for p, q in zip(px, rp) if far(p, q)) / len(px)
+    print(f"region changed from rest: {diff:.3f} (max {mx})")
+    ok = ok and diff <= mx
 sys.exit(0 if ok else 1)

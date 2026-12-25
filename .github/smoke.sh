@@ -100,7 +100,7 @@ UI hasnt "1,240.500" 2 >/dev/null || backinbox
 
 # سحبة خفيفة على مهل يمين على محادثة فيها رقم = تبويب
 RY=$(rowy "See you after Asr")
-adb shell input swipe $((W*15/100)) $RY $((W*45/100)) $RY 400; sleep 3
+adb shell input swipe $((W*15/100)) $RY $((W*47/100)) $RY 400; sleep 3
 UI hasnt "اختيار خط الاتصال" 2 && UI has "1,240.500" 5 && pass "swipe call: light right swipe switches tab" || fail "swipe call: light right swipe did not switch tab"
 backinbox
 # نفضة سريعة طويلة = تبويب
@@ -141,6 +141,43 @@ UI hasnt "اختيار خط الاتصال" 3 && [ "$(callstate)" = "mCallState=
 RY=$(rowy "See you after Asr"); slow $RY 80 15
 UI hasnt "اختيار خط الاتصال" 2 && UI hasnt "1,240.500" 2 && pass "swipe call: dragging back before letting go does nothing" || fail "swipe call: dragging back still acted"
 adb logcat -d -s Rasaili:I | grep "swipe up:" | tail -1
+backinbox
+# 1.21: القرار من أول السحبة، والصفحة والصف ما يتبادلوش في نفس السحبة (فيديو 1.20: الصفحة تحركت 260 ملي ثانية وبعدين رجعت فجأة).
+# حركة صبعك المسجلة من فيديو 1.20 (نفس التوقيت والمسار بالـdp) تنعاد بالضبط على المحاكي بأداة replay (للتجارب بس، مش في التطبيق).
+DEN=$(adb shell wm density | grep -oE "[0-9]+" | tail -1); DEN=$(python3 -c "print(${DEN:-160}/160)")
+adb push replay.dex /data/local/tmp/replay.dex >/dev/null; for f in .github/gesture/*.txt; do adb push "$f" /data/local/tmp/ >/dev/null; done
+replay() { adb shell "CLASSPATH=/data/local/tmp/replay.dex app_process / Replay $((W*10/100)) $1 $DEN /data/local/tmp/$2 ${3:-1} ${4:-0} /data/local/tmp/mid.raw"; sleep 2; }
+startmode() { adb logcat -d -s Rasaili:I | grep -oE "swipe start: mode=[a-z]+" | tail -1; }
+upresult() { adb logcat -d -s Rasaili:I | grep -oE "result=[a-z]+" | tail -1; }
+backinbox
+RY=$(rowy "See you after Asr"); BY=$(rowy "15555"); echo "replay rows: person $RY, bank $BY, density $DEN"
+adb exec-out screencap > rest.raw; adb logcat -c
+replay $RY clip-1.20.txt 1 200
+adb exec-out cat /data/local/tmp/mid.raw > clipmid.raw; adb logcat -d -s Rasaili:I | grep "swipe "
+[ "$(startmode)" = "swipe start: mode=row" ] && ! adb logcat -d -s Rasaili:I | grep -q "mode=page" && pass "clip replay (your video's speed and path): only the row moves, from the first move" || fail "clip replay: the page moved first"
+python3 .github/blank.py clipmid.raw 0 $((BY-15)) $W $((BY+15)) 0 --same rest.raw 0.02 && pass "clip replay: the other rows stay still mid-drag (no jump)" || fail "clip replay: other rows moved mid-drag"
+python3 .github/blank.py clipmid.raw 0 $((RY-15)) $W $((RY+15)) 0 --differs rest.raw 0.05 && pass "clip replay: the swiped row itself moved mid-drag" || fail "clip replay: the row did not move mid-drag"
+python3 -c "import sys;b=open('clipmid.raw','rb').read();w=int.from_bytes(b[0:4],'little');h=int.from_bytes(b[4:8],'little');print(w,h)" 2>/dev/null
+UI has 'content-desc="اختيار خط الاتصال' 5 && UI hasnt "1,240.500" 1 && pass "clip replay: letting go opens the line list, tab not switched" || fail "clip replay: no line list after the clip's swipe"
+shot 04d-clip-replay-lines
+adb shell input tap $((W/2)) $((H/12)); sleep 2
+UI hasnt "اختيار خط الاتصال" 3 && [ "$(callstate)" = "mCallState=0" ] && pass "clip replay: tapping outside cancels, no call" || fail "clip replay: cancel did not work"
+# نفس حركتك أسرع بمرة ونص: لسه الصف بروحه واتصال
+adb logcat -c; replay $RY clip-1.20.txt 1.5
+[ "$(startmode)" = "swipe start: mode=row" ] && UI has 'content-desc="اختيار خط الاتصال' 5 && pass "clip replay at 1.5x speed: still row-only and the line list" || fail "clip replay at 1.5x speed"
+adb shell input tap $((W/2)) $((H/12)); sleep 2; UI hasnt "اختيار خط الاتصال" 2 >/dev/null || adb shell input keyevent BACK
+# نفضة من أولها: الصفحة من أول لحظة (التبويب اللي جنبه يبان) وتبويب، من غير ما الصف يتحرك بروحه
+backinbox; RY=$(rowy "See you after Asr"); BY=$(rowy "15555")
+adb exec-out screencap > rest.raw; adb logcat -c; replay $RY fast.txt 1 60
+adb exec-out cat /data/local/tmp/mid.raw > fastmid.raw
+[ "$(startmode)" = "swipe start: mode=page" ] && python3 .github/blank.py fastmid.raw 0 $((BY-15)) $W $((BY+15)) 0 --differs rest.raw 0.05 && pass "flick from the start: the page moves from the first move" || fail "flick from the start: page did not move first"
+UI hasnt "اختيار خط الاتصال" 2 && UI has "1,240.500" 5 && pass "flick from the start: switches tab, no call" || fail "flick from the start: no tab switch"
+# سحبة خفيفة قصيرة يمين على محادثة فيها رقم: الصف بروحه، والترك وهي ماشية = تبويب
+backinbox; RY=$(rowy "See you after Asr"); adb logcat -c; replay $RY light.txt
+[ "$(startmode)" = "swipe start: mode=row" ] && [ "$(upresult)" = "result=tab" ] && UI hasnt "اختيار خط الاتصال" 2 && UI has "1,240.500" 5 && pass "light short swipe on a callable row: row moves, then tab" || fail "light short swipe: no tab"
+# قصيرة على مهل وتقعد وتترك: الصف يرجع، لا تبويب ولا اتصال
+backinbox; RY=$(rowy "See you after Asr"); adb logcat -c; replay $RY short.txt
+[ "$(upresult)" = "result=nothing" ] && UI hasnt "اختيار خط الاتصال" 2 && UI hasnt "1,240.500" 2 && pass "short slow swipe held and let go: row goes back, nothing else" || fail "short slow swipe acted"
 backinbox
 # الإذن مرفوض: يفتح الرقم في تطبيق الاتصال من غير مكالمة
 adb shell pm revoke $PKG android.permission.CALL_PHONE >/dev/null 2>&1

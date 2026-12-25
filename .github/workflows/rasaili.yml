@@ -48,6 +48,11 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Hijri calendar for the tests
         run: pip3 install hijridate
+      - name: Gesture replay tool (tests only, never in the app)
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); PJ=$(ls -d "$ANDROID_HOME"/platforms/android-3[0-9] | sort -V | tail -1)/android.jar
+          echo "build-tools $BT, platform $PJ"
+          mkdir -p gest && javac --release 8 -cp "$PJ" -d gest .github/gesture/Replay.java && "$BT/d8" --min-api 26 --output gest gest/*.class && cp gest/classes.dex replay.dex && ls -l replay.dex
       - name: Device tests on Android 14 emulator (part ${{ matrix.part }} of 3)
         uses: reactivecircus/android-emulator-runner@v2
         with:
