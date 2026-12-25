@@ -1,0 +1,5 @@
+34 accessibility page com.android.settings/.homepage.DeepLinkHomepageActivity
+34 السماح: تعديل -> com.android.settings/.Settings$AppWriteSettingsActivity
+34 السماح: عدم -> com.android.settings/.Settings$ZenAccessSettingsActivity
+34 السماح: الإشعارات -> com.android.settings/.Settings$NotificationAccessSettingsActivity
+34 السماح: البقاء -> com.android.settings/.fuelgauge.RequestIgnoreBatteryOptimizations

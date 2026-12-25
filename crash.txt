@@ -1,0 +1,9 @@
+12-25 15:11:32.792  4608  4608 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 15:11:32.802  4608  4608 I AndroidRuntime: Using default boot image
+12-25 15:11:32.802  4608  4608 I AndroidRuntime: Leaving lock profiling enabled
+12-25 15:11:33.122  4608  4608 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-25 15:11:56.715  4640  4710 I MADDTEST: 34 accessibility page com.android.settings/.homepage.DeepLinkHomepageActivity
+12-25 15:11:59.069  4640  4710 I MADDTEST: 34 السماح: تعديل -> com.android.settings/.Settings$AppWriteSettingsActivity
+12-25 15:12:02.473  4640  4710 I MADDTEST: 34 السماح: عدم -> com.android.settings/.Settings$ZenAccessSettingsActivity
+12-25 15:12:06.681  4640  4710 I MADDTEST: 34 السماح: الإشعارات -> com.android.settings/.Settings$NotificationAccessSettingsActivity
+12-25 15:12:10.322  4640  4710 I MADDTEST: 34 السماح: البقاء -> com.android.settings/.fuelgauge.RequestIgnoreBatteryOptimizations

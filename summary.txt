@@ -1,0 +1,8 @@
+PASS ScreensTest.a_firstTime
+PASS ScreensTest.b_allGranted
+PASS ScreensTest.c_tiles
+PASS ScreensTest.d_apps
+PASS ScreensTest.e_place
+PASS ScreensTest.f_banks
+PASS ScreensTest.g_everySize
+DEVICE 7 tests, 7 passed, 0 failed, 0 skipped
