@@ -27,6 +27,9 @@ public class Other extends Activity {
     int col(String k) { return k.equals("w") ? -1 : k.equals("g") ? 0xFF6B6F86 : 0xFF1F2A6B; }
 
     void set(Intent i) {
+        page(i); getWindow().getDecorView().getViewTreeObserver().registerFrameCommitCallback(() -> getWindow().getDecorView().post(() -> log("DRAWN"))); getWindow().getDecorView().invalidate();
+    }
+    void page(Intent i) {
         String k = i.getStringExtra("k"); if (k == null) k = "text";
         if (k.contains("secure")) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         setRequestedOrientation(k.contains("land") ? 0 : 1);
