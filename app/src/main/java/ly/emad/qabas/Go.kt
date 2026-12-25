@@ -39,15 +39,20 @@ class Go : Activity() {
         if (n > 0) seen = n; if (held && !asks) Keep.wake(app)
         // opened in half a screen all the same: the half is given back first, and only when the app under it has the whole screen again is it frozen
         val tile = intent.getBooleanExtra("tile", false); if (n == 0) { Sess.careful = tile && held && !asks; Sess.shade = tile }; if (cut() && aside(n)) return
+        // from the quick settings: this page gets the screen's attention only when their panel has gone, however slow the phone is
+        if (tile && n == 0 && !hasWindowFocus()) { setContentView(View(this)); free = { free = null; h.removeCallbacksAndMessages(null); go(n, 200L, held, asks) }; h.postDelayed({ free?.invoke() }, 4000) } else go(n, wait.toLong(), held, asks) }
+    private var free: (() -> Unit)? = null
+    override fun onWindowFocusChanged(y: Boolean) { super.onWindowFocusChanged(y); if (y) free?.invoke() }
+    private fun go(n: Int, wait: Long, held: Boolean, asks: Boolean) { val app = applicationContext
         if (asks || !held) { val go = { called = true; finish(); startActivity(Intent(app, if (asks) Ask::class.java else Main::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) }; if (n == 0) go() else { setContentView(View(this)); h.postDelayed({ if (!isFinishing) go() }, 500) }; return }
-        if (Build.VERSION.SDK_INT < 37) { finish(); call(if (n > 0) 120 else wait.toLong(), now(), app); return }
-        window.setDecorFitsSystemWindows(false); window.statusBarColor = 0; window.navigationBarColor = 0; window.isNavigationBarContrastEnforced = false; setContentView(View(this)); ask(if (n > 0) 120 else wait.toLong(), now()) }
+        if (Build.VERSION.SDK_INT < 37) { finish(); call(if (n > 0) 120 else wait, now(), app); return }
+        window.setDecorFitsSystemWindows(false); window.statusBarColor = 0; window.navigationBarColor = 0; window.isNavigationBarContrastEnforced = false; setContentView(View(this)); ask(if (n > 0) 120 else wait, now()) }
     /** Asks until the frozen screen is really there: right after an update the phone can say yes and then show nothing. */
     private fun ask(ms: Long, since: Long) { h.postDelayed({ if (!isFinishing && !called) { val n = Sess.shows; if (Keep.me != null && showAssist(Bundle())) { called = true; h.postDelayed({ if (Sess.shows != n || now() - since > PATIENCE) finish() else { called = false; ask(0, since) } }, 2500) } else if (now() - since < PATIENCE) ask(100, since) else { sorry(applicationContext); finish() } } }, ms) }
     private fun cut() = isInMultiWindowMode || windowManager.let { val c = it.currentWindowMetrics.bounds; val m = it.maximumWindowMetrics.bounds; c.height() < m.height() * .92f || c.width() < m.width() * .92f }
     /** Gives the half back and comes again alone. Leaving before the split has finished opening makes the phone complain in a message over the screen, so it opens and is closed at once. */
     private fun aside(n: Int): Boolean { halves++; val app = applicationContext; val direct = Keep.held(app) && P.way(app) != "ask"; Sess.careful = direct; if (n >= 3) return false
-        h.removeCallbacksAndMessages(null); setContentView(View(this)); half = { half = null; finishAndRemoveTask(); again(app, n + 1, direct) }; h.postDelayed({ half?.invoke() }, 900); return true }
+        h.removeCallbacksAndMessages(null); free = null; setContentView(View(this)); half = { half = null; finishAndRemoveTask(); again(app, n + 1, direct) }; h.postDelayed({ half?.invoke() }, 900); return true }
     /** Put into half a screen a moment after it opened. */
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); if (half == null && !called && !isFinishing && cut()) aside(intent.getIntExtra("again", 0)) }
     /** The split was still closing and put his app back in front of this page before it could ask: it comes again. */

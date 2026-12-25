@@ -56,14 +56,18 @@ restart(); copy("after a restart")
 adb("root"); time.sleep(3); adb("wait-for-device"); pid=sh(f"pidof {P}").strip(); sh(f"kill -9 {pid}"); time.sleep(3); copy("after being killed")
 print(adb(f"install -r {apk}",300)[-120:]); time.sleep(4); ok("still the phone's assistant after an update",P in sh("cmd role get-role-holders android.app.role.ASSISTANT")); copy("after an update")
 def on(): return "No active implementation" not in sh("dumpsys voiceinteraction")
-left=0
-for i in range(6):
-    adb(f"install -r {apk}",300); time.sleep(1); a=on(); time.sleep(0 if i%2 else 9); b=on(); left+=not a
+left=0; back=0
+for i in range(12): # killed first, as the phone does with an app that was long unused: that is when it was seen to leave the assistant off
+    sh(f"kill -9 {sh(f'pidof {P}').strip()}"); time.sleep(0 if i%3==0 else 3 if i%3==1 else 1); sh("logcat -c"); adb(f"install -r {apk}",300); s=[]
     if i%2: # pressed at once
-        sh(f"am start -n {P}/.Go"); r=until(up,20); r or why(f"update {i}"); ok(f"update {i}: pressed at once",r); print("   running after the update",a)
-    else: ok(f"update {i}: the assistant runs again by itself",b); b or why(f"update {i}"); print("   running after the update",a)
+        sh(f"am start -n {P}/.Go"); r=until(up,20); r or why(f"update {i}"); ok(f"update {i}: pressed at once",r)
+    else:
+        for _ in range(8): s.append(int(on())); time.sleep(1)
+        ok(f"update {i}: the assistant runs again by itself",s[-1]==1); s[-1] or why(f"update {i}")
+    w="started again" in sh("logcat -d -s QABAS:I -v raw"); left+=w or 0 in s; back+=w; print("   seconds after the update:",s,"started again by the app:",w)
     sh("input keyevent 4"); time.sleep(1.5)
-print("   left off by the phone after an update:",left,"of 6")
+print("   started again by the app:",back)
+print("   left off by the phone after an update:",left,"of 12")
 v=sh("settings get secure voice_recognition_service"); ok("the phone's speech service was left alone",P not in v)
 log=adb("logcat -d -b crash"); ok("no crash",P not in log); print(log[-1500:] if P in log else "")
 open("dev/code","w").write(str(1 if bad else 0)); sys.exit(1 if bad else 0)
