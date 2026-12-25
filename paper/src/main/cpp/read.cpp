@@ -26,7 +26,9 @@ static std::vector<Raw> wordsOf(const std::vector<Sign>& o) {
     auto flush = [&] { // رقم ملتصق بكلمة: يُفصلان
         size_t a = 0; const size_t n = cur.size(); auto kind = [&](size_t k) { char32_t c = cur[k].c[0]; return dg(c) || c == '%' ? 1 : ar(c) ? 2 : 0; };
         for (size_t k = 1; k < n; k++) { int p = kind(k - 1), q = kind(k); if ((p == 1 && q == 2 && k + 1 < n && kind(k + 1) == 2) || (p == 2 && q == 1 && k >= 2 && kind(k - 2) == 2)) { put(a, k); a = k; } } put(a, n); cur.clear(); };
-    for (auto& s : o) { if (s.c.empty() || s.c == U" " || s.c == U"\u00a0") { if (!cur.empty()) flush(); } else cur.push_back(s); } if (!cur.empty()) flush(); return out;
+    // فراغ قرأه داخل تاريخ أو ساعة، مثل «2027/01 /16»: ليس فاصلًا بين كلمتين
+    auto is = [&](size_t k, int want) { if (k >= o.size() || o[k].c.size() != 1) return false; char32_t c = o[k].c[0]; return want == 1 ? dg(c) : c == '/' || c == ':' || c == '['; };
+    for (size_t k = 0; k < o.size(); k++) { const Sign& s = o[k]; if (s.c.empty() || s.c == U" " || s.c == U"\u00a0") { if (k >= 1 && ((is(k - 1, 1) && is(k + 1, 0) && is(k + 2, 1)) || (k >= 2 && is(k - 2, 1) && is(k - 1, 0) && is(k + 1, 1)))) continue; if (!cur.empty()) flush(); } else cur.push_back(s); } if (!cur.empty()) flush(); return out;
 }
 void Line::set() { h = (q[3] - q[0]).len(); u = (q[1] - q[0]) * (1 / std::max(1e-6, (q[1] - q[0]).len())); for (Word& w : words) { w.mid = (w.i + w.j) * .5; w.w = (w.j - w.i).len(); } }
 
