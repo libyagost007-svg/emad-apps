@@ -42,7 +42,7 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
     fun still() = runs.isEmpty()
     fun onScreen(x: Float, y: Float): PointF { val a = floatArrayOf(x, y); m.mapPoints(a); return PointF(a[0], a[1]) }
 
-    fun select(b: Box?, words: List<RectF>, bad: List<RectF>, e: Pair<PointF, PointF>?, right: Boolean, h: Float) { val fresh = frame == null; frame = b; marks = words; doubts = bad; ends = e; rtl = right; endH = h; if (b != null) { if (fresh) { show = 0f; run(260, 0f, 1f) { show = it } } else if (runs.isEmpty()) show = 1f; dry() } else show = 0f; invalidate() }
+    fun select(b: Box?, words: List<RectF>, bad: List<RectF>, e: Pair<PointF, PointF>?, right: Boolean, h: Float) { val fresh = frame == null; frame = b; marks = words; doubts = bad; ends = e; rtl = right; endH = h; if (b != null) { if (dim == 0f) run(200, 0f, DIM) { dim = it }; if (fresh) { show = 0f; run(260, 0f, 1f) { show = it } } else if (runs.isEmpty()) show = 1f; dry() } else show = 0f; invalidate() }
     /** With the writing itself in hand: the words are marked and have their two handles, and the frame steps back. */
     fun text(y: Boolean) { if (textual != y) { textual = y; invalidate() } }
     fun home() { dry(); slide(0f) }

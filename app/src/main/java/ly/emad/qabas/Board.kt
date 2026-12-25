@@ -20,7 +20,7 @@ import ly.emad.qabas.Look.dp
 import ly.emad.qabas.Look.lp
 
 /** The frozen screen he works on. What fits the chosen part stands in pills right above its frame, the tools on a strip of glass right under it. */
-class Board(private val c: Context, pic: Bitmap, private val host: Host, whole: Boolean = true) : FrameLayout(c), Ice.Touch {
+class Board(private val c: Context, pic: Bitmap, private val host: Host, private val whole: Boolean = true) : FrameLayout(c), Ice.Touch {
     /** Where the board lives: over any app (the phone's assistant) or in a page of its own. */
     interface Host { fun close(); fun go(i: Intent): Boolean }
     private class Ref(val row: Int, val w: Match.Word)
@@ -58,11 +58,14 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, whole: 
     /** While the finger draws, nothing covers the screen. */
     override fun drawing(y: Boolean) { for (v in listOf(pills, bar, card)) v?.animate()?.alpha(if (y) 0f else 1f)?.setDuration(if (y) 90 else 160)?.start(); if (y) cross.visibility = GONE else if (frame == null && !waiting) cross.visibility = VISIBLE }
     // A stroke may begin on a button or on the strip: what lies under it can be meant too. A press that starts to travel becomes a stroke.
-    private var sx = 0f; private var sy = 0f; private var over = false
-    override fun onInterceptTouchEvent(e: android.view.MotionEvent): Boolean { when (e.actionMasked) { 0 -> { sx = e.x; sy = e.y; over = field == null && listOf(pills, bar, card).any { it != null && it.visibility == VISIBLE && under(it, e.x, e.y) } }
+    private var sx = 0f; private var sy = 0f; private var over = false; private var eat = false
+    override fun onInterceptTouchEvent(e: android.view.MotionEvent): Boolean { when (e.actionMasked) { 0 -> { eat = false
+            // beside an open menu or the correction a touch only closes that, and what he chose stays
+            if (menu.let { it != null && !under(it, e.x, e.y) }) { unmenu(); eat = true; return true }; if (field != null && card.let { it != null && !under(it, e.x, e.y) }) { hideKeys(); draw(); eat = true; return true }
+            sx = e.x; sy = e.y; over = field == null && listOf(pills, bar, card).any { it != null && it.visibility == VISIBLE && under(it, e.x, e.y) } }
         2 -> if (over && kotlin.math.hypot(e.x - sx, e.y - sy) > c.dp(9f)) { over = false; val i = (0 until pills.childCount).map { pills.getChildAt(it) }.firstOrNull { sy >= pills.translationY + it.top && sy < pills.translationY + it.bottom }; if (kotlin.math.abs(e.x - sx) > kotlin.math.abs(e.y - sy) && under(pills, sx, sy) && i is HorizontalScrollView && (i.canScrollHorizontally(1) || i.canScrollHorizontally(-1))) return false; val q = android.view.MotionEvent.obtain(e.downTime, e.eventTime, 0, sx, sy, 0); ice.onTouchEvent(q); q.recycle(); return true } }; return false }
     private fun under(v: View, x: Float, y: Float) = x >= v.left + v.translationX && x < v.right + v.translationX && y >= v.top + v.translationY && y < v.bottom + v.translationY
-    @Suppress("ClickableViewAccessibility") override fun onTouchEvent(e: android.view.MotionEvent) = ice.onTouchEvent(e)
+    @Suppress("ClickableViewAccessibility") override fun onTouchEvent(e: android.view.MotionEvent) = eat || ice.onTouchEvent(e)
     private val waiting get() = busy || pending != null
     override fun began() { turn++; moved = false; goal = null; pending = null; fixed = null; frame = null; from = 0; till = -1; offers = emptyList(); textual = false; ice.text(false); ice.select(null, emptyList(), emptyList(), null, true, 0f); hideKeys(); clear() }
     /** Takes everything he could press off the screen. */
@@ -160,9 +163,9 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, whole: 
     /** Lays the pills above the frame and the strip under it, and moves the picture when there is no room for them. */
     private fun place(fresh: Boolean) { val f = frame ?: return; if (width == 0) { post { place(fresh) }; return }; if (pills.visibility == GONE && bar == null && field == null) return
         val t0 = inTop + c.dp(6f); val b0 = height - inLow - c.dp(6f); val any = MeasureSpec.UNSPECIFIED; card?.let { it.measure(MeasureSpec.makeMeasureSpec(it.layoutParams.width, MeasureSpec.EXACTLY), any); it.translationX = (width - it.measuredWidth) / 2f }
-        if (field != null) { val k = card!!; k.translationY = b0 - k.measuredHeight; ice.room(t0.toInt(), (height - k.translationY + c.dp(14)).toInt()); return }
+        if (field != null) { val k = card!!; k.translationY = b0 - k.measuredHeight; if (whole) ice.room(t0.toInt(), (height - k.translationY + c.dp(14)).toInt()); return }
         val b = bar!!; b.measure(any, any); pills.measure(MeasureSpec.makeMeasureSpec((width - 2 * (edge - halo)).toInt(), MeasureSpec.AT_MOST), any); val ph = pills.measuredHeight - 2f * halo; val bh = b.measuredHeight.toFloat(); val gp = c.dp(12f); val gb = c.dp(17f)
-        ice.room(0, 0); val z = ice.spot(f); var hi = z.top; var lo = z.bottom; var inUp = t0; var inDn = b0; val gc = c.dp(12f)
+        if (whole) ice.room(0, 0); val z = ice.spot(f); var hi = z.top; var lo = z.bottom; var inUp = t0; var inDn = b0; val gc = c.dp(12f)
         // around the frame wherever there is room, the pills over it and the strip under it when both can be; what finds no room lies inside, at the edge of the screen
         fun over(h: Float, g: Float): Float? = if (hi - g - h >= t0) { hi -= g + h; hi } else null
         fun under(h: Float, g: Float): Float? = if (lo + g + h <= b0) { val y = lo + g; lo = y + h; y } else null
