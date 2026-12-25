@@ -1,0 +1,15 @@
+{
+ "mah": 0.0,
+ "cpu_ms": 6,
+ "wl_ms": 0,
+ "wakeups": 0,
+ "jobs": 0,
+ "alarms": 0,
+ "sched_jobs": 0,
+ "period_s": 0,
+ "fg": 1,
+ "pkg": "ly.emad.madd",
+ "seconds": 180,
+ "apk": "app-release.apk",
+ "api": "34"
+}
