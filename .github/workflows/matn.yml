@@ -1,6 +1,6 @@
 name: Build Matn APK
 on:
-  push: { branches: [matn, matn-lab04, matn-lab05] }
+  push: { branches: [matn] }
   workflow_dispatch:
 permissions: { contents: write }
 concurrency: { group: "matn-${{ github.ref_name }}", cancel-in-progress: true }

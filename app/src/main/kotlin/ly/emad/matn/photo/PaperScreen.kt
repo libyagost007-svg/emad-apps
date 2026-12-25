@@ -200,7 +200,8 @@ import ly.emad.matn.ui.tones
 @Composable private fun WordRow(vm: PaperViewModel, p: PageState, at: Pair<Int, Int>) {
     val (l, w) = at; val old = p.lines!![l].words[w].text; val now = p.textOf(l, w); var v by remember(at, now) { mutableStateOf(TextFieldValue(now, TextRange(0, now.length))) }; val focus = remember { FocusRequester() }; val keys = LocalFocusManager.current; val hint = stringResource(R.string.new_word)
     fun go() { if (vm.busy) return; val t = v.text.trim(); keys.clearFocus(); if (t != now) vm.change(l, w, (p.changes[l]?.get(w) ?: Change(t)).copy(text = t)) }
-    LaunchedEffect(at) { runCatching { focus.requestFocus() } }
+    // كلمة تغيّرت من قبل: قد يريد ضبطها، فلا تقفز لوحة المفاتيح فوق الأزرار
+    val changed = p.changes[l]?.containsKey(w) == true; LaunchedEffect(at) { if (!changed) runCatching { focus.requestFocus() } }
     Row(Modifier.fillMaxWidth().background(tones.surface).padding(horizontal = 10.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         IconBtn(Icons.close, stringResource(R.string.close_word), size = 18.dp) { vm.picked = null }
         Row(Modifier.weight(1f).heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp)).border(1.dp, tones.primary, RoundedCornerShape(16.dp)).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
