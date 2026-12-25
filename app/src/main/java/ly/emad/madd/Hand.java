@@ -102,7 +102,7 @@ final class Hand {
         if (pressedAt > 0) {
             long since = now - pressedAt;
             // سؤال من النظام («إيقاف بيانات الهاتف المحمول؟»): جوابه له وحده
-            if (since > 350 && dialog(roots)) { trace += " question"; if (leaving != null) leaving.run(); finish(false, 1); return; }
+            if (since > 350 && dialog(roots)) { trace += " question"; P.way(s, it.id, way); if (leaving != null) leaving.run(); finish(false, 1); return; }
             if (!taken && since > 900) { AccessibilityNodeInfo n = find(roots); if (n != null && (n.isChecked() != was || !n.isEnabled())) { taken = true; trace += " taken"; } }
             // لم يتحرك المفتاح: محاولة ثانية بلمسة حقيقية على المكان نفسه. وإن تحرك فالنظام يعمل عليه، فننتظره ولا نضغط مرتين
             if (!taken && since > 2000 && presses == 1) { presses = 2; AccessibilityNodeInfo n = find(roots); if (n != null) { pressedAt = now; trace += " touch"; touch(n); } }
