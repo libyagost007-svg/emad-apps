@@ -212,9 +212,13 @@ final class EmojiGrid extends View {
                     vt.computeCurrentVelocity(1000, maxFling);
                     float vx = vt.getXVelocity();
                     boolean far = Math.abs(dxr) > getWidth() / 4f;
-                    boolean flick = Math.abs(vx) > minFling * 4 && Math.signum(vx) == dir && Math.abs(dxr) > slop * 2;
+                    // a quick flick: by the finger's speed, or by how far it went in how little time (the speed alone can read low
+                    // when the last moves come in late, as on the emulator: «1 0 216» for a 70 ms flick)
+                    long dt = Math.max(1, e.getEventTime() - e.getDownTime());
+                    boolean quick = dt < 250 && Math.abs(dxr) / dt > 0.4f * density;
+                    boolean flick = Math.abs(dxr) > slop * 2 && ((Math.abs(vx) > minFling * 4 && Math.signum(vx) == dir) || quick);
                     boolean go = (far || flick) && swipe.can(dir);
-                    swipeLine = dir + " " + (go ? 1 : 0) + " " + Math.round(dxr);
+                    swipeLine = dir + " " + (go ? 1 : 0) + " " + Math.round(dxr) + " " + dt + "ms " + Math.round(vx);
                     pressed = -1;
                     recycle();
                     if (go) {
