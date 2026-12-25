@@ -105,7 +105,8 @@ public class Hand {
         boolean settings = top != null && top.equals(settingsPkg());
         if (settings) {
             sawPage = true;
-            if (now - lastBack > 350) { svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); lastBack = now; t("سكّرت الصفحة قبل الوقفة"); }
+            // رجوع واحد ونستنوا الصفحة تختفي: رجوع ثاني وهي تتسكّر كان يسكّر صفحة الخطوط اللي بعدها (رجّعنا للرئيسية)
+            if (now - lastBack > 900) { svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); lastBack = now; t("سكّرت الصفحة قبل الوقفة"); }
         }
         // ما نقولوش «تسكّرت» قبل ما نشوفوها، إلا لو عدّى وقت كافي ما طلعتش فيه (ولا حد أقصى)
         if ((!settings && (sawPage || now - closeFrom > 1500)) || now - closeFrom > 4000) { closeFrom = 0; return true; }

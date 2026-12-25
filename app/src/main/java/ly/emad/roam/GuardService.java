@@ -110,7 +110,7 @@ public class GuardService extends AccessibilityService {
         ly.emad.subat.Hand.requestPause();
         long now = SystemClock.elapsedRealtime();
         if (handWaitSince == 0) handWaitSince = now;
-        if (now - handWaitSince > 4000) { handWaitSince = 0; return false; }
+        if (now - handWaitSince > 6000) { handWaitSince = 0; return false; }   // سُبات يقدر ياخذ 4 ثواني يسكّر صفحته
         h.postDelayed(again, 50);
         return true;
     }
