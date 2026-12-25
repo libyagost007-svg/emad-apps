@@ -1,0 +1,5 @@
+37 accessibility page com.android.settings/.Settings$AccessibilitySettingsActivity
+37 السماح: تعديل -> com.android.settings/.Settings$AppWriteSettingsActivity
+37 السماح: عدم -> com.android.settings/.Settings$ZenAccessSettingsActivity
+37 السماح: الإشعارات -> com.android.settings/.Settings$NotificationAccessSettingsActivity
+37 السماح: البقاء -> com.android.settings/.fuelgauge.RequestIgnoreBatteryOptimizations
