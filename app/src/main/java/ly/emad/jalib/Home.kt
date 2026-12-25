@@ -75,7 +75,7 @@ fun HomeScreen(a: MainActivity) {
         scope.launch {
             val r = runCatching { withContext(Dispatchers.IO) { TestHooks.err?.let { throw RuntimeException(it) }; TestHooks.info ?: Engine.info(c, link) } }
             if (my != gen) return@launch
-            r.onSuccess { i -> Speed.gotAt = System.currentTimeMillis(); info = i; fixed = retryAfterLogin; pickedEntries = i.entries.indices.toSet(); height = i.qualities.firstOrNull { it.height in 1..1080 }?.height ?: i.qualities.firstOrNull()?.height ?: 1080; range = 0f..1f }
+            r.onSuccess { i -> Speed.gotAt = System.currentTimeMillis(); info = i; fixed = retryAfterLogin; pickedEntries = i.entries.indices.toSet(); height = (i.qualities.firstOrNull { it.height in 1..1080 && it.compat } ?: i.qualities.firstOrNull { it.height in 1..1080 })?.height ?: i.qualities.firstOrNull()?.height ?: 1080; range = 0f..1f }
                 .onFailure { t ->
                     val g = withContext(Dispatchers.IO) { Engine.gate(c, t.message) }
                     if (my != gen) return@launch
@@ -165,7 +165,7 @@ fun HomeScreen(a: MainActivity) {
                     if (kind == Kind.VIDEO) {
                         val qs = if (inf.playlist) listOf(1080, 720, 480, 360).map { Quality(it, 0) } else inf.qualities
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            qs.forEach { q -> Option(Engine.qualityLabel(q.height), if (q.size > 0) "≈ ${size(q.size)}" else "", height == q.height) { height = q.height } }
+                            qs.forEach { q -> Option(Engine.qualityLabel(q.height), listOfNotNull(if (q.size > 0) "≈ ${size(q.size)}" else null, if (!q.compat) "يُحوَّل بعد التحميل" else null).joinToString(" · "), height == q.height) { height = q.height } }
                         }
                         if (inf.hasSubs || (inf.playlist && inf.entries.none { it.image })) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.ClosedCaption, null, tint = Royal); Spacer(Modifier.width(8.dp))

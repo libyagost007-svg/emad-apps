@@ -123,9 +123,11 @@ class DownloadService : Service() {
             val snapFile = j.site == "snapchat" && j.imageUrl != null && j.kind != Kind.IMAGE
             if (j.kind == Kind.IMAGE || (snapFile && j.kind == Kind.VIDEO)) {
                 // الصورة: تحميل مباشر لأعلى دقة، بلا المحرك
-                val f = image(j, dir, pos)
+                val f0 = image(j, dir, pos)
+                val f = if (j.kind == Kind.VIDEO) compat(j, f0, pos) else f0
                 val cur = Queue.get(j.id) ?: j
                 val rec = Library.publish(this, f, cur)
+                if (j.kind == Kind.VIDEO) Fix.probe(this, android.net.Uri.parse(rec.uri))?.let { Library.setVc(rec.id, it.tag()) }
                 Queue.update(j.id) { it.copy(state = St.DONE, progress = 1f, msg = "", recId = rec.id) }
                 dir.deleteRecursively(); sessionDone++; done(cur.title, true)
                 return
@@ -155,17 +157,19 @@ class DownloadService : Service() {
                     show(note(title, pos() + if (p > 0) "${p.toInt()}%" else stage, p / 100f, j.id))
                 }
             }) }
-            val f = dir.listFiles()?.filter { it.isFile && it.extension.lowercase() !in setOf("part", "ytdl", "vtt", "srt", "ass", "jpg", "webp", "png", "json", "temp") && !it.name.contains(".part") && !it.name.startsWith("in.") }
+            val f0 = dir.listFiles()?.filter { it.isFile && it.extension.lowercase() !in setOf("part", "ytdl", "vtt", "srt", "ass", "jpg", "webp", "png", "json", "temp") && !it.name.contains(".part") && !it.name.startsWith("in.") }
                 ?.maxByOrNull { it.length() } ?: throw IllegalStateException("لم يُعثر على الملف بعد التحميل")
+            val f = if (j.kind == Kind.VIDEO) compat(j, f0, pos) else f0
             val cur = Queue.get(j.id) ?: j
             val rec = Library.publish(this, f, cur)
+            if (j.kind == Kind.VIDEO) Fix.probe(this, android.net.Uri.parse(rec.uri))?.let { Library.setVc(rec.id, it.tag()) }
             Queue.update(j.id) { it.copy(state = St.DONE, progress = 1f, msg = "", recId = rec.id) }
             dir.deleteRecursively()
             sessionDone++
             done(cur.title, true)
         } catch (t: Throwable) {
             val cur = Queue.get(j.id)
-            if (cur == null || cur.state == St.CANCELLED || t is YoutubeDL.CanceledException) { dir.deleteRecursively(); return }
+            if (cur == null || cur.state == St.CANCELLED || t is YoutubeDL.CanceledException || t is InterruptedException) { dir.deleteRecursively(); return }
             val m = t.message ?: t.toString()
             android.util.Log.w("jalib", "job ${j.id} failed: $m")
             val offline = netState() == null
@@ -184,6 +188,21 @@ class DownloadService : Service() {
                 sessionDone++
                 done(cur.title, false)
             }
+        }
+    }
+
+    /**
+     * جالب 1.7: الفيديو لازم يترفع لتيك توك وغيره. لو نزل بترميز مش H.264/H.265 أو صوت مش AAC/MP3 (مثلاً VP9 من إنستغرام)
+     * نحولوه هنا قبل الحفظ، بمرمّز الجوال. لو فشل التحويل ينحفظ الأصلي (أحسن من لا شي) والمكتبة تعلّمه.
+     */
+    private fun compat(j: Job, f: File, pos: () -> String): File {
+        var last = 0L
+        return Fix.afterDownload(this, f, { Queue.get(j.id)?.state == St.CANCELLED }) { p ->
+            val now = System.currentTimeMillis()
+            if (now - last > 500) { last = now
+                val m = "تحويل إلى صيغة تقبلها كل التطبيقات… ${(p * 100).toInt()}%"
+                Queue.update(j.id, persist = false) { it.copy(progress = p, msg = m) }
+                show(note(Queue.get(j.id)?.title ?: j.title, pos() + m, p, j.id)) }
         }
     }
 

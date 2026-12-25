@@ -8,8 +8,8 @@ android {
         applicationId "ly.emad.jalib"
         minSdk 29
         targetSdk 35
-        versionCode 7
-        versionName "1.6"
+        versionCode 8
+        versionName "1.7"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // جوالات 64-بت بس (جوالك منهم): نسخة المحرك القديمة 32-بت كانت تاكل 27 ميقا
         ndk { abiFilters(*(emu ? ["x86_64"] : ["arm64-v8a"])) }
@@ -42,6 +42,7 @@ dependencies {
     implementation "androidx.biometric:biometric:1.1.0"
     implementation "androidx.media3:media3-exoplayer:1.5.1"
     implementation "androidx.media3:media3-ui:1.5.1"
+    implementation "androidx.media3:media3-transformer:1.5.1"
     implementation "io.coil-kt:coil-compose:2.7.0"
     implementation "androidx.webkit:webkit:1.12.1"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0"

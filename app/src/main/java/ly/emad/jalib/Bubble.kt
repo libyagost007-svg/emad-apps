@@ -210,6 +210,7 @@ fun enqueue(c: Context, inf: Info, kind: Kind, height: Int = 0, from: Int? = nul
         Toast.makeText(c, "أُضيف ${chosen.size} إلى الطابور", Toast.LENGTH_SHORT).show()
     } else {
         Queue.add(c, Job(url = inf.url, title = inf.title, thumb = inf.thumb, site = inf.site, kind = kind, height = height, audioFmt = afmt,
+            pref = inf.qualities.firstOrNull { it.height == height }?.compat ?: true,
             subs = subs && inf.hasSubs && kind == Kind.VIDEO, from = from, to = to, duration = inf.duration, size = size,
             imageUrl = inf.imageUrl.takeIf { inf.site == "snapchat" }))
         Toast.makeText(c, "بدأ التحميل", Toast.LENGTH_SHORT).show()

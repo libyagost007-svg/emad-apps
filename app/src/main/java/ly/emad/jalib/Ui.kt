@@ -47,6 +47,7 @@ val Ink = Color(0xFF0F2547)
 val Muted = Color(0xFF6A7D9C)
 val Danger = Color(0xFFC0392B)
 val Good = Color(0xFF1F8A5B)
+val Warn = Color(0xFFB7791F)
 
 val Tajawal = FontFamily(Font(R.font.tajawal_regular, FontWeight.Normal), Font(R.font.tajawal_medium, FontWeight.Medium), Font(R.font.tajawal_bold, FontWeight.Bold))
 

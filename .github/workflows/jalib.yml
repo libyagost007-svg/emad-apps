@@ -114,6 +114,7 @@ jobs:
           - { cls: MusicTest, dir: music }
           - { cls: MusicEdgeTest, dir: music-edge }
           - { cls: SpeedTest, dir: speed, api: 36 }   # سرعة الجلب: سناب يحتاج متصفح حديث زي SnapTest
+          - { cls: CodecTest, dir: codec }   # 1.7: صيغة تترفع لتيك توك، وإصلاح القديم
     name: "اختبار ${{ matrix.cls }}"
     runs-on: ubuntu-latest
     timeout-minutes: 45

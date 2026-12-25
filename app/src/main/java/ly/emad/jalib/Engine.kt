@@ -9,7 +9,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-data class Quality(val height: Int, val size: Long)
+/** compat = في الجودة هذي نسخة H.264/H.265 (تترفع لتيك توك وغيره بلا تحويل). */
+data class Quality(val height: Int, val size: Long, val compat: Boolean = true)
 /** مقطع من قائمة. index = رقمه داخل المنشور (لمنشورات إنستغرام اللي ما لعناصرها روابط)، image = صورة مش فيديو. */
 data class Entry(val url: String, val title: String, val index: Int = 0, val image: Boolean = false, val thumb: String? = null, val imageUrl: String? = null)
 
@@ -233,6 +234,13 @@ object Engine {
             if (f.optString("vcodec", "none") == "none" && f.optString("acodec", "none") != "none") bestAudio = maxOf(bestAudio, size)
         }
         val vid = HashMap<Int, Long>()
+        val good = HashSet<Int>()   // جودات فيها H.264/H.265
+        for (f in list) {
+            val vc = if (f.isNull("vcodec")) "" else f.optString("vcodec")
+            // إنستغرام: النسخ الكاملة (فيديو وصوت في ملف واحد) بلا ترميز ولا ارتفاع معروف، وقسناها H.264 بـ 720×1280 (12-25)
+            if (site == "instagram" && vc.isBlank() && f.optInt("height", 0) <= 0 && !f.optString("format_id").startsWith("dash")) good += bucket(1280)
+            if (COMPAT.containsMatchIn(vc)) f.optInt("height", 0).takeIf { it > 0 }?.let { good += bucket(it) }
+        }
         for (f in list) {
             val h = f.optInt("height", 0)
             if (f.optString("vcodec", "none") == "none" || h <= 0) continue
@@ -243,7 +251,7 @@ object Engine {
         }
         if (fs.length() == 0) single = sizeOf(j, dur)
         val qs = vid.entries.map { (h, s) -> Quality(h, s) }
-            .groupBy { bucket(it.height) }.map { (b, l) -> Quality(b, l.maxOf { it.size }) }
+            .groupBy { bucket(it.height) }.map { (b, l) -> Quality(b, l.maxOf { it.size }, b in good) }
             .sortedByDescending { it.height }
         val qualities = qs.ifEmpty { listOf(Quality(0, single)) }
         val subs = (j.optJSONObject("subtitles")?.length() ?: 0) > 0
@@ -292,6 +300,28 @@ object Engine {
         return if (tbr > 0 && dur > 0) (tbr * 125 * dur).toLong() else 0
     }
 
+    private val COMPAT = Regex("^(avc|h264|hev|hvc|h265)", RegexOption.IGNORE_CASE)
+    private val THR = linkedMapOf(2160 to 2000, 1440 to 1400, 1080 to 1000, 720 to 700, 480 to 460, 360 to 340, 240 to 220, 144 to 0)
+
+    /**
+     * اختيار الصيغة (جالب 1.7). h = الجودة المختارة (اسم الخانة: 1080 تعني ارتفاع 1000 إلى 1399).
+     * pref: الجودة هذي فيها نسخة H.264/H.265، فنفضلوها على VP9/AV1 بنفس الجودة (تترفع لتيك توك بلا تحويل):
+     * H.264/H.265 (الأعلى دقة بينهم) مع AAC، ثم مع أي صوت، ثم النسخة الكاملة (إنستغرام: ترميزها مش مكتوب وهي H.264)،
+     * ثم بلا صوت (المنشور ما فيه صوت أصلاً). بعدها أي ترميز بنفس الجودة (يتحول بعد التحميل)، وبعدها أقل.
+     * مجرّبة على روابط عامة في المعمل قبل البناء.
+     */
+    fun select(h: Int, pref: Boolean): String {
+        val c = "[vcodec~='^(avc|h264|hev|hvc|h265)']"
+        val r: String; val ru: String; val tail: String
+        if (h <= 0) { r = ""; ru = ""; tail = "bv*+ba/b" } else {
+            val lo = THR[h] ?: 0; val hi = THR.values.filter { it > lo }.minOrNull() ?: 100000
+            r = "[height>=$lo][height<$hi]"; ru = "[height>=?$lo][height<?$hi]"; tail = "bv*[height<$hi]+ba/b[height<$hi]/bv*+ba/b"
+        }
+        val comp = listOf("bv*$r$c+ba[acodec^=mp4a]", "bv*$r$c+ba", "b$r$c", "b$ru[vcodec^=?avc][acodec!=?none]", "bv*$r$c")
+        val rest = if (h > 0) listOf("bv*$r+ba[ext=m4a]", "bv*$r+ba", "b$r") else emptyList()
+        return ((if (pref) comp else emptyList()) + rest + tail).joinToString("/")
+    }
+
     fun bucket(h: Int) = when {
         h >= 2000 -> 2160; h >= 1400 -> 1440; h >= 1000 -> 1080; h >= 700 -> 720
         h >= 460 -> 480; h >= 340 -> 360; h >= 220 -> 240; else -> 144
@@ -328,10 +358,7 @@ object Engine {
         common(c, r)
         when (j.kind) {
             Kind.VIDEO -> {
-                val h = j.height
-                val f = if (h > 0) "bv*[height<=$h][ext=mp4]+ba[ext=m4a]/bv*[height<=$h]+ba/b[height<=$h]/bv*+ba/b"
-                else "bv*[ext=mp4]+ba[ext=m4a]/bv*+ba/b"
-                r.addOption("-f", f)
+                r.addOption("-f", select(j.height, j.pref))
                 r.addOption("--merge-output-format", "mp4")
                 if (j.subs) { r.addOption("--write-subs"); r.addOption("--sub-langs", "ar.*,en.*"); r.addOption("--embed-subs") }
             }

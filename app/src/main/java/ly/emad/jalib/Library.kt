@@ -15,17 +15,18 @@ data class Rec(
     val id: String = UUID.randomUUID().toString().take(12), val title: String, val site: String, val audio: Boolean,
     val uri: String, val size: Long, val duration: Int, val date: Long = System.currentTimeMillis(), val mime: String,
     val thumb: String? = null, val name: String,
+    val vc: String = "",   // فحص الصيغة (جالب 1.7): «ok:H.264 · 720×1280» أو «bad:VP9 · 1080×1920»، فاضي = ما تفحصش
 ) {
     /** مخفي من المعرض: الملف في مكان جالب الخاص. */
     val hidden get() = uri.startsWith("file:")
     val image get() = mime.startsWith("image")
     fun json() = JSONObject().apply {
         put("id", id); put("title", title); put("site", site); put("audio", audio); put("uri", uri); put("size", size)
-        put("dur", duration); put("date", date); put("mime", mime); put("thumb", thumb ?: ""); put("name", name)
+        put("dur", duration); put("date", date); put("mime", mime); put("thumb", thumb ?: ""); put("name", name); put("vc", vc)
     }
     companion object {
         fun from(o: JSONObject) = Rec(o.getString("id"), o.getString("title"), o.optString("site"), o.optBoolean("audio"), o.getString("uri"),
-            o.optLong("size"), o.optInt("dur"), o.optLong("date"), o.optString("mime"), o.optString("thumb").ifBlank { null }, o.optString("name"))
+            o.optLong("size"), o.optInt("dur"), o.optLong("date"), o.optString("mime"), o.optString("thumb").ifBlank { null }, o.optString("name"), o.optString("vc"))
     }
 }
 
@@ -80,6 +81,40 @@ object Library {
         val rec = Rec(title = j.title, site = j.site, audio = audio, uri = uri.toString(), size = f.length(), duration = dur, mime = mime, thumb = j.thumb, name = name)
         runOnMain { items.add(0, rec); save() }
         return rec
+    }
+
+    fun setVc(id: String, vc: String) = runOnMain { val k = items.indexOfFirst { it.id == id }; if (k >= 0 && items[k].vc != vc) { items[k] = items[k].copy(vc = vc); save() } }
+
+    /**
+     * يحط الفيديو المصلّح مكان القديم في ألبوم جالب، أو جنبه لو keep.
+     * لو الملف مش ملك جالب (من نسخة قديمة انمسحت) ننزلوا نسخة جديدة ونحاولوا نمسحوا القديم.
+     */
+    fun replaceFile(c: Context, r: Rec, f: File, keep: Boolean, vc: String) {
+        val newName = r.name.substringBeforeLast('.').ifBlank { Engine.safe(r.title) } + ".mp4"
+        if (r.hidden) {
+            val old = File(Uri.parse(r.uri).path!!)
+            val dst = if (keep) unique(hiddenDir(c), newName) else File(old.parentFile, newName)
+            val tmp = File(dst.path + ".tmp"); f.inputStream().use { i -> tmp.outputStream().use { i.copyTo(it, 1 shl 16) } }
+            if (!keep && old != dst) old.delete()
+            tmp.renameTo(dst)
+            val nr = r.copy(uri = Uri.fromFile(dst).toString(), size = dst.length(), mime = "video/mp4", name = dst.name, vc = vc).let { if (keep) it.copy(id = UUID.randomUUID().toString().take(12), title = r.title + " (متوافق)") else it }
+            runOnMain { if (keep) items.add(0, nr) else { val k = items.indexOfFirst { it.id == r.id }; if (k >= 0) items[k] = nr }; save() }
+            return
+        }
+        // نسخة جديدة أول، والقديم ينمسح بس بعد ما الجديد يكمل: لو الجوال سكّر جالب في النص يبقى الأصلي سليم
+        val cr = c.contentResolver
+        val cv = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, newName); put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, "Movies/جالب"); put(MediaStore.MediaColumns.IS_PENDING, 1); put(MediaStore.MediaColumns.TITLE, r.title)
+        }
+        val uri = cr.insert(MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), cv) ?: throw IllegalStateException("تعذّر الحفظ في المعرض")
+        try {
+            cr.openOutputStream(uri)!!.use { o -> f.inputStream().use { it.copyTo(o, 1 shl 16) } }
+            cr.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+        } catch (t: Throwable) { cr.delete(uri, null, null); throw t }
+        if (!keep) runCatching { cr.delete(Uri.parse(r.uri), null, null) }
+        val nr = r.copy(uri = uri.toString(), size = f.length(), mime = "video/mp4", name = newName, vc = vc).let { if (keep) it.copy(id = UUID.randomUUID().toString().take(12), title = r.title + " (متوافق)") else it }
+        runOnMain { if (keep) items.add(0, nr) else { val k = items.indexOfFirst { it.id == r.id }; if (k >= 0) items[k] = nr }; save() }
     }
 
     fun delete(c: Context, r: Rec) {

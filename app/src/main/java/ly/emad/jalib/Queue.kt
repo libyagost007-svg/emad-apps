@@ -21,12 +21,13 @@ data class Job(
     val autoTitle: Boolean = false, // انضاف من لصق كذا رابط: العنوان يتعرف وقت التحميل
     val item: Int = 0,              // رقم العنصر داخل منشور فيه أكثر من حاجة (0 = الرابط كله)
     val imageUrl: String? = null,   // الصورة بأعلى دقة (منشورات إنستغرام)
+    val pref: Boolean = true,       // فضّل H.264/H.265 (تترفع لتيك توك بلا تحويل)
 ) {
     fun json() = JSONObject().apply {
         put("id", id); put("url", url); put("title", title); put("thumb", thumb ?: ""); put("site", site); put("kind", kind.name)
         put("height", height); put("afmt", audioFmt); put("subs", subs); put("from", from ?: -1); put("to", to ?: -1); put("dur", duration)
         put("state", state.name); put("progress", progress.toDouble()); put("msg", msg); put("tries", tries); put("created", created); put("rec", recId ?: "")
-        put("size", size); put("autot", autoTitle); put("item", item); put("img", imageUrl ?: "")
+        put("size", size); put("autot", autoTitle); put("item", item); put("img", imageUrl ?: ""); put("pref", pref)
     }
     val active get() = state == St.QUEUED || state == St.RUNNING || state == St.WAITING
 
@@ -37,7 +38,7 @@ data class Job(
             o.optInt("from", -1).takeIf { it >= 0 }, o.optInt("to", -1).takeIf { it >= 0 }, o.optInt("dur"),
             St.valueOf(o.getString("state")), o.optDouble("progress").toFloat(), -1, o.optString("msg"), o.optInt("tries"),
             o.optLong("created"), o.optString("rec").ifBlank { null }, o.optLong("size"), o.optBoolean("autot"),
-            o.optInt("item"), o.optString("img").ifBlank { null },
+            o.optInt("item"), o.optString("img").ifBlank { null }, o.optBoolean("pref", true),
         )
     }
 }

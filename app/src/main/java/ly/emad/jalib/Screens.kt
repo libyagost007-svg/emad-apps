@@ -138,7 +138,11 @@ private fun JobRow(c: Context, a: MainActivity, j: Job) {
 @Composable
 fun LibraryScreen(a: MainActivity) {
     val c = LocalContext.current
-    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Library.prune(c) } }
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Library.prune(c) }; Fix.scan(c) }
+    val bad = Fix.bad()
+    val fx = Fix.state
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { u ->
+        if (u != null) Fix.repairPicked(c, u, u.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.')?.ifBlank { null } ?: "فيديو مصلّح") }
     var filter by remember { mutableStateOf("all") }
     val sites = Library.items.map { it.site }.distinct()
     val shown = Library.items.filter { when (filter) { "all" -> true; "video" -> !it.audio && !it.image; "audio" -> it.audio; "image" -> it.image; else -> it.site == filter } }
@@ -152,8 +156,10 @@ fun LibraryScreen(a: MainActivity) {
             if (Library.items.any { it.image }) Chip("صور", filter == "image", Icons.Rounded.Image) { filter = "image" }
             sites.forEach { s -> Chip(siteName(s), filter == s, siteIcon(s)) { filter = s } }
         }
+        // جالب 1.7: البيانات فوق (كم فيديو ممكن ما يترفعش، أو التقدم)، والأزرار تحت
+        FixBanner(bad.size, fx)
         if (shown.isEmpty()) Empty(Icons.Rounded.VideoLibrary, "المكتبة فارغة", "الفيديوهات والملفات الصوتية التي تحمّلها تظهر هنا مرتبة حسب المنصة")
-        LazyColumn(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+        LazyColumn(Modifier.weight(1f).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
             items(shown, key = { it.id }) { r ->
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).border(1.dp, Line, RoundedCornerShape(16.dp)).press { a.playing = r; a.page = "player" }.padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -165,11 +171,26 @@ fun LibraryScreen(a: MainActivity) {
                             Icon(siteIcon(r.site), null, tint = siteColor(r.site), modifier = Modifier.size(13.dp)); Spacer(Modifier.width(4.dp))
                             Text(listOfNotNull(siteName(r.site), size(r.size), r.duration.takeIf { it > 0 }?.let { clock(it) }).joinToString(" · "), color = Muted, fontSize = 12.sp)
                         }
+                        if (!r.audio && !r.image && r.vc.isNotBlank()) {
+                            val okv = r.vc.startsWith("ok:")
+                            Text(if (okv) r.vc.substringAfter(':').substringBefore('|') else "قد لا يُرفع إلى تيك توك · " + r.vc.substringAfter(':').substringBefore('|'),
+                                color = if (okv) Muted else Warn, fontSize = 11.sp, fontWeight = if (okv) FontWeight.Normal else FontWeight.Bold,
+                                modifier = Modifier.semantics { contentDescription = if (okv) "صيغة متوافقة" else "صيغة غير متوافقة" })
+                        }
                     }
+                    if (!r.audio && !r.image && r.vc.startsWith("bad:")) IconBtn(Icons.Rounded.Build, "إصلاح للرفع", Royal) { Fix.repair(c, listOf(r)) }
                     if (r.image) IconBtn(Icons.Rounded.LibraryMusic, "إضافة موسيقى", Royal) { a.mixPhotos = listOf(r); a.page = "mix" }
                     IconBtn(Icons.Rounded.Share, "مشاركة") { share(c, r) }
                     IconBtn(Icons.Rounded.DeleteOutline, "حذف من المكتبة") { ask = r }
                 }
+            }
+        }
+        // الأزرار تحت قريبة من الصبع
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (fx is Fix.St.Busy) BigButton("إلغاء الإصلاح", Icons.Rounded.Close, Modifier.weight(1f), primary = false) { Fix.cancel() }
+            else {
+                if (bad.isNotEmpty()) BigButton("إصلاح الكل (${bad.size})", Icons.Rounded.Build, Modifier.weight(1f)) { Fix.repair(c, bad) }
+                BigButton("إصلاح فيديو من الجوال", Icons.Rounded.VideoFile, Modifier.weight(1f), primary = false) { pick.launch(arrayOf("video/*")) }
             }
         }
     }
@@ -671,5 +692,25 @@ private fun ImageViewer(r: Rec, onMusic: (Rec) -> Unit, back: () -> Unit) {
             }
             BigButton("إضافة موسيقى", Icons.Rounded.MusicNote, Modifier.fillMaxWidth()) { onMusic(r) }
         }
+    }
+}
+
+
+/** فوق المكتبة: كم فيديو صيغته ممكن ما تترفعش، أو تقدّم الإصلاح ونتيجته. */
+@Composable
+fun FixBanner(bad: Int, st: Fix.St) {
+    val text: Pair<String, String>? = when (st) {
+        is Fix.St.Busy -> "جارٍ إصلاح ${if (st.total > 1) "${st.done + 1} من ${st.total}" else "الفيديو"}… ${(st.p * 100).toInt()}%" to "«${st.name}» يُحوَّل إلى H.264 بمرمّز الفيديو في الجوال. يبقى الأصلي حتى يكتمل التحويل."
+        is Fix.St.Done -> (if (st.failed == 0 && st.ok > 0) "تم إصلاح ${st.ok} ✓" else if (st.msg == Fix.CANCELLED) "أُلغي الإصلاح" else if (st.ok + st.failed == 0) "لا يحتاج إصلاحًا" else "تعذّر إصلاح ${st.failed}") to
+            (st.msg?.takeIf { it != Fix.CANCELLED } ?: if (st.ok > 0) "صار الفيديو بصيغة H.264 وصوت AAC، فيُرفع إلى تيك توك وغيره." else "")
+        Fix.St.Idle -> if (bad > 0) "$bad ${if (bad == 1) "فيديو قد لا يقبله" else "فيديوهات قد لا يقبلها"} تيك توك" to
+            "ضغطها ليس H.264 (مثل VP9 في ريلات إنستقرام الجديدة). يحوّلها جالب إلى H.264 بالدقة نفسها، بمرمّز الفيديو في الجوال." else null
+    }
+    text ?: return
+    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp).clip(RoundedCornerShape(16.dp)).background(Frost)
+        .border(1.dp, if (st is Fix.St.Idle) Warn else Royal, RoundedCornerShape(16.dp)).padding(12.dp).semantics { contentDescription = "بنر الإصلاح" }) {
+        Text(text.first, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        if (text.second.isNotBlank()) { Spacer(Modifier.height(4.dp)); Text(text.second, color = Muted, fontSize = 12.sp, lineHeight = 18.sp) }
+        if (st is Fix.St.Busy) { Spacer(Modifier.height(8.dp)); Progress(st.p) }
     }
 }
