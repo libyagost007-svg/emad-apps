@@ -14,6 +14,8 @@ data class Document(
     val words: Int,
     val chars: Int,
     val cursor: Int,
+    /** ورقة مصوّرة: صورها في مجلدها، ونصها هنا للبحث فقط. */
+    val paper: Boolean = false,
 )
 
 /**
@@ -37,6 +39,7 @@ data class DocumentChange(
     val cursor: Int,
     /** أول حفظ لمستند جديد. من غيرها لا يعود مستند حُذف وهو مفتوح. */
     val create: Boolean,
+    val paper: Boolean = false,
 )
 
 enum class SortBy { UPDATED, CREATED, NAME }

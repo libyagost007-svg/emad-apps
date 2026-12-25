@@ -23,12 +23,16 @@ import java.util.concurrent.atomic.AtomicLong
 class DocumentContent(val document: Document, val blocks: List<Block>)
 data class Hit(val docId: Long, val snippet: Snippet?)
 
+/** ملفات الأوراق المصوّرة، تُحذف وتُنسخ مع مستنداتها. */
+interface PaperFiles { fun erase(ids: List<Long>); fun eraseAll(); fun copy(from: Long, to: Long); fun bytes(): Long
+    object None : PaperFiles { override fun erase(ids: List<Long>) = Unit; override fun eraseAll() = Unit; override fun copy(from: Long, to: Long) = Unit; override fun bytes() = 0L } }
+
 /** كل ما تفعله الشاشات بالمستندات يمر من هنا. لا يخرج نص أي مستند إلى سجل ولا إلى ملف إلا بطلب المستخدم. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class DocumentRepository(private val context: Context, private val name: String = "matn.db", private val clock: () -> Long = System::currentTimeMillis) {
+class DocumentRepository(private val context: Context, private val name: String = "matn.db", private val files: PaperFiles = PaperFiles.None, private val clock: () -> Long = System::currentTimeMillis) {
     private val db = MutableStateFlow(open())
     private val dao get() = db.value.documents()
-    private fun open(): MatnDatabase = Room.databaseBuilder<MatnDatabase>(context, name).setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
+    private fun open(): MatnDatabase = Room.databaseBuilder<MatnDatabase>(context, name).addMigrations(PAPERS).setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
 
     val documents: Flow<List<Document>> = db.flatMapLatest { it.documents().all() }.map { l -> l.map { it.toModel() } }
     val usage: Flow<Usage> = db.flatMapLatest { it.documents().usage() }
@@ -59,13 +63,14 @@ class DocumentRepository(private val context: Context, private val name: String 
     suspend fun favorite(id: Long, on: Boolean) = dao.favorite(id, on)
     suspend fun trash(id: Long) = dao.trash(id, clock())
     suspend fun restore(id: Long) = dao.trash(id, null)
-    suspend fun erase(ids: List<Long>) { dao.erase(ids); scrub() }
+    suspend fun erase(ids: List<Long>) { dao.erase(ids); files.erase(ids); scrub() }
     suspend fun purge(before: Long): Int { val old = dao.expired(before); if (old.isNotEmpty()) erase(old); return old.size }
-    suspend fun eraseAll() { dao.eraseAll(); scrub(); sharedDir().deleteRecursively() }
+    suspend fun eraseAll() { dao.eraseAll(); files.eraseAll(); scrub(); sharedDir().deleteRecursively() }
 
     suspend fun duplicate(id: Long, title: String): Long? = withContext(Dispatchers.IO) {
         val c = load(id) ?: return@withContext null; val now = clock(); val new = newDocumentId(); val t = Titles.typed(title)
         val row = dao.get(id)!!.copy(id = new, title = t, titleKey = Arabic.key(t), autoTitle = false, createdAt = now, updatedAt = now, favorite = false, trashedAt = null)
+        if (row.paper) files.copy(id, new)   // الصور أولًا: نسخة بلا صورها لا تظهر في القائمة
         dao.copy(row, c.blocks.map { it.copy(id = newBlockId()) }); new
     }
 
@@ -86,7 +91,22 @@ class DocumentRepository(private val context: Context, private val name: String 
         ids.map { id -> Hit(id, texts[id]?.let { Snippet.of(it, words) }) }
     }
 
-    private fun sharedDir() = File(context.cacheDir, "share")
+    /** يحفظ نص الورقة المصوّرة للبحث والقائمة. الصور عند [files]. */
+    suspend fun putPaper(id: Long, lines: List<String>, title: String? = null) = withContext(Dispatchers.IO) {
+        seedBlocks(); val old = dao.blockIds(id); val text = lines.filter { it.isNotBlank() }; val blocks = text.mapIndexed { i, t -> Block(newBlockId(), (i + 1) * Positions.GAP, t) }
+        dao.save(DocumentChange(id, 0, blocks, old, Titles.from(text.firstOrNull() ?: ""), text.getOrNull(1)?.take(200) ?: "", text.sumOf { Counter.words(it) }, text.sumOf { it.length }, 0, true, true), clock())
+        if (title != null) dao.rename(id, title, Arabic.key(title), true)
+    }
+    /** مستند جديد كامل، مثل المستند النظيف من ورقة. */
+    suspend fun create(blocks: List<Block>, title: String?): Long = withContext(Dispatchers.IO) {
+        seedBlocks(); val id = newDocumentId(); val text = blocks.map { it.text }.filter { it.isNotBlank() }
+        dao.save(DocumentChange(id, 1, blocks, emptyList(), Titles.from(text.firstOrNull() ?: ""), text.getOrNull(1)?.take(200) ?: "", text.sumOf { Counter.words(it) }, text.sumOf { it.length }, 0, true), clock())
+        if (!title.isNullOrBlank()) rename(id, title); id
+    }
+    suspend fun ready() = seedBlocks()
+    suspend fun ids(): List<Long> = dao.ids()
+
+    fun sharedDir() = File(context.cacheDir, "share")
     /** نسخة نصية من المستند للمشاركة. النسخ السابقة تُمسح أولًا، فلا يتراكم شيء خارج قاعدة البيانات. */
     suspend fun exportText(id: Long, fallbackName: String): File? = withContext(Dispatchers.IO) {
         val c = load(id) ?: return@withContext null
@@ -106,8 +126,8 @@ class DocumentRepository(private val context: Context, private val name: String 
     }
 
     /** حجم قاعدة البيانات على الهاتف. */
-    fun bytes(): Long = files().sumOf { it.length() }
-    private fun files(): List<File> { val f = context.getDatabasePath(name); return listOf(f, File(f.path + "-wal"), File(f.path + "-shm")).filter { it.exists() } }
+    fun bytes(): Long = dbFiles().sumOf { it.length() } + files.bytes()
+    private fun dbFiles(): List<File> { val f = context.getDatabasePath(name); return listOf(f, File(f.path + "-wal"), File(f.path + "-shm")).filter { it.exists() } }
 
     /** بعد الحذف النهائي يُعاد بناء الملف حتى لا تبقى بقايا النص داخله. فشل ذلك لا يلغي الحذف نفسه. */
     private suspend fun scrub() = quietly { db.value.useWriterConnection { c -> c.executeSQL("INSERT INTO find(find) VALUES('optimize')"); c.executeSQL("VACUUM") }; settle() }
@@ -118,7 +138,7 @@ class DocumentRepository(private val context: Context, private val name: String 
     /** قاعدة تالفة: يُحفظ ملفها باسم آخر ولا يُمسح، ويبدأ التطبيق بقاعدة جديدة. */
     suspend fun startFresh(): String = withContext(Dispatchers.IO) {
         quietly { db.value.close() }
-        val mark = ".damaged-" + clock(); for (f in files()) f.renameTo(File(f.path + mark))
+        val mark = ".damaged-" + clock(); for (f in dbFiles()) f.renameTo(File(f.path + mark))
         lastBlock.set(-1); db.value = open(); context.getDatabasePath(name).name + mark
     }
     fun retryOpen() { val old = db.value; db.value = open(); runCatching { old.close() } }

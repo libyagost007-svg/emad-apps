@@ -14,8 +14,8 @@ android {
         applicationId = "ly.emad.matn"
         minSdk = 29
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 3
+        versionName = "0.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += if (emulator) "x86_64" else "arm64-v8a" }
     }
@@ -32,6 +32,8 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
+    // المكتبات مضغوطة داخل الملف، فيصغر التنزيل بنحو النصف
+    packaging { jniLibs { useLegacyPackaging = true } }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     lint { checkReleaseBuilds = false; abortOnError = false }
@@ -39,7 +41,7 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
-    implementation(project(":model")); implementation(project(":data")); implementation(project(":editor"))
+    implementation(project(":model")); implementation(project(":data")); implementation(project(":editor")); implementation(project(":paper"))
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")

@@ -13,6 +13,8 @@ import androidx.room3.Query
 import androidx.room3.RoomDatabase
 import androidx.room3.Transaction
 import androidx.room3.Upsert
+import androidx.room3.migration.Migration
+import androidx.sqlite.SQLiteConnection
 import kotlinx.coroutines.flow.Flow
 import ly.emad.matn.model.Arabic
 import ly.emad.matn.model.Block
@@ -38,6 +40,8 @@ data class DocumentRow(
     val chars: Int,
     val revision: Long,
     val cursor: Int,
+    /** من الإصدار 0.3: 1 للورقة المصوّرة. */
+    @ColumnInfo(defaultValue = "0") val paper: Boolean = false,
 )
 
 @Entity(
@@ -102,7 +106,7 @@ interface DocumentDao {
         if (old == null && !c.create) return
         val auto = old?.autoTitle ?: true
         val title = if (auto) c.title else old!!.title
-        put(DocumentRow(c.docId, title, Arabic.key(title), auto, c.preview, old?.createdAt ?: now, now, old?.favorite ?: false, old?.trashedAt, old?.page ?: "", c.words, c.chars, c.revision, c.cursor))
+        put(DocumentRow(c.docId, title, Arabic.key(title), auto, c.preview, old?.createdAt ?: now, now, old?.favorite ?: false, old?.trashedAt, old?.page ?: "", c.words, c.chars, c.revision, c.cursor, old?.paper ?: c.paper))
         (c.removed + c.upserts.map { it.id }).chunked(500).forEach { unindex(it) }
         c.removed.chunked(500).forEach { dropBlocks(it) }
         write(c.docId, c.upserts)
@@ -118,7 +122,10 @@ interface DocumentDao {
     @Transaction suspend fun eraseAll() { unindexAll(); dropAllBlocks(); dropAll() }
 }
 
-@Database(entities = [DocumentRow::class, BlockRow::class, FindRow::class], version = 1, exportSchema = true)
+@Database(entities = [DocumentRow::class, BlockRow::class, FindRow::class], version = 2, exportSchema = true)
 abstract class MatnDatabase : RoomDatabase() { abstract fun documents(): DocumentDao }
 
-internal fun DocumentRow.toModel() = Document(id, title, autoTitle, preview, createdAt, updatedAt, favorite, trashedAt, words, chars, cursor)
+internal fun DocumentRow.toModel() = Document(id, title, autoTitle, preview, createdAt, updatedAt, favorite, trashedAt, words, chars, cursor, paper)
+
+/** مستندات 0.1 و0.2 تبقى كما هي، ويُضاف لها عمود واحد. */
+internal val PAPERS = object : Migration(1, 2) { override suspend fun migrate(connection: SQLiteConnection) { connection.prepare("ALTER TABLE document ADD COLUMN paper INTEGER NOT NULL DEFAULT 0").use { it.step() } } }

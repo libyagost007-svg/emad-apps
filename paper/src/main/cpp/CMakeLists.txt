@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.18)
+project(paper CXX)
+set(CMAKE_CXX_STANDARD 17)
+add_library(paper SHARED jni.cpp read.cpp edit.cpp doc.cpp page.cpp)
+target_compile_options(paper PRIVATE -O3 -ffast-math -fvisibility=hidden -Wno-everything)
+target_link_options(paper PRIVATE -Wl,-z,max-page-size=16384 -Wl,--gc-sections)
+target_link_libraries(paper jnigraphics)

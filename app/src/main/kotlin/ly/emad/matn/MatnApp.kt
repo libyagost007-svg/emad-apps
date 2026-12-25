@@ -2,6 +2,7 @@ package ly.emad.matn
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.EntryPoint
@@ -16,7 +17,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import ly.emad.matn.data.DocumentRepository
+import ly.emad.matn.data.PaperFiles
+import ly.emad.matn.paper.PaperStore
 import ly.emad.matn.model.DocumentList
 import javax.inject.Inject
 import javax.inject.Qualifier
@@ -25,22 +29,30 @@ import javax.inject.Singleton
 @HiltAndroidApp class MatnApp : Application() {
     @Inject lateinit var repository: DocumentRepository
     @Inject lateinit var prefs: Prefs
+    @Inject lateinit var papers: PaperStore
+    @Inject lateinit var incoming: Incoming
     @Inject @AppScope lateinit var scope: CoroutineScope
     override fun onCreate() {
         super.onCreate()
         val now = System.currentTimeMillis(); val before = DocumentList.purgeBefore(now, prefs.opened(now))
-        scope.launch { try { repository.purge(before) } catch (_: Exception) { } }   // قاعدة تالفة تعرضها الشاشة الأولى
+        scope.launch { try { repository.purge(before); val alive = repository.ids().toSet() + incoming.busy; withContext(Dispatchers.IO) { papers.sweep(alive) } } catch (_: Exception) { } }   // قاعدة تالفة تعرضها الشاشة الأولى
     }
 }
 
 @Qualifier annotation class AppScope
 
 @Module @InstallIn(SingletonComponent::class) object AppModule {
-    @Provides @Singleton fun repository(@ApplicationContext c: Context) = DocumentRepository(c)
+    @Provides @Singleton fun papers(@ApplicationContext c: Context) = PaperStore(c)
+    @Provides @Singleton fun repository(@ApplicationContext c: Context, papers: PaperStore) = DocumentRepository(c, files = object : PaperFiles {
+        override fun erase(ids: List<Long>) = ids.forEach(papers::erase); override fun eraseAll() = papers.eraseAll(); override fun copy(from: Long, to: Long) = papers.copy(from, to); override fun bytes() = papers.bytes() })
     @Provides @Singleton @AppScope fun scope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 }
 /** باب الاختبارات إلى المستندات نفسها التي تعرضها الشاشات. */
-@EntryPoint @InstallIn(SingletonComponent::class) interface Doors { fun repository(): DocumentRepository; fun prefs(): Prefs }
+@EntryPoint @InstallIn(SingletonComponent::class) interface Doors { fun repository(): DocumentRepository; fun prefs(): Prefs; fun papers(): PaperStore; fun incoming(): Incoming }
+
+/** صور في طريقها من شاشة الاختيار إلى الورقة الجديدة. */
+@Singleton class Incoming @Inject constructor() { private val waiting = java.util.concurrent.ConcurrentHashMap<Long, List<Uri>>(); val busy: Set<Long> get() = waiting.keys.toSet()
+    fun put(id: Long, l: List<Uri>) { waiting[id] = l }; fun peek(id: Long): List<Uri>? = waiting[id]; fun done(id: Long) { waiting.remove(id) } }
 
 /** رسالة قصيرة تظهر أسفل الشاشة وتبقى إذا انتقل المستخدم إلى شاشة أخرى. */
 class Message(val text: Int, val action: Int? = null, val act: (() -> Unit)? = null)

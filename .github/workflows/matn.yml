@@ -36,9 +36,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Logic tests and the phone build
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.2" > sdk.log 2>&1 || tail -3 sdk.log
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.2" "ndk;27.3.13750724" "cmake;3.22.1" > sdk.log 2>&1 || tail -3 sdk.log
           chmod +x gradlew; for n in 1 2 3; do ./gradlew --no-daemon -q help > /tmp/plug.txt 2>&1 && break; tail -5 /tmp/plug.txt; sleep $((n*10)); done; mkdir -p out dev
-          ./gradlew --no-daemon -q --continue :model:test :data:testDebugUnitTest assembleRelease 2>&1 | grep -vE "^w: |^warning" | tee dev/build.txt | head -150; C=${PIPESTATUS[0]}
+          ./gradlew --no-daemon -q --continue :model:test :data:testDebugUnitTest :paper:testDebugUnitTest assembleRelease 2>&1 | grep -vE "^w: |^warning" | tee dev/build.txt | head -150; C=${PIPESTATUS[0]}
           [ -d data/schemas ] || { ./gradlew --no-daemon -q :data:kspReleaseKotlin -Pschema 2>&1 | grep -v '^w' | head; cp -r data/schemas dev/ || true; }
           python3 - <<'PY' | tee dev/logic.txt
           import glob, xml.etree.ElementTree as ET
@@ -63,7 +63,7 @@ jobs:
           unzip -l "$A" | grep -q ' lib/arm64-v8a/' && ! unzip -l "$A" | grep -qE ' lib/(x86|armeabi)' && echo "arm64-v8a only"
           mkdir -p so && unzip -qo "$A" "lib/*" -d so && for f in $(find so -name "*.so"); do echo "$(basename $f) $(readelf -lW $f | awk '$1=="LOAD"{print $NF}' | sort -u | tr "\n" " ")"; done
           # no logging calls of our own in the sources
-          ! grep -rnE "\bLog\.[vdiwe]\(|println\(|printStackTrace" app/src/main data/src/main editor/src/main model/src/main
+          ! grep -rnE "\bLog\.[vdiwe]\(|println\(|printStackTrace" app/src/main data/src/main editor/src/main model/src/main paper/src/main/kotlin
       - name: Installs over the previous release (same key, higher version)
         run: python3 .github/tools/release-guard.py matn-v "out/Matn-$V.apk"
       - uses: actions/upload-artifact@v4
@@ -80,7 +80,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Test build and shrunk build for the emulator
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.2" > sdk.log 2>&1 || tail -3 sdk.log
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.2" "ndk;27.3.13750724" "cmake;3.22.1" > sdk.log 2>&1 || tail -3 sdk.log
           chmod +x gradlew; for n in 1 2 3; do ./gradlew --no-daemon -q help > /tmp/plug.txt 2>&1 && break; tail -5 /tmp/plug.txt; sleep $((n*10)); done; ./gradlew --no-daemon -q -Pemu assembleDebug assembleDebugAndroidTest assembleRelease 2>&1 | grep -vE "^w: |^warning" | head -150 | tee build.txt; C=${PIPESTATUS[0]}
           mkdir -p dev a; cp build.txt dev/; bash lab/push.sh emu dev; test $C = 0
           cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk a/; cp app/build/outputs/apk/release/app-release.apk a/app-shrunk.apk
@@ -114,6 +114,9 @@ jobs:
           - { part: format29, cls: ly.emad.matn.FormatFlowTest, api: 29 }
           - { part: a31, cls: "ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest", api: 31 }
           - { part: new36, cls: "ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest", api: 36 }
+          - { part: paper, cls: ly.emad.matn.PaperEngineTest, api: 34 }
+          - { part: paper29, cls: ly.emad.matn.PaperEngineTest, api: 29 }
+          - { part: paper36, cls: ly.emad.matn.PaperEngineTest, api: 36 }
           - { part: shrunk, cls: smoke, api: 34 }
           - { part: upgrade, cls: smoke, api: 35 }
     steps:
