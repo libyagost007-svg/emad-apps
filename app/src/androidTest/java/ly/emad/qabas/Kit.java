@@ -80,6 +80,8 @@ class Kit {
     /** How much of the screen, without the status and navigation bars, two pictures have in common. */
     static float same(Bitmap a, Bitmap b) { if (a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight()) return -1; int n = 0, k = 0; for (int y = Math.round(40 * D); y < a.getHeight() - 60 * D; y += 9) for (int x = 4; x < a.getWidth(); x += 9) { int p = a.getPixel(x, y), q = b.getPixel(x, y); n++; if (Math.abs(Color.red(p) - Color.red(q)) + Math.abs(Color.green(p) - Color.green(q)) + Math.abs(Color.blue(p) - Color.blue(q)) < 40) k++; } return (float) k / n; }
     static Bitmap now() { return U.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false); }
+    /** His screen once it has come to rest. */
+    static Bitmap rest() { Bitmap a = now(); for (int i = 0; i < 20; i++) { nap(350); Bitmap b = now(); if (same(a, b) > .9995f) return b; a = b; } return a; }
     static void keep(String n, Bitmap b) { try (FileOutputStream f = new FileOutputStream(new File(OUT, API + "-" + n + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 90, f); } catch (Exception ignored) { } }
     static Bitmap shown() { return ui(() -> board0().getScene().getShown()); }
     /** The whole button can be seen and pressed, whatever the size of the window. */

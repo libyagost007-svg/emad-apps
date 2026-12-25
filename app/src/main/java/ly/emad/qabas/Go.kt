@@ -39,7 +39,7 @@ class Go : Activity() {
         if (n > 0) seen = n
         // opened in half a screen all the same: the half is given back first, and only when the app under it has the whole screen again is it frozen
         val tile = intent.getBooleanExtra("tile", false); if (n == 0) { Sess.careful = tile && held && !asks; Sess.shade = tile }; if (cut() && aside(n)) return
-        if (asks || !held) { finish(); startActivity(Intent(app, if (asks) Ask::class.java else Main::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)); return }
+        if (asks || !held) { val go = { called = true; finish(); startActivity(Intent(app, if (asks) Ask::class.java else Main::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) }; if (n == 0) go() else { setContentView(View(this)); h.postDelayed({ if (!isFinishing) go() }, 500) }; return }
         if (Build.VERSION.SDK_INT < 37) { finish(); call(if (n > 0) 120 else wait.toLong(), now(), app); return }
         window.setDecorFitsSystemWindows(false); window.statusBarColor = 0; window.navigationBarColor = 0; window.isNavigationBarContrastEnforced = false; setContentView(View(this)); ask(if (n > 0) 120 else wait.toLong(), now()) }
     /** Asks until the frozen screen is really there: right after an update the phone can say yes and then show nothing. */
@@ -50,7 +50,10 @@ class Go : Activity() {
         h.removeCallbacksAndMessages(null); setContentView(View(this)); half = { half = null; finishAndRemoveTask(); again(app, n + 1, direct) }; h.postDelayed({ half?.invoke() }, 900); return true }
     /** Put into half a screen a moment after it opened. */
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); if (half == null && !called && !isFinishing && cut()) aside(intent.getIntExtra("again", 0)) }
-    override fun onStop() { super.onStop(); val f = half; if (f != null) f() else finish() }
+    /** The split was still closing and put his app back in front of this page before it could ask: it comes again. */
+    private fun lost(): Boolean { val n = intent.getIntExtra("again", 0); if (n == 0 || n > 4 || called || half != null || isFinishing) return false; called = true; val app = applicationContext; finishAndRemoveTask(); again(app, n + 1, Keep.held(app) && P.way(app) != "ask"); return true }
+    override fun onPause() { super.onPause(); lost() }
+    override fun onStop() { super.onStop(); val f = half; if (f != null) f() else if (!lost()) { if (!called && !isFinishing && intent.getIntExtra("again", 0) > 0) sorry(applicationContext); finish() } }
     override fun onDestroy() { if (live === this) live = null; h.removeCallbacksAndMessages(null); super.onDestroy() }
     override fun finish() { super.finish(); @Suppress("DEPRECATION") overridePendingTransition(0, 0) }
     companion object { @Volatile private var live: Go? = null; private var last = -9999L; private fun now() = android.os.SystemClock.uptimeMillis()

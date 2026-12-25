@@ -76,11 +76,14 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
         @Volatile var shade = false; private var before: IntArray? = null; private var tries = 0
         /** For the tests: how many pictures were put aside the last time. */
         @Volatile var aside = 0; private set
-        private fun moving(s: Bitmap): Boolean { val w = 36; val h = 80; val q = IntArray(w * h); Bitmap.createScaledBitmap(s, w, h, true).getPixels(q, 0, w, 0, 0, w, h); for (i in q.indices) q[i] = ((q[i] shr 16 and 255) + (q[i] shr 8 and 255) + (q[i] and 255)) / 3
-            val p = before; val same = p != null && (w * 5 until w * h).count { kotlin.math.abs(p[it] - q[it]) > 14 } < w * h * .02f
+        private var since = 0L
+        /** Two pictures exactly alike, or a video going on in a screen that has long come to rest. A half that is still black is waited for a little longer. */
+        private fun moving(s: Bitmap): Boolean { val w = 270; val h = 600; val q = IntArray(w * h); Bitmap.createScaledBitmap(s, w, h, true).getPixels(q, 0, w, 0, 0, w, h); for (i in q.indices) q[i] = ((q[i] shr 16 and 255) + (q[i] shr 8 and 255) + (q[i] and 255)) / 3
+            val t = android.os.SystemClock.uptimeMillis(); if (tries == 0) since = t
+            val p = before; val same = p != null && (w * h / 16 until w * h).count { kotlin.math.abs(p[it] - q[it]) > 10 } < w * h / 500
             fun dark(a: Int, e: Int) = (a * w until e * w).all { q[it] < 7 }
             val empty = dark(h * 62 / 100, h * 96 / 100) || dark(h * 6 / 100, h * 40 / 100)
-            if (same && (!empty || tries >= 4) || tries >= 8) { careful = false; before = null; aside = tries; tries = 0; return false }; before = q; tries++; return true }
+            if (!empty && (same || t - since > 1800) || same && tries >= 4 || tries >= 8) { careful = false; before = null; aside = tries; tries = 0; return false }; before = q; tries++; return true }
         /** How often the frozen screen has come up. */
         @Volatile var shows = 0; private set }
 }
