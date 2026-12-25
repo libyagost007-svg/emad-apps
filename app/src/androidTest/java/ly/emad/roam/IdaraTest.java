@@ -578,7 +578,7 @@ public class IdaraTest {
         long end = SystemClock.uptimeMillis() + 45000;
         while (GuardService.lastResult == null && SystemClock.uptimeMillis() < end) SystemClock.sleep(200);
         String gt;
-        synchronized (GuardService.trail) { gt = String.join(" | ", new ArrayList<>(GuardService.trail).subList(Math.max(0, GuardService.trail.size() - 14), GuardService.trail.size())); }
+        synchronized (GuardService.trail) { List<String> all = new ArrayList<>(GuardService.trail); gt = String.join(" | ", all.subList(0, Math.min(18, all.size()))) + " … " + String.join(" | ", all.subList(Math.max(0, all.size() - 4), all.size())); }
         assertEquals("القفل وسط الدفعة: " + ly.emad.subat.Hand.trace + " ‖ guard: " + gt, "ok:تم قفل الخط", GuardService.lastResult);
         assertFalse(FakeSimActivity.state.get("0910000001"));
         th.join(90000);
