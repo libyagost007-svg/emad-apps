@@ -1,0 +1,10 @@
+PASS HandTest.a_planeFromThePanel
+PASS HandTest.b_planeByItsPage
+PASS HandTest.c_sisters
+PASS HandTest.d_notFoundLeavesThePage
+PASS HandTest.e_duringACall
+PASS HandTest.f_lockedDoesNothing
+PASS HandTest.g_lightModeOpensThePage
+PASS HandTest.h_twoPressesAtOnce
+PASS HandTest.i_screenOffOnTheWay
+DEVICE 9 tests, 9 passed, 0 failed, 0 skipped
