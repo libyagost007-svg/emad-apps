@@ -1,0 +1,108 @@
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+-rw-r--r-- 1 runner runner 117836 Jan  1  1981 /tmp/apk/assets/speech.mp3
+ext1.wav: 1 file pushed, 0 skipped. 6.6 MB/s (192044 bytes in 0.028s)
+/tmp/apk/assets/speech.mp3: 1 file pushed, 0 skipped. 108.2 MB/s (117836 bytes in 0.001s)
+/tmp/apk/assets/speech.mp3: 1 file pushed, 0 skipped. 108.0 MB/s (117836 bytes in 0.001s)
+/tmp/apk/assets/speech.mp3: 1 file pushed, 0 skipped. 111.7 MB/s (117836 bytes in 0.001s)
+ring.wav: 1 file pushed, 0 skipped. 262.1 MB/s (800044 bytes in 0.003s)
+Row: 0 display_name=سالم بوزيد, data1=+218 91-555-0001
+Row: 1 display_name=عادل الفيتوري, data1=00218917770002
+Row: 2 display_name=KhaledSharif, data1=0911222555
+Row: 3 display_name=نوري, data1=0917770003
+/sdcard/Android/media/com.catalinagroup.callrecorder/CubeCallRecorder/All:
+total 1148
+-rw-rw---- 1 u0_a190 media_rw 117836 1981-01-01 01:01 0915550001 2026-12-22 06-00-00.mp3
+-rw-rw---- 1 u0_a190 media_rw 800044 2026-12-25 09:28 0916660009 2026-12-22 05-00-00.wav
+-rw-rw---- 1 u0_a190 media_rw 117836 1981-01-01 01:01 Call@هدى_20261222080000.mp3
+-rw-rw---- 1 u0_a190 media_rw 117836 1981-01-01 01:01 علي (0912223344) 2026-12-22 09-00-00.mp3
+
+/sdcard/Recordings/Call:
+total 192
+-rw-rw---- 1 u0_a190 media_rw 192044 2026-12-25 09:28 Call recording محمد_241222_101530.wav
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AppCallTest
+INSTRUMENTATION_STATUS: test=unansweredCallIsNotKept
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AppCallTest
+INSTRUMENTATION_STATUS: test=unansweredCallIsNotKept
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AudioEditTest
+INSTRUMENTATION_STATUS: test=trimKeepAndRemove
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.AudioEditTest
+INSTRUMENTATION_STATUS: test=trimKeepAndRemove
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.GeminiTest
+INSTRUMENTATION_STATUS: test=refusedKeyFallsBackToPhoneEngine
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.GeminiTest
+INSTRUMENTATION_STATUS: test=refusedKeyFallsBackToPhoneEngine
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.NoAutoTranscribeTest
+INSTRUMENTATION_STATUS: test=modelDownloadDoesNotQueueOldRecordings
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.NoAutoTranscribeTest
+INSTRUMENTATION_STATUS: test=modelDownloadDoesNotQueueOldRecordings
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.PublicCopyTest
+INSTRUMENTATION_STATUS: test=copyForComputerWithNameAndTags
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.PublicCopyTest
+INSTRUMENTATION_STATUS: test=copyForComputerWithNameAndTags
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.Sada8Test
+INSTRUMENTATION_STATUS: test=maxQualitySourceEndsAt8kbps
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.Sada8Test
+INSTRUMENTATION_STATUS: test=maxQualitySourceEndsAt8kbps
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=b_player_trim
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=b_player_trim
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=c2_cut_parts
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.sada.ScreensTest
+INSTRUMENTATION_STATUS: test=c2_cut_parts
+INSTRUMENTATION_STATUS_CODE: 0
+OK (8 tests)
+INSTRUMENTATION_CODE: -1
+D/AndroidRuntime( 6398): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+I/AndroidRuntime( 6398): Using default boot image
+I/AndroidRuntime( 6398): Leaving lock profiling enabled
+D/AndroidRuntime( 6398): Calling main entry com.android.commands.am.Am
+I/SadaAsr ( 6410): init /data/user/0/ly.emad.sada/no_backup/asr-turbo.bin -> 0x701518a3aa10
+I/SadaAsr ( 6410): transcribed 14597ms audio (14597ms after squeezing silences) in 55738ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 6410): عالية جدًا + صدى 8: 158406 ← 40482 بايت، 7.86 كيلوبت
+I/SadaTest( 6410): فتح شاشة القص: 1666 مل
+I/AndroidRuntime( 6398): VM exiting with result code 0.
+04-player.png
+04b-player-transcript.png
+04c-transcript-edit.png
+05-player-playing.png
+06-trim.png
+07-trim-cut-mode.png
+07b-trim-save.png
+08-after-trim.png
+14-cut.png
+15-cut-two-parts.png
+16-cut-saved.png
+17-edited-tab.png
+## مجلد كيوب فيه 2500 تسجيل: القائمة لازم تبان وما تتعطلش
+/tmp/apk/assets/speech.mp3: 1 file pushed, 0 skipped. 114.8 MB/s (117836 bytes in 0.001s)
+2900
+12-25 09:40:53.368  9945  9978 I SadaDiag: [مكتبة] القراءة كاملة: 2909 تسجيل في 4883 مل
+PASS: 2500 Cube files read in 5 s
+كيوب 2904
+PASS: Cube tab shows 2904
+PASS: Cube rows listed
+## بعد ما تقفل الخط: جهات الاتصال تتبدل (أندرويد يكتب آخر اتصال)، والقائمة لازم تبان على طول
+   القائمة بانت في 18 مل (2909 تسجيل)
+   الأسماء جت بعد العرض في 57 مل (0 بحث بطيء)
+PASS: list shown in 18 ms after contacts changed (2900 Cube files)
+UI TESTS PASSED

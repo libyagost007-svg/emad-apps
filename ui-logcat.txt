@@ -1,0 +1,28 @@
+D/AndroidRuntime( 6398): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+I/AndroidRuntime( 6398): Using default boot image
+I/AndroidRuntime( 6398): Leaving lock profiling enabled
+D/AndroidRuntime( 6398): Calling main entry com.android.commands.am.Am
+I/SadaDiag( 6410): [رد-تطبيق] مكالمة واتساب ما تمّش الرد عليها — ما انحفظتش (كانت رنين بس)
+I/SadaDiag( 6410): [تفريغ] Gemini ما زبطش (مفتاح Gemini مرفوض (403)) — نكملوا بالمحرك الداخلي
+I/SadaAsr ( 6410): init /data/user/0/ly.emad.sada/no_backup/asr-turbo.bin -> 0x701518a3aa10
+I/SadaAsr ( 6410): transcribed 14597ms audio (14597ms after squeezing silences) in 55738ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaDiag( 6410): [تفريغ] تم (داخلي): 1 مقطع، 14 ث صوت في 57 ث — seed_402420086551.ogg
+I/SadaDiag( 6410): [صدى8] 41 ث، موازنة ونطاق لكل جملة، الكلام 11.7 كيلوبت، الملف 7.86 كيلوبت (158406 ← 40482 بايت) في 5218 مل
+I/SadaTest( 6410): عالية جدًا + صدى 8: 158406 ← 40482 بايت، 7.86 كيلوبت
+I/SadaDiag( 6410): [تشغيل] بعيد: السبيكر
+I/SadaDiag( 6410): [سرعة] فتح المشغل 963مل (التجهيز 846مل)
+I/SadaTest( 6410): فتح شاشة القص: 1666 مل
+I/SadaDiag( 6410): [تحرير] انحفظ rec_edit_1798191316683.ogg 118303 بايت، 55316مل
+I/SadaDiag( 6410): [تشغيل] بعيد: السبيكر
+I/SadaDiag( 6410): [سرعة] فتح المشغل 121مل (التجهيز 90مل)
+I/SadaDiag( 6410): [تحرير] انحفظ rec_edit_1798191526975.ogg 276795 بايت، 128786مل
+I/SadaDiag( 6410): [تشغيل] بعيد: السبيكر
+I/SadaDiag( 6410): [سرعة] فتح المشغل 304مل (التجهيز 259مل)
+I/SadaDiag( 6410): [مكتبة] القائمة بانت في 0 مل (4 تسجيل)
+I/SadaDiag( 6410): [خدمة] المراقبة شغالة بإشعار (الموصّل مش مفعّل)
+I/SadaDiag( 6410): [اسم] فهرس جهات الاتصال: 4 رقم
+I/SadaDiag( 6410): [اسم] الأسماء جت بعد العرض في 83 مل (0 بحث بطيء)
+I/SadaDiag( 6410): [مكتبة] صدى=4 سامسونج/مجلدات=5 مجلد_مختار(كيوب)=0
+I/SadaDiag( 6410): [مكتبة] القراءة كاملة: 9 تسجيل في 136 مل
+I/SadaDiag( 6410): [كيوب] الشريحة لـ5 ملف من سجل المكالمات، بدون فك، في 13 مل
+I/AndroidRuntime( 6398): VM exiting with result code 0.

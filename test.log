@@ -1,0 +1,101 @@
+== Android 16 (API 36) ==
+PASS: install
+PASS: monitor service running
+## 0) مكالمة تسخين للمحاكي (ما تنحسبش)
+OK
+   call 0911222111 answered: yes
+OK
+## 1) مكالمة بدون الموصّل
+OK
+   call 0911222333 answered: yes
+OK
+[بدء] مصدر=عادي صيغة=0 INCALL=true سبيكر=false إذن_مايك=true
+[خط] طريقة كيوب: مصدر التعرف على الصوت، الموصّل=غير مفعّل
+[تشغيل] نجح على المصدر 6
+[النظام] مصدر=6 مكتوم=true
+[انتهى] أعلى_صوت=0 (الحد 450) المدة=9273مل الحجم=2212 بايت → صامت (المايك مكتوم أثناء المكالمة)
+[حفظ] انحفظ في المكتبة: rec_20261225_092525_674.ogg 2212 بايت
+[شريحة] المكالمة على الشريحة 1 T-Mobile +15551234567
+[صدى8] 9 ث، موازنة ونطاق لكل جملة، الكلام 63.8 كيلوبت، الملف 0.72 كيلوبت (2212 ← 825 بايت) في 1248 مل
+PASS: without connector: Android silences the recording (control case)
+## 2) تفعيل الموصّل (خدمة الإتاحة)
+PASS: connector bound
+PASS: no Sada notification once the connector is on
+## 3) مكالمة خط مع الموصّل
+OK
+   call 0911222444 answered: yes
+OK
+--------- beginning of main
+[خط] بدأت مكالمة خط (وارد)
+[بدء] مصدر=عادي صيغة=0 INCALL=true سبيكر=false إذن_مايك=true
+[خط] طريقة كيوب: مصدر التعرف على الصوت، الموصّل=مفعّل
+[تشغيل] نجح على المصدر 6
+[النظام] مصدر=6 مكتوم=false
+[انتهى] أعلى_صوت=9 (الحد 450) المدة=12039مل الحجم=28790 بايت → صامت (المايك مكتوم أثناء المكالمة)
+[حفظ] انحفظ في المكتبة: rec_20261225_092550_351.ogg 28790 بايت
+[شريحة] المكالمة على الشريحة 1 T-Mobile +15551234567
+[صدى8] 12 ث، موازنة ونطاق لكل جملة، الكلام 63.8 كيلوبت، الملف 0.70 كيلوبت (28790 ← 1051 بايت) في 1218 مل
+PASS: line call used Cube method with connector on
+PASS: recording opened on VOICE_RECOGNITION
+PASS: Android did NOT silence the line-call recording
+PASS: recording saved to the library
+## 3ب) التطبيق في الخلفية دقيقة ونص بدون إشعار، المراقبة لازم تقعد شغالة
+PASS: monitoring survives in background without a notification
+PASS: still no notification in background
+## 4) مكالمة ثانية من رقم محفوظ (يتأكد إنه يكرر بروحه ويحط اسم جهة الاتصال)
+OK
+   call 0911222555 answered: yes
+OK
+PASS: second call also not silenced
+PASS: second recording saved
+## 5) مكالمة صادرة: فيه رنين قبل ما يرد الطرف الثاني (مودم المحاكي يرد بروحه بعد كم ثانية)
+OK
+OK
+[رد] شاشة المكالمة: «Phone»
+[رد] شاشة المكالمة: «Calling…»
+[رد] شاشة المكالمة: «‪0911222777‬»
+[رد] شاشة المكالمة: «Keypad»
+[رد] شاشة المكالمة: «Mute»
+[رد] شاشة المكالمة: «Speaker»
+[رد] شاشة المكالمة: «Show more»
+[رد] شاشة المكالمة: «More»
+[رد] شاشة المكالمة: «End call»
+[رد] شاشة المكالمة: «00:00»
+[رد] رد الطرف الثاني (عدّاد المكالمة «00:00»)
+[انتهى] أعلى_صوت=9 (الحد 450) المدة=10766مل الحجم=25863 بايت → صامت (المايك مكتوم أثناء المكالمة)
+[حفظ] انحفظ في المكتبة: rec_20261225_092753_339.ogg 25863 بايت
+[رد] سجل المكالمات: مدة الكلام 8000مل، التسجيل 10957مل
+[رد] قصّيت الرنين 1617مل من أول التسجيل — المدة 11145 ← 9060مل
+PASS: outgoing: answer moment seen on the call screen
+   ringing removed=1617ms kept=9060ms talk(call log)=8000ms
+PASS: outgoing: ringing removed from the start
+PASS: outgoing: recording matches the talk time from the call log
+## 6) مكالمة صادرة الخط مشغول (ما ردّوش): ما تنحفظش رنين فاضي
+KO: no current outbound call to number '0911222888' (call (nil))
+[رد] شاشة المكالمة: «End call»
+[رد] شاشة المكالمة: «00:00»
+[رد] رد الطرف الثاني (عدّاد المكالمة «00:00»)
+[حفظ] انحفظ في المكتبة: rec_20261225_092813_947.ogg 7318 بايت
+[رد] سجل المكالمات: مدة الكلام 2000مل، التسجيل 4337مل
+[رد] قصّيت الرنين 1340مل من أول التسجيل — المدة 4754 ← 2860مل
+INFO: emulator connected the call before 'busy' (talk>0) — unanswered case covered by the call-log rule
+## 7) رقم خدمة (120) والشبكة ما حسبتهاش مردود عليها: التسجيل ينحفظ كامل
+KO: no current outbound call to number '120' (call (nil))
+[رد] شاشة المكالمة: «End call»
+[رد] شاشة المكالمة: «00:00»
+[رد] رد الطرف الثاني (عدّاد المكالمة «00:00»)
+[حفظ] انحفظ في المكتبة: rec_20261225_092828_253.ogg 11552 بايت
+[رد] سجل المكالمات: مدة الكلام 2000مل، التسجيل 5045مل
+[رد] رقم خدمة (120): التسجيل ينحفظ كامل حتى لو السجل كتب صفر
+PASS: service number 120 kept even with zero talk time
+PASS: connector dialog gone once enabled
+PASS: line recording listed in the library
+PASS: service-number recording listed in the library
+PASS: recording named by contact name
+PASS: SIM line shown on line calls: content-desc="sim:1:+15551234567:icon"
+content-desc="sim:1:+15551234567:icon"
+content-desc="sim:1:+15551234567:icon"
+12-25 09:28:33.424  3931  5993 I SadaDiag: [شريحة] المكالمة على الشريحة 1 T-Mobile +15551234567
+12-25 09:28:42.085  3931  6029 I SadaDiag: [اسم] الأسماء جت بعد العرض في 40 مل (6 بحث بطيء)
+PASS: no crash
+ALL TESTS PASSED
