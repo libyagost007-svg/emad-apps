@@ -128,7 +128,10 @@ public class DrainActivity extends Activity {
 
     int tab() { return tab; }
     void setTab(int t) { tab = t; render(); }
-    Drain.Result shown() { return preciseOn() && pre != null ? pre : est; }
+    /** للاختبارات فقط: قراءة ثابتة بأسماء نختاروها. */
+    static volatile Drain.Result testResult;
+
+    Drain.Result shown() { Drain.Result t = testResult; if (t != null) return t; return preciseOn() && pre != null ? pre : est; }
 
     private int dp(float v) { return Ui.dpi(this, v); }
     private LinearLayout.LayoutParams lp(int w, int h, int top) {
@@ -271,7 +274,7 @@ public class DrainActivity extends Activity {
             tabBtn[i].setTextColor(s ? Ui.INK : Ui.MUTED);
         }
         body.removeAllViews();
-        if (!Engine.usageAccess(this) && !p) {
+        if (!Engine.usageAccess(this) && !p && testResult == null) {
             empty("التقدير يحتاج إذن «الوصول لبيانات الاستخدام». لا يحتاج تصحيحًا لاسلكيًا.");
             button("فتح الإذن", v -> MainActivity.openUsageAccess(this));
             return;
@@ -342,7 +345,7 @@ public class DrainActivity extends Activity {
         LinearLayout mid = new LinearLayout(this);
         mid.setOrientation(LinearLayout.VERTICAL);
         LinearLayout head = new LinearLayout(this);
-        TextView name = Ui.text(this, x.name, 15, Ui.bold, Ui.TEXT);
+        TextView name = ly.emad.roam.Txt.name(Ui.text(this, x.name, 15, Ui.bold, Ui.TEXT));
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         head.addView(name, new LinearLayout.LayoutParams(0, -2, 1));

@@ -3,6 +3,8 @@ package ly.emad.roam;
 import android.content.Context;
 import android.graphics.Paint;
 import android.graphics.Rect;
+import android.view.Gravity;
+import android.view.View;
 import android.widget.TextView;
 
 /**
@@ -33,4 +35,14 @@ public class Txt extends TextView {
     }
 
     @Override public int getCompoundPaddingTop() { return super.getCompoundPaddingTop() + rise(); }
+
+    /**
+     * اسم تطبيق ولا شخص ولا خط: يبدا من اليمين جنب أيقونته مهما كانت حروفه («TikTok» كان يلصق في النسبة يسار).
+     * المحاذاة يمين ثابتة، والنص نفسه يقعد باتجاهه (فـ«Snap!» ما يتقلبش).
+     */
+    public static <T extends TextView> T name(T t) {
+        t.setTextAlignment(View.TEXT_ALIGNMENT_GRAVITY);
+        t.setGravity((t.getGravity() & Gravity.VERTICAL_GRAVITY_MASK) | Gravity.RIGHT);
+        return t;
+    }
 }

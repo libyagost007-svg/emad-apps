@@ -127,6 +127,46 @@ public class DeviceTest {
         }
     }
 
+    /**
+     * «الأكثر استنزافًا»: كل اسم يبدا من اليمين جنب أيقونته مهما كانت حروفه (كان «13%TikTok» لاصق في النسبة يسار):
+     * لاتيني، عربي، مخلوط، وطويل برشا (يتقص بنقاط وما يغطيش النسبة).
+     */
+    @Test public void drainNamesStartAtRightWhateverTheirLetters() {
+        String[] names = {"TikTok", "واتساب", "WhatsApp واتساب", "Samsung Health Monitor Pro Max Edition With A Very Long Name 2026"};
+        Drain.Result r = new Drain.Result();
+        double m = 40;
+        for (String n : names) { r.rows.add(new Drain.Row("test." + n.hashCode(), n, 0, m, (int) m + " mAh")); m /= 2; }
+        DrainActivity.testResult = Drain.finish(r);
+        try (ActivityScenario<DrainActivity> s = ActivityScenario.launch(DrainActivity.class)) {
+            assertTrue(waitFor(() -> DrainActivity.live != null, 10_000));
+            in.runOnMainSync(() -> DrainActivity.live.setTab(0));
+            SystemClock.sleep(800);
+            java.util.List<String> bad = new java.util.ArrayList<>();
+            in.runOnMainSync(() -> {
+                android.view.View root = DrainActivity.live.getWindow().getDecorView();
+                for (String n : names) {
+                    java.util.ArrayList<android.view.View> found = new java.util.ArrayList<>();
+                    root.findViewsWithText(found, n, android.view.View.FIND_VIEWS_WITH_TEXT);
+                    android.widget.TextView t = null;
+                    for (android.view.View v : found) if (v instanceof android.widget.TextView && ((android.widget.TextView) v).getText().toString().equals(n)) t = (android.widget.TextView) v;
+                    if (t == null) { bad.add("ما لقيتش «" + n + "»"); continue; }
+                    android.text.Layout l = t.getLayout();
+                    float right = l.getLineRight(0), left = l.getLineLeft(0);
+                    float edge = t.getWidth() - t.getPaddingRight();
+                    if (right < edge - 3) bad.add("«" + n + "» ما يبداش من اليمين: " + right + " من " + edge);
+                    // النسبة على يسار الاسم: ما يلمسهاش
+                    if (left < -1) bad.add("«" + n + "» طالع برّا مساحته يسار: " + left);
+                    int[] at = new int[2]; t.getLocationOnScreen(at);
+                    if (at[0] + t.getWidth() < root.getWidth() / 2) bad.add("«" + n + "» في النص اليسار من الشاشة");
+                    if (n.length() > 40 && l.getEllipsisCount(0) == 0 && l.getLineWidth(0) > edge) bad.add("الاسم الطويل ما تقصّش");
+                }
+            });
+            assertTrue(String.join("\n", bad), bad.isEmpty());
+        } finally {
+            DrainActivity.testResult = null;
+        }
+    }
+
     static Precise.Link shellLink() {
         return new Precise.Link() {
             @Override public void open(Context cc) { }

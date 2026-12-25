@@ -687,4 +687,50 @@ public class IdaraTest {
         });
         assertTrue(String.join("\n", bad), bad.isEmpty());
     }
+
+    /**
+     * Txt.name مع Ui.text في الأجزاء الأربعة (الخطوط، الرصيد، التطبيقات، الأسماء): في صف من اليمين لليسار
+     * (أيقونة، اسم، نسبة) كل اسم يبدا من اليمين جنب الأيقونة: لاتيني، عربي، مخلوط، وطويل برشا.
+     */
+    @Test(timeout = 60000) public void t48_namesStartAtRightInEveryPart() {
+        String[] parts = {"ly.emad.roam.Ui", "ly.emad.roam.rased.Ui", "ly.emad.subat.Ui", "ly.emad.munazzif.Ui"};
+        String[] names = {"TikTok", "واتساب", "WhatsApp واتساب", "Samsung Health Monitor Pro Max Edition With A Very Long Name 2026", "Snap!"};
+        List<String> bad = new ArrayList<>();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            try {
+                for (String cn : parts) {
+                    Class<?> k = Class.forName(cn);
+                    java.lang.reflect.Method init = k.getDeclaredMethod("init", Context.class);
+                    init.setAccessible(true);
+                    init.invoke(null, ctx);
+                    java.lang.reflect.Field f = k.getDeclaredField("bold");
+                    f.setAccessible(true);
+                    android.graphics.Typeface tf = (android.graphics.Typeface) f.get(null);
+                    java.lang.reflect.Method text = k.getDeclaredMethod("text", Context.class, CharSequence.class, float.class, android.graphics.Typeface.class, int.class);
+                    text.setAccessible(true);
+                    for (String n : names) {
+                        android.widget.LinearLayout row = new android.widget.LinearLayout(ctx);
+                        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+                        row.addView(new View(ctx), new android.widget.LinearLayout.LayoutParams(100, 100));
+                        TextView t = Txt.name((TextView) text.invoke(null, ctx, n, 15f, tf, 0xFF000000));
+                        t.setSingleLine(true);
+                        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                        row.addView(t, new android.widget.LinearLayout.LayoutParams(0, -2, 1));
+                        row.addView((TextView) text.invoke(null, ctx, "13%", 15f, tf, 0xFF000000));
+                        int w = 1000;
+                        row.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                        row.layout(0, 0, w, row.getMeasuredHeight());
+                        android.text.Layout l = t.getLayout();
+                        float edge = t.getWidth() - t.getPaddingRight();
+                        if (l.getLineRight(0) < edge - 3) bad.add(cn + " «" + n + "»: يبدا عند " + l.getLineRight(0) + " من " + edge);
+                        if (t.getRight() < w - 100 - 2) bad.add(cn + " «" + n + "»: الاسم مش جنب الأيقونة");
+                        if (l.getLineLeft(0) < -1) bad.add(cn + " «" + n + "»: يطلع على النسبة");
+                        if (n.length() > 40 && l.getEllipsisCount(0) == 0) bad.add(cn + " «" + n + "»: الطويل ما تقصّش");
+                        if (n.equals("Snap!") && !t.getText().toString().equals("Snap!")) bad.add("النص نفسه تبدّل");
+                    }
+                }
+            } catch (Exception e) { bad.add(e.toString()); }
+        });
+        assertTrue(String.join("\n", bad), bad.isEmpty());
+    }
 }

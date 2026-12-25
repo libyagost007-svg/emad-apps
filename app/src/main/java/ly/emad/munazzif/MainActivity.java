@@ -369,7 +369,7 @@ public class MainActivity extends Activity {
         top.setGravity(Gravity.CENTER_VERTICAL);
         Ui.Check ck = new Ui.Check(this); ck.set(ch.selected);
         top.addView(ck);
-        TextView nm = Ui.text(this, ch.contact.name.isEmpty() ? "بدون اسم" : ch.contact.name, 15, Ui.bold, Ui.TXT);
+        TextView nm = ly.emad.roam.Txt.name(Ui.text(this, ch.contact.name.isEmpty() ? "بدون اسم" : ch.contact.name, 15, Ui.bold, Ui.TXT));
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
         np.setMarginStart(Ui.dpi(this, 10));
         top.addView(nm, np);
@@ -509,7 +509,7 @@ public class MainActivity extends Activity {
         }
         TextView t = Ui.text(this, "●  " + title, 14.5f, Ui.bold, Ui.TXT);
         txt.addView(t);
-        txt.addView(Ui.text(this, ch.contact.name.isEmpty() ? "بدون اسم" : ch.contact.name, 13, Ui.med, Ui.GOLD_L), Ui.lp(this, 6));
+        txt.addView(ly.emad.roam.Txt.name(Ui.text(this, ch.contact.name.isEmpty() ? "بدون اسم" : ch.contact.name, 13, Ui.med, Ui.GOLD_L)), Ui.lp(this, 6));
         TextView nums = Ui.num(this, String.join("   ", ch.before), 12.5f, Ui.reg, Ui.GOLD_L);
         nums.setGravity(Gravity.END);
         txt.addView(nums, Ui.lp(this, 4));

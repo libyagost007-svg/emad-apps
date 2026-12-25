@@ -131,7 +131,7 @@ public class BaqaAppsActivity extends Activity {
             LinearLayout nm = new LinearLayout(this);
             nm.setOrientation(LinearLayout.VERTICAL);
             nm.setPadding(dp(10), 0, dp(8), 0);
-            TextView n = Ui.text(this, a.name, 13.5f, Ui.bold, Ui.TEXT);
+            TextView n = Txt.name(Ui.text(this, a.name, 13.5f, Ui.bold, Ui.TEXT));
             n.setSingleLine(true);
             nm.addView(n);
             String note = a.kind == 1 ? "خدمات أندرويد وسامسونج" : a.kind == 2 ? "ما شاركته مع أجهزة أخرى" : a.kind == 4 ? "واتساب الثاني والمجلد الآمن · المجموع فقط" : "";

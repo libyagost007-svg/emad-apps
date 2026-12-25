@@ -614,7 +614,7 @@ public class MainActivity extends Activity {
             mid.setOrientation(LinearLayout.VERTICAL);
             LinearLayout l1 = new LinearLayout(c);
             l1.setGravity(Gravity.CENTER_VERTICAL);
-            name = Ui.text(c, "", 15.5f, Ui.bold, Ui.TEXT);
+            name = ly.emad.roam.Txt.name(Ui.text(c, "", 15.5f, Ui.bold, Ui.TEXT));
             name.setSingleLine(true);
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             l1.addView(name, new LinearLayout.LayoutParams(0, -2, 1));

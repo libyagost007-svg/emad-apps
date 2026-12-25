@@ -398,7 +398,7 @@ final class BaqaUi {
                 LinearLayout nm = new LinearLayout(c);
                 nm.setOrientation(LinearLayout.VERTICAL);
                 nm.setPadding(dp(c, 10), 0, dp(c, 8), 0);
-                TextView an = Ui.text(c, ap.name, 13.5f, Ui.bold, Ui.TEXT);
+                TextView an = Txt.name(Ui.text(c, ap.name, 13.5f, Ui.bold, Ui.TEXT));
                 an.setSingleLine(true);
                 nm.addView(an);
                 if (ap.roam > 0) nm.addView(Ui.text(c, "منها " + BaqaLogic.fmt(ap.roam) + " تجوال", 10.5f, Ui.reg, Ui.MUTED));

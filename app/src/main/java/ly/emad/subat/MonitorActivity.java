@@ -213,7 +213,7 @@ public class MonitorActivity extends Activity {
         r.addView(ic, new LinearLayout.LayoutParams(dp(38), dp(38)));
         LinearLayout mid = new LinearLayout(this);
         mid.setOrientation(LinearLayout.VERTICAL);
-        TextView name = Ui.text(this, a != null ? a.label : pkg, 15, Ui.bold, Ui.TEXT);
+        TextView name = ly.emad.roam.Txt.name(Ui.text(this, a != null ? a.label : pkg, 15, Ui.bold, Ui.TEXT));
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         mid.addView(name);
