@@ -14,8 +14,8 @@ android {
         applicationId = "ly.emad.matn"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "0.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += if (emulator) "x86_64" else "arm64-v8a" }
     }

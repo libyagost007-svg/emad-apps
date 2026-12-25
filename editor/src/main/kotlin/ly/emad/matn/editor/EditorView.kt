@@ -2,7 +2,6 @@ package ly.emad.matn.editor
 
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.Typeface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -63,6 +62,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.pasteText
 import androidx.compose.ui.semantics.scrollBy
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setSelection
 import androidx.compose.ui.semantics.setText
 import androidx.compose.ui.semantics.textSelectionRange
 import androidx.compose.ui.semantics.verticalScrollAxisRange
@@ -75,11 +75,12 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import ly.emad.matn.model.ListKind
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-data class EditorColors(val text: Color, val hint: Color, val accent: Color, val selection: Color, val menu: Color, val onMenu: Color)
+data class EditorColors(val text: Color, val hint: Color, val accent: Color, val selection: Color, val menu: Color, val onMenu: Color, val found: Color, val foundNow: Color, val dark: Boolean)
 data class EditorLabels(val document: String, val hint: String, val cut: String, val copy: String, val paste: String, val selectAll: String)
 
 /** ما يخص اللمس فقط: القائمة العائمة ومقبضا التحديد. */
@@ -93,7 +94,7 @@ class EditorTouch {
 
 @Composable
 fun EditorView(
-    engine: EditorEngine, face: Typeface, size: TextUnit, colors: EditorColors, labels: EditorLabels, menuStyle: TextStyle,
+    engine: EditorEngine, fonts: EditorFonts, size: TextUnit, colors: EditorColors, labels: EditorLabels, menuStyle: TextStyle,
     modifier: Modifier = Modifier, touch: EditorTouch = remember(engine) { EditorTouch() }, side: Dp = 18.dp, onClip: (Int, ClipResult) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current; val density = LocalDensity.current; val haptic = LocalHapticFeedback.current
@@ -117,6 +118,7 @@ fun EditorView(
                     editableText = AnnotatedString(engine.text.substring(a, b)); textSelectionRange = TextRange((engine.selectionStart - a).coerceIn(0, b - a), (engine.selectionEnd - a).coerceIn(0, b - a))
                     onClick { focus.requestFocus(); engine.showKeyboard?.invoke(); true }
                     setText { engine.replaceRange(a, b, it.text); true }
+                    setSelection { x, y, whole -> val base = if (whole) 0 else a; if (x < 0 || y < 0 || base + max(x, y) > engine.text.length) false else { engine.select(base + x, base + y); true } }
                     insertTextAtCursor { engine.insert(it.text); true }
                     pasteText { onClip(android.R.id.paste, clips.paste()); true }
                     if (engine.hasSelection) { copyText { onClip(android.R.id.copy, clips.copy()); true }; cutText { onClip(android.R.id.cut, clips.cut()); true } }
@@ -167,7 +169,7 @@ fun EditorView(
                     drawIntoCanvas { art.draw(it.nativeCanvas, colors, density.density, sidePx, focused && (blink || touch.dragging), touch.handle && focused, if (engine.text.isEmpty()) labels.hint else null, scroll.isScrollInProgress) }
                 },
         ) { _, c ->
-            engine.style(face, px, colors.text.toArgb(), (px * .35f).toInt(), (px * .8f).toInt(), (px * 5).toInt())
+            engine.style(fonts, px, colors.text.toArgb(), (px * .35f).toInt(), (px * .8f).toInt(), (px * 5).toInt(), colors.accent.toArgb(), colors.dark)
             engine.resize(max(1, c.maxWidth - 2 * sidePx), c.maxHeight); layout(c.maxWidth, c.maxHeight) {}
         }
         if (touch.menu && !touch.dragging) Menu(engine, clips, touch, art, colors, labels, menuStyle, sidePx, onClip)
@@ -212,7 +214,7 @@ private suspend fun AwaitPointerEventScope.follow(id: PointerId, side: Int, edge
 
 internal enum class Grip { START, END, CARET }
 
-/** رسم المستند: التحديد ثم النص ثم المؤشر والمقابض. */
+/** رسم المستند: التمييز ثم نتائج البحث ثم التحديد ثم النص ثم المؤشر والمقابض. */
 internal class Art(private val e: EditorEngine) {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG); private val path = Path(); private val drop = Path(); private var d = 3f
     private val spots = HashMap<Grip, Pair<Offset, Float>>()   // مركز المقبض، ووسط سطره
@@ -222,18 +224,21 @@ internal class Art(private val e: EditorEngine) {
 
     fun draw(c: android.graphics.Canvas, k: EditorColors, density: Float, side: Int, caret: Boolean, handle: Boolean, hint: String?, moving: Boolean) {
         d = density; spots.clear(); if (e.width <= 0 || e.height <= 0) return
-        e.scrollBy(0f); val lo = e.selectionStart; val hi = e.selectionEnd; val color = e.paint.color
+        e.scrollBy(0f); val lo = e.selectionStart; val hi = e.selectionEnd; val hits = e.found; var hit = 0
         c.save(); c.translate(side.toFloat(), 0f)
         var i = e.top; var y = -e.topOffset
         while (i < e.paragraphs.size && y < e.height) {
-            val p = e.lay(i); val l = p.layout!!; val s = e.startOf(i); val end = s + l.text.length; val inset = if (i == 0) e.padTop else 0
-            c.save(); c.translate(0f, Math.round(y + inset).toFloat())
+            val p = e.lay(i); val l = p.layout!!; val s = e.startOf(i); val end = s + l.text.length; val inset = e.inset(i)
+            c.save(); c.translate(p.dx.toFloat(), Math.round(y + inset).toFloat())
+            if (!p.runs.plain) p.runs.forEach { a, b, f -> f.mark?.let { m -> fill.color = if (e.dark) m.dark else m.light; band(c, l, a, min(b, l.text.length)) } }
+            if (hits != null) { hit = first(hits.end, s); while (hit < hits.size && hits.at[hit] < end) { fill.color = (if (hit == e.foundAt) k.foundNow else k.found).toArgb(); band(c, l, max(hits.at[hit], s) - s, min(hits.end[hit], end) - s); hit++ } }
             if (hi > lo && lo < s + p.len && hi > s) {
                 fill.color = k.selection.toArgb(); val a = max(lo, s) - s; val b = min(hi, end) - s
                 if (b > a) { l.getSelectionPath(a, b, path); c.drawPath(path, fill) }
                 if (hi > end && end < s + p.len) { val n = l.lineCount - 1; val x = l.getPrimaryHorizontal(l.text.length); val w = 6 * d; c.drawRect(if (p.rtl) x - w else x, l.getLineTop(n).toFloat(), if (p.rtl) x else x + w, l.getLineBottom(n).toFloat(), fill) }
             }
-            if (hint != null) { e.paint.color = k.hint.toArgb(); val w = e.paint.measureText(hint); c.drawText(hint, if (p.rtl) e.width - w else 0f, l.getLineBaseline(0).toFloat(), e.paint); e.paint.color = color }
+            if (hint != null) { val q = e.paintOf(p.style.look); val color = q.color; q.color = k.hint.toArgb(); val w = q.measureText(hint); c.drawText(hint, if (p.rtl) l.width - w else 0f, l.getLineBaseline(0).toFloat(), q); q.color = color }
+            if (p.style.list != ListKind.NONE) e.marker(i)?.let { mark(c, it, p, l) }
             l.draw(c); c.restore(); y += p.height + inset; i++
         }
         fill.color = k.accent.toArgb()
@@ -244,6 +249,23 @@ internal class Art(private val e: EditorEngine) {
         if (moving && !e.fits) { val h = max(36 * d, e.height * .06f); val t = 4 * d + (e.height - h - 8 * d) * e.progress; fill.color = k.accent.copy(alpha = .45f).toArgb(); val x = e.width + side - 6 * d; c.drawRoundRect(x, t, x + 4 * d, t + h, 2 * d, 2 * d, fill) }
         c.restore()
     }
+    /** يلوّن خلف الحروف نفسها سطرًا سطرًا، ولا يمتد إلى آخر السطر الفارغ. */
+    private fun band(c: android.graphics.Canvas, l: android.text.Layout, a: Int, b: Int) {
+        if (b <= a) return
+        for (n in l.getLineForOffset(a)..l.getLineForOffset(b - 1)) {
+            val from = max(a, l.getLineStart(n)); val to = min(b, l.getLineVisibleEnd(n)); if (to <= from) continue
+            val wraps = n < l.lineCount - 1 && to == l.getLineEnd(n)   // كلمة أطول من السطر انقطعت: لا مسافة في آخره
+            l.getSelectionPath(from, if (wraps && to - 1 > from) to - 1 else to, path)
+            c.save(); c.clipRect(0f, l.getLineTop(n).toFloat(), l.width.toFloat(), l.getLineBottom(n).toFloat()); c.drawPath(path, fill); c.restore()
+        }
+    }
+    /** علامة القائمة أمام أول سطر. إن كان الرقم أطول من مكانه صغر حتى يتسع. */
+    private fun mark(c: android.graphics.Canvas, t: String, p: Paragraph, l: android.text.Layout) {
+        val q = e.paintOf(p.style.look); val was = q.textSize; val away = e.size * .45f; val m = if (p.rtl) "\u200F$t\u200F" else t
+        var w = q.measureText(m); val room = p.indent - away + 12 * d; if (w > room && w > 0) { q.textSize = was * room / w; w = q.measureText(m) }
+        c.drawText(m, if (p.rtl) l.width + away else -away - w, l.getLineBaseline(0).toFloat(), q); q.textSize = was
+    }
+    private fun first(ends: IntArray, at: Int): Int { var lo = 0; var hi = ends.size; while (lo < hi) { val m = (lo + hi) / 2; if (ends[m] > at) hi = m else lo = m + 1 }; return lo }
     private fun pin(c: android.graphics.Canvas, g: Grip, a: EditorEngine.Caret) {
         val r = 9 * d; val cy = a.bottom + r + 3 * d; if (g != Grip.CARET) c.drawRect(a.x - d, a.top, a.x + d, a.bottom + 2 * d, fill)
         drop.rewind(); drop.moveTo(a.x, a.bottom - d); drop.lineTo(a.x + r * .8f, cy - r * .6f); drop.lineTo(a.x - r * .8f, cy - r * .6f); drop.close(); c.drawPath(drop, fill); c.drawCircle(a.x, cy, r, fill)

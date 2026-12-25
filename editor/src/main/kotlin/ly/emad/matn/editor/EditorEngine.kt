@@ -1,6 +1,7 @@
 package ly.emad.matn.editor
 
 import android.graphics.Typeface
+import android.os.SystemClock
 import android.icu.text.BreakIterator
 import android.text.Editable
 import android.text.InputFilter
@@ -10,7 +11,7 @@ import android.text.SpanWatcher
 import android.text.Spannable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.SpannedString
+import android.text.SpannableString
 import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
 import android.text.TextPaint
@@ -18,13 +19,7 @@ import android.text.TextWatcher
 import android.text.style.CharacterStyle
 import android.view.inputmethod.BaseInputConnection
 import androidx.compose.runtime.mutableIntStateOf
-import ly.emad.matn.model.Block
-import ly.emad.matn.model.Clean
-import ly.emad.matn.model.Counter
-import ly.emad.matn.model.DocumentChange
-import ly.emad.matn.model.Limits
-import ly.emad.matn.model.Positions
-import ly.emad.matn.model.Titles
+import ly.emad.matn.model.*
 import kotlin.math.max
 import kotlin.math.min
 
@@ -33,6 +28,14 @@ class Paragraph(@JvmField var len: Int, @JvmField val id: Long, @JvmField var re
     @JvmField var layout: StaticLayout? = null
     @JvmField var height = 0
     @JvmField var rtl = true
+    /** نمط الفقرة. القطع التي قُسمت إليها فقرة طويلة تحمل النمط نفسه. */
+    @JvmField var style: ParaStyle = ParaStyle.PLAIN
+    /** تنسيق حروفها ومعها علامة السطر الجديد، بطول [len] دائمًا. */
+    @JvmField var runs: Runs = Runs.of(len)
+    /** ما تبتعد به بداية النص عن الحافة، وإزاحته من اليسار. */
+    @JvmField var indent = 0
+    @JvmField var dx = 0
+    internal var number = 0; internal var numbered = -1
     internal var strong = UNKNOWN
     internal var words = -1
     internal var chars = 0
@@ -48,7 +51,10 @@ class EditorSource(blocks: List<Block>, newId: () -> Long) {
             val line = if ('\n' in x.text) x.text.replace('\n', ' ') else x.text
             val end = i < blocks.lastIndex && !blocks[i + 1].joined
             b.append(line); if (end) b.append('\n')
-            paragraphs += Paragraph(line.length + if (end) 1 else 0, x.id, 0, x.position).apply { words = Counter.words(line); chars = Counter.chars(line) }
+            paragraphs += Paragraph(line.length + if (end) 1 else 0, x.id, 0, x.position).apply {
+                words = Counter.words(line); chars = Counter.chars(line); style = if (x.joined && paragraphs.isNotEmpty()) paragraphs.last().style else x.style
+                if (!x.runs.plain) runs = Runs.Builder().add(x.runs.slice(0, min(len, x.runs.length))).add(len - x.runs.length, Fmt.PLAIN).build()
+            }
         }
         if (paragraphs.isEmpty()) paragraphs += Paragraph(0, newId(), 1)
         text = b.toString()
@@ -75,6 +81,8 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
     var onEdit: (() -> Unit)? = null
     /** عند بلوغ حد المستند. */
     var onLimit: (() -> Unit)? = null
+    /** Ctrl+F من لوحة مفاتيح خارجية. */
+    var onFind: (() -> Unit)? = null
     /** يخبر لوحة المفاتيح بمكان المؤشر الجديد. */
     internal var tellKeyboard: (() -> Unit)? = null
     internal var restartKeyboard: (() -> Unit)? = null
@@ -102,16 +110,51 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
         if (now.length > room) { var n = max(0, room); if (n > 0 && now[n - 1].isHighSurrogate()) n--; out = now.subSequence(0, n); onLimit?.invoke() }
         return out
     }
+    // ــ ما كان قبل التعديل الجاري ــ
+    private class Old(val text: String, val runs: Runs, val styles: List<ParaStyle>, val near: Fmt, val headEmpty: Boolean, val tailEmpty: Boolean)
+    private var old: Old? = null; private var idle = false
+    /** يفرض تنسيق النص الداخل: عند التراجع واللصق. */
+    private var forced: Edit.Text? = null; private var incoming: Rich? = null; private var typing = true
+    private fun before(at: Int, n: Int): Old {
+        val i = first(indexAt(at)); val start = startOf(i); val z = at + n; val ended = z >= text.length || text[z] == '\n'
+        val near = if (at > start) fmtAt(at - 1) else if (!ended) fmtAt(z) else if (at > 0) fmtAt(at - 1) else if (z < text.length) fmtAt(z) else Fmt.PLAIN
+        return Old(text.substring(at, z), runsOf(at, z), stylesOf(at, z), near, at == start, ended)
+    }
+    private fun changed(at: Int, n: Int, count: Int) {
+        val o = old ?: return; val now = text.substring(at, at + count); val f = forced; val rich = incoming
+        idle = f == null && rich == null && now == o.text; if (idle) return
+        val enter = '\n' in now; val first = o.styles.first()
+        val styles = f?.newStyles ?: Rules.styles(o.styles, o.headEmpty, o.tailEmpty, now, rich?.styles)
+        val base = if (pendingAt in at..at + n) pending else if (enter && o.tailEmpty && now[0] == '\n' && first.look != Look.BODY) Fmt.PLAIN else null
+        val runs = f?.newRuns ?: rich?.let { if (it.runs.length == count) it.runs else it.runs.slice(0, min(count, it.runs.length)).let { r -> Runs.Builder().add(r).add(count - r.length, Fmt.PLAIN).build() } } ?: Rules.runs(o.text, o.runs, now, o.near, base)
+        splice(at, n, count, runs, styles); found = null
+        if (count > 0 || n > 0) { pending = null; pendingAt = -1 }
+        if (f == null) history.record(Edit.Text(at, o.text, now, o.runs, runs, o.styles, styles), typing, selectionStart, selectionEnd, SystemClock.uptimeMillis())
+    }
     private inner class Watch : TextWatcher, SpanWatcher {
-        override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) { editing = true }
-        override fun onTextChanged(s: CharSequence, st: Int, before: Int, count: Int) { if (before + count > 0) splice(st, before, count) }
-        override fun afterTextChanged(s: Editable?) { editing = false; version.intValue++; onEdit?.invoke() }
+        override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) { editing = true; idle = false; old = if (c + a > 0) before(st, c) else null }
+        override fun onTextChanged(s: CharSequence, st: Int, before: Int, count: Int) { if (before + count > 0) changed(st, before, count) else idle = true }
+        override fun afterTextChanged(s: Editable?) { editing = false; old = null; version.intValue++; if (!idle) onEdit?.invoke() }
         override fun onSpanAdded(t: Spannable?, o: Any?, s: Int, e: Int) { if (o is CharacterStyle) dirty(s, e) }
         override fun onSpanRemoved(t: Spannable?, o: Any?, s: Int, e: Int) { if (o is CharacterStyle) dirty(s, e) }
         override fun onSpanChanged(t: Spannable?, o: Any?, a: Int, b: Int, c: Int, d: Int) {
             if (o === Selection.SELECTION_START || o === Selection.SELECTION_END) version.intValue++
             else if (o is CharacterStyle && b - a != d - c && !editing) { dirty(a, b); dirty(c, d) }
         }
+    }
+    /** أول قطعة من الفقرة التي فيها هذه القطعة. */
+    private fun first(index: Int): Int { var i = index; while (i > 0 && continues(i)) i--; return i }
+    private fun fmtAt(at: Int): Fmt { val i = indexAt(at); val p = paragraphs[i]; return if (p.len == 0) Fmt.PLAIN else p.runs.at(at - startOf(i)) }
+    fun runsOf(a: Int, b: Int): Runs {
+        val out = Runs.Builder(); var i = indexAt(a); var o = a
+        while (o < b) { val p = paragraphs[i]; val s = startOf(i); val e = min(b, s + p.len); out.add(p.runs.slice(o - s, e - s)); o = e; i++ }
+        return out.build()
+    }
+    /** نمط كل فقرة من التي فيها [a] إلى التي فيها [b]. */
+    fun stylesOf(a: Int, b: Int): List<ParaStyle> {
+        var i = indexAt(a); val out = arrayListOf(paragraphs[i].style)
+        while (i < paragraphs.lastIndex && startOf(i) + paragraphs[i].len <= b) { i++; if (!continues(i)) out += paragraphs[i].style }
+        return out
     }
     /** رقم الفقرة التي فيها هذا المكان، وبدايتها في [startOf]. */
     fun indexAt(offset: Int): Int {
@@ -130,7 +173,7 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
     private fun continues(index: Int): Boolean { if (index == 0) return false; val s = startOf(index); return s > 0 && text[s - 1] != '\n' }
 
     /** بعد كل تعديل: تُستبدل الفقرات التي لمسها التعديل وحدها، وما قبلها وما بعدها لا يُمس. */
-    private fun splice(at: Int, before: Int, count: Int) {
+    private fun splice(at: Int, before: Int, count: Int, runs: Runs, styles: List<ParaStyle>) {
         var i = indexAt(at); var s = startOf(i); var j = i; var e = s + paragraphs[i].len
         while (j < paragraphs.lastIndex && at + before >= e) { j++; e += paragraphs[j].len }
         var end = e - before + count
@@ -140,11 +183,18 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
         val pieces = cut(s, end, j == paragraphs.lastIndex)
         revision++
         val old = ArrayList(paragraphs.subList(i, j + 1)); paragraphs.subList(i, j + 1).clear()
-        paragraphs.addAll(i, pieces.mapIndexed { k, n -> old.getOrNull(k)?.let { Paragraph(n, it.id, revision, it.pos) } ?: Paragraph(n, newId(), revision) })
+        val all = Runs.Builder().also { r -> for (p in old) r.add(p.runs) }.build().replace(at - s, at - s + before, runs)
+        // نمط كل فقرة داخل المنطقة، ثم ما بقي من قطع الفقرة الأخيرة بعدها
+        var o = 0; var y = 0
+        paragraphs.addAll(i, pieces.mapIndexed { k, n ->
+            (old.getOrNull(k)?.let { Paragraph(n, it.id, revision, it.pos) } ?: Paragraph(n, newId(), revision)).also { p -> p.runs = all.slice(o, o + n); p.style = styles[min(y, styles.lastIndex)]; o += n; if (n > 0 && text[s + o - 1] == '\n') y++ }
+        })
         for (k in pieces.size until old.size) removed[old[k].id] = revision
         hintIndex = i; hintStart = s
         if (top > j) top += pieces.size - old.size else if (top > i) { top = min(top, i + max(0, pieces.size - 1)) }
         top = top.coerceIn(0, paragraphs.lastIndex)
+        if (pieces.size != old.size || styles.any { it.list != ListKind.NONE } || old.any { it.style.list != ListKind.NONE }) lists++
+        var k = i + pieces.size; val last = styles.last(); while (k < paragraphs.size && paragraphs[k].style != last && continues(k)) { paragraphs[k].style = last; paragraphs[k].layout = null; paragraphs[k].rev = revision; k++ }
     }
     /** قراءة نص طويل حرفًا حرفًا من القطعة القابلة للتعديل بطيئة، فتؤخذ منها نسخة أولًا. */
     private fun flat(letters: Int): CharSequence = if (letters > 40_000) text.toString() else text
@@ -166,7 +216,13 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
     }
 
     // ــ التخطيط ــ
-    val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG or TextPaint.SUBPIXEL_TEXT_FLAG)
+    private val paints = Array(Look.entries.size) { TextPaint(TextPaint.ANTI_ALIAS_FLAG or TextPaint.SUBPIXEL_TEXT_FLAG) }
+    val paint get() = paints[0]
+    internal fun paintOf(l: Look) = paints[l.ordinal]
+    var fonts = EditorFonts(null); private set
+    /** حجم النص العادي بالبكسل، ويقابل 14 نقطة في المستند. */
+    var size = 0f; private set
+    var dark = false; private set
     var width = 0; private set
     var height = 0; private set
     var gap = 0; private set
@@ -176,10 +232,13 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
     var top = 0; private set
     var topOffset = 0f; private set
 
-    fun style(face: Typeface?, size: Float, color: Int, gap: Int, padTop: Int, padBottom: Int) {
-        if (paint.color != color) { paint.color = color; version.intValue++ }
-        if (paint.typeface != face || paint.textSize != size || this.gap != gap || this.padTop != padTop || this.padBottom != padBottom)
-            keepPlace { paint.typeface = face; paint.textSize = size; this.gap = gap; this.padTop = padTop; this.padBottom = padBottom; forget() }
+    fun style(face: Typeface?, size: Float, color: Int, gap: Int, padTop: Int, padBottom: Int) = style(EditorFonts(face), size, color, gap, padTop, padBottom)
+    fun style(fonts: EditorFonts, size: Float, color: Int, gap: Int, padTop: Int, padBottom: Int, head: Int = color, dark: Boolean = false) {
+        if (paint.color != color || paintOf(Look.HEADING).color != head || this.dark != dark) { for (l in Look.entries) paintOf(l).color = if (l == Look.HEADING) head else color; this.dark = dark; version.intValue++ }
+        if (this.fonts != fonts || this.size != size || this.gap != gap || this.padTop != padTop || this.padBottom != padBottom) keepPlace {
+            this.fonts = fonts; this.size = size; this.gap = gap; this.padTop = padTop; this.padBottom = padBottom
+            for (l in Look.entries) paintOf(l).let { it.typeface = fonts.get(null, l != Look.BODY); it.textSize = size * l.size / Look.BODY.size }; forget()
+        }
     }
     /** هل كان المؤشر ظاهرًا قبل تغيّر المقاس؟ إن كان فيبقى ظاهرًا بعد الدوران وفتح لوحة المفاتيح، وإلا فلا يتحرك المستند إليه. */
     private var caretShown = false
@@ -198,7 +257,8 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
         change(); version.intValue++
         if (at >= 0 && width > 0) { top = indexAt(at); val n = lay(top); val line = n.layout!!.getLineForOffset(at - startOf(top)); topOffset = if (line == 0) 0f else (inset(top) + n.layout!!.getLineTop(line)).toFloat() }
     }
-    private fun inset(i: Int) = if (i == 0) padTop else 0
+    /** الفراغ فوق الفقرة: أول المستند، وقبل كل عنوان. */
+    internal fun inset(i: Int) = if (i == 0) padTop else if (paragraphs[i].style.look != Look.BODY && !continues(i)) gap else 0
     private fun strong(i: Int): Int {
         val p = paragraphs[i]; if (p.strong != Paragraph.UNKNOWN) return p.strong
         var r = Paragraph.NEUTRAL; var k = startOf(i); val e = k + p.len
@@ -209,20 +269,52 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
     /** الاتجاه من أول حرف. الفقرة الفارغة أو التي فيها أرقام فقط تتبع ما قبلها. */
     fun isRtl(index: Int): Boolean {
         var i = index; while (i > 0 && continues(i)) i--
-        var n = 0; while (true) { val s = strong(i); if (s != Paragraph.NEUTRAL) return s == Paragraph.RTL; if (i == 0 || ++n > 40) return rtlDefault; i-- }
+        var n = 0; while (true) { when (paragraphs[i].style.direction) { Direction.RTL -> return true; Direction.LTR -> return false; Direction.AUTO -> Unit }; val s = strong(i); if (s != Paragraph.NEUTRAL) return s == Paragraph.RTL; if (i == 0 || ++n > 40) return rtlDefault; i-- }
     }
     fun lay(i: Int): Paragraph {
         val p = paragraphs[i]; val rtl = isRtl(i)
         if (p.layout == null || p.rtl != rtl) {
-            val s = startOf(i); val own = SpannedString(text.subSequence(s, endOf(i)))
-            p.rtl = rtl
-            p.layout = StaticLayout.Builder.obtain(own, 0, own.length, paint, max(1, width)).setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(true)
-                .setUseLineSpacingFromFallbacks(true).setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE).setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
-                .setTextDirection(if (rtl) TextDirectionHeuristics.RTL else TextDirectionHeuristics.LTR).build()
+            val s = startOf(i); val own = SpannableString(text.subSequence(s, endOf(i))); val y = p.style; val n = own.length
+            if (!p.runs.plain) p.runs.forEach { a, b, f -> val z = min(b, n); if (!f.plain && z > a) own.setSpan(RunSpan(this, f, y.look), a, z, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+            p.rtl = rtl; p.indent = min(((y.level + if (y.list == ListKind.NONE) 0 else 1) * step).toInt(), width / 2); p.dx = if (rtl) 0 else p.indent
+            val w = max(1, width - p.indent); val plain = build(own, y, w, rtl)
+            p.layout = if (y.align == Align.JUSTIFY && plain.lineCount > 1) justify(own, plain, y, w, rtl) else plain
             p.height = p.layout!!.height + if (i < paragraphs.lastIndex && continues(i + 1)) 0 else gap
             laidOut++; if (++kept > 400) trim(i)
         }
         return p
+    }
+    private fun build(t: CharSequence, y: ParaStyle, w: Int, rtl: Boolean): StaticLayout {
+        val a = when (y.align) { Align.CENTER -> Layout.Alignment.ALIGN_CENTER; Align.RIGHT -> if (rtl) Layout.Alignment.ALIGN_NORMAL else Layout.Alignment.ALIGN_OPPOSITE; Align.LEFT -> if (rtl) Layout.Alignment.ALIGN_OPPOSITE else Layout.Alignment.ALIGN_NORMAL; else -> Layout.Alignment.ALIGN_NORMAL }
+        return StaticLayout.Builder.obtain(t, 0, t.length, paintOf(y.look), w).setAlignment(a).setIncludePad(true)
+            .setUseLineSpacingFromFallbacks(true).setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE).setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
+            .setTextDirection(if (rtl) TextDirectionHeuristics.RTL else TextDirectionHeuristics.LTR).build()
+    }
+    /** ضبط السطور: يوزَّع الفراغ الباقي على مسافات السطر. إن اختلف تقسيم السطور لأي سبب بقيت الفقرة من غير ضبط. */
+    private fun justify(own: SpannableString, l: StaticLayout, y: ParaStyle, w: Int, rtl: Boolean): StaticLayout {
+        val t = SpannableString(own); var any = false
+        for (k in 0 until l.lineCount - 1) {
+            val a = l.getLineStart(k); val b = l.getLineVisibleEnd(k); var gaps = 0; for (c in a until b) if (t[c] == ' ' || t[c] == '\u00A0') gaps++ else if (t[c] == '\t') { gaps = 0; break }
+            val room = w - l.getLineMax(k) - .75f; if (gaps > 0 && room > 0) { t.setSpan(WordGap(room / gaps), a, b, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); any = true }
+        }
+        if (!any) return l
+        val n = build(t, y, w, rtl); if (n.lineCount != l.lineCount) return l
+        for (k in 0 until l.lineCount) if (n.getLineStart(k) != l.getLineStart(k)) return l
+        return n
+    }
+    /** خطوة المسافة البادئة. */
+    internal val step get() = size * 1.5f
+    /** يتغيّر كلما تغيّر عدد الفقرات أو قوائمها، فتُعاد أرقام القوائم. */
+    private var lists = 0
+    /** علامة القائمة أمام الفقرة، أو null. */
+    fun marker(i: Int): String? {
+        val p = paragraphs[i]; val y = p.style; if (y.list == ListKind.NONE || continues(i)) return null
+        if (y.list == ListKind.BULLET) return Markers.bullet(y.level)
+        if (p.numbered != lists) {
+            var a = i; while (a > 0 && paragraphs[a - 1].style.list != ListKind.NONE) a--
+            val c = Markers.Counter(); var k = a; while (k < paragraphs.size && paragraphs[k].style.list != ListKind.NONE) { if (!continues(k)) paragraphs[k].number = c.next(paragraphs[k].style); paragraphs[k].numbered = lists; k++ }
+        }
+        return Markers.number(p.number, y.level, p.rtl)
     }
     private var kept = 0
     /** ما بعد عن الشاشة يُنسى تخطيطه، فلا تكبر الذاكرة مع طول المستند. */
@@ -273,17 +365,17 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
     /** مكان المؤشر على الشاشة. */
     fun caretAt(offset: Int): Caret? {
         val i = indexAt(offset); val y = screenTop(i) ?: return null; val l = lay(i).layout!!; val o = (offset - startOf(i)).coerceIn(0, l.text.length); val n = l.getLineForOffset(o)
-        return Caret(l.getPrimaryHorizontal(o).coerceIn(0f, width.toFloat()), y + l.getLineTop(n), y + l.getLineBottom(n))
+        return Caret((l.getPrimaryHorizontal(o) + paragraphs[i].dx).coerceIn(0f, width.toFloat()), y + l.getLineTop(n), y + l.getLineBottom(n))
     }
     fun offsetAt(x: Float, y: Float): Int {
         var i = top; var t = -topOffset
         if (y < t) { while (i > 0 && y < t) { i--; t -= tall(i) } } else while (i < paragraphs.lastIndex && y >= t + tall(i)) { t += tall(i); i++ }
         val l = lay(i).layout!!; val line = l.getLineForVertical((y - t - inset(i)).toInt().coerceAtLeast(0))
-        return startOf(i) + l.getOffsetForHorizontal(line, x).coerceIn(0, l.text.length)
+        return startOf(i) + l.getOffsetForHorizontal(line, x - paragraphs[i].dx).coerceIn(0, l.text.length)
     }
     /** يحدّد، ويخبر لوحة المفاتيح، ويُظهر المؤشر إن طُلب. */
     fun select(from: Int, to: Int = from, show: Boolean = true) {
-        Selection.setSelection(text, from.coerceIn(0, text.length), to.coerceIn(0, text.length))
+        history.seal(); Selection.setSelection(text, from.coerceIn(0, text.length), to.coerceIn(0, text.length))
         if (show) reveal(); version.intValue++; tellKeyboard?.invoke()
     }
     fun selectAll() = select(0, text.length, show = false)
@@ -308,17 +400,136 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
     // ــ التعديل ــ
     internal fun endComposing() { BaseInputConnection.removeComposingSpans(text) }
     /** يضع النص مكان التحديد، والمؤشر بعده. */
-    fun insert(s: CharSequence) {
+    fun insert(s: CharSequence, typed: Boolean = false) = apart(typed) {
         endComposing(); val a = selectionStart; val tail = text.length - selectionEnd
-        text.replace(a, selectionEnd, s.toString()); val at = text.length - tail
-        select(at)
+        text.replace(a, selectionEnd, s.toString()); moveTo(text.length - tail)
     }
     /** لأدوات الوصول التي تستبدل النص الظاهر دفعة واحدة. */
-    fun replaceRange(a: Int, b: Int, s: CharSequence) { endComposing(); val tail = text.length - b; text.replace(a, b, s.toString()); select(text.length - tail) }
-    fun delete(a: Int, b: Int) { if (b <= a) return; endComposing(); text.delete(a, b); select(a) }
+    fun replaceRange(a: Int, b: Int, s: CharSequence) = apart(false) { endComposing(); val tail = text.length - b; text.replace(a, b, s.toString()); select(text.length - tail) }
+    fun delete(a: Int, b: Int, typed: Boolean = false) { if (b > a) apart(typed) { endComposing(); text.delete(a, b); moveTo(a) } }
+    /** نص منسّق مكان التحديد. */
+    fun insert(r: Rich) {
+        if (Clean.needed(r.text)) return insert(r.text)
+        incoming = r; try { insert(r.text) } finally { incoming = null }
+    }
+    private inline fun apart(typed: Boolean, f: () -> Unit) { val was = typing; typing = typed; if (!typed) history.seal(); try { f() } finally { typing = was; if (!typed) history.seal() } }
+    /** المؤشر يتبع الكتابة: لا تنقطع به خطوة التراجع. */
+    private fun moveTo(at: Int) { Selection.setSelection(text, at); reveal(); version.intValue++; tellKeyboard?.invoke() }
     /** زر الحذف: التشكيل يُحذف وحده، والرمز التعبيري المركّب يُحذف كاملًا. */
-    fun backspace() { if (hasSelection) delete(selectionStart, selectionEnd) else if (caret > 0) delete(before(caret), caret) }
-    fun forwardDelete() { if (hasSelection) delete(selectionStart, selectionEnd) else if (caret < text.length) delete(caret, next(caret)) }
+    fun backspace() { if (hasSelection) delete(selectionStart, selectionEnd) else if (!unstyle() && caret > 0) delete(before(caret), caret, true) }
+    fun forwardDelete() { if (hasSelection) delete(selectionStart, selectionEnd) else if (caret < text.length) delete(caret, next(caret), true) }
+    /** سطر جديد. بند القائمة الفارغ ينهي القائمة بدل أن يضيف بندًا فارغًا آخر. */
+    fun enter() {
+        val i = first(indexAt(caret)); val y = paragraphs[i].style
+        if (!hasSelection && y.list != ListKind.NONE && endOf(i) == startOf(i)) { paragraph { if (it.level > 0) it.copy(level = it.level - 1) else it.copy(list = ListKind.NONE) }; restartKeyboard?.invoke() } else insert("\n", true)
+    }
+    /** الحذف في أول الفقرة يزيل علامة القائمة، ثم المسافة البادئة، وبعدها يضم الفقرة إلى ما قبلها. */
+    internal fun unstyle(): Boolean {
+        val i = indexAt(caret); if (hasSelection || caret != startOf(i) || continues(i)) return false; val y = paragraphs[i].style
+        val n = if (y.list != ListKind.NONE) y.copy(list = ListKind.NONE) else if (y.level > 0) y.copy(level = y.level - 1) else if (y.look != Look.BODY && endOf(i) == startOf(i)) y.copy(look = Look.BODY) else return false
+        paragraph { n }; restartKeyboard?.invoke(); return true
+    }
+
+    // ــ التنسيق ــ
+    /** تنسيق اختاره المستخدم والمؤشر واقف: يأخذه ما يُكتب بعده في المكان نفسه. */
+    private var pending: Fmt? = null; private var pendingAt = -1
+    private fun typingFmt(): Fmt { val at = caret; if (pending != null && pendingAt == at) return pending!!; return before(at, 0).near }
+    fun current(): Current {
+        val a = selectionStart; val b = selectionEnd
+        if (a == b) { val i = indexAt(a); val f = typingFmt(); val y = paragraphs[i].style
+            return Current(f, f.bold || y.look != Look.BODY, f.italic, f.underline, true, true, true, true, if (f.size > 0) f.size else y.look.size, y, true, true, true, true, y.look != Look.BODY, isRtl(i), y.level < ParaStyle.MAX_LEVEL, y.level > 0) }
+        var f: Fmt? = null; var y: ParaStyle? = null; var size = 0; var bold = true; var italic = true; var under = true; var ink = true; var mark = true; var face = true; var sameSize = true
+        var look = true; var align = true; var list = true; var dir = true; var heads = true; var more = false; var less = false
+        val from = indexAt(a); var i = from; var s = startOf(i)
+        while (i < paragraphs.size && s < b) {
+            val p = paragraphs[i]; val q = p.style; val y0 = y ?: q.also { y = it }
+            look = look && q.look == y0.look; align = align && q.align == y0.align; list = list && q.list == y0.list; dir = dir && q.direction == y0.direction; heads = heads && q.look != Look.BODY; more = more || q.level < ParaStyle.MAX_LEVEL; less = less || q.level > 0
+            val lo = max(a, s) - s; val end = if (s + p.len > 0 && p.len > 0 && text[s + p.len - 1] == '\n') p.len - 1 else p.len; val hi = min(b - s, end)
+            if (hi > lo) p.runs.forEach { u, v, x -> if (min(v, hi) > max(u, lo)) {
+                val z = if (x.size > 0) x.size else q.look.size; val f0 = f ?: x.also { f = it; size = z }
+                bold = bold && (x.bold || q.look != Look.BODY); italic = italic && x.italic; under = under && x.underline; ink = ink && x.ink == f0.ink; mark = mark && x.mark == f0.mark; face = face && x.face == f0.face; sameSize = sameSize && z == size
+            } }
+            s += p.len; i++
+        }
+        val g = f ?: Fmt.PLAIN; val any = f != null
+        return Current(g, bold && any, italic && any, under && any, ink, mark, face, sameSize, if (size > 0) size else y!!.look.size, y!!, look, align, list, dir, heads, isRtl(from), more, less)
+    }
+    /** يغيّر تنسيق المحدد، أو تنسيق ما سيُكتب عند المؤشر. */
+    fun format(f: (Fmt) -> Fmt) {
+        if (!hasSelection) { pending = f(typingFmt()); pendingAt = caret; version.intValue++; return }
+        val a = selectionStart; val o = runsOf(a, selectionEnd); val n = o.map(0, o.length, f); if (n != o) commit(Edit.Look(a, o, n, null, null))
+    }
+    fun bold(on: Boolean) = format { it.copy(bold = on) }
+    fun italic(on: Boolean) = format { it.copy(italic = on) }
+    fun underline(on: Boolean) = format { it.copy(underline = on) }
+    /** يعيد الحروف والفقرات المحددة إلى النص العادي. */
+    fun clearFormat() { val sel = hasSelection; history.group { if (sel) format { Fmt.PLAIN } else { pending = Fmt.PLAIN; pendingAt = caret }; paragraph { ParaStyle(direction = it.direction) } } }
+    /** يغيّر نمط كل فقرة يلمسها التحديد. */
+    fun paragraph(f: (ParaStyle) -> ParaStyle) {
+        val i = first(indexAt(selectionStart)); val a = startOf(i); var b = selectionEnd
+        if (b > a && hasSelection && text[b - 1] == '\n') b--
+        val o = stylesOf(a, b); val n = o.map(f); if (n == o) return
+        // العنوان له غمقه وحجمه، فما كان على حروفه منهما يُزال
+        var from = a; var runs: Runs? = null; var now: Runs? = null
+        if (o.indices.any { n[it].look != o[it].look && n[it].look != Look.BODY }) {
+            var z = indexAt(b); while (z < paragraphs.lastIndex && continues(z + 1)) z++
+            val r = runsOf(a, startOf(z) + paragraphs[z].len); var x = r; var k = 0; from = a; for (q in i..z) { if (q > i && !continues(q)) k++; val s = startOf(q) - a; if (n[k].look != o[k].look && n[k].look != Look.BODY) x = x.map(s, s + paragraphs[q].len) { it.copy(bold = false, size = 0) } }
+            if (x != r) { runs = r; now = x }
+        }
+        commit(Edit.Look(from, runs, now, o, n))
+    }
+    /** القائمة نفسها مرة ثانية تزيلها. */
+    fun list(kind: ListKind) { val on = current().let { it.sameList && it.style.list == kind }; paragraph { it.copy(list = if (on) ListKind.NONE else kind) } }
+    fun indent(by: Int) = paragraph { it.copy(level = (it.level + by).coerceIn(0, ParaStyle.MAX_LEVEL)) }
+    /** «يمين» في فقرة عربية هو مكانها الطبيعي، فيُحفظ كذلك وتتبع الفقرة اتجاهها إن تغيّر. */
+    fun align(to: Align) { val rtl = current().rtl; val a = if (to == Align.RIGHT && rtl || to == Align.LEFT && !rtl) Align.START else to; paragraph { it.copy(align = a) } }
+
+    private fun commit(e: Edit.Look) { endComposing(); history.record(e, false, anchor, caret, SystemClock.uptimeMillis()); history.seal(); look(e, true); onEdit?.invoke() }
+    private fun look(e: Edit.Look, forward: Boolean) = keepPlace {
+        revision++; (if (forward) e.newStyles else e.oldStyles)?.let { putStyles(e.at, it) }; (if (forward) e.newRuns else e.oldRuns)?.let { putRuns(e.at, it) }
+    }
+    private fun putStyles(at: Int, l: List<ParaStyle>) {
+        var i = first(indexAt(at)); lists++
+        for (y in l) do { val p = paragraphs[i]; if (p.style != y) { p.style = y; p.layout = null; p.rev = revision }; i++ } while (i < paragraphs.size && continues(i))
+    }
+    private fun putRuns(at: Int, r: Runs) {
+        var i = indexAt(at); var o = at; var k = 0
+        while (k < r.length) { val p = paragraphs[i]; val s = startOf(i); val n = min(p.len - (o - s), r.length - k); val x = p.runs.replace(o - s, o - s + n, r.slice(k, k + n)); if (x != p.runs) { p.runs = x; p.layout = null; p.rev = revision }; k += n; o += n; i++ }
+    }
+
+    // ــ التراجع والإعادة ــ
+    private val history = History()
+    internal fun seal() = history.seal()
+    val canUndo get() = history.canUndo; val canRedo get() = history.canRedo
+    fun undo(): Boolean { val s = history.undo() ?: return false; endComposing(); for (e in s.backward) step(e, false); land(s, s.forward.first(), false); return true }
+    fun redo(): Boolean { val s = history.redo() ?: return false; endComposing(); for (e in s.forward) step(e, true); land(s, s.forward.last(), true); return true }
+    private fun step(e: Edit, forward: Boolean) { when (e) {
+        is Edit.Look -> { look(e, forward); onEdit?.invoke() }
+        is Edit.Text -> { val x = if (forward) e else Edit.Text(e.at, e.new, e.old, e.newRuns, e.oldRuns, e.newStyles, e.oldStyles); forced = x; try { text.replace(x.at, x.at + x.old.length, x.new) } finally { forced = null } }
+    } }
+    /** بعد التراجع يظهر مكان التغيير، والتحديد يعود إن كان التغيير تنسيقًا. */
+    private fun land(s: History.Step, e: Edit, forward: Boolean) {
+        pending = null; pendingAt = -1
+        if (e is Edit.Text) select(e.at + if (forward) e.new.length else e.old.length) else select(s.from, s.to)
+        restartKeyboard?.invoke()
+    }
+
+    // ــ البحث داخل المستند ــ
+    /** ما وجده البحث، وأيها الحالي. يُمسح مع أي تعديل لأن الأماكن تتغيّر. */
+    var found: Finder.Found? = null; private set
+    var foundAt = -1; private set
+    fun showFound(f: Finder.Found?, at: Int = -1) { found = f; foundAt = at; if (f != null && at in 0 until f.size) reveal(f.at[at]); version.intValue++ }
+
+    // ــ ما يُنسخ ــ
+    fun selected(): Rich {
+        val a = selectionStart; val b = selectionEnd; val t = text.substring(a, b); val y = stylesOf(a, b)
+        // جزء من سطر واحد يُنسخ بتنسيق حروفه، من غير نمط فقرته
+        val whole = '\n' in t || startOf(first(indexAt(a))) == a && (b == text.length || text[b] == '\n')
+        return Rich(t, runsOf(a, b), if (whole) y else listOf(ParaStyle.PLAIN))
+    }
+    /** المستند كله نصًا عاديًا، وعلامات القوائم مكتوبة فيه. */
+    fun plainText(): String { if (paragraphs.all { it.style.list == ListKind.NONE }) return text.toString(); val c = Markers.Counter(); val out = StringBuilder(text.length + 200); for (i in paragraphs.indices) { val s = startOf(i); val y = paragraphs[i].style; if (!continues(i)) out.append(Rich.lead(y, c.next(y), isRtl(i))); out.append(text, s, s + paragraphs[i].len) }; return out.toString() }
+    fun rtlOf(a: Int): (Int) -> Boolean { val from = first(indexAt(a)); val dirs = HashMap<Int, Boolean>(); var i = from; var n = 0; val b = selectionEnd; while (i < paragraphs.size && startOf(i) <= b) { if (i == from || !continues(i)) dirs[n++] = isRtl(i); i++ }; return { dirs[it] ?: true } }
     internal fun before(at: Int): Int {
         val from = max(0, at - 64); val part = text.substring(from, at)
         val b = BreakIterator.getCharacterInstance(); b.setText(part); val c = b.preceding(part.length).coerceAtLeast(0); val cluster = part.substring(c)
@@ -346,7 +557,7 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
         val out = ArrayList<Block>(); var s = 0; var title = ""; var preview = ""; val t = flat(paragraphs.sumOf { if (it.rev > since) it.len else 0 })
         for (p in paragraphs) {
             val e = s + p.len; val end = if (p.len > 0 && t[e - 1] == '\n') e - 1 else e
-            if (p.rev > since) out += Block(p.id, p.pos, t.substring(s, end), s > 0 && t[s - 1] != '\n')
+            if (p.rev > since) out += Block(p.id, p.pos, t.substring(s, end), s > 0 && t[s - 1] != '\n', p.style, p.runs)
             if (preview.isEmpty() && end > s) { val head = text.substring(s, min(end, s + 300)); if (head.isNotBlank()) { if (title.isEmpty()) title = Titles.from(head) else preview = head.trim().replace(Regex("\\s+"), " ").take(140).let { if (it.last().isHighSurrogate()) it.dropLast(1) else it } } }
             s = e
         }

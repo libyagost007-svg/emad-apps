@@ -21,6 +21,8 @@ import ly.emad.matn.R
 @Immutable class Tones(
     val back: Color, val surface: Color, val ink: Color, val mute: Color, val line: Color, val primary: Color, val soft: Color, val onPrimary: Color, val gold: Color,
     val selection: Color, val error: Color, val onError: Color, val errorSoft: Color, val ok: Color, val okSoft: Color, val dark: Boolean,
+    /** نتائج البحث داخل المستند، والنتيجة الحالية بينها. */
+    val found: Color = if (dark) Color(0xFF54460C) else Color(0xFFFFE9A6), val foundNow: Color = if (dark) Color(0xFF7A4B1F) else Color(0xFFF7B267),
 )
 private val light = Tones(Color(0xFFFBFAFB), Color.White, Color(0xFF231A26), Color(0xFF6D6271), Color(0xFFE6DFE8), Color(0xFF5A2A5E), Color(0xFFF3E6F4), Color.White, Color(0xFF8A6420), Color(0xFFE3C9E6), Color(0xFFA3261D), Color.White, Color(0xFFFBE3E0), Color(0xFF256A44), Color(0xFFE2F3E8), false)
 private val dark = Tones(Color(0xFF17121A), Color(0xFF211A25), Color(0xFFF2EBF4), Color(0xFFB4A7B9), Color(0xFF392F3E), Color(0xFFE4B6E7), Color(0xFF3B2540), Color(0xFF37143B), Color(0xFFE3BD74), Color(0xFF5D3A63), Color(0xFFFF9A8F), Color(0xFF4A0E08), Color(0xFF43201D), Color(0xFF9FE0B9), Color(0xFF1D3A29), true)

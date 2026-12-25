@@ -23,27 +23,40 @@ import androidx.compose.ui.platform.establishTextInputSession
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import ly.emad.matn.model.Html
+import ly.emad.matn.model.ListKind
+import ly.emad.matn.model.Rich
 import kotlin.math.max
 import kotlin.math.min
 
 enum class ClipResult { DONE, EMPTY, TOO_BIG }
 
-/** الحافظة: نص عادي فقط في هذه المرحلة. */
+/** الحافظة: نص عادي لكل التطبيقات، ومعه نسخة منسّقة لمن يفهمها. */
 class Clips(private val context: Context, private val engine: EditorEngine) {
     private val manager get() = context.getSystemService(ClipboardManager::class.java)
     fun copy(): ClipResult {
         if (!engine.hasSelection) return ClipResult.EMPTY
-        return try { manager.setPrimaryClip(ClipData.newPlainText(null, engine.text.substring(engine.selectionStart, engine.selectionEnd))); ClipResult.DONE }
+        val r = engine.selected(); val rtl = engine.rtlOf(engine.selectionStart); val plain = r.plainText(rtl)
+        val html = if (r.formatted && plain.length < RICH) Html.write(r, rtl).takeIf { it.length < 2 * RICH } else null
+        return try { manager.setPrimaryClip(if (html != null) ClipData.newHtmlText(null, plain, html) else ClipData.newPlainText(null, plain)); mine = if (r.formatted) plain to r else null; ClipResult.DONE }
         catch (_: RuntimeException) { ClipResult.TOO_BIG }   // أكبر مما ينقله أندرويد بين التطبيقات
     }
     /** لا يُحذف شيء إذا لم ينجح النسخ. */
     fun cut(): ClipResult { val r = copy(); if (r == ClipResult.DONE) engine.delete(engine.selectionStart, engine.selectionEnd); return r }
-    fun paste(): ClipResult {
-        val s = try { manager.primaryClip?.takeIf { it.itemCount > 0 }?.let { c -> (0 until c.itemCount).joinToString("\n") { c.getItemAt(it).coerceToText(context) ?: "" } } } catch (_: RuntimeException) { null }
-        if (s.isNullOrEmpty()) return ClipResult.EMPTY
+    fun paste(formatted: Boolean = true): ClipResult {
+        val clip = try { manager.primaryClip } catch (_: RuntimeException) { null } ?: return ClipResult.EMPTY; if (clip.itemCount == 0) return ClipResult.EMPTY
+        val s = try { (0 until clip.itemCount).joinToString("\n") { clip.getItemAt(it).coerceToText(context) ?: "" } } catch (_: RuntimeException) { "" }
+        val own = mine?.takeIf { it.first == s }?.second
+        if (formatted) {
+            // ما نُسخ من «مَتن» نفسه يعود كما كان تمامًا، وما جاء من غيره يُقرأ منه المعروف
+            val r = own ?: if (clip.itemCount == 1) clip.getItemAt(0).htmlText?.let { Html.read(it) }?.takeIf { it.formatted } else null
+            if (r != null) { engine.insert(r); return ClipResult.DONE }
+        }
+        if (s.isEmpty()) return ClipResult.EMPTY
         engine.insert(s); return ClipResult.DONE
     }
     val canPaste: Boolean get() = manager.hasPrimaryClip()
+    private companion object { const val RICH = 200_000; var mine: Pair<String, Rich>? = null }
 }
 
 /** الوصلة مع لوحة المفاتيح. التركيب والاقتراحات والحذف من أندرويد نفسه، فوق نص المستند مباشرة. */
@@ -61,15 +74,15 @@ class EditorConnection(private val view: View, internal val engine: EditorEngine
         depth++; val r = try { f() } finally { depth-- }
         if (show) engine.reveal(); engine.version.intValue++; tell(); return r
     }
-    override fun commitText(t: CharSequence?, p: Int) = edit { super.commitText(t, p) }
+    override fun commitText(t: CharSequence?, p: Int) = edit { if (t != null && t.length == 1 && t[0] == '\n' && getComposingSpanStart(engine.text) < 0) { engine.enter(); true } else super.commitText(t, p) }
     override fun setComposingText(t: CharSequence?, p: Int) = edit { super.setComposingText(t, p) }
     override fun setComposingRegion(a: Int, b: Int) = edit(false) { super.setComposingRegion(a, b) }
     override fun finishComposingText() = edit(false) { super.finishComposingText() }
     override fun commitCorrection(c: CorrectionInfo?) = false
-    override fun setSelection(a: Int, b: Int) = edit { super.setSelection(a, b) }
+    override fun setSelection(a: Int, b: Int) = edit { if (a != engine.selectionStart || b != engine.selectionEnd) engine.seal(); super.setSelection(a, b) }
     override fun deleteSurroundingText(a: Int, b: Int) = edit {
         // بعض اللوحات تطلب حذف خانة واحدة، ونصف الرمز التعبيري لا يُترك وحده
-        if (a == 1 && b == 0 && !engine.hasSelection && engine.caret > 0 && getComposingSpanStart(engine.text) < 0) { engine.delete(engine.before(engine.caret), engine.caret); true } else super.deleteSurroundingText(a, b)
+        if (a == 1 && b == 0 && !engine.hasSelection && getComposingSpanStart(engine.text) < 0) { engine.backspace(); true } else super.deleteSurroundingText(a, b)
     }
     override fun getTextBeforeCursor(n: Int, flags: Int): CharSequence? = super.getTextBeforeCursor(min(n, WINDOW), flags)
     override fun getTextAfterCursor(n: Int, flags: Int): CharSequence? = super.getTextAfterCursor(min(n, WINDOW), flags)
@@ -84,12 +97,15 @@ class EditorConnection(private val view: View, internal val engine: EditorEngine
             android.R.id.selectAll -> engine.selectAll()
             android.R.id.copy -> onClip(id, clips.copy())
             android.R.id.cut -> onClip(id, clips.cut())
-            android.R.id.paste, android.R.id.pasteAsPlainText -> onClip(id, clips.paste())
+            android.R.id.paste -> onClip(id, clips.paste())
+            android.R.id.pasteAsPlainText -> onClip(android.R.id.paste, clips.paste(false))
+            android.R.id.undo -> engine.undo()
+            android.R.id.redo -> engine.redo()
             else -> return false
         }
         return true
     }
-    override fun performEditorAction(action: Int): Boolean { engine.insert("\n"); return true }
+    override fun performEditorAction(action: Int): Boolean { engine.enter(); return true }
     override fun sendKeyEvent(e: KeyEvent): Boolean { if (e.action == KeyEvent.ACTION_DOWN) { HardwareKeys.handle(engine, clips, e, onClip) }; return true }
     private companion object { const val WINDOW = 4000 }
 }
@@ -139,14 +155,20 @@ object HardwareKeys {
             KeyEvent.KEYCODE_A -> { e.selectAll(); return true }
             KeyEvent.KEYCODE_C -> { onClip(android.R.id.copy, clips.copy()); return true }
             KeyEvent.KEYCODE_X -> { onClip(android.R.id.cut, clips.cut()); return true }
-            KeyEvent.KEYCODE_V -> { onClip(android.R.id.paste, clips.paste()); return true }
+            KeyEvent.KEYCODE_V -> { onClip(android.R.id.paste, clips.paste(!shift)); return true }
+            KeyEvent.KEYCODE_B -> { e.bold(!e.current().bold); return true }
+            KeyEvent.KEYCODE_I -> { e.italic(!e.current().italic); return true }
+            KeyEvent.KEYCODE_U -> { e.underline(!e.current().underline); return true }
+            KeyEvent.KEYCODE_Z -> { if (shift) e.redo() else e.undo(); return true }
+            KeyEvent.KEYCODE_Y -> { e.redo(); return true }
+            KeyEvent.KEYCODE_F -> { e.onFind?.invoke(); return true }
         }
         val i = e.indexAt(e.caret); val s = e.startOf(i)
         when (code) {
             KeyEvent.KEYCODE_DEL -> if (ctrl && !e.hasSelection) e.delete(e.wordEdge(e.caret, false), e.caret) else e.backspace()
             KeyEvent.KEYCODE_FORWARD_DEL -> if (ctrl && !e.hasSelection) e.delete(e.caret, e.wordEdge(e.caret, true)) else e.forwardDelete()
-            KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> e.insert("\n")
-            KeyEvent.KEYCODE_TAB -> if (shift || ctrl) return false else e.insert("\t")
+            KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> e.enter()
+            KeyEvent.KEYCODE_TAB -> if (ctrl) return false else { val c = e.current(); if (c.style.list != ListKind.NONE || e.hasSelection && c.style.level > 0) e.indent(if (shift) -1 else 1) else if (shift) return false else e.insert("\t", true) }
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
                 val right = code == KeyEvent.KEYCODE_DPAD_RIGHT; val rtl = e.isRtl(i)
                 if (e.hasSelection && !shift) { e.select(if (right != rtl) e.selectionEnd else e.selectionStart); return true }
@@ -163,18 +185,18 @@ object HardwareKeys {
                 if (ctrl) go(if (end) e.text.length else 0)
                 else { val l = e.lay(i).layout!!; val n = l.getLineForOffset(e.caret - s); go(s + if (end) l.getLineVisibleEnd(n).let { if (n < l.lineCount - 1) it else l.text.length } else l.getLineStart(n)) }
             }
-            else -> { if (ctrl || k.isSystem) return false; val c = k.unicodeChar; if (c == 0 || c and android.view.KeyCharacterMap.COMBINING_ACCENT != 0 || Character.isISOControl(c)) return false; e.insert(String(Character.toChars(c))) }
+            else -> { if (ctrl || k.isSystem) return false; val c = k.unicodeChar; if (c == 0 || c and android.view.KeyCharacterMap.COMBINING_ACCENT != 0 || Character.isISOControl(c)) return false; e.insert(String(Character.toChars(c)), true) }
         }
         return true
     }
     private fun vertical(e: EditorEngine, step: Int, go: (Int) -> Unit) {
         val i = e.indexAt(e.caret); val s = e.startOf(i); val l = e.lay(i).layout!!; val n = l.getLineForOffset(e.caret - s)
-        if (column.isNaN()) column = l.getPrimaryHorizontal(e.caret - s)
+        if (column.isNaN()) column = l.getPrimaryHorizontal(e.caret - s) + e.paragraphs[i].dx
         val x = column
         go(when {
-            n + step in 0 until l.lineCount -> s + l.getOffsetForHorizontal(n + step, x)
-            step < 0 && i > 0 -> { val p = e.lay(i - 1).layout!!; e.startOf(i - 1) + p.getOffsetForHorizontal(p.lineCount - 1, x) }
-            step > 0 && i < e.paragraphs.lastIndex -> { val p = e.lay(i + 1).layout!!; e.startOf(i + 1) + p.getOffsetForHorizontal(0, x) }
+            n + step in 0 until l.lineCount -> s + l.getOffsetForHorizontal(n + step, x - e.paragraphs[i].dx)
+            step < 0 && i > 0 -> { val p = e.lay(i - 1).layout!!; e.startOf(i - 1) + p.getOffsetForHorizontal(p.lineCount - 1, x - e.paragraphs[i - 1].dx) }
+            step > 0 && i < e.paragraphs.lastIndex -> { val p = e.lay(i + 1).layout!!; e.startOf(i + 1) + p.getOffsetForHorizontal(0, x - e.paragraphs[i + 1].dx) }
             step < 0 -> 0
             else -> e.text.length
         })

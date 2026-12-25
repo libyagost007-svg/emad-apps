@@ -97,7 +97,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: engine, cls: ly.emad.matn.EngineTest, api: 34 }
+          - { part: engine, cls: "ly.emad.matn.EngineTest,ly.emad.matn.StyleTest", api: 34 }
           - { part: speed, cls: ly.emad.matn.SpeedTest, api: 36 }
           - { part: data, cls: ly.emad.matn.DataTest, api: 34 }
           - { part: flow, cls: ly.emad.matn.FlowTest, api: 35 }
@@ -106,9 +106,9 @@ jobs:
           - { part: cases, cls: ly.emad.matn.CaseTest, api: 34 }
           - { part: midad, cls: ly.emad.matn.MidadTest, api: 35 }
           - { part: midad, cls: ly.emad.matn.MidadTest, api: 36, name: midad36 }
-          - { part: old29, cls: "ly.emad.matn.EngineTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest", api: 29 }
-          - { part: a31, cls: "ly.emad.matn.EngineTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest", api: 31 }
-          - { part: new36, cls: "ly.emad.matn.EngineTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest", api: 36 }
+          - { part: old29, cls: "ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest", api: 29 }
+          - { part: a31, cls: "ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest", api: 31 }
+          - { part: new36, cls: "ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest", api: 36 }
           - { part: shrunk, cls: smoke, api: 34 }
     steps:
       - id: sel
@@ -160,7 +160,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: a17-keys, cls: "ly.emad.matn.MidadTest,ly.emad.matn.EngineTest,ly.emad.matn.DataTest" }
+          - { part: a17-keys, cls: "ly.emad.matn.MidadTest,ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.DataTest" }
           - { part: a17-flow, cls: "ly.emad.matn.FlowTest,ly.emad.matn.LookTest" }
     steps:
       - uses: actions/checkout@v4

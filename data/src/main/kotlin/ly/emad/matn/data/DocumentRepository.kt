@@ -44,7 +44,7 @@ class DocumentRepository(private val context: Context, private val name: String 
     suspend fun load(id: Long): DocumentContent? = withContext(Dispatchers.IO) {
         seedBlocks()
         val d = dao.get(id) ?: return@withContext null
-        DocumentContent(d.toModel(), dao.blocks(id).map { Block(it.id, it.position, it.text, it.type == "c") })
+        DocumentContent(d.toModel(), dao.blocks(id).map { Block(it.id, it.position, it.text, it.type == "c", Codec.style(it.style), Codec.runs(it.spans, it.text.length + 1)) })
     }
     suspend fun get(id: Long): Document? = dao.get(id)?.toModel()
     suspend fun save(c: DocumentChange) = dao.save(c, clock())
@@ -90,7 +90,14 @@ class DocumentRepository(private val context: Context, private val name: String 
     /** نسخة نصية من المستند للمشاركة. النسخ السابقة تُمسح أولًا، فلا يتراكم شيء خارج قاعدة البيانات. */
     suspend fun exportText(id: Long, fallbackName: String): File? = withContext(Dispatchers.IO) {
         val c = load(id) ?: return@withContext null
-        writeText(c.document.title, fallbackName) { w -> c.blocks.forEachIndexed { i, b -> if (i > 0 && !b.joined) w.append('\n'); w.append(b.text) } }
+        writeText(c.document.title, fallbackName) { w -> 
+            val n = Markers.Counter(); var rtl = true
+            c.blocks.forEachIndexed { i, b ->
+                if (i > 0 && !b.joined) w.append('\n')
+                if (!b.joined) { rtl = when (b.style.direction) { Direction.RTL -> true; Direction.LTR -> false; Direction.AUTO -> Arabic.rtl(b.text) ?: rtl }; w.append(Rich.lead(b.style, n.next(b.style), rtl)) }
+                w.append(b.text)
+            }
+         }
     }
     suspend fun exportText(title: String, text: CharSequence, fallbackName: String): File = withContext(Dispatchers.IO) { writeText(title, fallbackName) { it.append(text) } }
     private fun writeText(title: String, fallback: String, body: (Appendable) -> Unit): File {

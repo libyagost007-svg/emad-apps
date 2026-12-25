@@ -26,6 +26,9 @@ object Arabic {
         return Folded(b.toString(), m.copyOf(n))
     }
 
+    /** اتجاه أول حرف له اتجاه، أو null إن كان النص أرقامًا وعلامات فقط. */
+    fun rtl(s: CharSequence): Boolean? { var i = 0; while (i < s.length) { val c = Character.codePointAt(s, i); i += Character.charCount(c); when (Character.getDirectionality(c)) { Character.DIRECTIONALITY_LEFT_TO_RIGHT -> return false; Character.DIRECTIONALITY_RIGHT_TO_LEFT, Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> return true } }; return null }
+
     /** كلمات البحث بعد التوحيد، من غير تكرار. */
     fun words(query: String): List<String> = key(query).split(' ').filter { it.isNotBlank() }.distinct().take(8)
 }

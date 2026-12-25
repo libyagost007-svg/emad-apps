@@ -49,10 +49,10 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.res.ResourcesCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ly.emad.matn.FontFiles
 import ly.emad.matn.Format
 import ly.emad.matn.R
 import ly.emad.matn.WritingSize
@@ -108,10 +108,10 @@ import ly.emad.matn.ui.tones
             EditState.Missing -> Empty(stringResource(R.string.missing_title), stringResource(R.string.missing_text), Modifier.weight(1f))
             is EditState.Broken -> { Empty(stringResource(R.string.broken_title), stringResource(R.string.action_failed) + "\n" + s.code, Modifier.weight(1f)); MainButton(stringResource(R.string.retry), Modifier.fillMaxWidth().padding(16.dp)) { vm.open() } }
             is EditState.Ready -> {
-                val face = remember { ResourcesCompat.getFont(context, R.font.amiri)!! }
+                val fonts = remember { FontFiles.forDocument(context) }
                 (saving as? SaveState.Failed)?.let { Failure(it.reason, { vm.retry() }, { share() }) }
                 Box(Modifier.weight(1f).fillMaxWidth().background(if (wide) tones.back else tones.surface), Alignment.TopCenter) {
-                    EditorView(s.engine, face, size.sp.sp, EditorColors(tones.ink, tones.mute, tones.primary, tones.selection, tones.ink, tones.back),
+                    EditorView(s.engine, fonts, size.sp.sp, EditorColors(tones.ink, tones.mute, tones.primary, tones.selection, tones.ink, tones.back, tones.found, tones.foundNow, tones.dark),
                         EditorLabels(stringResource(R.string.doc_label), stringResource(R.string.write_here), stringResource(R.string.cut), stringResource(R.string.copy), stringResource(R.string.paste), stringResource(R.string.select_all)), Type.small.copy(fontWeight = Type.button.fontWeight),
                         Modifier.widthIn(max = 760.dp).fillMaxSize().background(tones.surface), touch, if (wide) 36.dp else 20.dp, onClip = { id, r -> when {
                             r == ClipResult.TOO_BIG -> vm.say(R.string.clip_big)

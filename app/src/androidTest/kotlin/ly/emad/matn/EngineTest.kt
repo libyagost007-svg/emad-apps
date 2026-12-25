@@ -84,7 +84,7 @@ class EngineTest {
     @Test fun a05_keyboardButtonsCopyPasteSelectAll() = ui {
         val e = engine("السطر الأول\nالثاني"); val seen = ArrayList<ClipResult>(); val c = link(e) { _, r -> seen += r }
         assertTrue(c.performContextMenuAction(android.R.id.selectAll)); assertEquals(0, e.selectionStart); assertEquals(e.text.length, e.selectionEnd)
-        assertFalse(c.performContextMenuAction(android.R.id.undo)); assertEquals(0, seen.size)
+        assertFalse(c.performContextMenuAction(android.R.id.shareText)); assertEquals(0, seen.size)
     }
     @Test fun a06_extractedTextIsAWindowWithRightOffsets() = ui {
         val e = engine(Kit.paragraphs(4000).joinToString("\n")); assertTrue(e.text.length > 300_000); val c = link(e); e.select(200_000, 200_010); val x = c.getExtractedText(ExtractedTextRequest(), 0)

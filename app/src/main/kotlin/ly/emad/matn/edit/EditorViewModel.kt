@@ -89,7 +89,7 @@ sealed interface EditState {
     fun trash() = act { repo.trash(id); messages.show(R.string.moved_trash, R.string.undo) { app.launch { try { repo.restore(id) } catch (_: Exception) { messages.show(R.string.action_failed) } } } }
     /** من النص المفتوح نفسه، فتعمل المشاركة ولو تعذّر الحفظ. */
     fun share(fallback: String, send: (File) -> Unit) { val e = engine ?: return; viewModelScope.launch {
-        val f = try { repo.exportText(document.value?.title ?: e.changes(id, Long.MAX_VALUE, false).title, e.text.toString(), fallback) } catch (x: CancellationException) { throw x } catch (_: Exception) { null }
+        val f = try { repo.exportText(document.value?.title ?: e.changes(id, Long.MAX_VALUE, false).title, e.plainText(), fallback) } catch (x: CancellationException) { throw x } catch (_: Exception) { null }
         if (f == null) messages.show(R.string.share_failed) else send(f)
     } }
     fun say(m: Int) = messages.show(m)

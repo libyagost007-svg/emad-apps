@@ -20,7 +20,9 @@ data class Document(
  * فقرة محفوظة. [position] ترتيبها داخل المستند بفراغات بين الأرقام، حتى لا يُعاد ترقيم الكل عند إدراج فقرة.
  * [joined] تعني أنها تكملة لما قبلها من غير سطر جديد (الفقرة الطويلة جدًا تُقسم للسرعة، ونصها لا يتغيّر).
  */
-data class Block(val id: Long, val position: Long, val text: String, val joined: Boolean = false)
+data class Block(val id: Long, val position: Long, val text: String, val joined: Boolean = false, val style: ParaStyle = ParaStyle.PLAIN,
+    /** تنسيق الحروف، بطول النص أو أطول منه بواحد: الأخير لعلامة السطر الجديد. */
+    val runs: Runs = Runs.of(text.length))
 
 /** ما تغيّر في المستند منذ آخر حفظ ناجح، ولا شيء غيره. */
 data class DocumentChange(
