@@ -31,14 +31,16 @@ import android.widget.FrameLayout
 
 /** The icon. It shows no page of its own: the screen under it freezes. Up to Android 16 it steps aside and calls the assistant. From Android 17 the phone gives the picture only to a call from a page in front, so a page that shows nothing makes that call and leaves. */
 class Go : Activity() {
-    private val h = Handler(Looper.getMainLooper()); private var called = false
+    private val h = Handler(Looper.getMainLooper()); private var called = false; private var half: (() -> Unit)? = null
+    override fun onEnterAnimationComplete() { super.onEnterAnimationComplete(); if (half != null) h.postDelayed({ half?.invoke() }, 80) }
     override fun onCreate(b: Bundle?) { super.onCreate(b); val app = applicationContext
         // two quick presses are one: the second would only throw away the screen that was just frozen
         val n = intent.getIntExtra("again", 0); if (n == 0 && now() - last < 1300 || Sess.live?.shown == true) { finish(); return }; last = now(); live = this; val wait = P.wait(app) + if (intent.getBooleanExtra("tile", false)) 150 else 0; val held = Keep.held(app); val asks = P.way(app) == "ask"
         if (n > 0) seen = n
         // opened in half a screen all the same: the half is given back first, and only when the app under it has the whole screen again is it frozen
-        val half = isInMultiWindowMode || windowManager.let { val c = it.currentWindowMetrics.bounds; val m = it.maximumWindowMetrics.bounds; c.height() < m.height() * .92f || c.width() < m.width() * .92f }
-        val tile = intent.getBooleanExtra("tile", false); if (n == 0) { Sess.careful = tile && held && !asks; Sess.shade = tile }; if (half) { halves++; Sess.careful = held && !asks; if (n < 3) { finishAndRemoveTask(); again(app, n + 1, held && !asks); return } }
+        val cut = isInMultiWindowMode || windowManager.let { val c = it.currentWindowMetrics.bounds; val m = it.maximumWindowMetrics.bounds; c.height() < m.height() * .92f || c.width() < m.width() * .92f }
+        val tile = intent.getBooleanExtra("tile", false); if (n == 0) { Sess.careful = tile && held && !asks; Sess.shade = tile }; if (cut) { halves++; Sess.careful = held && !asks; if (n < 3) { // leaving before the split has finished opening makes the phone complain in a message over the screen: it opens, and is closed at once
+            setContentView(View(this)); half = { half = null; finishAndRemoveTask(); again(app, n + 1, held && !asks) }; h.postDelayed({ half?.invoke() }, 900); return } }
         if (asks || !held) { finish(); startActivity(Intent(app, if (asks) Ask::class.java else Main::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)); return }
         if (Build.VERSION.SDK_INT < 37) { finish(); call(if (n > 0) 120 else wait.toLong(), now(), app); return }
         window.setDecorFitsSystemWindows(false); window.statusBarColor = 0; window.navigationBarColor = 0; window.isNavigationBarContrastEnforced = false; setContentView(View(this)); ask(if (n > 0) 120 else wait.toLong(), now()) }
@@ -59,7 +61,7 @@ class Go : Activity() {
         /** Once more from the start, on its own and without the half. Should the phone not let it, the assistant is called directly. */
         private fun again(app: android.content.Context, n: Int, direct: Boolean) { val h = Handler(Looper.getMainLooper()); seen = 0; h.postDelayed({ runCatching { app.startActivity(Intent(app, Go::class.java).putExtra("again", n).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) }; if (direct) h.postDelayed({ if (seen < n) call(0, now(), app) }, 1200) }, 350) }
         /** The picture was taken while the screen was still moving: another one. */
-        fun more() { val g = live; if (g != null && !g.isFinishing) { g.called = false; g.h.removeCallbacksAndMessages(null); g.ask(260, now()) } else Handler(Looper.getMainLooper()).postDelayed({ Keep.me?.call() }, 260) }
+        fun more() { val g = live; if (g != null && !g.isFinishing) { g.called = false; g.h.removeCallbacksAndMessages(null); g.ask(340, now()) } else Handler(Looper.getMainLooper()).postDelayed({ Keep.me?.call() }, 340) }
         private fun sorry(c: android.content.Context) { runCatching { android.widget.Toast.makeText(c, "لم يجهز «قَبَس» بعد. أعد المحاولة بعد لحظات.", android.widget.Toast.LENGTH_LONG).show() } } }
 }
 
