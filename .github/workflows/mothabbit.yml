@@ -39,3 +39,30 @@ jobs:
         run: |
           adb=$ANDROID_HOME/platform-tools/adb; $adb logcat -d | gzip > dev/logcat.txt.gz; cd dev; git init -q -b out; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
           git add -A; git commit -qm "results"; git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" out:mothabbit-out-${{ matrix.api }}; test "$(cat code)" = 0
+  battery:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - run: bash lab/emu.sh 34
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: export PATH="$ANDROID_HOME/platform-tools:$PATH"; python3 .github/tools/battery-check.py measure mothabbit.apk battery.json 180; cat battery.json; python3 .github/tools/battery-check.py compare mothabbit-v battery.json
+      - uses: actions/upload-artifact@v4
+        with: { name: battery-json, path: battery.json }
+  release:
+    if: ${{ contains(github.event.head_commit.message, '[release]') }}
+    needs: [device, battery]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - uses: actions/download-artifact@v4
+        with: { name: battery-json }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mv mothabbit.apk Mothabbit-1.0.apk
+          gh release create mothabbit-v1.0 Mothabbit-1.0.apk battery.json --target mothabbit --title "سبب الرفض 1.0" --latest=false --notes "يسلّم ملف التطبيق إلى مثبّت الهاتف، ويكتب سبب الرفض كما يقوله الهاتف مع الحل (ly.emad.mothabbit). بلا إذن إنترنت. ملف التثبيت: Mothabbit-1.0.apk"
