@@ -110,7 +110,8 @@ jobs:
           - { part: cases, cls: ly.emad.matn.CaseTest, api: 34 }
           - { part: midad, cls: ly.emad.matn.MidadTest, api: 35 }
           - { part: midad, cls: ly.emad.matn.MidadTest, api: 36, name: midad36 }
-          - { part: old29, cls: "ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest,ly.emad.matn.FormatFlowTest", api: 29 }
+          - { part: old29, cls: "ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest", api: 29 }
+          - { part: format29, cls: ly.emad.matn.FormatFlowTest, api: 29 }
           - { part: a31, cls: "ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest", api: 31 }
           - { part: new36, cls: "ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.DataTest,ly.emad.matn.FlowTest", api: 36 }
           - { part: shrunk, cls: smoke, api: 34 }
