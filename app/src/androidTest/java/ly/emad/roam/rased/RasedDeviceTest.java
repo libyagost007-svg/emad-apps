@@ -1560,4 +1560,41 @@ public class RasedDeviceTest {
             Store.resetCodes(ctx, Codes.MADAR);
         }
     }
+
+    /**
+     * «رقمك ورصيدك» *121*1*1# غير مؤكد (مش في موقع ليبيانا): شارته «غير مؤكد»، وما ينبعتش إلا بعد شاشة التأكيد بسطرها الخاص،
+     * ولا يدخل في فحص الأكواد. و«هل تدعم الشريحة 4G؟» رسالة 4 لـ130 تتأكد قبل ما تنفتح.
+     */
+    @Test public void t70_unsureLibyanaCodesAskFirst() {
+        assertFalse("ما يدخلش في فحص الأكواد", checkListHas(Codes.LIBYANA, "*121*1*1#"));
+        replies.put("*121*1*1#", "رقمك 0920000002 ورصيدك 4.200 د.ل");
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            openServicesOn(s, "s3");
+            Ussd.sent.clear();
+            assertNotNull(find(s, "svc.رقمك ورصيدك"));
+            click(s, "svc.رقمك ورصيدك");
+            assertNotNull("غير مؤكد: تأكيد قبل أول كود", find(s, "sess.confirm"));
+            assertTrue(text(s, "sess.confirm.warn").contains("لم نجد هذا الكود في موقع ليبيانا"));
+            assertTrue(text(s, "sess.confirm.code").contains("*121*1*1#"));
+            assertFalse("ما انبعتش قبل التأكيد", sentAny("3|*121*1*1#"));
+            shot("70a-unsure-confirm");
+            click(s, "sess.confirm");
+            waitText(s, "sess.reply", "4.200");
+            assertTrue(sent("3|*121*1*1#"));
+        } finally {
+            replies.remove("*121*1*1#");
+        }
+        try (ActivityScenario<RasedActivity> s = ActivityScenario.launch(RasedActivity.class)) {
+            openServicesOn(s, "s3");
+            click(s, "svc.هل تدعم الشريحة 4G؟");
+            assertNotNull(find(s, "sess.confirm"));
+            String w = text(s, "sess.confirm.warn");
+            assertTrue(w, w.contains("لم نجد هذا الكود في موقع ليبيانا"));
+        }
+    }
+
+    static boolean checkListHas(int op, String code) {
+        for (String[] r : RasedActivity.checkList(ctx, op)) if (r[0].equals(code)) return true;
+        return false;
+    }
 }

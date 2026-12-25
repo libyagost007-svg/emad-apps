@@ -1365,7 +1365,7 @@ public class RasedActivity extends Activity {
         r.addView(col, Ui.lp(0, -2, 1));
         String shown = sv.form == Services.SMS ? (sv.smsBody.isEmpty() ? "" : "«" + sv.smsBody + "» ") + "لـ" + sv.smsTo : sv.form == Services.CALL ? "اتصال " + sv.code : sv.code.replace("NUMBER", "الرقم").replace("AMOUNT_DH", "القيمة").replace("PRICE", "السعر").replace("PIN", "الكرت");
         r.addView(Ui.text(this, Ui.ltr(shown), 11, Ui.bold, 0xFFC79A3E), Ui.margins(this, -2, -2, 8, 0, 8, 0));
-        int kc = sv.kind == Services.MONEY ? 0xFFFF9A8B : sv.kind == Services.ACT ? 0xFFE8C26A : 0xFF8FC9A3;
+        int kc = sv.unsure ? 0xFFFFC15A : sv.kind == Services.MONEY ? 0xFFFF9A8B : sv.kind == Services.ACT ? 0xFFE8C26A : 0xFF8FC9A3;
         TextView k = Ui.text(this, sv.badge(), 11, Ui.bold, kc);
         k.setPadding(dp(8), dp(3), dp(8), dp(3));
         k.setBackground(Ui.round(this, (kc & 0x00FFFFFF) | 0x1F000000, 0, 0, 10));
@@ -1548,7 +1548,7 @@ public class RasedActivity extends Activity {
         b.setTag("sess.confirm.box");
         b.setBackground(Ui.round(this, 0xFF1A1410, 0xFFFF6B7D, 1.2f, 20));
         boolean money = sess == null || sess.money() || pendLabel != null && Menu.blocked(pendLabel) || Services.moneyCue(reply);
-        TextView w = Ui.text(this, sess == null ? "هذا الكود ليس في قائمة التطبيق، وقد يكون مدفوعًا" : money ? "هذا مدفوع أو يغيّر إعدادات خطك، ولا يُرسل إلا بتأكيدك" : "للتأكد قبل الإرسال", 13, Ui.bold, 0xFFFF6B7D);
+        TextView w = Ui.text(this, sess == null ? "هذا الكود ليس في قائمة التطبيق، وقد يكون مدفوعًا" : sess.unsure ? "لم نجد هذا الكود في موقع ليبيانا، ولن يُرسل إلا بتأكيدك" : money ? "هذا مدفوع أو يغيّر إعدادات خطك، ولا يُرسل إلا بتأكيدك" : "للتأكد قبل الإرسال", 13, Ui.bold, 0xFFFF6B7D);
         w.setTag("sess.confirm.warn");
         b.addView(w);
         String what;
@@ -1967,6 +1967,8 @@ public class RasedActivity extends Activity {
         }
         for (String[] row : Codes.ALL[op]) {
             if (!row[2].isEmpty() || row[1].contains("رسالة") || !row[0].matches("\\*[0-9*]*#")) continue;
+            Services.Svc sv = Services.byCode(op, row[0]);
+            if (sv != null && sv.unsure) continue;               // غير مؤكد: ما ينطلبش من غير ما تضغطه أنت
             if (seen.add(row[0])) out.add(new String[]{row[0], row[1], "", ""});
         }
         return out;

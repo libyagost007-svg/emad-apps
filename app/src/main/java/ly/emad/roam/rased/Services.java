@@ -25,6 +25,8 @@ final class Services {
         final int op, group, kind, form;
         final String name, code, note;
         String smsTo = "", smsBody = "";
+        /** كود ما لقيناهش في موقع الشركة الرسمي: يتأكد قبل كل خطوة، وما يدخلش في أي طلب تلقائي. */
+        boolean unsure;
 
         Svc(int op, int group, String name, String code, int kind, int form, String note) {
             this.op = op; this.group = group; this.name = name; this.code = code; this.kind = kind; this.form = form; this.note = note == null ? "" : note;
@@ -33,7 +35,7 @@ final class Services {
         /** يلزمه تأكيد: فيه فلوس ولا يغيّر حاجة. */
         boolean money() { return kind != INQ; }
 
-        String badge() { return kind == INQ ? "استعلام" : kind == MONEY ? "مدفوع" : "يغيّر"; }
+        String badge() { return unsure ? "غير مؤكد" : kind == INQ ? "استعلام" : kind == MONEY ? "مدفوع" : "يغيّر"; }
 
         /** الخانات اللي لازم تتعبى قبل ما ينبعت (بالترتيب اللي في الكود). */
         List<String> fields() {
@@ -73,7 +75,7 @@ final class Services {
         add(L, I, "الرصيد والصلاحية", "*121#", INQ, USSD, "قائمة: الرصيد والصلاحية، الإنترنت، خدمات أخرى، اللغة");
         add(L, I, "باقاتي وحصتها", "*222#", INQ, USSD, "الحصة المتبقية: نت للكل، الصدارة، نت بلس، طالب+، قسطها");
         add(L, I, "كل الباقات المشترك فيها", "*222*1#", INQ, USSD, null);
-        add(L, I, "باقات نت بلس وستارز بلاي سبورت", "*222*4#", INQ, USSD, null);
+        add(L, I, "باقات نت بلس وستارز بلاي سبورت", "*222*4#", INQ, USSD, "يعرض كل باقاتك أيضًا");
         add(L, I, "الدقائق والرسائل والرصيد الإضافي", "*131#", INQ, USSD, null);
         add(L, I, "نقاطي", "*303#", INQ, USSD, "قائمة: رصيد النقاط، الباقات المتاحة، الاستبدال");
         add(L, I, "حالة تحويل كل المكالمات", "*#21#", INQ, USSD, null);
@@ -82,6 +84,9 @@ final class Services {
         add(L, I, "حالة التحويل عند عدم الرد", "*#61#", INQ, USSD, null);
         add(L, I, "حالة التحويل عند عدم توفر الخط", "*#004#", INQ, USSD, null);
         add(L, I, "حالة انتظار المكالمات", "*#43#", INQ, USSD, null);
+        // 25 ديسمبر (فيديو أرسله عماد، والمصدر موقع ليبيانا): اللي ما لقيناهش في الموقع «غير مؤكد»
+        add(L, I, "رقمك ورصيدك", "*121*1*1#", INQ, USSD, "لم يذكره موقع ليبيانا").unsure = true;
+        sms(L, I, "هل تدعم الشريحة 4G؟", "130", "4", INQ, "لم يذكره موقع ليبيانا، والتكلفة غير معلومة").unsure = true;
         call(L, I, "مركز التواصل", "150", INQ, "مجاني");
         call(L, I, "الخدمة الصوتية", "121", INQ, "1 ثم 1 للتعبئة بالكرت");
 
@@ -121,6 +126,8 @@ final class Services {
         add(L, C, "إيقاف انتظار المكالمات", "#43#", ACT, USSD, "مجاني");
         add(L, C, "تفعيل تنبيه المكالمات الفائتة", "*121*3*3*1*1*1*#", MONEY, USSD, "0.050 د.ل");
         add(L, C, "قائمة تنبيه المكالمات الفائتة", "*121*3*3#", MONEY, USSD, "0.050 د.ل");
+        add(L, C, "نوع تنبيه المكالمات الفائتة", "*121*3*3*1#", MONEY, USSD, "عند إغلاق الخط، أو إغلاقه وانشغاله، 0.050 د.ل");
+        add(L, C, "أنا متاح الآن", "*121*3*3*2#", MONEY, USSD, "رسالة لمن اتصل بك بأن خطك عاد متاحًا، 0.050 د.ل");
         sms(L, C, "إلغاء تنبيه المكالمات الفائتة", "133", "0", ACT, null);
         add(L, C, "تفعيل VoLTE", "*121*3*5#", ACT, USSD, "مجاني للأجهزة المدعومة");
         call(L, C, "اشتراك البريد الصوتي", "123", MONEY, "1 للاشتراك، 0.06 د.ل للدقيقة");
@@ -330,6 +337,7 @@ final class Services {
      */
     static boolean needsConfirm(Svc svc, boolean firstStep, String label, String reply) {
         if (svc == null) return true;                                   // كود مش معروف عندنا
+        if (svc.unsure) return true;                                    // مش في موقع الشركة: يتأكد كل خطوة
         if (svc.money()) return true;
         if (firstStep) return false;
         if (label != null && Menu.blocked(label)) return true;

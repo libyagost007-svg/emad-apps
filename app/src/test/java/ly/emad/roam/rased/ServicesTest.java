@@ -146,4 +146,30 @@ public class ServicesTest {
         assertEquals("10 د.ل", Services.priceIn(OFFER));
         assertNull(Services.priceIn("اختر الباقة"));
     }
+
+    /** أكواد ليبيانا الناقصة (25 ديسمبر): نفس أسماء حارس، واللي مش في موقع ليبيانا «غير مؤكد» ويتأكد كل خطوة. */
+    @Test public void libyanaCodesFromDec25() {
+        Services.Svc me = Services.byCode(Codes.LIBYANA, "*121*1*1#");
+        assertNotNull(me);
+        assertEquals("رقمك ورصيدك", me.name);
+        assertTrue(me.unsure);
+        assertEquals("غير مؤكد", me.badge());
+        assertTrue("غير مؤكد: تأكيد حتى في أول خطوة", Services.needsConfirm(me, true, null, null));
+        Services.Svc kind = Services.byCode(Codes.LIBYANA, "*121*3*3*1#"), back = Services.byCode(Codes.LIBYANA, "*121*3*3*2#");
+        assertNotNull(kind); assertNotNull(back);
+        assertEquals("نوع تنبيه المكالمات الفائتة", kind.name);
+        assertEquals("أنا متاح الآن", back.name);
+        assertTrue(kind.money() && back.money());
+        assertFalse(kind.unsure || back.unsure);
+        assertTrue(Services.needsConfirm(kind, true, null, null));
+        Services.Svc g4 = null;
+        for (Services.Svc x : Services.of(Codes.LIBYANA, Services.G_INQ)) if (x.form == Services.SMS && "130".equals(x.smsTo)) g4 = x;
+        assertNotNull(g4);
+        assertEquals("هل تدعم الشريحة 4G؟", g4.name);
+        assertEquals("4", g4.smsBody);
+        assertTrue(g4.unsure);
+        assertEquals("يعرض كل باقاتك أيضًا", Services.byCode(Codes.LIBYANA, "*222*4#").note);
+        // ما فيش كود للمدار تزاد، وما فيش كود غير مؤكد في «فحص الأكواد»
+        for (Services.Svc x : Services.of(Codes.MADAR, Services.G_INQ)) assertFalse(x.name, x.unsure);
+    }
 }
