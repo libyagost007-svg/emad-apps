@@ -52,6 +52,7 @@ object Icons {
     val tune = make("M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1M15 5v4M9 10v4M17 15v4")
     val eye = make("M3 12c2.500-4.200 5.500-6 9-6s6.500 1.800 9 6c-2.500 4.200-5.500 6-9 6s-6.500-1.800-9-6zM12 9.500a2.500 2.500 0 1 1 0 5a2.500 2.500 0 0 1 0-5z")
     val export = make("M12 4v11M8 11.500l4 4 4-4M5 14v6h14v-6")
+    val ahead = make("M5 12h14M13 6l6 6-6 6", mirror = true)
     val minus = make("M5 12h14")
     val forward = make("M10 6l6 6-6 6", mirror = true)
 }

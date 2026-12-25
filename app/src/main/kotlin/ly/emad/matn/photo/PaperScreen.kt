@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -155,7 +156,7 @@ import ly.emad.matn.ui.tones
 
 /** ينتقل بين الصفحات. يظهر إذا كانت أكثر من واحدة. */
 @Composable private fun Pager(vm: PaperViewModel) { val l = vm.state.order; if (l.size < 2) return; val i = l.indexOf(vm.page?.n)
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { IconBtn(Icons.back, stringResource(R.string.page_prev), if (i > 0) tones.primary else tones.line, enabled = i > 0 && !vm.busy) { vm.go(l[i - 1]) }; Text(pages(vm), color = tones.ink, style = Type.small); IconBtn(Icons.forward, stringResource(R.string.page_next), if (i < l.lastIndex) tones.primary else tones.line, enabled = i < l.lastIndex && !vm.busy) { vm.go(l[i + 1]) } } }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { IconBtn(Icons.back, stringResource(R.string.page_prev), if (i > 0) tones.primary else tones.line, enabled = i > 0 && !vm.busy) { vm.go(l[i - 1]) }; Text(pages(vm), color = tones.ink, style = Type.small); IconBtn(Icons.ahead, stringResource(R.string.page_next), if (i < l.lastIndex) tones.primary else tones.line, enabled = i < l.lastIndex && !vm.busy) { vm.go(l[i + 1]) } } }
 
 @Composable private fun ColumnScope.Way(vm: PaperViewModel, p: PageState, back: () -> Unit, retake: () -> Unit, options: () -> Unit) {
     val c = LocalContext.current; val bad = p.flaws.firstOrNull(); val warn = bad != null && !vm.accepted && p.words() > 0
@@ -244,7 +245,8 @@ private val YELLOW = Color(0xFFFFE27A)
         Row(Modifier.fillMaxWidth().background(tones.surface).padding(horizontal = 10.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { IconBtn(Icons.close, stringResource(R.string.close_word), size = 18.dp) { fixing = false }
             BasicTextField(v, { if (it.text.length <= 200) v = it.copy(text = it.text.replace('\n', ' ')) }, Modifier.weight(1f).heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp)).border(1.dp, tones.primary, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 14.dp).focusRequester(focus).semantics { contentDescription = hint }, singleLine = true, textStyle = Type.item.copy(color = tones.ink, textDirection = TextDirection.Content, fontSize = 17.sp), cursorBrush = SolidColor(tones.primary), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { vm.settle(v.text) }))
             MainButton(stringResource(R.string.save), enabled = !vm.busy) { vm.settle(v.text) } } }
-    else Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp)) {
+    else Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp)) { val big = LocalDensity.current.fontScale > 1.3f   // ثلاثة أزرار بخط كبير لا يسعها سطر
         QuietButton(stringResource(R.string.create_doc), Modifier.fillMaxWidth(), Icons.docs) { if (!vm.busy) create() }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { QuietButton(stringResource(R.string.review_next), Modifier.weight(1f)) { if (!vm.busy) vm.move(1) }; QuietButton(stringResource(R.string.review_fix), Modifier.weight(1f), Icons.pen) { fixing = true }; MainButton(stringResource(R.string.review_ok), Modifier.weight(1f), Icons.check, enabled = !vm.busy) { vm.settle(null) } } }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { QuietButton(stringResource(R.string.review_next), Modifier.weight(1f)) { if (!vm.busy) vm.move(1) }; QuietButton(stringResource(R.string.review_fix), Modifier.weight(1f), Icons.pen) { fixing = true }; if (!big) MainButton(stringResource(R.string.review_ok), Modifier.weight(1f), Icons.check, enabled = !vm.busy) { vm.settle(null) } }
+        if (big) MainButton(stringResource(R.string.review_ok), Modifier.fillMaxWidth(), Icons.check, enabled = !vm.busy) { vm.settle(null) } }
 }
