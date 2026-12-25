@@ -34,6 +34,7 @@ jobs:
       - name: Logic tests, the phone build, the test build
         run: |
           chmod +x gradlew; mkdir -p out dev a
+          for i in 1 2 3; do ./gradlew --no-daemon -q compileDebugJavaWithJavac > dev/first.txt 2>&1 && break; grep -q 'status code 429\|Could not GET\|Could not resolve' dev/first.txt || break; echo 'package site busy, trying again'; sleep 40; done
           ./gradlew --no-daemon -q --continue testDebugUnitTest assembleRelease assembleDebug assembleDebugAndroidTest 2>&1 | grep -vE "^w: |^warning" | tee dev/build.txt | head -150; C=${PIPESTATUS[0]}
           python3 - <<'PY' | tee dev/logic.txt
           import glob, xml.etree.ElementTree as ET
