@@ -1,0 +1,6 @@
+<resources>
+    <string name="app">مَدّ</string>
+    <string name="a11y_name">مَدّ: الوضع الكامل</string>
+    <string name="a11y_about">يتيح بدء السحبة من حافة الشاشة نفسها، وظهور الستارة على شاشة القفل، وزري لقطة الشاشة والقفل. لا يقرأ التطبيق محتوى شاشتك ولا ما تكتبه.</string>
+    <string name="notes_name">مَدّ: الإشعارات والموسيقى</string>
+</resources>
