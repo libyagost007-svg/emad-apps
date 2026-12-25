@@ -1,0 +1,42 @@
+D/AndroidRuntime( 3990): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+I/AndroidRuntime( 3990): Using default boot image
+I/AndroidRuntime( 3990): Leaving lock profiling enabled
+D/AndroidRuntime( 3990): Calling main entry com.android.commands.am.Am
+I/SadaDiag( 4004): [رد-تطبيق] ما قدرتش نحدد لحظة الرد — التسجيل كامل
+I/SadaAsr ( 4004): init /data/user/0/ly.emad.sada/no_backup/asr-turbo.bin -> 0x7773860f53a0
+I/SadaAsr ( 4004): transcribed 59592ms audio (15072ms after squeezing silences) in 56435ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaTest( 4004): سكوت+كلام+سكوت: 19s السلام عليكم يا خالد. الحوالة وصلت للمصرف اليوم الصبح. مية ألف دينار. والفرع في بنغازي يفتح بكرة الساعة ثمانية. | 
+I/SadaDiag( 4004): [تحرير] انحفظ rec_edit_1798190858434.ogg 4631 بايت، 2000مل
+I/SadaDiag( 4004): [تحرير] انحفظ rec_edit_1798190859721.ogg 16381 بايت، 8033مل
+I/SadaDiag( 4004): [تحرير] انحفظ rec_edit_1798190864129.ogg 4609 بايت، 2016مل
+I/SadaDiag( 4004): [مكتبة] صدى=3 سامسونج/مجلدات=5 مجلد_مختار(كيوب)=0
+I/SadaDiag( 4004): [تحرير] انحفظ rec_edit_1798191045929.ogg 678947 بايت، 322050مل
+I/SadaDiag( 4004): [تشغيل] بعيد: السبيكر
+I/SadaDiag( 4004): [سرعة] فتح المشغل 697مل (التجهيز 627مل)
+I/SadaDiag( 4004): [مكتبة] القائمة بانت في 0 مل (3 تسجيل)
+I/SadaDiag( 4004): [خدمة] المراقبة شغالة بإشعار (الموصّل مش مفعّل)
+I/SadaDiag( 4004): [اسم] فهرس جهات الاتصال: 3 رقم
+I/SadaDiag( 4004): [اسم] الأسماء جت بعد العرض في 41 مل (0 بحث بطيء)
+I/SadaDiag( 4004): [مكتبة] صدى=3 سامسونج/مجلدات=5 مجلد_مختار(كيوب)=0
+I/SadaDiag( 4004): [مكتبة] القراءة كاملة: 8 تسجيل في 41 مل
+I/SadaDiag( 4004): [كيوب] الشريحة لـ5 ملف من سجل المكالمات، بدون فك، في 7 مل
+I/SadaTest( 4004): أيقونة الخط: خط|app:com.google.android.dialer
+I/SadaDiag( 4004): [مكتبة] صدى=3 سامسونج/مجلدات=5 مجلد_مختار(كيوب)=0
+I/SadaDiag( 4004): [تشغيل] بعيد: السبيكر
+I/SadaDiag( 4004): [سرعة] فتح المشغل 228مل (التجهيز 196مل)
+I/SadaAsr ( 4004): transcribed 14597ms audio (14597ms after squeezing silences) in 55057ms, 1 segments, skipped 0 quiet chunks, threads=3
+I/SadaDiag( 4004): [تفريغ] تم (داخلي): 1 مقطع، 14 ث صوت في 55 ث — seed_829050562855.ogg
+I/SadaTest( 4004): التفريغ (55 ث): السلام عليكم يا خالد. الحوالة وصلت للمصرف اليوم الصبح. مية ألف دينار. والفرع في بنغازي يفتح بكرة الساعة ثمانية. 
+I/SadaDiag( 4004): [خط] مكالمة تطبيق مرّت على نظام الاتصال (مش شريحة) — نخلّوها لكاشف التطبيقات
+I/SadaTest( 4004): مكالمة تطبيق ذاتية: أندرويد بلّغ مكالمة جارية=true، مكالمة شريحة=false
+I/SadaDiag( 4004): [بدء] مصدر=عادي صيغة=0 INCALL=true سبيكر=false إذن_مايك=true
+I/SadaDiag( 4004): [خط] طريقة كيوب: مصدر التعرف على الصوت، الموصّل=مفعّل
+I/SadaDiag( 4004): [تشغيل] نجح على المصدر 6
+I/SadaDiag( 4004): [تطبيق] التسجيل اللي بدا كخط طلع مكالمة واتساب — تحوّل
+I/SadaDiag( 4004): [النظام] مصدر=6 مكتوم=false
+I/SadaDiag( 4004): [انتهى] أعلى_صوت=8 (الحد 450) المدة=3306مل الحجم=5553 بايت → صامت (المايك مكتوم أثناء المكالمة)
+I/SadaDiag( 4004): [حفظ] انحفظ في المكتبة: rec_20261225_093812_550.ogg 5553 بايت
+I/SadaDiag( 4004): [رد-تطبيق] ما قدرتش نحدد لحظة الرد — التسجيل كامل
+I/SadaDiag( 4004): [صدى8] 3 ث، موازنة ونطاق لكل جملة، الكلام 63.8 كيلوبت، الملف 1.10 كيلوبت (5553 ← 446 بايت) في 330 مل
+I/SadaTest( 4004): التسجيلات قبل 0 بعد 0
+I/AndroidRuntime( 3990): VM exiting with result code 0.
