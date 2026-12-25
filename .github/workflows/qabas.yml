@@ -89,15 +89,15 @@ jobs:
           - { part: flow36, gpu: swangle_indirect, cls: FlowTest, api: 36 }
           - { part: flow34, gpu: swangle_indirect, cls: FlowTest, api: 34 }
           - { part: cases, cls: CaseTest, api: 37.2 }
-          - { part: cases36, gpu: lavapipe, cls: CaseTest, api: 36 }
-          - { part: cases34, extra: "-feature -Vulkan", cls: CaseTest, api: 34 }
+          - { part: cases36, gpu: swangle_indirect, cls: CaseTest, api: 36 }
+          - { part: cases34, gpu: swangle_indirect, cls: CaseTest, api: 34 }
           - { part: ask, cls: AskTest, api: 37.2 }
-          - { part: ask34, cls: AskTest, api: 34 }
-          - { part: read, cls: ReadTest, api: 36 }
+          - { part: ask34, gpu: swangle_indirect, cls: AskTest, api: 34 }
+          - { part: read, gpu: swangle_indirect, cls: ReadTest, api: 36 }
           - { part: screens, cls: ScreensTest, api: 37.2 }
-          - { part: screens36ar, extra: "-feature -GLDirectMem", cls: ScreensTest, api: 36, lang: ar-LY }
+          - { part: screens36ar, gpu: swangle_indirect, cls: ScreensTest, api: 36, lang: ar-LY }
           - { part: file, cls: smoke, api: 37.2 }
-          - { part: file34, cls: smoke, api: 34 }
+          - { part: file34, gpu: swangle_indirect, cls: smoke, api: 34 }
           - { part: battery, cls: battery, api: 34 }
     steps:
       - id: sel

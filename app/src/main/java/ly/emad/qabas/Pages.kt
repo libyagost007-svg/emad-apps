@@ -21,7 +21,9 @@ import ly.emad.qabas.Look.lp
 class Pin : Activity() {
     private var pic: Bitmap? = null; private var small = false
     override fun onCreate(b: Bundle?) { super.onCreate(b); live = this; pic = Pages.load(this, intent); val p = pic; if (p == null) { finish(); return }; val v = ImageView(this); v.setImageBitmap(p); v.scaleType = ImageView.ScaleType.FIT_CENTER; v.setBackgroundColor(Look.NIGHT); v.contentDescription = "الجزء المثبّت"; v.setOnClickListener { finish() }; setContentView(v); setPictureInPictureParams(params()) }
-    private fun params() = PictureInPictureParams.Builder().setAspectRatio(pic!!.let { val r = it.width / it.height.toFloat(); if (r > 2.35f) Rational(235, 100) else if (r < .43f) Rational(43, 100) else Rational(it.width, it.height) }).build()
+    /** The hint says where the piece stands on the page, so that it shrinks into the small window itself, with no app icon in between. */
+    private fun params(): PictureInPictureParams { val a = pic!!.let { val r = it.width / it.height.toFloat(); if (r > 2.35f) Rational(235, 100) else if (r < .43f) Rational(43, 100) else Rational(it.width, it.height) }; val o = PictureInPictureParams.Builder().setAspectRatio(a); val v = window.decorView; val W = v.width; val H = v.height
+        if (W > 0 && H > 0 && !small) { val r = a.toFloat(); val w = minOf(W.toFloat(), H * r); val h = w / r; val l = ((W - w) / 2).toInt(); val t = ((H - h) / 2).toInt(); o.setSourceRectHint(android.graphics.Rect(l, t, l + w.toInt(), t + h.toInt())) }; return o.build() }
     override fun onResume() { super.onResume(); if (!small && pic != null) window.decorView.post { if (!isFinishing && !small) small = runCatching { enterPictureInPictureMode(params()) }.getOrDefault(false) } }
     override fun onPictureInPictureModeChanged(y: Boolean, c: android.content.res.Configuration) { super.onPictureInPictureModeChanged(y, c); if (y) small = true }
     override fun onStop() { super.onStop(); if (small) finish() }

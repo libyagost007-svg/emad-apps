@@ -32,7 +32,9 @@ import android.widget.FrameLayout
 /** The icon. It shows no page of its own: the screen under it freezes. Up to Android 16 it steps aside and calls the assistant. From Android 17 the phone gives the picture only to a call from a page in front, so a page that shows nothing makes that call and leaves. */
 class Go : Activity() {
     private val h = Handler(Looper.getMainLooper()); private var called = false
-    override fun onCreate(b: Bundle?) { super.onCreate(b); live = this; val app = applicationContext; val wait = P.wait(app) + if (intent.getBooleanExtra("tile", false)) 250 else 0
+    override fun onCreate(b: Bundle?) { super.onCreate(b); val app = applicationContext
+        // two quick presses are one: the second would only throw away the screen that was just frozen
+        if (now() - last < 1300 || Sess.live?.shown == true) { finish(); return }; last = now(); live = this; val wait = P.wait(app) + if (intent.getBooleanExtra("tile", false)) 250 else 0
         if (P.way(app) == "ask" || !Keep.held(app)) { finish(); startActivity(Intent(app, if (P.way(app) == "ask") Ask::class.java else Main::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)); return }
         if (Build.VERSION.SDK_INT < 37) { finish(); call(wait.toLong(), now()); return }
         window.setDecorFitsSystemWindows(false); window.statusBarColor = 0; window.navigationBarColor = 0; window.isNavigationBarContrastEnforced = false; setContentView(View(this)); ask(wait.toLong(), now()) }
@@ -40,7 +42,7 @@ class Go : Activity() {
     override fun onStop() { super.onStop(); finish() }
     override fun onDestroy() { if (live === this) live = null; h.removeCallbacksAndMessages(null); super.onDestroy() }
     override fun finish() { super.finish(); @Suppress("DEPRECATION") overridePendingTransition(0, 0) }
-    companion object { @Volatile private var live: Go? = null; private fun now() = android.os.SystemClock.uptimeMillis()
+    companion object { @Volatile private var live: Go? = null; private var last = -9999L; private fun now() = android.os.SystemClock.uptimeMillis()
         /** The picture is here: the empty page has done its work. */
         fun leave() { live?.finish() }
         /** Right after an update or a restart the phone may still be starting the assistant: it is waited for, not missed. */

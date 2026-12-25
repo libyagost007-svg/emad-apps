@@ -17,7 +17,11 @@ def until(f,s=20):
 def up(): return "qabas-board" in sh("dumpsys window windows") or f"{P}/{P}.Ask" in sh("dumpsys window windows")
 API=int(sh("getprop ro.build.version.sdk").strip() or 0)
 def press(*names):
-    x=sh("uiautomator dump /sdcard/u.xml >/dev/null; cat /sdcard/u.xml")
+    x=""
+    for _ in range(4):
+        m=sh("rm -f /data/local/tmp/u.xml; uiautomator dump /data/local/tmp/u.xml 2>&1"); x=sh("cat /data/local/tmp/u.xml")
+        if "<node" in x: break
+        print("   dump:",m.strip()[:200]); time.sleep(1.5)
     for n in names:
         for m in re.finditer(r'<node [^>]*>',x):
             t=m.group(0); w=re.search(r' text="([^"]*)"',t).group(1); d=re.search(r'content-desc="([^"]*)"',t).group(1)

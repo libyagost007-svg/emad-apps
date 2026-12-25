@@ -98,8 +98,15 @@ object Reader {
     private fun ascii(s: String) = s.any { it in '0'..'9' || it in 'A'..'Z' || it in 'a'..'z' }
     private fun old(s: String) = s.any { it in '٠'..'٩' || it in '۰'..'۹' }
 
+    /** How steep the edges of the letters are, 0 to 1. Clear writing has .8, a picture blown up from a third of its size .3. */
+    private fun sharp(im: Bitmap, b: RectF): Float { val x = b.left.toInt().coerceIn(0, im.width - 2); val y = b.top.toInt().coerceIn(0, im.height - 1); val w = (b.right.toInt() - x).coerceIn(2, im.width - x); val h = (b.bottom.toInt() - y).coerceIn(1, im.height - y); val p = IntArray(w * h); im.getPixels(p, 0, w, x, y, w, h)
+        val g = IntArray(p.size) { ((p[it] shr 16 and 255) * 77 + (p[it] shr 8 and 255) * 150 + (p[it] and 255) * 29) shr 8 }; val (lo, hi) = ends(g); if (hi - lo < 8) return 1f
+        val d = IntArray(256); var n = 0; for (r in 0 until h) for (c in 1 until w) { d[abs(g[r * w + c] - g[r * w + c - 1])]++; n++ }; var k = n / 100; for (i in 255 downTo 0) { k -= d[i]; if (k < 0) return i / (hi - lo).toFloat() }; return 0f }
+
     /** A number is trusted when three looks at it agree and no digit was weak in all of them. Gives the places to be checked. */
     private fun doubt(c: Context, im: Bitmap, box: RectF, t: Tok): Pair<Set<Int>, String?> {
+        // a blurred picture is never trusted with a number, however much the looks agree
+        if (sharp(im, box) < .335f) return t.g.indices.toSet() to null
         val weak = t.g.indices.filter { t.g[it].p < .72f && !Order.rtl(t.g[it].c) }.toMutableSet(); var alt: String? = null
         val looks = listOf(latin(c, cut(im, box, 0f, 0f), 1.12f), latin(c, cut(im, box, box.height() * .1f, box.height() * .14f)))
         // all three the same, and one of them firm throughout: a single soft digit is then no reason to stop him (0 wrong in 1,927 clear and poor numbers)
@@ -123,8 +130,8 @@ object Reader {
         for (k in t) { val at = bySight.indexOf(k); val l = if (at == 0) z.left else X((bySight[at - 1].b + k.a) / 2); val r = if (at == bySight.size - 1) z.right else X((k.b + bySight[at + 1].a) / 2); val box = room(k, l, r, z, ::X)
             if (ascii(k.s) && k.s.count { Order.rtl(it) } * 3 < k.s.length) { val g = mend(latin(c, cut(im, box, 0f, ay))); val n = Tok(g.filter { it.c != ' ' }.ifEmpty { k.g }); val fits = Order.alike(n.s, k.s) >= .5f || k.p < .6f
                 val w = if (fits) n else k; val (bad, alt) = if (w.s.count { it.isDigit() } >= 3) doubt(c, im, box, w) else emptySet<Int>() to null; out += Match.Word(w.s, box.left, box.right, w.p, if (fits) bad else w.s.indices.toSet(), alt) }
-            // old Arabic digits have no second reader yet: always to be checked
-            else out += Match.Word(k.s, box.left, box.right, k.p, if (old(k.s)) k.s.indices.filter { old(k.s[it].toString()) }.toSet() else emptySet()) }
+            // old Arabic digits have no second reader yet: always to be checked. Their zero is a dot
+            else out += Match.Word(if (k.s.count { old(it.toString()) } >= 2 && k.s.all { old(it.toString()) || it in ".·•" }) k.s.map { if (it in ".·•") '٠' else it }.joinToString("") else k.s, box.left, box.right, k.p, if (old(k.s)) k.s.indices.filter { old(k.s[it].toString()) || k.s[it] in ".·•" }.toSet() else emptySet()) }
         return ordered(c, im, z, out)
     }
     /** Inside an Arabic line: Latin words with the numbers after them run from left to right, and one number that was cut in two is one again. */

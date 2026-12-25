@@ -32,7 +32,7 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, whole: 
     private var offers: List<Offer> = emptyList(); private var active = 0; private var busy = false; private var pending: Aim.Goal? = null; private var gone = false; private var turn = 0
     private var fixed: String? = null; private var moved = false
     /** For the tests: what is chosen now, and what would be copied. */
-    val chosen get() = if (till < from) "" else join(); val target get() = offers.getOrNull(active)?.let { fixed ?: it.text } ?: ""; val sure get() = offers.getOrNull(active)?.bad?.isEmpty() ?: false; val own get() = till >= from && flat.subList(from, till + 1).all { it.w.own }; val ready get() = scene.rows != null && !busy; val said get() = offers.map { it.label }; var last = ""; private set
+    val chosen get() = if (till < from) "" else join(); val target get() = offers.getOrNull(active)?.let { fixed ?: it.text } ?: ""; val sure get() = offers.getOrNull(active)?.bad?.isEmpty() ?: false; val own get() = till >= from && flat.subList(from, till + 1).all { it.w.own }; val ready get() = scene.rows != null && !busy; val said get() = offers.map { it.label }; var last = ""; private set; var trace = ""; private set
 
     init {
         Look.init(c); layoutDirection = LAYOUT_DIRECTION_RTL; addView(ice, LayoutParams(Look.FULL, Look.FULL))
@@ -65,8 +65,8 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, whole: 
     /** Reads the meant lines and marks the meant words. */
     private fun take(g0: Aim.Goal, quiet: Boolean = false, keep: Boolean = false) {
         val g = again?.invoke() ?: g0; again = null; goal = g; val me = ++turn; val dp = c.dp(1f) * (scene.shown.width / width.toFloat().coerceAtLeast(1f)).coerceAtLeast(.5f); val rows = scene.rows!!
-        if (g.rows.isEmpty()) { flat = emptyList(); from = 0; till = -1; frame = if (g.how == Aim.How.TOUCH) null else clip(g.box); if (frame == null) { idle("لا يوجد نص هنا", "مرّر إصبعك على رقم أو نص، أو ارسم دائرة حول جزء من الشاشة."); return }; mark(); empty("لم يُعثر على نص هنا", "يمكنك نسخ هذا الجزء صورةً أو حفظه أو مشاركته."); return }
-        busy = true; if (!quiet) reading()
+        if (g.rows.isEmpty()) { trace = "${g.how} nothing at ${g.box.l.toInt()},${g.box.t.toInt()},${g.box.r.toInt()},${g.box.b.toInt()}"; flat = emptyList(); from = 0; till = -1; frame = if (g.how == Aim.How.TOUCH) null else clip(g.box); if (frame == null) { idle("لا يوجد نص هنا", "مرّر إصبعك على رقم أو نص، أو ارسم دائرة حول جزء من الشاشة."); return }; mark(); empty("لم يُعثر على نص هنا", "يمكنك نسخ هذا الجزء صورةً أو حفظه أو مشاركته."); return }
+        busy = true; trace = "${g.how} rows=${g.rows} box=${g.box.l.toInt()},${g.box.t.toInt()},${g.box.r.toInt()},${g.box.b.toInt()} quiet=$quiet"; if (!quiet) reading()
         scene.read(order(g.rows, rows)) { lines -> busy = false; if (me != turn || gone) return@read
             val all = ArrayList<Ref>(); val yes = ArrayList<Int>()
             for ((k, ws) in lines) { val at = all.size; for (w in ws) all += Ref(k, w); val b = ws.map { Box(it.x0, rows[k].t, it.x1, rows[k].b) }; for (i in Aim.words(g, b, { n -> ws[n].text.count { it.isDigit() } >= 2 }, dp)) yes += at + i }
