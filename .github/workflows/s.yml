@@ -1,0 +1,10 @@
+name: madd page shots
+on: { push: { branches: [madd-shots] } }
+permissions: { contents: write }
+env: { GH_TOKEN: "${{ github.token }}" }
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm i --no-save playwright-core@1.55.0 >/dev/null 2>&1; node shot.mjs || true; bash lab/push.sh shots dev

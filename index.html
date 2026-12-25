@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>معاينة ستارة مَدّ</title>
+<meta name="claude:search" content="Interactive Arabic preview of a phone control shade that rises from the bottom edge with a thumb swipe. The reader drags the shade up on a drawn phone, moves brightness and volume, presses the buttons, and reads what each button does, how bank apps are handled and what happens in special cases. Deep sea green with pearl; also called a bottom control center mock-up.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--sea:#0A2328;--ink:#05171B;--teal:#17434A;--pearl:#F1E9DA;--aqua:#7FD9CB;--mut:#9DBBB8;--coral:#FF9B7B}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sea);color:var(--pearl);font:400 17px/1.6 Tajawal,"Segoe UI",Tahoma,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--aqua);outline-offset:3px}
+h1{font-size:clamp(34px,6vw,50px);line-height:1.1;margin:0 0 10px;font-weight:800}
+h2{font-size:clamp(25px,4vw,34px);line-height:1.2;margin:0 0 14px;font-weight:800;text-wrap:balance}
+p{margin:0 0 12px;max-width:62ch}
+.band{padding:clamp(28px,5vw,60px) max(5vw,16px)}.in{max-width:1100px;margin:auto}
+.top{background:linear-gradient(#0E3139,#0A2328 70%)}
+.hero{display:grid;gap:28px;align-items:center;justify-items:center}
+.side{width:100%}
+@media(min-width:860px){.hero{grid-template-columns:minmax(0,1fr) 400px}}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}.seg button{min-height:44px;padding:0 16px;border-radius:22px;background:#12363D;font-weight:500}.seg button[aria-pressed=true]{background:var(--pearl);color:var(--ink);font-weight:700}
+.lab{color:var(--mut);font-size:15px;margin:10px 0 0}
+/* phone */
+.ph{position:relative;width:min(372px,calc(100vw - 24px));aspect-ratio:372/790;border-radius:34px;background:#0b0d0e;padding:8px;box-shadow:0 0 0 1.5px #59696b,0 24px 50px #0008;touch-action:none;user-select:none;-webkit-user-select:none}
+.scr{position:absolute;inset:8px;border-radius:27px;overflow:hidden;background:linear-gradient(170deg,#D8C7B6 0,#B08E86 34%,#5C5F75 68%,#2A3850)}
+.hill{position:absolute;inset:auto -10% 0;height:46%;width:120%}
+.st{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;padding:10px 20px;font-size:13px;font-weight:700;color:#fff}
+.homeapps{position:absolute;inset:auto 18px 74px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px 6px;justify-items:center;color:#fff;font-size:12px;text-align:center}
+.ai{width:50px;height:50px;border-radius:17px;display:grid;place-items:center;margin:0 auto 4px}.ai svg{width:26px}
+.nav{position:absolute;inset:auto 0 0;height:44px;display:flex;justify-content:space-around;align-items:center;color:#fff;z-index:1}
+.nav.g{height:20px}.nav.g i{width:34%;height:4px;border-radius:3px;background:#fff}
+.nav b{width:16px;height:16px;border:2px solid #fff;border-radius:4px}.nav b:nth-child(1){border-width:0 2px;width:14px;height:14px;border-radius:0}.nav b:nth-child(3){border:0;border-inline-start:2px solid #fff;border-top:2px solid #fff;transform:rotate(45deg);border-radius:0;width:12px;height:12px}
+.grip{position:absolute;z-index:5;height:4px;border-radius:3px;background:var(--aqua);opacity:.9;transition:opacity .2s}
+.zone{position:absolute;z-index:6;inset:auto 0 0;height:110px;touch-action:none}
+.dim{position:absolute;inset:0;background:#03101399;opacity:0;pointer-events:none;z-index:7}
+.shade{position:absolute;inset:auto 0 0;z-index:8;transform:translateY(105%);color:var(--pearl);touch-action:none}
+.shade>svg{display:block;width:100%;height:34px;margin-bottom:-1px}
+.body{background:linear-gradient(#11383FF7,#081E23FB 60%);padding:0 16px 14px}
+.row{display:flex;align-items:center;gap:12px}
+.clock{font-size:46px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.sm{font-size:14px;color:var(--mut)}
+.pill{display:inline-flex;gap:6px;align-items:center;font-size:14px;font-weight:500}.pill svg,.sl svg,.md svg{width:20px;height:20px}
+.md{background:#ffffff0f;border-radius:20px;padding:9px 12px;margin:10px 0 6px}
+.art{width:46px;height:46px;border-radius:13px;background:conic-gradient(from 210deg,#FF9B7B,#F1E9DA,#7FD9CB,#17434A,#FF9B7B);flex:none}
+.md button{width:40px;height:44px;display:grid;place-items:center}
+.sl{display:grid;grid-template-columns:44px 1fr 42px;align-items:center;height:46px}
+.sl>button{width:44px;height:44px;display:grid;place-items:center}
+.tr{height:44px;display:flex;align-items:center;cursor:pointer;touch-action:none}
+.tr i{display:block;height:7px;border-radius:5px;background:#ffffff1f;width:100%;position:relative}
+.tr i b{position:absolute;inset:0 0 0 auto;border-radius:5px;background:linear-gradient(270deg,var(--aqua),var(--pearl))}
+.tr i b:after{content:"";position:absolute;left:-9px;top:-6px;width:19px;height:19px;border-radius:50%;background:var(--pearl);box-shadow:0 2px 6px #0007}
+.pc{font-size:14px;text-align:center;font-variant-numeric:tabular-nums;color:var(--mut)}
+.gr{display:grid;grid-template-columns:repeat(5,1fr);gap:8px 4px;margin-top:6px}
+.t{display:grid;justify-items:center;gap:3px;font-size:13px;line-height:1.2;position:relative}
+.t span{width:52px;height:52px;border-radius:19px;background:#ffffff12;display:grid;place-items:center;transition:background .18s,color .18s,transform .12s}
+.t svg{width:25px;height:25px}.t:active span{transform:scale(.92)}
+.t[aria-pressed=true] span{background:var(--pearl);color:var(--ink)}
+.t em{position:absolute;top:3px;left:calc(50% - 25px);width:17px;height:17px;color:var(--aqua);display:grid}.t em svg{width:17px;height:17px;stroke-width:2.3}
+.t[aria-pressed=true] em{color:#0c5a55}
+.ap{border-top:1px solid #ffffff14;margin-top:10px;padding-top:10px}.ap .t span{border-radius:17px}
+.dots{display:flex;gap:6px;justify-content:center;padding-top:9px}.dots i{width:6px;height:6px;border-radius:3px;background:#ffffff35;transition:width .2s}.dots i.on{width:18px;background:var(--pearl)}
+.pg{display:none}.pg.on{display:block}
+.n{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;background:#ffffff0f;border-radius:18px;padding:9px 11px;margin-bottom:7px;font-size:14px;line-height:1.35}
+.n .ai{width:40px;height:40px;border-radius:13px;margin:0}.n .ai svg{width:21px}.n button{width:36px;height:44px;display:grid;place-items:center}.n button svg{width:18px;height:18px}
+.wide{width:100%;height:48px;border-radius:24px;background:var(--pearl);color:var(--ink);font-weight:700}
+.toast{position:absolute;inset:auto 24px 60px;z-index:12;background:var(--pearl);color:var(--ink);border-radius:18px;padding:10px 14px;font-size:14px;font-weight:500;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}.toast.on{opacity:1}
+svg.i{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* lists */
+.pearl{background:var(--pearl);color:var(--ink)}
+.two{display:grid;gap:26px}@media(min-width:760px){.two{grid-template-columns:1fr 1fr}}
+.k{list-style:none;margin:0;padding:0}.k li{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:10px 0;border-top:1px solid #0A232820;align-items:start}.k svg{width:26px;height:26px;margin-top:1px}
+.k b{font-weight:700}.k small{display:block;font-size:15px;line-height:1.45;opacity:.78}
+.q{display:grid;gap:0 40px}@media(min-width:760px){.q{grid-template-columns:1fr 1fr}}
+.q div{padding:13px 0;border-top:1px solid #ffffff1c}.q b{display:block;font-weight:700}.q span{color:#C5D8D5;font-size:16px;line-height:1.5;display:block}
+.screens{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px}
+.as{background:#081E23;border-radius:26px;padding:18px 16px;display:flex;flex-direction:column;min-height:480px;gap:12px}
+.as h3{margin:0;font-size:21px;line-height:1.2}.as .grow{flex:1}
+.card{background:#12363D;border-radius:20px;padding:13px 15px;font-size:15px;line-height:1.45}.card b{font-size:17px}
+.ln{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px}
+.sw{width:48px;height:28px;border-radius:14px;background:var(--aqua);position:relative;flex:none}.sw:after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:var(--ink);top:3px;left:3px}.sw.o{background:#ffffff26}.sw.o:after{left:23px;background:#fff}
+.b2{display:grid;grid-template-columns:1fr 1fr;gap:9px}.b2 div{background:#17434A;border-radius:18px;padding:13px;text-align:center;font-weight:700;font-size:15px}
+.big{background:var(--pearl);color:var(--ink);border-radius:24px;padding:14px;text-align:center;font-weight:800}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<section class="band top"><div class="in hero">
+<div class="side">
+<h1>ستارة «مَدّ» تطلع من تحت</h1>
+<p>ضع إصبعك أسفل الهاتف المرسوم واسحب إلى أعلى. الستارة تتبع إصبعك، والمعلومات فوق، والأشرطة والأزرار تحت عند إبهامك. اسحبها إلى أسفل لتغلقها.</p>
+<p class="lab">طريقة التنقل في هاتفك</p>
+<div class="seg" id="nav"></div>
+<p class="lab">مكان بداية السحبة</p>
+<div class="seg" id="place"></div>
+<p id="hint" style="min-height:4.8em"></p>
+<div class="seg"><button id="openb">افتح الستارة</button></div>
+</div>
+<div class="ph" id="ph"><div class="scr">
+<svg class="hill" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120Q90 30 190 110T400 60V300H0z" fill="#46506B"/><path d="M0 190Q120 90 250 180T400 150V300H0z" fill="#2C3A55"/><path d="M0 250Q140 180 400 240V300H0z" fill="#1B2740"/></svg>
+<div class="st"><span>3:46</span><span>78%</span></div>
+<div class="homeapps" id="home"></div>
+<div class="nav" id="navbar"></div><div class="grip" id="grip"></div><div class="zone" id="zone"></div>
+<div class="dim" id="dim"></div>
+<div class="shade" id="shade"><svg viewBox="0 0 356 34" preserveAspectRatio="none" aria-hidden="true"><path id="crest" fill="#11383F" fill-opacity=".97"/></svg>
+<div class="body">
+<div class="pg on">
+<div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="clock">3:46</div><div class="sm">الجمعة 25 ديسمبر</div></div><div style="display:grid;justify-items:end;gap:1px"><span class="pill"><svg class="i" viewBox="0 0 24 24"><path data-i="bat"/></svg>78%</span><span class="pill sm"><svg class="i" viewBox="0 0 24 24"><path data-i="alarm"/></svg>6:30 صباحًا</span></div></div>
+<div class="row md"><div class="art"></div><div style="flex:1;line-height:1.3;font-size:15px"><b>موج البحر</b><div class="sm">أغنية للمثال</div></div><button aria-label="السابق"><svg class="i" viewBox="0 0 24 24"><path data-i="next"/></svg></button><button id="pp" aria-label="تشغيل"><svg class="i" viewBox="0 0 24 24"><path data-i="pause"/></svg></button><button aria-label="التالي"><svg class="i" viewBox="0 0 24 24"><path data-i="prev"/></svg></button></div>
+<div id="sl"></div><div class="gr" id="gr"></div><div class="gr ap" id="ap"></div></div>
+<div class="pg"><div class="row" style="justify-content:space-between;margin:4px 0 12px"><b style="font-size:21px">الإشعارات</b><span class="sm" id="nc"></span></div><div id="ns"></div><button class="wide" id="clr">مسح الكل</button></div>
+<div class="dots"><i class="on"></i><i></i></div>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+</div></div>
+</div></section>
+<section class="band pearl"><div class="in"><h2>أي زر يعمل فورًا، وأي زر يفتح صفحة</h2>
+<p>السهم الصغير على الزر يعني أنه يفتح صفحة النظام لتكمل بضغطة هناك، لأن أندرويد لا يسمح لأي تطبيق بغير ذلك. جُرّب هذا على أندرويد 14 و16 و17.</p>
+<div class="two"><ul class="k" id="direct"></ul><ul class="k" id="panel"></ul></div></div></section>
+<section class="band" style="background:#0E3139"><div class="in"><h2>تطبيقات المصارف</h2><div class="two"><div><p><b>الوضع الكامل (الأفضل للسحبة).</b> يستعمل «إمكانية الوصول»، وهي التي تسمح بالبدء من الحافة نفسها. بعض تطبيقات المصارف ترفض الفتح وهي مشغلة، خاصة لتطبيق من خارج المتجر. إن كان «حارس» أو «إدارة» مشغلًا عندك في إمكانية الوصول ومصرفك يفتح، فالغالب أن «مَدّ» مثلهما.</p><p>لا يقرأ «مَدّ» محتوى الشاشة، ولا يملك إذن الإنترنت، فلا يخرج منه شيء.</p></div><div><p><b>الوضع الخفيف.</b> بلا إمكانية وصول. تبدأ السحبة فوق أزرار الهاتف بقليل، ولا تظهر على شاشة القفل.</p><p><b>عند المشكلة:</b> زر واحد يطفئ الوضع الكامل ويكمل بالخفيف، وزر «إيقاف مؤقت» في الإشعار يوقف الستارة كلها. ولك أن تختار تطبيقات لا تظهر فيها السحبة أبدًا.</p></div></div></div></section>
+<section class="band"><div class="in"><h2>شاشات التطبيق</h2><div class="screens" id="screens"></div></div></section>
+<section class="band" style="background:#081E23"><div class="in"><h2>ماذا يحدث لو…</h2><div class="q" id="q"></div></div></section>
+<script>
+{const I={"wifi": "M3.2 9.4a12.6 12.6 0 0 1 17.6 0M6.2 12.7a8.3 8.3 0 0 1 11.6 0M9.2 15.9a4 4 0 0 1 5.6 0M12 19.2v.01", "bt": "M7 7.6l10 8.6L12 20.5v-17l5 4.3L7 16.4", "torch": "M8 3.5h8v3.2l-2 3.3v9.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1V10L8 6.7zM8 6.7h8M12 12.6v2", "dnd": "M20 14.2A8.4 8.4 0 0 1 9.8 4 8.4 8.4 0 1 0 20 14.2z", "rot": "M9.3 4.2l10.5 10.5-5.1 5.1L4.2 9.3zM15.5 3.6a7 7 0 0 1 4.9 4.9M8.5 20.4a7 7 0 0 1-4.9-4.9", "ring": "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.4a2.2 2.2 0 0 0 4 0", "vibrate": "M8.5 4.5h7v15h-7zM5 8.5v7M19 8.5v7M2.2 10.5v3M21.8 10.5v3", "mute": "M6 16.5V11a6 6 0 0 1 9.6-4.8M18 11v5.5l1.5 1.5h-13M10 20.4a2.2 2.2 0 0 0 4 0M4 4l16 16", "data": "M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5", "plane": "M12 3c1 0 1.5 1.2 1.5 2.6v4l7 4.2v1.9l-7-2.1v4l2 1.6v1.5l-3.5-.9-3.5.9v-1.5l2-1.6v-4l-7 2.1v-1.9l7-4.2v-4C10.5 4.2 11 3 12 3z", "hot": "M12 12v.01M8.7 15.3a4.7 4.7 0 1 1 6.6 0M6 18.2a8.7 8.7 0 1 1 12 0", "loc": "M12 21s-6.7-6-6.7-11.2a6.7 6.7 0 0 1 13.4 0C18.7 15 12 21 12 21zM12 12.2a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6z", "saver": "M4 8h14.5v8.5H4zM21 10.8v3M12.4 9.8l-2.8 2.7h3.3l-2.8 2.6", "nfc": "M5 5h14v14H5zM9 15.5v-7l6 7v-7", "awake": "M4 5.5h16v10.5H4zM9 20h6M12 8.2v2.7l1.8 1.2", "lock": "M6 10.5h12v9.5H6zM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14.3v2", "shot": "M4 8.5V4h4.5M15.5 4H20v4.5M20 15.5V20h-4.5M8.5 20H4v-4.5M9 9h6v6H9z", "cam": "M3.5 7.5h4l1.5-2.5h6l1.5 2.5h4v11.5h-17zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z", "sun": "M12 16.2a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4zM12 2.8v1.7M12 19.5v1.7M2.8 12h1.7M19.5 12h1.7M5.5 5.5l1.2 1.2M17.3 17.3l1.2 1.2M18.5 5.5l-1.2 1.2M6.7 17.3l-1.2 1.2", "vol": "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11", "volx": "M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5", "alarm": "M12 20a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM12 9.5V13l2.5 1.5M4 6.5L7 4M20 6.5L17 4", "call": "M7.2 4l2.6 4.3-1.7 2a12 12 0 0 0 5.6 5.6l2-1.7L20 16.8c0 1.9-1.3 3.2-3.2 3.2C9.9 20 4 14.1 4 7.2 4 5.3 5.3 4 7.2 4z", "note": "M9 17.5V6l10-2v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z", "play": "M8 5l11 7-11 7z", "pause": "M8.5 5.5v13M15.5 5.5v13", "next": "M6 5.5l9 6.5-9 6.5zM18 5.5v13", "prev": "M18 5.5L9 12l9 6.5zM6 5.5v13", "gear": "M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4zM12 3v2.3M12 18.7V21M3 12h2.3M18.7 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7", "plus": "M12 5v14M5 12h14", "x": "M6 6l12 12M18 6L6 18", "check": "M5 12.5l4.5 4.5L19 7.5", "open": "M8 16L16 8M9.5 8H16v6.5", "back": "M9 5l7 7-7 7", "bat": "M3.5 8h15v8h-15zM21 11v2", "bank": "M4 10l8-5.5L20 10zM6 10v7M10 10v7M14 10v7M18 10v7M4 19.5h16", "hand": "M8 12V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V6a1.5 1.5 0 0 1 3 0v8.5c0 3.5-2.3 6-5.5 6-2.6 0-4-1.2-5.2-3.3L4 13.5c-.6-1.5 1.2-2.6 2.3-1.4z", "bell": "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.4a2.2 2.2 0 0 0 4 0", "grid": "M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z"};const $=i=>document.getElementById(i),sv=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
+document.querySelectorAll('[data-i]').forEach(e=>e.setAttribute('d',I[e.dataset.i]));
+const D={"hint": {"b": "مع الأزرار الثلاثة لا يستعمل النظام الحافة السفلى، فتبدأ السحبة منها مباشرة، وتبقى أزرار الرجوع والرئيسية تعمل كما هي.", "g": "مع الإيماءات يحجز أندرويد آخر 5 ملم من الشاشة للرجوع إلى الرئيسية، ولا يستطيع أي تطبيق أخذها. لذلك تبدأ السحبة من الزاوية، فوق خط الرئيسية بقليل."}, "direct": [["wifi", "الواي فاي والبلوتوث", "تشغيل وإطفاء من الستارة نفسها"], ["sun", "السطوع", "ومعه السطوع التلقائي بضغطة على الشمس"], ["vol", "الصوت", "الوسائط، وبضغطة على السماعة: الرنين والإشعارات والمنبه والمكالمة"], ["ring", "رنين، اهتزاز، صامت", "ضغطة تنقلك إلى التالي"], ["dnd", "عدم الإزعاج، والدوران، والكشاف", "بضغطة واحدة"], ["note", "الموسيقى", "اسم المقطع وصورته، وتشغيل وإيقاف وتقديم"], ["shot", "لقطة الشاشة وقفلها", "في الوضع الكامل فقط"]], "panel": [["data", "بيانات الهاتف", "تفتح نافذة الإنترنت الصغيرة من النظام"], ["plane", "وضع الطيران", "تفتح صفحته"], ["hot", "نقطة الاتصال", "تفتح صفحتها"], ["loc", "الموقع", "تفتح صفحته"], ["saver", "توفير الطاقة و NFC", "تفتح صفحة كل منهما"], ["grid", "تطبيقاتك", "خمسة اختصارات تختارها، في آخر الستارة"]], "screens": "\n<div class=\"as\"><h3>مَدّ</h3><div class=\"card\"><b>الستارة تعمل</b><br>اسحب من منتصف الحافة السفلى إلى أعلى<br><span style=\"color:var(--aqua)\">الوضع الكامل</span></div><div class=\"card\">الأذونات: السطوع ✓، عدم الإزعاج ✓، الموسيقى والإشعارات ✓</div><div class=\"grow\"></div><div class=\"b2\"><div>الأزرار</div><div>مكان السحبة</div><div>المصارف</div><div>خيارات</div></div><div class=\"big\">إيقاف الستارة</div></div>\n<div class=\"as\"><h3>الأزرار</h3><div class=\"card\">الستارة الآن: 10 أزرار من 10<br>اضغط زرًا ثم آخر لتبديل مكانيهما</div><div class=\"grow\"></div><div class=\"gr\" style=\"font-size:13px\"><div class=\"t\"><span><span data-s=\"wifi\" style=\"width:24px;height:24px;display:inline-grid;vertical-align:middle\"></span></span>واي فاي</div><div class=\"t\"><span><span data-s=\"bt\" style=\"width:24px;height:24px;display:inline-grid;vertical-align:middle\"></span></span>بلوتوث</div><div class=\"t\"><span><span data-s=\"torch\" style=\"width:24px;height:24px;display:inline-grid;vertical-align:middle\"></span></span>الكشاف</div><div class=\"t\"><span><span data-s=\"dnd\" style=\"width:24px;height:24px;display:inline-grid;vertical-align:middle\"></span></span>عدم الإزعاج</div><div class=\"t\"><span><span data-s=\"ring\" style=\"width:24px;height:24px;display:inline-grid;vertical-align:middle\"></span></span>رنين</div><div class=\"t\"><span><span data-s=\"data\" style=\"width:24px;height:24px;display:inline-grid;vertical-align:middle\"></span></span>البيانات</div><div class=\"t\"><span><span data-s=\"hot\" style=\"width:24px;height:24px;display:inline-grid;vertical-align:middle\"></span></span>اتصال</div><div class=\"t\"><span><span data-s=\"plane\" style=\"width:24px;height:24px;display:inline-grid;vertical-align:middle\"></span></span>الطيران</div><div class=\"t\"><span><span data-s=\"loc\" style=\"width:24px;height:24px;display:inline-grid;vertical-align:middle\"></span></span>الموقع</div><div class=\"t\"><span><span data-s=\"rot\" style=\"width:24px;height:24px;display:inline-grid;vertical-align:middle\"></span></span>الدوران</div><div class=\"t\"><span><span data-s=\"saver\" style=\"width:24px;height:24px;display:inline-grid;vertical-align:middle\"></span></span>توفير</div><div class=\"t\"><span><span data-s=\"nfc\" style=\"width:24px;height:24px;display:inline-grid;vertical-align:middle\"></span></span>NFC</div><div class=\"t\"><span><span data-s=\"awake\" style=\"width:24px;height:24px;display:inline-grid;vertical-align:middle\"></span></span>إبقاء الشاشة</div><div class=\"t\"><span><span data-s=\"shot\" style=\"width:24px;height:24px;display:inline-grid;vertical-align:middle\"></span></span>لقطة</div><div class=\"t\"><span><span data-s=\"lock\" style=\"width:24px;height:24px;display:inline-grid;vertical-align:middle\"></span></span>قفل</div></div></div>\n<div class=\"as\"><h3>مكان السحبة</h3><div class=\"card\">يظهر المكان مضيئًا على شاشتك وأنت تختار، فتجربه فورًا.</div><div class=\"grow\"></div><div class=\"b2\" style=\"grid-template-columns:1fr 1fr 1fr\"><div>اليمين</div><div style=\"background:var(--pearl);color:var(--ink)\">الوسط</div><div>اليسار</div></div><div class=\"card\"><div class=\"ln\"><span>الخط الدال على المكان</span><i class=\"sw\"></i></div><div class=\"ln\"><span>في الفيديو والألعاب بملء الشاشة</span><i class=\"sw o\"></i></div><div class=\"ln\"><span>على شاشة القفل</span><i class=\"sw o\"></i></div><div class=\"ln\"><span>اهتزاز خفيف عند الفتح</span><i class=\"sw\"></i></div></div></div>\n<div class=\"as\"><h3>المصارف</h3><div class=\"card\">إن رفض تطبيق مصرف أن يفتح، اضغط الزر في الأسفل. تنطفئ إمكانية الوصول فورًا، وتكمل الستارة بالوضع الخفيف.</div><div class=\"card\"><span data-s=\"bank\" style=\"width:24px;height:24px;display:inline-grid;vertical-align:middle\"></span> تطبيقات لا تظهر فيها الستارة: تختارها أنت</div><div class=\"grow\"></div><div class=\"b2\" style=\"grid-template-columns:1fr\"><div>اختيار التطبيقات</div></div><div class=\"big\">أوقف الوضع الكامل الآن</div></div>", "q": [["أعدت تشغيل الهاتف؟", "تعود الستارة وحدها بعد التشغيل، من غير أن تفتح التطبيق."], ["رفضت إذنًا أو سحبته لاحقًا؟", "يتوقف ما يحتاجه ذلك الإذن فقط. تضغط زره فيفتح لك صفحة الإذن مباشرة."], ["أغلق توفير البطارية التطبيق؟", "يعيد النظام تشغيله وحده. وفي الشاشة الأولى زر يستثنيه من التوفير."], ["كانت لوحة المفاتيح مفتوحة؟", "مع الإيماءات يختفي مكان السحبة حتى لا يزاحم الحروف، ويعود بعد إغلاقها. ومع الأزرار يبقى تحت اللوحة."], ["كنت في فيديو أو لعبة بملء الشاشة؟", "السحبة متوقفة هناك حتى لا تفتح بالخطأ، ولك أن تشغلها من الخيارات."], ["أدرت الهاتف بالعرض؟", "تفتح الستارة بعمودين، والأزرار كلها ظاهرة من غير تمرير."], ["كان الهاتف مقفلًا؟", "متوقفة في الأصل. إن شغلتها (في الوضع الكامل) تظهر الأزرار فقط، والإشعارات مخفية، وفتح التطبيقات ينتظر فتح القفل."], ["لمست مكان السحبة لمسة عادية؟", "في الوضع الكامل تصل اللمسة إلى التطبيق الذي تحتها. في الوضع الخفيف لا يسمح أندرويد بذلك، فالمكان هناك أصغر."], ["قسمت الشاشة بين تطبيقين؟", "تفتح الستارة فوقهما من آخر الشاشة كالمعتاد."], ["تستعمل يدك اليسرى؟", "انقل مكان السحبة إلى اليسار بضغطة."], ["غيّرت بين الأزرار والإيماءات؟", "ينتقل مكان السحبة وحده إلى المكان الصحيح."], ["رفض النظام تشغيل الواي فاي أو البلوتوث؟", "يعود الزر إلى حاله الحقيقي وتفتح صفحته، فلا يظهر لك شيء غير صحيح."], ["لم تكن هناك موسيقى؟", "تختفي بطاقة الموسيقى وتقصر الستارة."], ["كبّرت خط الهاتف؟", "تتقلص المسافات حتى تبقى الستارة كلها على الشاشة."]]};
+$('direct').innerHTML=D.direct.map(x=>`<li>${sv(x[0])}<div><b>${x[1]}</b><small>${x[2]}</small></div></li>`).join('');
+$('panel').innerHTML=D.panel.map(x=>`<li>${sv(x[0])}<div><b>${x[1]}</b><small>${x[2]}</small></div></li>`).join('');
+$('q').innerHTML=D.q.map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+$('screens').innerHTML=D.screens;
+document.querySelectorAll('[data-s]').forEach(e=>e.innerHTML=sv(e.dataset.s));
+$('home').innerHTML=[['call','الهاتف','#2f7d5d'],['note','الموسيقى','#b4553f'],['cam','الكاميرا','#3d4458'],['gear','الضبط','#6c7680']].map(a=>`<div><div class="ai" style="background:${a[2]}">${sv(a[0])}</div>${a[1]}</div>`).join('');
+const T=[['wifi','واي فاي',1],['bt','بلوتوث',0],['torch','الكشاف',0],['dnd','عدم الإزعاج',0],['ring','رنين',1],['data','البيانات',1,1],['hot','نقطة اتصال',0,1],['plane','الطيران',0,1],['loc','الموقع',1,1],['rot','الدوران',0]];
+const say=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>e.classList.remove('on'),1700)};
+let ring=0;
+const draw=()=>{$('gr').innerHTML=T.map((t,i)=>`<button class="t" data-t="${i}" aria-pressed="${!!t[2]}"><span>${sv(t[0]=='ring'?['ring','vibrate','mute'][ring]:t[0])}</span>${t[3]?`<em>${sv('open')}</em>`:''}${t[0]=='ring'?['رنين','اهتزاز','صامت'][ring]:t[1]}</button>`).join('')};draw();
+$('gr').onclick=e=>{const b=e.target.closest('.t');if(!b)return;const t=T[b.dataset.t];if(t[3])return say(`تفتح صفحة «${t[1]}» من النظام`);if(t[0]=='ring'){ring=(ring+1)%3;t[2]=ring==0}else t[2]=!t[2];draw()};
+$('ap').innerHTML=[['cam','الكاميرا','#3d4458'],['call','الهاتف','#2f7d5d'],['alarm','المنبه','#8a6a3c'],['grid','الحاسبة','#4d5f86'],['plus','أضف','#ffffff12']].map(a=>`<button class="t"><span style="background:${a[2]}">${sv(a[0])}</span>${a[1]}</button>`).join('');
+$('sl').innerHTML=[['sun','السطوع',64],['vol','الصوت',45]].map((s,i)=>`<div class="sl"><button aria-label="${s[1]}">${sv(s[0])}</button><div class="tr" role="slider" tabindex="0" aria-label="${s[1]}" aria-valuenow="${s[2]}"><i><b style="width:${s[2]}%"></b></i></div><div class="pc">${s[2]}%</div></div>`).join('');
+document.querySelectorAll('.tr').forEach(t=>{const set=p=>{p=Math.max(0,Math.min(100,Math.round(p)));t.querySelector('b').style.width=p+'%';t.nextElementSibling.textContent=p+'%';t.ariaValueNow=p};
+ const mv=e=>{const r=t.getBoundingClientRect();set((r.right-e.clientX)/r.width*100)};t.onpointerdown=e=>{e.stopPropagation();t.setPointerCapture(e.pointerId);mv(e);t.onpointermove=mv};t.onpointerup=t.onpointercancel=()=>t.onpointermove=null;
+ t.onkeydown=e=>{const d={ArrowLeft:5,ArrowUp:5,ArrowRight:-5,ArrowDown:-5}[e.key];if(d){e.preventDefault();set(+t.ariaValueNow+d)}}});
+let N=[['call','مكالمة فائتة','رقم للمثال، قبل 4 دقائق','#2f7d5d'],['bell','رسالة جديدة','وصل الطلب، شكرًا لك','#2a6f97'],['bank','المصرف','المحتوى مخفي حتى تفتحه','#8a6a3c']];
+const nd=()=>{$('ns').innerHTML=N.map((n,i)=>`<div class="n"><div class="ai" style="background:${n[3]}">${sv(n[0])}</div><div><b>${n[1]}</b><div class="sm">${n[2]}</div></div><button data-n="${i}" aria-label="إزالة">${sv('x')}</button></div>`).join('')||'<p class="sm" style="padding:60px 0;text-align:center;margin:auto">لا توجد إشعارات</p>';$('nc').textContent=N.length||''};nd();
+$('ns').onclick=e=>{const b=e.target.closest('[data-n]');if(b){N.splice(b.dataset.n,1);nd()}};$('clr').onclick=()=>{N=[];nd()};
+let play=true;$('pp').onclick=()=>{play=!play;$('pp').innerHTML=sv(play?'pause':'play')};
+/* the shade */
+const sh=$('shade'),dim=$('dim'),cr=$('crest');let pos=0,raf;const H=()=>sh.offsetHeight;
+const crest=(x,b)=>cr.setAttribute('d',`M0 34V24Q${x*.5} ${24-b*.3} ${x} ${22-b}Q${x+(356-x)*.5} ${24-b*.3} 356 24V34Z`);
+const put=(p,x=178,b=8)=>{pos=p;sh.style.transform=`translateY(${(1-p)*104}%)`;dim.style.opacity=Math.min(1,p);dim.style.pointerEvents=p>.9?'auto':'none';crest(x,b);$('grip').style.opacity=p>.02?0:.9};put(0);
+const go=(to,v=0)=>{cancelAnimationFrame(raf);const a=pos,t0=performance.now(),still=matchMedia('(prefers-reduced-motion:reduce)').matches;const f=t=>{const k=still?1:Math.min(1,(t-t0)/300),e=1-(1-k)**3;put(a+(to-a)*e,178,8+Math.sin(k*Math.PI)*8);if(k<1)raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f)};
+let mode='b',place='c';const P={b:[['c','الحافة كلها'],['r','اليمين'],['l','اليسار']],g:[['r','الزاوية اليمنى'],['l','الزاوية اليسرى']]};
+const drag=(el,ok)=>{el.addEventListener('pointerdown',e=>{if(!ok(e))return;const y0=e.clientY,x0=e.clientX,p0=pos;let ly=y0,lt=e.timeStamp,v=0,ax=0;el.setPointerCapture(e.pointerId);
+ const m=q=>{const dy=y0-q.clientY,dx=q.clientX-x0;if(!ax&&Math.hypot(dx,dy)>7)ax=Math.abs(dx)>Math.abs(dy)&&p0>.9?2:1;if(ax==1){v=(ly-q.clientY)/Math.max(1,q.timeStamp-lt);ly=q.clientY;lt=q.timeStamp;const r=sh.getBoundingClientRect();put(Math.max(0,Math.min(1.02,p0+dy/H())),Math.max(30,Math.min(326,(q.clientX-r.left)/r.width*356)),16)}};
+ const u=q=>{el.removeEventListener('pointermove',m);el.removeEventListener('pointerup',u);el.removeEventListener('pointercancel',u);if(ax==1)go(v>.35||(v>-.35&&pos>.4)?1:0);else if(ax==2&&Math.abs(q.clientX-x0)>40)page();else if(el==dim)go(0)};
+ el.addEventListener('pointermove',m);el.addEventListener('pointerup',u);el.addEventListener('pointercancel',u)})};
+const page=()=>{document.querySelectorAll('.pg').forEach(p=>p.classList.toggle('on'));document.querySelectorAll('.dots i').forEach(p=>p.classList.toggle('on'))};
+const inZone=e=>{const r=$('ph').getBoundingClientRect(),x=(e.clientX-r.left)/r.width,b=r.bottom-e.clientY;if(mode=='g'){if(place=='r'?x<.66:x>.34){say('هنا تعمل حركات الهاتف نفسه. ابدأ من الزاوية المضيئة');return false}return true}if(place=='r'&&x<.6||place=='l'&&x>.4){say('ابدأ من الجهة المضيئة');return false}return true};
+drag($('zone'),inZone);drag(dim,()=>pos>.5);
+sh.addEventListener('pointerdown',e=>{if(e.target.closest('.tr'))e.stopPropagation()});
+/* a drag may start on a button: only take it once it moves */
+sh.addEventListener('pointerdown',e=>{if(e.target.closest('.tr'))return;const y0=e.clientY,x0=e.clientX,p0=pos;let ax=0,v=0,ly=y0,lt=e.timeStamp;const m=q=>{const dy=y0-q.clientY,dx=q.clientX-x0;if(!ax&&Math.hypot(dx,dy)>9){ax=Math.abs(dx)>Math.abs(dy)?2:1;sh.setPointerCapture(e.pointerId)}if(ax==1){v=(ly-q.clientY)/Math.max(1,q.timeStamp-lt);ly=q.clientY;lt=q.timeStamp;put(Math.max(0,Math.min(1.02,p0+dy/H())))}};const u=q=>{sh.removeEventListener('pointermove',m);sh.removeEventListener('pointerup',u);sh.removeEventListener('pointercancel',u);if(ax==1)go(v>.35||(v>-.35&&pos>.6)?1:0);if(ax==2&&Math.abs(q.clientX-x0)>40)page()};sh.addEventListener('pointermove',m);sh.addEventListener('pointerup',u);sh.addEventListener('pointercancel',u)});
+$('openb').onclick=()=>{go(pos>.5?0:1);if(innerWidth<860)$('ph').scrollIntoView({behavior:'smooth',block:'end'})};
+const set=()=>{$('nav').innerHTML=[['b','ثلاثة أزرار'],['g','إيماءات']].map(x=>`<button data-v="${x[0]}" aria-pressed="${mode==x[0]}">${x[1]}</button>`).join('');$('place').innerHTML=P[mode].map(x=>`<button data-v="${x[0]}" aria-pressed="${place==x[0]}">${x[1]}</button>`).join('');
+ $('navbar').className='nav'+(mode=='g'?' g':'');$('navbar').innerHTML=mode=='g'?'<i></i>':'<b></b><b></b><b></b>';$('hint').textContent=D.hint[mode];
+ const g=$('grip').style;g.width=mode=='g'?'26%':place=='c'?'40%':'26%';g.bottom=mode=='g'?'26px':'3px';g.left=place=='c'?'30%':place=='l'?'4%':'auto';g.right=place=='r'?'4%':'auto'};
+$('nav').onclick=e=>{const v=e.target.dataset.v;if(v){mode=v;place=v=='g'?'r':'c';set()}};$('place').onclick=e=>{const v=e.target.dataset.v;if(v){place=v;set()}};set();
+}</script></body></html>
