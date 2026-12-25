@@ -172,6 +172,18 @@ public class GuardService extends AccessibilityService {
     };
     private final Runnable lateCheck2 = () -> h.post(lateCheck);
 
+    /**
+     * صفحة سامسونج المتأخرة ممكن تطلع بلا حدث يوصلنا (حدثها جا والغطاء لسه طالع): نشوفوا كل 700ms لين يخلص وقت المراقبة،
+     * بس بعد عملية بداها هو (15 ثانية بالكثير)، وما نلمسوش إلا صفحة إعداد الشرائح.
+     */
+    private final Runnable latePollR = this::latePoll;
+    private void latePoll() {
+        h.removeCallbacks(latePollR);
+        if (busy || SystemClock.elapsedRealtime() > watchUntil) return;
+        h.post(lateCheck);
+        h.postDelayed(latePollR, 700);
+    }
+
     /** صفحة إعداد سامسونج بعد التفعيل فقط — لا نلمس أي صفحة أخرى خارج العملية. */
     private boolean isSamsungSetupPage(AccessibilityNodeInfo root) {
         List<AccessibilityNodeInfo> t = new ArrayList<>();
@@ -909,12 +921,13 @@ public class GuardService extends AccessibilityService {
                 : op == SET_DATA ? "خط البيانات " + target
                 : op == SET_NET ? "نوع الشبكة " + target
                 : (op == LOCK ? "قفل " : "تفعيل ") + target) + " — " + sub, roots());
-        if (ov == null) { busy = false; return; }
+        if (ov == null) { busy = false; if (ok) latePoll(); return; }
         Ui.buzz(this, true);
         Runnable end = () -> {
             removeOverlay(); busy = false;
             watchUntil = SystemClock.elapsedRealtime() + 15000; listen();
             h.post(lateCheck);
+            latePoll();
             watch().sync();
             RoamWidget.refreshAll(this);
             TileService.requestListeningState(this, new ComponentName(this, RoamTile.class));
