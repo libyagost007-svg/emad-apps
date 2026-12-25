@@ -1,0 +1,10 @@
+Success
+accessibility before update: ly.emad.sada/ly.emad.sada.CallConnectorService
+install over 1.03: Success
+before:  versionCode=103 minSdk=26 targetSdk=34
+after:  versionCode=104 minSdk=26 targetSdk=34
+accessibility after update: ly.emad.sada/ly.emad.sada.CallConnectorService
+PASS connector still on after update
+PASS opens after update
+PASS connector bound
+UPGRADE PASSED
