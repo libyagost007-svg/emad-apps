@@ -1,0 +1,72 @@
+API 37 release 17 size 1080 2400 d 2.625
+['ACT resume', 'FG up', 'A11Y up']
+== nav mode 0
+fgs off=1 x=205dp | strip: S DOWN 540,2244;S UP moves=13 dy=642 | app: - | top: app
+fgs off=6 x=205dp | strip: S DOWN 540,2200;S UP moves=8 dy=576 | app: - | top: app
+fgs off=12 x=205dp | strip: S DOWN 540,2206;S UP moves=10 dy=607 | app: - | top: app
+fgs off=18 x=205dp | strip: S DOWN 540,2244;S UP moves=11 dy=641 | app: - | top: app
+fgs off=24 x=205dp | strip: S DOWN 540,2251;S UP moves=10 dy=708 | app: - | top: app
+fgs off=30 x=205dp | strip: S DOWN 540,2209;S UP moves=12 dy=650 | app: - | top: app
+fgs off=34 x=205dp | strip: S DOWN 540,2255;S UP moves=13 dy=743 | app: - | top: app
+fgs off=38 x=205dp | strip: S DOWN 540,2236;S UP moves=11 dy=730 | app: - | top: app
+fgs off=44 x=205dp | strip: S DOWN 540,2257;S UP moves=12 dy=752 | app: - | top: app
+fgs off=50 x=205dp | strip: S DOWN 540,2267;S UP moves=15 dy=779 | app: - | top: app
+fgs off=60 x=205dp | strip: S DOWN 540,2241;S UP moves=14 dy=745 | app: - | top: app
+fgs slow off=6 x=391dp | strip: S DOWN 1027,2263;S UP moves=41 dy=664 | app: - | top: app
+fgs slow off=20 x=391dp | strip: S DOWN 1027,2272;S UP moves=44 dy=714 | app: - | top: app
+fgs slow off=40 x=391dp | strip: S DOWN 1027,2262;S UP moves=47 dy=762 | app: - | top: app
+other app plain fgs:  ['S DOWN 540,2252', 'S UP moves=16 dy=805']
+other app --ez hide true fgs:  ['APP 0 540,2252', 'APP 1 540,1455']
+over the system shade fgs []
+a11y off=1 x=205dp | strip: S DOWN 540,2396;S UP moves=15 dy=793 | app: - | top: app
+a11y off=6 x=205dp | strip: S DOWN 540,2383;S UP moves=15 dy=786 | app: - | top: app
+a11y off=12 x=205dp | strip: S DOWN 540,2367;S UP moves=15 dy=773 | app: - | top: app
+a11y off=18 x=205dp | strip: S DOWN 540,2351;S UP moves=15 dy=789 | app: - | top: app
+a11y off=24 x=205dp | strip: S DOWN 540,2336;S UP moves=15 dy=796 | app: - | top: app
+a11y off=30 x=205dp | strip: S DOWN 540,2320;S UP moves=16 dy=802 | app: - | top: app
+a11y off=34 x=205dp | strip: S DOWN 540,2309;S UP moves=15 dy=776 | app: - | top: app
+a11y off=38 x=205dp | strip: S DOWN 540,2299;S UP moves=15 dy=783 | app: - | top: app
+a11y off=44 x=205dp | strip: S DOWN 540,2283;S UP moves=15 dy=795 | app: - | top: app
+a11y off=50 x=205dp | strip: S DOWN 540,2267;S UP moves=15 dy=789 | app: - | top: app
+a11y off=60 x=205dp | strip: S DOWN 540,2241;S UP moves=15 dy=789 | app: - | top: app
+a11y slow off=6 x=391dp | strip: S DOWN 1027,2383;S UP moves=49 dy=792 | app: - | top: app
+a11y slow off=20 x=391dp | strip: S DOWN 1027,2346;S UP moves=48 dy=787 | app: - | top: app
+a11y slow off=40 x=391dp | strip: S DOWN 1027,2294;S UP moves=48 dy=787 | app: - | top: app
+other app plain a11y:  ['S DOWN 540,2252', 'S UP moves=16 dy=809']
+other app --ez hide true a11y:  ['S DOWN 540,2252', 'S UP moves=15 dy=793']
+over the system shade a11y ['S DOWN 540,2252', 'S UP moves=13 dy=753']
+== nav mode 2
+fgs off=1 x=205dp | strip: S DOWN 540,2396;S CANCEL moves=1 dy=91 | app: - | top: com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+fgs off=6 x=205dp | strip: S DOWN 540,2383;S CANCEL moves=1 dy=72 | app: - | top: com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+fgs off=12 x=205dp | strip: S DOWN 540,2367;S CANCEL moves=1 dy=50 | app: - | top: com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+fgs off=18 x=205dp | strip: S DOWN 540,2351;S CANCEL moves=1 dy=59 | app: - | top: com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+fgs off=24 x=205dp | strip: S DOWN 540,2336;S CANCEL moves=1 dy=138 | app: - | top: com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+fgs off=30 x=205dp | strip: S DOWN 540,2320;S CANCEL moves=2 dy=154 | app: - | top: com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+fgs off=34 x=205dp | strip: S DOWN 540,2309;S UP moves=15 dy=770 | app: - | top: app
+fgs off=38 x=205dp | strip: S DOWN 540,2299;S UP moves=15 dy=764 | app: - | top: app
+fgs off=44 x=205dp | strip: S DOWN 540,2283;S UP moves=15 dy=779 | app: - | top: app
+fgs off=50 x=205dp | strip: S DOWN 540,2267;S UP moves=16 dy=801 | app: - | top: app
+fgs off=60 x=205dp | strip: S DOWN 540,2241;S UP moves=15 dy=770 | app: - | top: app
+fgs slow off=6 x=391dp | strip: S DOWN 1027,2383;S CANCEL moves=3 dy=55 | app: - | top: com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+fgs slow off=20 x=391dp | strip: S DOWN 1027,2346;S CANCEL moves=3 dy=55 | app: - | top: com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+fgs slow off=40 x=391dp | strip: S DOWN 1027,2294;S UP moves=49 dy=791 | app: - | top: app
+other app plain fgs:  ['S DOWN 540,2252', 'S UP moves=16 dy=809']
+other app --ez hide true fgs:  ['APP 0 540,2252', 'APP 1 540,1483']
+over the system shade fgs []
+a11y off=1 x=205dp | strip: S DOWN 540,2396;S CANCEL moves=1 dy=72 | app: - | top: com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+a11y off=6 x=205dp | strip: S DOWN 540,2383;S CANCEL moves=1 dy=78 | app: - | top: com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+a11y off=12 x=205dp | strip: S DOWN 540,2367;S CANCEL moves=1 dy=69 | app: - | top: com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+a11y off=18 x=205dp | strip: S DOWN 540,2351;S CANCEL moves=1 dy=66 | app: - | top: com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+a11y off=24 x=205dp | strip: S DOWN 540,2336;S CANCEL moves=1 dy=81 | app: - | top: com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+a11y off=30 x=205dp | strip: S DOWN 540,2320;S CANCEL moves=2 dy=160 | app: - | top: com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+a11y off=34 x=205dp | strip: S DOWN 540,2309;S UP moves=16 dy=801 | app: - | top: app
+a11y off=38 x=205dp | strip: S DOWN 540,2299;S UP moves=15 dy=777 | app: - | top: app
+a11y off=44 x=205dp | strip: S DOWN 540,2283;S UP moves=15 dy=770 | app: - | top: app
+a11y off=50 x=205dp | strip: S DOWN 540,2267;S UP moves=15 dy=789 | app: - | top: app
+a11y off=60 x=205dp | strip: S DOWN 540,2241;S UP moves=15 dy=782 | app: - | top: app
+a11y slow off=6 x=391dp | strip: S DOWN 1027,2383;S CANCEL moves=3 dy=60 | app: - | top: com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+a11y slow off=20 x=391dp | strip: S DOWN 1027,2346;S CANCEL moves=2 dy=33 | app: - | top: com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+a11y slow off=40 x=391dp | strip: S DOWN 1027,2294;S UP moves=48 dy=787 | app: - | top: app
+other app plain a11y:  ['S DOWN 540,2252', 'S UP moves=15 dy=799']
+other app --ez hide true a11y:  ['S DOWN 540,2252', 'S UP moves=15 dy=796']
+over the system shade a11y ['S DOWN 540,2252', 'S UP moves=14 dy=777']
