@@ -1,0 +1,5 @@
+PASS MechTest.a_on
+PASS MechTest.b_flags
+PASS MechTest.c_ops
+PASS MechTest.d_pages
+DEVICE 4 tests, 4 passed, 0 failed, 0 skipped

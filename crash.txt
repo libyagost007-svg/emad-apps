@@ -1,0 +1,314 @@
+12-25 15:13:56.288  2967  2967 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 15:13:56.296  2967  2967 I AndroidRuntime: Using default boot image
+12-25 15:13:56.297  2967  2967 I AndroidRuntime: Leaving lock profiling enabled
+12-25 15:13:56.600  2967  2967 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-25 15:13:59.010  3000  3060 I QABASTEST: fresh assist_screenshot_enabled=null assist_structure_enabled=null 
+12-25 15:14:00.265  3000  3060 I QABASTEST: role assist_screenshot_enabled=null assist_structure_enabled=null 
+12-25 15:14:01.147  3000  3060 I QABASTEST: set assist_screenshot_enabled=1 assist_structure_enabled=1 
+12-25 15:14:05.843  3000  3060 I QABASTEST: ## icon | go=0 show=352 onShow=1362 assist=1373 screenshot=1374 | shotCame=true bmp=1080x2400 black=0.0 blocked=false flags=3
+12-25 15:14:05.846  3000  3060 I QABASTEST:    [60,300 960x120 v=0 size=47.25 base=null off=null android.widget.TextView] سالم مثال التجريبي
+12-25 15:14:05.846  3000  3060 I QABASTEST:    [60,420 960x103 v=0 size=47.25 base=null off=null android.widget.TextView] 099123456780012
+12-25 15:14:05.846  3000  3060 I QABASTEST:    [60,523 960x200 v=0 size=47.25 base=[70, 150] off=[0, 50] android.widget.TextView] يرجى الاتصال على الرقم 0910000123 أو مراجعة الفرع الرئيسي في أوقات الدوام الرسمي من الأحد إلى الخميس
+12-25 15:14:05.846  3000  3060 I QABASTEST:    home=false act=ComponentInfo{ly.emad.qabas.test/ly.emad.qabas.other.Other}
+12-25 15:14:10.975  3000  3060 I QABASTEST: ## key | key=0 onShow=151 assist=391 screenshot=573 drawn=735 | shotCame=true bmp=1080x2400 black=0.0 blocked=false flags=7
+12-25 15:14:10.976  3000  3060 I QABASTEST:    [60,300 960x120 v=0 size=47.25 base=null off=null android.widget.TextView] سالم مثال التجريبي
+12-25 15:14:10.977  3000  3060 I QABASTEST:    [60,420 960x103 v=0 size=47.25 base=null off=null android.widget.TextView] 099123456780012
+12-25 15:14:10.980  3000  3060 I QABASTEST:    [60,523 960x200 v=0 size=47.25 base=[70, 150] off=[0, 50] android.widget.TextView] يرجى الاتصال على الرقم 0910000123 أو مراجعة الفرع الرئيسي في أوقات الدوام الرسمي من الأحد إلى الخميس
+12-25 15:14:10.980  3000  3060 I QABASTEST:    home=false act=ComponentInfo{ly.emad.qabas.test/ly.emad.qabas.other.Other}
+12-25 15:14:12.741  3000  3060 I QABASTEST: VOICE INTERACTION MANAGER (dumpsys voiceinteraction)
+12-25 15:14:12.741  3000  3060 I QABASTEST:   mEnableService: true
+12-25 15:14:12.741  3000  3060 I QABASTEST:   mTemporarilyDisabled: false
+12-25 15:14:12.741  3000  3060 I QABASTEST:   mCurUser: 0
+12-25 15:14:12.741  3000  3060 I QABASTEST:   mCurUserSupported: true
+12-25 15:14:12.741  3000  3060 I QABASTEST:   mIsHdsRequired: false
+12-25 15:14:12.741  3000  3060 I QABASTEST:   1 supported user: [0]
+12-25 15:14:12.741  3000  3060 I QABASTEST:   Enrolled KeyphraseSoundModels:
+12-25 15:14:12.741  3000  3060 I QABASTEST:   mUser=0
+12-25 15:14:12.741  3000  3060 I QABASTEST:   mComponent=ly.emad.qabas/.Keep
+12-25 15:14:12.741  3000  3060 I QABASTEST:   Session service=ly.emad.qabas.Board
+12-25 15:14:12.741  3000  3060 I QABASTEST:   Service info:
+12-25 15:14:12.741  3000  3060 I QABASTEST:     name=ly.emad.qabas.Keep
+12-25 15:14:12.741  3000  3060 I QABASTEST:     packageName=ly.emad.qabas
+12-25 15:14:12.741  3000  3060 I QABASTEST:     enabled=true exported=true directBootAware=false
+12-25 15:14:12.741  3000  3060 I QABASTEST:     permission=android.permission.BIND_VOICE_INTERACTION
+12-25 15:14:12.741  3000  3060 I QABASTEST:     flags=0x0
+12-25 15:14:12.741  3000  3060 I QABASTEST:     ApplicationInfo:
+12-25 15:14:12.741  3000  3060 I QABASTEST:       packageName=ly.emad.qabas
+12-25 15:14:12.741  3000  3060 I QABASTEST:       labelRes=0x0 nonLocalizedLabel=قَبَس icon=0x0 banner=0x0
+12-25 15:14:12.741  3000  3060 I QABASTEST:       processName=ly.emad.qabas
+12-25 15:14:12.741  3000  3060 I QABASTEST:       taskAffinity=ly.emad.qabas
+12-25 15:14:12.741  3000  3060 I QABASTEST:       uid=10216 flags=0x20c83e46 privateFlags=0x8c001000 theme=0x103022e
+12-25 15:14:12.741  3000  3060 I QABASTEST:       requiresSmallestWidthDp=0 compatibleWidthLimitDp=0 largestWidthLimitDp=0
+12-25 15:14:12.741  3000  3060 I QABASTEST:       sourceDir=/data/app/~~JfwRJAhKGYKj6I5LXj9uvQ==/ly.emad.qabas-o97K4OoMWhQajAkKJ_mIvg==/base.apk
+12-25 15:14:12.741  3000  3060 I QABASTEST:       resourceDirs=[/product/overlay/EmulationPixel6/EmulationPixel6Overlay.apk, /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk]
+12-25 15:14:12.741  3000  3060 I QABASTEST:       overlayPaths=[/product/overlay/EmulationPixel6/EmulationPixel6Overlay.apk, /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk]
+12-25 15:14:12.741  3000  3060 I QABASTEST:       seinfo=default:targetSdkVersion=36
+12-25 15:14:12.741  3000  3060 I QABASTEST:       seinfoUser=:complete
+12-25 15:14:12.741  3000  3060 I QABASTEST:       dataDir=/data/user/0/ly.emad.qabas
+12-25 15:14:12.741  3000  3060 I QABASTEST:       deviceProtectedDataDir=/data/user_de/0/ly.emad.qabas
+12-25 15:14:12.741  3000  3060 I QABASTEST:       credentialProtectedDataDir=/data/user/0/ly.emad.qabas
+12-25 15:14:12.741  3000  3060 I QABASTEST:       enabled=true minSdkVersion=30 targetSdkVersion=36 versionCode=1 targetSandboxVersion=1
+12-25 15:14:12.741  3000  3060 I QABASTEST:       supportsRtl=true
+12-25 15:14:12.741  3000  3060 I QABASTEST:       fullBackupContent=true
+12-25 15:14:12.741  3000  3060 I QABASTEST:       crossProfile=false
+12-25 15:14:12.741  3000  3060 I QABASTEST:       HiddenApiEnforcementPolicy=2
+12-25 15:14:12.741  3000  3060 I QABASTEST:       usesNonSdkApi=false
+12-25 15:14:12.741  3000  3060 I QABASTEST:       allowsPlaybackCapture=true
+12-25 15:14:12.741  3000  3060 I QABASTEST:       nativeHeapZeroInitialized=0
+12-25 15:14:12.741  3000  3060 I QABASTEST:       enableOnBackInvokedCallback=true
+12-25 15:14:12.741  3000  3060 I QABASTEST:       allowCrossUidActivitySwitchFromBelow=true
+12-25 15:14:12.741  3000  3060 I QABASTEST:       mPageSizeAppCompatFlags=0
+12-25 15:14:12.741  3000  3060 I QABASTEST:       createTimestamp=54029
+12-25 15:14:12.741  3000  3060 I QABASTEST:   Recognition service=ly.emad.qabas.Deaf
+12-25 15:14:12.741  3000  3060 I QABASTEST:   Hotword detection service=null
+12-25 15:14:12.741  3000  3060 I QABASTEST:   Settings activity=null
+12-25 15:14:12.741  3000  3060 I QABASTEST:   Supports assist=true
+12-25 15:14:12.741  3000  3060 I QABASTEST:   Supports launch from keyguard=false
+12-25 15:14:12.741  3000  3060 I QABASTEST:   mBound=true mService=android.service.voice.IVoiceInteractionService$Stub$Proxy@8d6d8b8
+12-25 15:14:12.741  3000  3060 I QABASTEST:   No Hotword detection connection
+12-25 15:14:12.741  3000  3060 I QABASTEST:   Active session:
+12-25 15:14:12.741  3000  3060 I QABASTEST:     mToken=android.os.Binder@a178c15
+12-25 15:14:12.741  3000  3060 I QABASTEST:     mShown=false
+12-25 15:14:12.741  3000  3060 I QABASTEST:     mShowArgs=null
+12-25 15:14:12.741  3000  3060 I QABASTEST:     mShowFlags=0x0
+12-25 15:14:12.741  3000  3060 I QABASTEST:     mBound=true
+12-25 15:14:12.741  3000  3060 I QABASTEST:     mService=android.service.voice.IVoiceInteractionSessionService$Stub$Proxy@fd28691
+12-25 15:14:12.741  3000  3060 I QABASTEST:     mSession=android.service.voice.IVoiceInteractionSession$Stub$Proxy@6c9a9f6
+12-25 15:14:12.741  3000  3060 I QABASTEST:     mInteractor=com.android.internal.app.IVoiceInteractor$Stub$Proxy@fea81f7
+12-25 15:14:12.741  3000  3060 I QABASTEST:     mPendingDataCount=0
+12-25 15:14:12.741  3000  3060 I QABASTEST:     mAssistData=[]
+12-25 15:14:12.741  3000  3060 I QABASTEST:     mPendingScreenshotCount=0
+12-25 15:14:12.741  3000  3060 I QABASTEST:     mAssistScreenshot=[]
+12-25 15:14:16.595  3000  3060 I QABASTEST: ## direct-flags-3 | show=0 onShow=85 screenshot=227 assist=252 drawn=328 | shotCame=true bmp=1080x2400 black=0.0 blocked=false flags=3
+12-25 15:14:16.839  3000  3060 I QABASTEST:    [60,300 960x120 v=0 size=47.25 base=null off=null android.widget.TextView] سالم مثال التجريبي
+12-25 15:14:16.840  3000  3060 I QABASTEST:    [60,420 960x103 v=0 size=47.25 base=null off=null android.widget.TextView] 099123456780012
+12-25 15:14:16.840  3000  3060 I QABASTEST:    [60,523 960x200 v=0 size=47.25 base=[70, 150] off=[0, 50] android.widget.TextView] يرجى الاتصال على الرقم 0910000123 أو مراجعة الفرع الرئيسي في أوقات الدوام الرسمي من الأحد إلى الخميس
+12-25 15:14:16.840  3000  3060 I QABASTEST:    home=false act=ComponentInfo{ly.emad.qabas.test/ly.emad.qabas.other.Other}
+12-25 15:14:21.277  3000  3060 I QABASTEST: ## direct-flags-7 | show=0 onShow=22 screenshot=242 assist=242 drawn=425 | shotCame=true bmp=1080x2400 black=0.0 blocked=false flags=7
+12-25 15:14:21.277  3000  3060 I QABASTEST:    [60,300 960x120 v=0 size=47.25 base=null off=null android.widget.TextView] سالم مثال التجريبي
+12-25 15:14:21.277  3000  3060 I QABASTEST:    [60,420 960x103 v=0 size=47.25 base=null off=null android.widget.TextView] 099123456780012
+12-25 15:14:21.277  3000  3060 I QABASTEST:    [60,523 960x200 v=0 size=47.25 base=[70, 150] off=[0, 50] android.widget.TextView] يرجى الاتصال على الرقم 0910000123 أو مراجعة الفرع الرئيسي في أوقات الدوام الرسمي من الأحد إلى الخميس
+12-25 15:14:21.277  3000  3060 I QABASTEST:    home=false act=ComponentInfo{ly.emad.qabas.test/ly.emad.qabas.other.Other}
+12-25 15:14:25.865  3000  3060 I QABASTEST: ## direct-flags-11 | show=0 onShow=21 assist=97 screenshot=295 drawn=362 | shotCame=true bmp=1080x2400 black=0.0 blocked=false flags=11
+12-25 15:14:25.868  3000  3060 I QABASTEST:    [60,300 960x120 v=0 size=47.25 base=null off=null android.widget.TextView] سالم مثال التجريبي
+12-25 15:14:25.868  3000  3060 I QABASTEST:    [60,420 960x103 v=0 size=47.25 base=null off=null android.widget.TextView] 099123456780012
+12-25 15:14:25.868  3000  3060 I QABASTEST:    [60,523 960x200 v=0 size=47.25 base=[70, 150] off=[0, 50] android.widget.TextView] يرجى الاتصال على الرقم 0910000123 أو مراجعة الفرع الرئيسي في أوقات الدوام الرسمي من الأحد إلى الخميس
+12-25 15:14:25.868  3000  3060 I QABASTEST:    home=false act=ComponentInfo{ly.emad.qabas.test/ly.emad.qabas.other.Other}
+12-25 15:14:30.355  3000  3060 I QABASTEST: ## direct-flags-19 | show=0 onShow=22 assist=23 screenshot=269 drawn=406 | shotCame=true bmp=1080x2400 black=0.0 blocked=false flags=19
+12-25 15:14:30.355  3000  3060 I QABASTEST:    [60,300 960x120 v=0 size=47.25 base=null off=null android.widget.TextView] سالم مثال التجريبي
+12-25 15:14:30.355  3000  3060 I QABASTEST:    [60,420 960x103 v=0 size=47.25 base=null off=null android.widget.TextView] 099123456780012
+12-25 15:14:30.355  3000  3060 I QABASTEST:    [60,523 960x200 v=0 size=47.25 base=[70, 150] off=[0, 50] android.widget.TextView] يرجى الاتصال على الرقم 0910000123 أو مراجعة الفرع الرئيسي في أوقات الدوام الرسمي من الأحد إلى الخميس
+12-25 15:14:30.355  3000  3060 I QABASTEST:    home=false act=ComponentInfo{ly.emad.qabas.test/ly.emad.qabas.other.Other}
+12-25 15:14:34.920  3000  3060 I QABASTEST: ## direct-flags-35 | show=0 onShow=45 assist=139 screenshot=259 drawn=357 | shotCame=true bmp=1080x2400 black=0.0 blocked=false flags=35
+12-25 15:14:34.920  3000  3060 I QABASTEST:    [60,300 960x120 v=0 size=47.25 base=null off=null android.widget.TextView] سالم مثال التجريبي
+12-25 15:14:34.920  3000  3060 I QABASTEST:    [60,420 960x103 v=0 size=47.25 base=null off=null android.widget.TextView] 099123456780012
+12-25 15:14:34.920  3000  3060 I QABASTEST:    [60,523 960x200 v=0 size=47.25 base=[70, 150] off=[0, 50] android.widget.TextView] يرجى الاتصال على الرقم 0910000123 أو مراجعة الفرع الرئيسي في أوقات الدوام الرسمي من الأحد إلى الخميس
+12-25 15:14:34.920  3000  3060 I QABASTEST:    home=false act=ComponentInfo{ly.emad.qabas.test/ly.emad.qabas.other.Other}
+12-25 15:14:39.552  3000  3060 I QABASTEST: ## direct-flags-259 | show=0 onShow=11 assist=62 screenshot=272 drawn=378 | shotCame=true bmp=1080x2400 black=0.0 blocked=false flags=259
+12-25 15:14:39.552  3000  3060 I QABASTEST:    [60,300 960x120 v=0 size=47.25 base=null off=null android.widget.TextView] سالم مثال التجريبي
+12-25 15:14:39.552  3000  3060 I QABASTEST:    [60,420 960x103 v=0 size=47.25 base=null off=null android.widget.TextView] 099123456780012
+12-25 15:14:39.553  3000  3060 I QABASTEST:    [60,523 960x200 v=0 size=47.25 base=[70, 150] off=[0, 50] android.widget.TextView] يرجى الاتصال على الرقم 0910000123 أو مراجعة الفرع الرئيسي في أوقات الدوام الرسمي من الأحد إلى الخميس
+12-25 15:14:39.553  3000  3060 I QABASTEST:    home=false act=ComponentInfo{ly.emad.qabas.test/ly.emad.qabas.other.Other}
+12-25 15:14:43.944  3000  3060 I QABASTEST: ## direct-flags-263 | show=0 onShow=14 assist=66 screenshot=242 drawn=343 | shotCame=true bmp=1080x2400 black=0.0 blocked=false flags=263
+12-25 15:14:43.944  3000  3060 I QABASTEST:    [60,300 960x120 v=0 size=47.25 base=null off=null android.widget.TextView] سالم مثال التجريبي
+12-25 15:14:43.944  3000  3060 I QABASTEST:    [60,420 960x103 v=0 size=47.25 base=null off=null android.widget.TextView] 099123456780012
+12-25 15:14:43.944  3000  3060 I QABASTEST:    [60,523 960x200 v=0 size=47.25 base=[70, 150] off=[0, 50] android.widget.TextView] يرجى الاتصال على الرقم 0910000123 أو مراجعة الفرع الرئيسي في أوقات الدوام الرسمي من الأحد إلى الخميس
+12-25 15:14:43.944  3000  3060 I QABASTEST:    home=false act=ComponentInfo{ly.emad.qabas.test/ly.emad.qabas.other.Other}
+12-25 15:14:45.019  3000  3060 I QABASTEST: Uid mode: COARSE_LOCATION: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: FINE_LOCATION: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: READ_CONTACTS: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: WRITE_CONTACTS: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: READ_CALL_LOG: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: WRITE_CALL_LOG: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: READ_CALENDAR: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: WRITE_CALENDAR: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: POST_NOTIFICATION: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: CALL_PHONE: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: READ_SMS: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: RECEIVE_SMS: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: RECEIVE_MMS: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: RECEIVE_WAP_PUSH: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: SEND_SMS: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: CAMERA: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: RECORD_AUDIO: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: READ_PHONE_STATE: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: ADD_VOICEMAIL: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: USE_SIP: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: PROCESS_OUTGOING_CALLS: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: BODY_SENSORS: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: READ_CELL_BROADCASTS: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: READ_EXTERNAL_STORAGE: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: WRITE_EXTERNAL_STORAGE: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: GET_ACCOUNTS: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: READ_PHONE_NUMBERS: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: ANSWER_PHONE_CALLS: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: ACCEPT_HANDOVER: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: BLUETOOTH_SCAN: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: ACTIVITY_RECOGNITION: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: READ_MEDIA_AUDIO: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: READ_MEDIA_VIDEO: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: READ_MEDIA_IMAGES: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: ACCESS_MEDIA_LOCATION: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: BLUETOOTH_CONNECT: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: UWB_RANGING: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: BLUETOOTH_ADVERTISE: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: NEARBY_WIFI_DEVICES: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: READ_MEDIA_VISUAL_USER_SELECTED: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: READ_HEART_RATE: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: READ_SKIN_TEMPERATURE: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: RANGING: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: READ_OXYGEN_SATURATION: ignore
+12-25 15:14:45.019  3000  3060 I QABASTEST: ASSIST_STRUCTURE: allow; time=+1s849ms ago
+12-25 15:14:45.019  3000  3060 I QABASTEST: ASSIST_SCREENSHOT: allow; time=+1s849ms ago
+12-25 15:14:45.019  3000  3060 I QABASTEST: BIND_ACCESSIBILITY_SERVICE: allow; time=+8s530ms ago
+12-25 15:14:45.019  3000  3060 I QABASTEST: ACCESS_RESTRICTED_SETTINGS: default; rejectTime=+36s357ms ago
+12-25 15:14:45.088  3000  3060 I QABASTEST: Activity Resolver Table:
+12-25 15:14:45.088  3000  3060 I QABASTEST:   Non-Data Actions:
+12-25 15:14:45.088  3000  3060 I QABASTEST:       android.intent.action.MAIN:
+12-25 15:14:45.088  3000  3060 I QABASTEST:         34ea80e ly.emad.qabas/.Go filter 886022f
+12-25 15:14:45.088  3000  3060 I QABASTEST:           Action: "android.intent.action.MAIN"
+12-25 15:14:45.088  3000  3060 I QABASTEST:           Category: "android.intent.category.LAUNCHER"
+12-25 15:14:45.088  3000  3060 I QABASTEST: 
+12-25 15:14:45.088  3000  3060 I QABASTEST: Service Resolver Table:
+12-25 15:14:45.088  3000  3060 I QABASTEST:   Non-Data Actions:
+12-25 15:14:45.088  3000  3060 I QABASTEST:       android.service.quicksettings.action.QS_TILE:
+12-25 15:14:45.088  3000  3060 I QABASTEST:         851371a ly.emad.qabas/.Quick filter 17a924b permission android.permission.BIND_QUICK_SETTINGS_TILE
+12-25 15:14:45.088  3000  3060 I QABASTEST:           Action: "android.service.quicksettings.action.QS_TILE"
+12-25 15:14:45.088  3000  3060 I QABASTEST:       android.service.voice.VoiceInteractionService:
+12-25 15:14:45.088  3000  3060 I QABASTEST:         513703c ly.emad.qabas/.Keep filter fe141c5 permission android.permission.BIND_VOICE_INTERACTION
+12-25 15:14:45.088  3000  3060 I QABASTEST:           Action: "android.service.voice.VoiceInteractionService"
+12-25 15:14:45.088  3000  3060 I QABASTEST:       android.accessibilityservice.AccessibilityService:
+12-25 15:14:45.088  3000  3060 I QABASTEST:         ac55428 ly.emad.qabas/.Eye filter 4993541 permission android.permission.BIND_ACCESSIBILITY_SERVICE
+12-25 15:14:45.088  3000  3060 I QABASTEST:           Action: "android.accessibilityservice.AccessibilityService"
+12-25 15:14:45.088  3000  3060 I QABASTEST: 
+12-25 15:14:45.088  3000  3060 I QABASTEST: Domain verification status:
+12-25 15:14:45.088  3000  3060 I QABASTEST: 
+12-25 15:14:45.088  3000  3060 I QABASTEST: Key Set Manager:
+12-25 15:14:45.088  3000  3060 I QABASTEST:   [ly.emad.qabas]
+12-25 15:14:45.088  3000  3060 I QABASTEST:       Signing KeySets: 61
+12-25 15:14:45.088  3000  3060 I QABASTEST: 
+12-25 15:14:45.088  3000  3060 I QABASTEST: Packages:
+12-25 15:14:45.088  3000  3060 I QABASTEST:   Package [ly.emad.qabas] (401b85c):
+12-25 15:14:45.088  3000  3060 I QABASTEST:     appId=10216
+12-25 15:14:45.088  3000  3060 I QABASTEST:     pkg=Package{1b06ef5 ly.emad.qabas}
+12-25 15:14:45.088  3000  3060 I QABASTEST:     codePath=/data/app/~~JfwRJAhKGYKj6I5LXj9uvQ==/ly.emad.qabas-o97K4OoMWhQajAkKJ_mIvg==
+12-25 15:14:45.088  3000  3060 I QABASTEST:     resourcePath=/data/app/~~JfwRJAhKGYKj6I5LXj9uvQ==/ly.emad.qabas-o97K4OoMWhQajAkKJ_mIvg==
+12-25 15:14:45.088  3000  3060 I QABASTEST:     legacyNativeLibraryDir=/data/app/~~JfwRJAhKGYKj6I5LXj9uvQ==/ly.emad.qabas-o97K4OoMWhQajAkKJ_mIvg==/lib
+12-25 15:14:45.088  3000  3060 I QABASTEST:     extractNativeLibs=false
+12-25 15:14:45.088  3000  3060 I QABASTEST:     primaryCpuAbi=null
+12-25 15:14:45.088  3000  3060 I QABASTEST:     secondaryCpuAbi=null
+12-25 15:14:45.088  3000  3060 I QABASTEST:     cpuAbiOverride=null
+12-25 15:14:45.088  3000  3060 I QABASTEST:     versionCode=1 minSdk=30 targetSdk=36
+12-25 15:14:45.088  3000  3060 I QABASTEST:     minExtensionVersions=[]
+12-25 15:14:45.088  3000  3060 I QABASTEST:     versionName=0.0
+12-25 15:14:45.088  3000  3060 I QABASTEST:     hiddenApiEnforcementPolicy=2
+12-25 15:14:45.088  3000  3060 I QABASTEST:     usesNonSdkApi=false
+12-25 15:14:45.088  3000  3060 I QABASTEST:     splits=[base]
+12-25 15:14:45.088  3000  3060 I QABASTEST:     apkSigningVersion=2
+12-25 15:14:45.088  3000  3060 I QABASTEST:     flags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ]
+12-25 15:14:45.088  3000  3060 I QABASTEST:     privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+12-25 15:14:45.088  3000  3060 I QABASTEST:     forceQueryable=false
+12-25 15:14:45.088  3000  3060 I QABASTEST:     pageSizeCompat=0
+12-25 15:14:45.088  3000  3060 I QABASTEST:     scannedAsStoppedSystemApp=false
+12-25 15:14:45.088  3000  3060 I QABASTEST:     supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+12-25 15:14:45.088  3000  3060 I QABASTEST:     timeStamp=2026-12-25 15:13:49
+12-25 15:14:45.088  3000  3060 I QABASTEST:     lastUpdateTime=2026-12-25 15:13:50
+12-25 15:14:45.088  3000  3060 I QABASTEST:     installerPackageName=null
+12-25 15:14:45.088  3000  3060 I QABASTEST:     installerPackageUid=-1
+12-25 15:14:45.088  3000  3060 I QABASTEST:     initiatingPackageName=com.android.shell
+12-25 15:14:45.088  3000  3060 I QABASTEST:     originatingPackageName=null
+12-25 15:14:45.088  3000  3060 I QABASTEST:     packageSource=1
+12-25 15:14:45.088  3000  3060 I QABASTEST:     appMetadataFilePath=null
+12-25 15:14:45.088  3000  3060 I QABASTEST:     appMetadataSource=0
+12-25 15:14:45.088  3000  3060 I QABASTEST:     signatures=PackageSignatures{6c148a version:2, signatures:[56a52378], past signatures:[]}
+12-25 15:14:45.088  3000  3060 I QABASTEST:     installPermissionsFixed=false
+12-25 15:14:45.088  3000  3060 I QABASTEST:     pkgFlags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ]
+12-25 15:14:45.088  3000  3060 I QABASTEST:     privatePkgFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+12-25 15:14:45.088  3000  3060 I QABASTEST:     apexModuleName=null
+12-25 15:14:45.088  3000  3060 I QABASTEST:     requested permissions:
+12-25 15:14:45.088  3000  3060 I QABASTEST:       android.permission.FOREGROUND_SERVICE
+12-25 15:14:45.088  3000  3060 I QABASTEST:       android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION
+12-25 15:14:45.088  3000  3060 I QABASTEST:     install permissions:
+12-25 15:14:45.088  3000  3060 I QABASTEST:       android.permission.FOREGROUND_SERVICE: granted=true
+12-25 15:14:45.088  3000  3060 I QABASTEST:       android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION: granted=true
+12-25 15:14:45.088  3000  3060 I QABASTEST:     User 0: ceDataInode=352951 deDataInode=66062 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+12-25 15:14:45.088  3000  3060 I QABASTEST:       installReason=0
+12-25 15:14:45.088  3000  3060 I QABASTEST:       dataDir=/data/user/0/ly.emad.qabas
+12-25 15:14:45.088  3000  3060 I QABASTEST:       firstInstallTime=2026-12-25 15:13:50
+12-25 15:14:45.088  3000  3060 I QABASTEST:       uninstallReason=0
+12-25 15:14:45.088  3000  3060 I QABASTEST:       overlay paths:
+12-25 15:14:45.088  3000  3060 I QABASTEST:         /product/overlay/EmulationPixel6/EmulationPixel6Overlay.apk
+12-25 15:14:45.088  3000  3060 I QABASTEST:         /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+12-25 15:14:45.088  3000  3060 I QABASTEST:       legacy overlay paths:
+12-25 15:14:45.088  3000  3060 I QABASTEST:         /product/overlay/EmulationPixel6/EmulationPixel6Overlay.apk
+12-25 15:14:45.088  3000  3060 I QABASTEST:         /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+12-25 15:14:45.088  3000  3060 I QABASTEST:       runtime permissions:
+12-25 15:14:45.088  3000  3060 I QABASTEST: 
+12-25 15:14:45.088  3000  3060 I QABASTEST: Queries:
+12-25 15:14:45.088  3000  3060 I QABASTEST:   system apps queryable: false
+12-25 15:14:45.088  3000  3060 I QABASTEST:   queries via forceQueryable:
+12-25 15:14:45.088  3000  3060 I QABASTEST:   queries via package name:
+12-25 15:14:45.088  3000  3060 I QABASTEST:     ly.emad.qabas:
+12-25 15:14:45.088  3000  3060 I QABASTEST:       ly.emad.qabas.test
+12-25 15:14:45.088  3000  3060 I QABASTEST:     ly.emad.qabas.test:
+12-25 15:14:45.088  3000  3060 I QABASTEST:       ly.emad.qabas
+12-25 15:14:45.088  3000  3060 I QABASTEST:   queries via component:
+12-25 15:14:45.088  3000  3060 I QABASTEST:     com.google.android.settings.intelligence:
+12-25 15:14:45.088  3000  3060 I QABASTEST:       ly.emad.qabas
+12-25 15:14:45.088  3000  3060 I QABASTEST:     com.google.android.as:
+12-25 15:14:45.088  3000  3060 I QABASTEST:       ly.emad.qabas
+12-25 15:14:45.088  3000  3060 I QABASTEST:     com.google.android.apps.accessibility.voiceaccess:
+12-25 15:14:45.088  3000  3060 I QABASTEST:       ly.emad.qabas
+12-25 15:14:45.088  3000  3060 I QABASTEST:   queryable via interaction:
+12-25 15:14:45.088  3000  3060 I QABASTEST:     User 0:
+12-25 15:14:45.088  3000  3060 I QABASTEST:       [com.android.DeviceAsWebcam,com.android.providers.settings,com.android.localtransport,com.android.inputdevices,com.android.emulator.multidisplay,com.android.location.fused,com.android.settings,android,com.android.dynsystem,com.android.keychain,com.android.server.telecom]:
+12-25 15:14:45.088  3000  3060 I QABASTEST:         ly.emad.qabas
+12-25 15:14:45.088  3000  3060 I QABASTEST:       com.google.android.inputmethod.latin:
+12-25 15:14:45.088  3000  3060 I QABASTEST:         ly.emad.qabas
+12-25 15:14:45.088  3000  3060 I QABASTEST:       ly.emad.qabas:
+12-25 15:14:45.088  3000  3060 I QABASTEST:         [com.android.DeviceAsWebcam,com.android.providers.settings,com.android.localtransport,com.android.inputdevices,com.android.emulator.multidisplay,com.android.location.fused,com.android.settings,android,com.android.dynsystem,com.android.keychain,com.android.server.telecom]
+12-25 15:14:45.088  3000  3060 I QABASTEST:   queryable via uses-library:
+12-25 15:14:45.088  3000  3060 I QABASTEST: 
+12-25 15:14:45.088  3000  3060 I QABASTEST: Dexopt state:
+12-25 15:14:45.088  3000  3060 I QABASTEST:   [ly.emad.qabas]
+12-25 15:14:45.088  3000  3060 I QABASTEST:     path: /data/app/~~JfwRJAhKGYKj6I5LXj9uvQ==/ly.emad.qabas-o97K4OoMWhQajAkKJ_mIvg==/base.apk
+12-25 15:14:45.088  3000  3060 I QABASTEST:       x86_64: [status=run-from-apk] [reason=unknown] [primary-abi]
+12-25 15:14:45.088  3000  3060 I QABASTEST:         [location is error]
+12-25 15:14:45.088  3000  3060 I QABASTEST: 
+12-25 15:14:45.088  3000  3060 I QABASTEST: Compiler stats:
+12-25 15:14:45.088  3000  3060 I QABASTEST:   [ly.emad.qabas]
+12-25 15:14:45.088  3000  3060 I QABASTEST:     (No recorded stats)
+12-25 15:14:45.107  3000  3060 I QABASTEST: assist_screenshot_enabled=1
+12-25 15:14:45.107  3000  3060 I QABASTEST: assist_structure_enabled=1
+12-25 15:14:45.107  3000  3060 I QABASTEST: assistant=ly.emad.qabas/.Keep
+12-25 15:14:45.107  3000  3060 I QABASTEST: com.google.android.systemui.assist.uihints.NGA_IS_ASSISTANT=0
+12-25 15:14:45.108  3000  3060 I QABASTEST: default_voice_input_method=com.google.android.tts/com.google.android.apps.speech.tts.googletts.settings.asr.voiceime.VoiceInputMethodService
+12-25 15:14:45.108  3000  3060 I QABASTEST: enabled_input_methods=com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME;1594443099:com.google.android.tts/com.google.android.apps.speech.tts.googletts.settings.asr.voiceime.VoiceInputMethodService
+12-25 15:14:45.108  3000  3060 I QABASTEST: voice_interaction_service=ly.emad.qabas/.Keep
+12-25 15:14:45.108  3000  3060 I QABASTEST: voice_recognition_service=com.google.android.tts/com.google.android.apps.speech.tts.googletts.service.GoogleTTSRecognitionService
+12-25 15:14:45.192  3000  3060 I QABASTEST:   + permission:com.google.android.apps.maps.permission.ASSISTANT_GRPC_SYNC
+12-25 15:14:45.193  3000  3060 I QABASTEST:   + permission:android.permission.MANAGE_DEVICE_POLICY_ASSIST_CONTENT
+12-25 15:14:45.194  3000  3060 I QABASTEST:   + permission:android.permission.READ_ASSISTANT_APP_SEARCH_DATA
+12-25 15:14:45.194  3000  3060 I QABASTEST:   + permission:com.google.android.elmyra.permission.CONFIGURE_ASSIST_GESTURE
+12-25 15:14:45.195  3000  3060 I QABASTEST:   + permission:android.permission.REQUEST_NOTIFICATION_ASSISTANT_SERVICE
+12-25 15:14:45.195  3000  3060 I QABASTEST:   + permission:android.permission.BIND_NOTIFICATION_ASSISTANT_SERVICE
+12-25 15:14:45.204  3000  3060 I QABASTEST: VoiceInteraction Service (voiceinteraction) commands:
+12-25 15:14:45.204  3000  3060 I QABASTEST:   help
+12-25 15:14:45.204  3000  3060 I QABASTEST:     Prints this help text.
+12-25 15:14:45.204  3000  3060 I QABASTEST: 
+12-25 15:14:45.204  3000  3060 I QABASTEST:   show
+12-25 15:14:45.204  3000  3060 I QABASTEST:     Shows a session for the active service
+12-25 15:14:45.204  3000  3060 I QABASTEST: 
+12-25 15:14:45.204  3000  3060 I QABASTEST:   hide
+12-25 15:14:45.204  3000  3060 I QABASTEST:     Hides the current session
+12-25 15:14:45.205  3000  3060 I QABASTEST: 
+12-25 15:14:45.205  3000  3060 I QABASTEST:   disable [true|false]
+12-25 15:14:45.205  3000  3060 I QABASTEST:     Temporarily disable (when true) service
+12-25 15:14:45.205  3000  3060 I QABASTEST: 
+12-25 15:14:45.205  3000  3060 I QABASTEST:   restart-detection
+12-25 15:14:45.205  3000  3060 I QABASTEST:     Force a restart of a hotword detection service
+12-25 15:14:45.205  3000  3060 I QABASTEST: 
+12-25 15:14:45.205  3000  3060 I QABASTEST:   set-debug-hotword-logging [true|false]
+12-25 15:14:45.205  3000  3060 I QABASTEST:     Temporarily enable or disable debug logging for hotword result.
+12-25 15:14:45.205  3000  3060 I QABASTEST:     The debug logging will be reset after one hour from last enable.
+12-25 15:14:51.475  2967  2967 I AndroidRuntime: VM exiting with result code 0.

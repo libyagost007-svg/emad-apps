@@ -1,0 +1,312 @@
+fresh assist_screenshot_enabled=null assist_structure_enabled=null 
+role assist_screenshot_enabled=null assist_structure_enabled=null 
+set assist_screenshot_enabled=1 assist_structure_enabled=1 
+## icon | go=0 show=352 onShow=1362 assist=1373 screenshot=1374 | shotCame=true bmp=1080x2400 black=0.0 blocked=false flags=3
+   [60,300 960x120 v=0 size=47.25 base=null off=null android.widget.TextView] سالم مثال التجريبي
+   [60,420 960x103 v=0 size=47.25 base=null off=null android.widget.TextView] 099123456780012
+   [60,523 960x200 v=0 size=47.25 base=[70, 150] off=[0, 50] android.widget.TextView] يرجى الاتصال على الرقم 0910000123 أو مراجعة الفرع الرئيسي في أوقات الدوام الرسمي من الأحد إلى الخميس
+   home=false act=ComponentInfo{ly.emad.qabas.test/ly.emad.qabas.other.Other}
+## key | key=0 onShow=151 assist=391 screenshot=573 drawn=735 | shotCame=true bmp=1080x2400 black=0.0 blocked=false flags=7
+   [60,300 960x120 v=0 size=47.25 base=null off=null android.widget.TextView] سالم مثال التجريبي
+   [60,420 960x103 v=0 size=47.25 base=null off=null android.widget.TextView] 099123456780012
+   [60,523 960x200 v=0 size=47.25 base=[70, 150] off=[0, 50] android.widget.TextView] يرجى الاتصال على الرقم 0910000123 أو مراجعة الفرع الرئيسي في أوقات الدوام الرسمي من الأحد إلى الخميس
+   home=false act=ComponentInfo{ly.emad.qabas.test/ly.emad.qabas.other.Other}
+VOICE INTERACTION MANAGER (dumpsys voiceinteraction)
+  mEnableService: true
+  mTemporarilyDisabled: false
+  mCurUser: 0
+  mCurUserSupported: true
+  mIsHdsRequired: false
+  1 supported user: [0]
+  Enrolled KeyphraseSoundModels:
+  mUser=0
+  mComponent=ly.emad.qabas/.Keep
+  Session service=ly.emad.qabas.Board
+  Service info:
+    name=ly.emad.qabas.Keep
+    packageName=ly.emad.qabas
+    enabled=true exported=true directBootAware=false
+    permission=android.permission.BIND_VOICE_INTERACTION
+    flags=0x0
+    ApplicationInfo:
+      packageName=ly.emad.qabas
+      labelRes=0x0 nonLocalizedLabel=قَبَس icon=0x0 banner=0x0
+      processName=ly.emad.qabas
+      taskAffinity=ly.emad.qabas
+      uid=10216 flags=0x20c83e46 privateFlags=0x8c001000 theme=0x103022e
+      requiresSmallestWidthDp=0 compatibleWidthLimitDp=0 largestWidthLimitDp=0
+      sourceDir=/data/app/~~JfwRJAhKGYKj6I5LXj9uvQ==/ly.emad.qabas-o97K4OoMWhQajAkKJ_mIvg==/base.apk
+      resourceDirs=[/product/overlay/EmulationPixel6/EmulationPixel6Overlay.apk, /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk]
+      overlayPaths=[/product/overlay/EmulationPixel6/EmulationPixel6Overlay.apk, /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk]
+      seinfo=default:targetSdkVersion=36
+      seinfoUser=:complete
+      dataDir=/data/user/0/ly.emad.qabas
+      deviceProtectedDataDir=/data/user_de/0/ly.emad.qabas
+      credentialProtectedDataDir=/data/user/0/ly.emad.qabas
+      enabled=true minSdkVersion=30 targetSdkVersion=36 versionCode=1 targetSandboxVersion=1
+      supportsRtl=true
+      fullBackupContent=true
+      crossProfile=false
+      HiddenApiEnforcementPolicy=2
+      usesNonSdkApi=false
+      allowsPlaybackCapture=true
+      nativeHeapZeroInitialized=0
+      enableOnBackInvokedCallback=true
+      allowCrossUidActivitySwitchFromBelow=true
+      mPageSizeAppCompatFlags=0
+      createTimestamp=54029
+  Recognition service=ly.emad.qabas.Deaf
+  Hotword detection service=null
+  Settings activity=null
+  Supports assist=true
+  Supports launch from keyguard=false
+  mBound=true mService=android.service.voice.IVoiceInteractionService$Stub$Proxy@8d6d8b8
+  No Hotword detection connection
+  Active session:
+    mToken=android.os.Binder@a178c15
+    mShown=false
+    mShowArgs=null
+    mShowFlags=0x0
+    mBound=true
+    mService=android.service.voice.IVoiceInteractionSessionService$Stub$Proxy@fd28691
+    mSession=android.service.voice.IVoiceInteractionSession$Stub$Proxy@6c9a9f6
+    mInteractor=com.android.internal.app.IVoiceInteractor$Stub$Proxy@fea81f7
+    mPendingDataCount=0
+    mAssistData=[]
+    mPendingScreenshotCount=0
+    mAssistScreenshot=[]
+
+## direct-flags-3 | show=0 onShow=85 screenshot=227 assist=252 drawn=328 | shotCame=true bmp=1080x2400 black=0.0 blocked=false flags=3
+   [60,300 960x120 v=0 size=47.25 base=null off=null android.widget.TextView] سالم مثال التجريبي
+   [60,420 960x103 v=0 size=47.25 base=null off=null android.widget.TextView] 099123456780012
+   [60,523 960x200 v=0 size=47.25 base=[70, 150] off=[0, 50] android.widget.TextView] يرجى الاتصال على الرقم 0910000123 أو مراجعة الفرع الرئيسي في أوقات الدوام الرسمي من الأحد إلى الخميس
+   home=false act=ComponentInfo{ly.emad.qabas.test/ly.emad.qabas.other.Other}
+## direct-flags-7 | show=0 onShow=22 screenshot=242 assist=242 drawn=425 | shotCame=true bmp=1080x2400 black=0.0 blocked=false flags=7
+   [60,300 960x120 v=0 size=47.25 base=null off=null android.widget.TextView] سالم مثال التجريبي
+   [60,420 960x103 v=0 size=47.25 base=null off=null android.widget.TextView] 099123456780012
+   [60,523 960x200 v=0 size=47.25 base=[70, 150] off=[0, 50] android.widget.TextView] يرجى الاتصال على الرقم 0910000123 أو مراجعة الفرع الرئيسي في أوقات الدوام الرسمي من الأحد إلى الخميس
+   home=false act=ComponentInfo{ly.emad.qabas.test/ly.emad.qabas.other.Other}
+## direct-flags-11 | show=0 onShow=21 assist=97 screenshot=295 drawn=362 | shotCame=true bmp=1080x2400 black=0.0 blocked=false flags=11
+   [60,300 960x120 v=0 size=47.25 base=null off=null android.widget.TextView] سالم مثال التجريبي
+   [60,420 960x103 v=0 size=47.25 base=null off=null android.widget.TextView] 099123456780012
+   [60,523 960x200 v=0 size=47.25 base=[70, 150] off=[0, 50] android.widget.TextView] يرجى الاتصال على الرقم 0910000123 أو مراجعة الفرع الرئيسي في أوقات الدوام الرسمي من الأحد إلى الخميس
+   home=false act=ComponentInfo{ly.emad.qabas.test/ly.emad.qabas.other.Other}
+## direct-flags-19 | show=0 onShow=22 assist=23 screenshot=269 drawn=406 | shotCame=true bmp=1080x2400 black=0.0 blocked=false flags=19
+   [60,300 960x120 v=0 size=47.25 base=null off=null android.widget.TextView] سالم مثال التجريبي
+   [60,420 960x103 v=0 size=47.25 base=null off=null android.widget.TextView] 099123456780012
+   [60,523 960x200 v=0 size=47.25 base=[70, 150] off=[0, 50] android.widget.TextView] يرجى الاتصال على الرقم 0910000123 أو مراجعة الفرع الرئيسي في أوقات الدوام الرسمي من الأحد إلى الخميس
+   home=false act=ComponentInfo{ly.emad.qabas.test/ly.emad.qabas.other.Other}
+## direct-flags-35 | show=0 onShow=45 assist=139 screenshot=259 drawn=357 | shotCame=true bmp=1080x2400 black=0.0 blocked=false flags=35
+   [60,300 960x120 v=0 size=47.25 base=null off=null android.widget.TextView] سالم مثال التجريبي
+   [60,420 960x103 v=0 size=47.25 base=null off=null android.widget.TextView] 099123456780012
+   [60,523 960x200 v=0 size=47.25 base=[70, 150] off=[0, 50] android.widget.TextView] يرجى الاتصال على الرقم 0910000123 أو مراجعة الفرع الرئيسي في أوقات الدوام الرسمي من الأحد إلى الخميس
+   home=false act=ComponentInfo{ly.emad.qabas.test/ly.emad.qabas.other.Other}
+## direct-flags-259 | show=0 onShow=11 assist=62 screenshot=272 drawn=378 | shotCame=true bmp=1080x2400 black=0.0 blocked=false flags=259
+   [60,300 960x120 v=0 size=47.25 base=null off=null android.widget.TextView] سالم مثال التجريبي
+   [60,420 960x103 v=0 size=47.25 base=null off=null android.widget.TextView] 099123456780012
+   [60,523 960x200 v=0 size=47.25 base=[70, 150] off=[0, 50] android.widget.TextView] يرجى الاتصال على الرقم 0910000123 أو مراجعة الفرع الرئيسي في أوقات الدوام الرسمي من الأحد إلى الخميس
+   home=false act=ComponentInfo{ly.emad.qabas.test/ly.emad.qabas.other.Other}
+## direct-flags-263 | show=0 onShow=14 assist=66 screenshot=242 drawn=343 | shotCame=true bmp=1080x2400 black=0.0 blocked=false flags=263
+   [60,300 960x120 v=0 size=47.25 base=null off=null android.widget.TextView] سالم مثال التجريبي
+   [60,420 960x103 v=0 size=47.25 base=null off=null android.widget.TextView] 099123456780012
+   [60,523 960x200 v=0 size=47.25 base=[70, 150] off=[0, 50] android.widget.TextView] يرجى الاتصال على الرقم 0910000123 أو مراجعة الفرع الرئيسي في أوقات الدوام الرسمي من الأحد إلى الخميس
+   home=false act=ComponentInfo{ly.emad.qabas.test/ly.emad.qabas.other.Other}
+Uid mode: COARSE_LOCATION: ignore
+FINE_LOCATION: ignore
+READ_CONTACTS: ignore
+WRITE_CONTACTS: ignore
+READ_CALL_LOG: ignore
+WRITE_CALL_LOG: ignore
+READ_CALENDAR: ignore
+WRITE_CALENDAR: ignore
+POST_NOTIFICATION: ignore
+CALL_PHONE: ignore
+READ_SMS: ignore
+RECEIVE_SMS: ignore
+RECEIVE_MMS: ignore
+RECEIVE_WAP_PUSH: ignore
+SEND_SMS: ignore
+CAMERA: ignore
+RECORD_AUDIO: ignore
+READ_PHONE_STATE: ignore
+ADD_VOICEMAIL: ignore
+USE_SIP: ignore
+PROCESS_OUTGOING_CALLS: ignore
+BODY_SENSORS: ignore
+READ_CELL_BROADCASTS: ignore
+READ_EXTERNAL_STORAGE: ignore
+WRITE_EXTERNAL_STORAGE: ignore
+GET_ACCOUNTS: ignore
+READ_PHONE_NUMBERS: ignore
+ANSWER_PHONE_CALLS: ignore
+ACCEPT_HANDOVER: ignore
+BLUETOOTH_SCAN: ignore
+ACTIVITY_RECOGNITION: ignore
+READ_MEDIA_AUDIO: ignore
+READ_MEDIA_VIDEO: ignore
+READ_MEDIA_IMAGES: ignore
+ACCESS_MEDIA_LOCATION: ignore
+BLUETOOTH_CONNECT: ignore
+UWB_RANGING: ignore
+BLUETOOTH_ADVERTISE: ignore
+NEARBY_WIFI_DEVICES: ignore
+READ_MEDIA_VISUAL_USER_SELECTED: ignore
+READ_HEART_RATE: ignore
+READ_SKIN_TEMPERATURE: ignore
+RANGING: ignore
+READ_OXYGEN_SATURATION: ignore
+ASSIST_STRUCTURE: allow; time=+1s849ms ago
+ASSIST_SCREENSHOT: allow; time=+1s849ms ago
+BIND_ACCESSIBILITY_SERVICE: allow; time=+8s530ms ago
+ACCESS_RESTRICTED_SETTINGS: default; rejectTime=+36s357ms ago
+
+Activity Resolver Table:
+  Non-Data Actions:
+      android.intent.action.MAIN:
+        34ea80e ly.emad.qabas/.Go filter 886022f
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+
+Service Resolver Table:
+  Non-Data Actions:
+      android.service.quicksettings.action.QS_TILE:
+        851371a ly.emad.qabas/.Quick filter 17a924b permission android.permission.BIND_QUICK_SETTINGS_TILE
+          Action: "android.service.quicksettings.action.QS_TILE"
+      android.service.voice.VoiceInteractionService:
+        513703c ly.emad.qabas/.Keep filter fe141c5 permission android.permission.BIND_VOICE_INTERACTION
+          Action: "android.service.voice.VoiceInteractionService"
+      android.accessibilityservice.AccessibilityService:
+        ac55428 ly.emad.qabas/.Eye filter 4993541 permission android.permission.BIND_ACCESSIBILITY_SERVICE
+          Action: "android.accessibilityservice.AccessibilityService"
+
+Domain verification status:
+
+Key Set Manager:
+  [ly.emad.qabas]
+      Signing KeySets: 61
+
+Packages:
+  Package [ly.emad.qabas] (401b85c):
+    appId=10216
+    pkg=Package{1b06ef5 ly.emad.qabas}
+    codePath=/data/app/~~JfwRJAhKGYKj6I5LXj9uvQ==/ly.emad.qabas-o97K4OoMWhQajAkKJ_mIvg==
+    resourcePath=/data/app/~~JfwRJAhKGYKj6I5LXj9uvQ==/ly.emad.qabas-o97K4OoMWhQajAkKJ_mIvg==
+    legacyNativeLibraryDir=/data/app/~~JfwRJAhKGYKj6I5LXj9uvQ==/ly.emad.qabas-o97K4OoMWhQajAkKJ_mIvg==/lib
+    extractNativeLibs=false
+    primaryCpuAbi=null
+    secondaryCpuAbi=null
+    cpuAbiOverride=null
+    versionCode=1 minSdk=30 targetSdk=36
+    minExtensionVersions=[]
+    versionName=0.0
+    hiddenApiEnforcementPolicy=2
+    usesNonSdkApi=false
+    splits=[base]
+    apkSigningVersion=2
+    flags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    forceQueryable=false
+    pageSizeCompat=0
+    scannedAsStoppedSystemApp=false
+    supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+    timeStamp=2026-12-25 15:13:49
+    lastUpdateTime=2026-12-25 15:13:50
+    installerPackageName=null
+    installerPackageUid=-1
+    initiatingPackageName=com.android.shell
+    originatingPackageName=null
+    packageSource=1
+    appMetadataFilePath=null
+    appMetadataSource=0
+    signatures=PackageSignatures{6c148a version:2, signatures:[56a52378], past signatures:[]}
+    installPermissionsFixed=false
+    pkgFlags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    privatePkgFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    apexModuleName=null
+    requested permissions:
+      android.permission.FOREGROUND_SERVICE
+      android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION
+    install permissions:
+      android.permission.FOREGROUND_SERVICE: granted=true
+      android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION: granted=true
+    User 0: ceDataInode=352951 deDataInode=66062 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+      installReason=0
+      dataDir=/data/user/0/ly.emad.qabas
+      firstInstallTime=2026-12-25 15:13:50
+      uninstallReason=0
+      overlay paths:
+        /product/overlay/EmulationPixel6/EmulationPixel6Overlay.apk
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+      legacy overlay paths:
+        /product/overlay/EmulationPixel6/EmulationPixel6Overlay.apk
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+      runtime permissions:
+
+Queries:
+  system apps queryable: false
+  queries via forceQueryable:
+  queries via package name:
+    ly.emad.qabas:
+      ly.emad.qabas.test
+    ly.emad.qabas.test:
+      ly.emad.qabas
+  queries via component:
+    com.google.android.settings.intelligence:
+      ly.emad.qabas
+    com.google.android.as:
+      ly.emad.qabas
+    com.google.android.apps.accessibility.voiceaccess:
+      ly.emad.qabas
+  queryable via interaction:
+    User 0:
+      [com.android.DeviceAsWebcam,com.android.providers.settings,com.android.localtransport,com.android.inputdevices,com.android.emulator.multidisplay,com.android.location.fused,com.android.settings,android,com.android.dynsystem,com.android.keychain,com.android.server.telecom]:
+        ly.emad.qabas
+      com.google.android.inputmethod.latin:
+        ly.emad.qabas
+      ly.emad.qabas:
+        [com.android.DeviceAsWebcam,com.android.providers.settings,com.android.localtransport,com.android.inputdevices,com.android.emulator.multidisplay,com.android.location.fused,com.android.settings,android,com.android.dynsystem,com.android.keychain,com.android.server.telecom]
+  queryable via uses-library:
+
+Dexopt state:
+  [ly.emad.qabas]
+    path: /data/app/~~JfwRJAhKGYKj6I5LXj9uvQ==/ly.emad.qabas-o97K4OoMWhQajAkKJ_mIvg==/base.apk
+      x86_64: [status=run-from-apk] [reason=unknown] [primary-abi]
+        [location is error]
+
+Compiler stats:
+  [ly.emad.qabas]
+    (No recorded stats)
+
+assist_screenshot_enabled=1
+assist_structure_enabled=1
+assistant=ly.emad.qabas/.Keep
+com.google.android.systemui.assist.uihints.NGA_IS_ASSISTANT=0
+default_voice_input_method=com.google.android.tts/com.google.android.apps.speech.tts.googletts.settings.asr.voiceime.VoiceInputMethodService
+enabled_input_methods=com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME;1594443099:com.google.android.tts/com.google.android.apps.speech.tts.googletts.settings.asr.voiceime.VoiceInputMethodService
+voice_interaction_service=ly.emad.qabas/.Keep
+voice_recognition_service=com.google.android.tts/com.google.android.apps.speech.tts.googletts.service.GoogleTTSRecognitionService
+  + permission:com.google.android.apps.maps.permission.ASSISTANT_GRPC_SYNC
+  + permission:android.permission.MANAGE_DEVICE_POLICY_ASSIST_CONTENT
+  + permission:android.permission.READ_ASSISTANT_APP_SEARCH_DATA
+  + permission:com.google.android.elmyra.permission.CONFIGURE_ASSIST_GESTURE
+  + permission:android.permission.REQUEST_NOTIFICATION_ASSISTANT_SERVICE
+  + permission:android.permission.BIND_NOTIFICATION_ASSISTANT_SERVICE
+VoiceInteraction Service (voiceinteraction) commands:
+  help
+    Prints this help text.
+
+  show
+    Shows a session for the active service
+
+  hide
+    Hides the current session
+
+  disable [true|false]
+    Temporarily disable (when true) service
+
+  restart-detection
+    Force a restart of a hotword detection service
+
+  set-debug-hotword-logging [true|false]
+    Temporarily enable or disable debug logging for hotword result.
+    The debug logging will be reset after one hour from last enable.
