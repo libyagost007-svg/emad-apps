@@ -78,6 +78,9 @@ final class Shade implements Ctl.Watcher {
     private boolean mixing;
     private float k = 1;       // معامل التصغير حتى تبقى كلها على الشاشة
     private float unit;
+    private int tall;          // ارتفاعها كما قيس عند البناء، نعتمده قبل أن ترسمها الشاشة
+    /** آخر قرار عند رفع الإصبع، للتجارب فقط. */
+    String why = "";
 
     Shade(Dock d) { dock = d; c = d.c; ctl = new Ctl(c); }
 
@@ -109,11 +112,16 @@ final class Shade implements Ctl.Watcher {
             root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             panel.measure(View.MeasureSpec.makeMeasureSpec(panel.getLayoutParams().width > 0 ? panel.getLayoutParams().width : s.x, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
             float room = s.y - statusBar() - 6 * unit, need = panel.getMeasuredHeight();
+            tall = panel.getMeasuredHeight();
             if (need <= room || k < .55f) break;
             k = Math.max(.5f, k * Math.min(.94f, room / need));
         }
+        media.setVisibility(View.GONE); alarmRow.setVisibility(View.GONE);
         stale = false;
     }
+
+    /** الارتفاع الحقيقي، أو المقيس ما دامت الشاشة لم ترسمها بعد. */
+    private int high() { return Math.max(1, panel.getHeight() > 0 ? panel.getHeight() : tall); }
 
     private Point screen() { Point s = new Point(); dock.wm.getDefaultDisplay().getRealSize(s); return s; }
     private int statusBar() { int id = android.content.res.Resources.getSystem().getIdentifier("status_bar_height", "dimen", "android"); return wide || id == 0 ? 0 : android.content.res.Resources.getSystem().getDimensionPixelSize(id); }
@@ -387,8 +395,8 @@ final class Shade implements Ctl.Watcher {
         if (!attached) return;
         stopAnim();
         pendingX = rawX;
-        if (panel.getHeight() == 0) { pendingUp = up; return; }
-        float q = up / panel.getHeight();
+        if (panel.getHeight() == 0) pendingUp = up;        // نعيد حسابها حين تُرسم
+        float q = up / high();
         if (q > 1) q = 1 + Math.min(.03f, (q - 1) * .12f);
         bend(rawX, .45f + Math.min(.55f, q));
         put(Math.max(0, q));
@@ -400,13 +408,16 @@ final class Shade implements Ctl.Watcher {
         if (panel == null) return;
         if (panel.getHeight() > 0 && pendingUp >= 0) { q = Math.max(0, Math.min(1, pendingUp / panel.getHeight())); pendingUp = -1; bend(pendingX, .6f); }
         pos = q;
-        panel.setTranslationY(q <= 0 ? panel.getHeight() + 50 : Math.max(0, (1 - q) * panel.getHeight()));
+        panel.setTranslationY(q <= 0 ? high() + 50 : Math.max(0, (1 - q) * high()));
         dim.setAlpha(Math.max(0, Math.min(1, q)));
     }
 
-    void release(float speed) {
+    /** @param speed سرعة الإصبع عند الرفع إلى أعلى، @param mean سرعة السحبة كلها. تُفتح ما لم يرجع الإصبع إلى أسفل. */
+    void release(float speed, float mean) {
         float fast = 420 * unit;
-        settle(speed > fast || (speed > -fast && pos > .3f), speed);
+        boolean to = speed > fast || speed > -fast && (pos > .3f || mean > fast);
+        why = "v=" + Math.round(speed / unit) + " mean=" + Math.round(mean / unit) + " pos=" + pos + " h=" + panel.getHeight() + "/" + tall + " open=" + to;
+        settle(to, Math.max(speed, to ? mean : speed));
     }
 
     void settle(boolean to, float speed) {
@@ -416,7 +427,7 @@ final class Shade implements Ctl.Watcher {
         open = to;
         if (to) { flags(true); Ui.buzz(c, false); }
         float from = pos, end = to ? 1 : 0;
-        int hh = Math.max(1, panel.getHeight());
+        int hh = high();
         long ms = (long) Math.max(110, Math.min(330, Math.abs(end - from) * 380));
         if (Math.abs(speed) > 100) ms = Math.max(90, Math.min(ms, (long) (Math.abs(end - from) * hh / Math.abs(speed) * 2600)));
         anim = ValueAnimator.ofFloat(from, end);
@@ -751,8 +762,11 @@ final class Shade implements Ctl.Watcher {
 
         private boolean decide(MotionEvent e) {
             if (axis != 0) return true;
+            boolean held = bright.busy() || volume.busy();
+            for (Object[] m : mixLines) held |= ((Line) m[1]).busy();
             float dx = Math.abs(e.getRawX() - x0), dy = Math.abs(e.getRawY() - y0);
             if (Math.max(dx, dy) < slop) return false;
+            if (held && dx > dy) return false;       // السحب الأفقي على شريط للشريط وحده، ولو جاء دفعة واحدة
             axis = dy >= dx ? 1 : 2;
             if (axis == 1) { stopAnim(); p0 = pos; }
             x0 = e.getRawX(); y0 = e.getRawY();

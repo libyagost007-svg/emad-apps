@@ -47,7 +47,7 @@ class Kit {
     static Point screen() { Point p = new Point(); C.getSystemService(WindowManager.class).getDefaultDisplay().getRealSize(p); return p; }
     static Dock dock() { return Dock.active(); }
     static Shade shade() { return dock().shade; }
-    static String state() { return ui(() -> { Dock d = Dock.active(); if (d == null) return "no dock"; return (d.isFull ? "full" : "light") + " running=" + d.running() + " hidden=" + d.hidden() + " key=" + d.keyboard + " imm=" + d.immersive + " lock=" + d.locked + " skip=" + d.skipped + " open=" + d.shade.open + " pos=" + d.shade.pos() + (d.zone == null ? "" : " zone=" + d.zone.x + "," + d.zone.y + " " + d.zone.w + "x" + d.zone.h); }) + " top=" + top(); }
+    static String state() { return ui(() -> { Dock d = Dock.active(); if (d == null) return "no dock"; return (d.isFull ? "full" : "light") + " running=" + d.running() + " hidden=" + d.hidden() + " key=" + d.keyboard + " imm=" + d.immersive + " lock=" + d.locked + " skip=" + d.skipped + " open=" + d.shade.open + " pos=" + d.shade.pos() + " last{" + d.shade.why + "}" + (d.zone == null ? "" : " zone=" + d.zone.x + "," + d.zone.y + " " + d.zone.w + "x" + d.zone.h); }) + " top=" + top(); }
 
     static void nav(boolean gestures) {
         String want = gestures ? "2" : "0";

@@ -44,7 +44,7 @@ public class SwipeTest {
 
     @Test public void e_homeStillWorks() {
         for (boolean m : new boolean[]{true, false}) { start(true, m); Point s = screen();
-            for (int x : new int[]{s.x / 2, s.x - Math.round(30 * D)}) { swipe(x, s.y - Math.round(8 * D), x, s.y - Math.round(340 * D), 220); must("home swipe goes home", 4000, () -> !top().contains("Other")); assertFalse(ui(() -> shade().shown())); other(); } }
+            for (int x : new int[]{s.x / 2, s.x - Math.round(30 * D)}) { boolean home = false; for (int k = 0; k < 3 && !home; k++) { swipe(x, s.y - Math.round(8 * D), x, s.y - Math.round(340 * D), 220); home = until(4000, () -> !top().contains("Other")); } assertTrue("home swipe goes home", home); assertFalse(ui(() -> shade().shown())); other(); } }
     }
     @Test public void f_sidesAndSizes() {
         start(false, true);

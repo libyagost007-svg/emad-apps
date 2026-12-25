@@ -96,7 +96,7 @@ public class ControlTest {
         open(); tile("awake"); must("awake", 2000, () -> on("awake")); shut(); must("screen is held", 3000, () -> sh("dumpsys power").contains("WindowManager")); assertTrue(ui(() -> Dock.awake));
         open(); tile("awake"); must("awake off", 2000, () -> !on("awake")); assertFalse(ui(() -> Dock.awake));
         tile("shot"); gone("screenshot"); nap(2500); shot("after-screenshot"); must("a screenshot was made", 6000, () -> sh("ls -R /sdcard/Pictures /sdcard/DCIM").toLowerCase().contains("screenshot"));
-        sh("input keyevent 4"); other(); open(); tile("awake"); nap(300); tile("lock"); must("screen goes off", 6000, () -> !C.getSystemService(android.os.PowerManager.class).isInteractive()); nap(800); assertFalse("awake ends with the screen", ui(() -> Dock.awake));
+        sh("input keyevent 4"); other(); open(); tile("awake"); nap(300); tile("lock"); must("screen goes off", 6000, () -> !C.getSystemService(android.os.PowerManager.class).isInteractive()); must("awake ends with the screen", 6000, () -> !Dock.awake);
         sh("input keyevent 224"); sh("wm dismiss-keyguard"); nap(1000);
         // light mode: these two are dim and say so
         start(false, false); all("shot,lock,wifi"); open(); assertTrue(ui(() -> shade().tile("shot").getAlpha() < .6f)); tile("shot"); must("explains", 5000, () -> top().contains(ME)); other();

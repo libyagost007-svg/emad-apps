@@ -86,7 +86,7 @@ final class Dock {
     // ---------------------------------------------------------------- تشغيل وإيقاف
 
     void run(boolean on) {
-        if (on) { register(); if (strip == null) { add(); h.postDelayed(() -> { if (strip != null) shade.build(); }, 900); } else { if (isFull && sensor == null) sense(); place(); } }
+        if (on) { register(); if (strip == null) { add(); h.postDelayed(settled, 900); } else { if (isFull && sensor == null) sense(); place(); } }
         else { shade.drop(); remove(); unregister(); awake = false; }
     }
 
@@ -200,7 +200,7 @@ final class Dock {
             place();
         }
     };
-    private final ContentObserver navWatch = new ContentObserver(h) { @Override public void onChange(boolean s) { shade.stale(); if (strip != null) { remove(); add(); } } };
+    private final ContentObserver navWatch = new ContentObserver(h) { @Override public void onChange(boolean s) { shade.stale(); again(); h.postDelayed(() -> place(), 4000); } };
 
     private boolean lockedNow() { return c.getSystemService(KeyguardManager.class).isKeyguardLocked(); }
 
@@ -221,7 +221,16 @@ final class Dock {
         c.getContentResolver().unregisterContentObserver(navWatch);
     }
 
-    void turned() { shade.drop(); shade.stale(); if (strip != null) { remove(); add(); } }
+    void turned() { shade.drop(); shade.stale(); again(); }
+
+    /** نافذة جديدة بمقاسات جديدة، ثم نراجع مكانها بعد أن يستقر النظام ونبني الستارة قبل أن تُطلب. */
+    private void again() {
+        if (strip == null) return;
+        remove(); add();
+        h.removeCallbacks(settled); h.postDelayed(settled, 1200);
+    }
+    private final Runnable settled = this::settled;
+    private void settled() { if (strip == null) return; place(); if (!hidden()) shade.build(); }
 
     // ---------------------------------------------------------------- اللمسة
 
@@ -281,6 +290,16 @@ final class Dock {
             k.drawRoundRect(cx - w / 2, y, cx + w / 2, y + t, t / 2, t / 2, ink);
         }
 
+        private void move(MotionEvent e) {
+            float up = y0 - e.getRawY(), side = Math.abs(e.getRawX() - x0);
+            track(e);
+            if (!pulling) {
+                if (up > slop && up > side * .8f) { pulling = true; shade.grab(); }
+                else if (side > slop * 3) { dead = true; shade.settle(false, 0); return; }
+            }
+            if (pulling) shade.pull(up - slop, e.getRawX());
+        }
+
         /** السرعة تُحسب من مكان الإصبع على الشاشة في كل الأحداث، ومنها الأول. */
         private void track(MotionEvent e) { MotionEvent m = MotionEvent.obtain(e); m.offsetLocation(e.getRawX() - e.getX(), e.getRawY() - e.getY()); speed.addMovement(m); m.recycle(); }
 
@@ -296,22 +315,19 @@ final class Dock {
                     return true;
                 case MotionEvent.ACTION_MOVE: {
                     if (dead || speed == null) return true;
-                    float up = y0 - e.getRawY(), side = Math.abs(e.getRawX() - x0);
-                    track(e);
-                    if (!pulling) {
-                        if (up > slop && up > side * .8f) { pulling = true; shade.grab(); }
-                        else if (side > slop * 3) { dead = true; shade.settle(false, 0); return true; }
-                    }
-                    if (pulling) shade.pull(up - slop, e.getRawX());
+                    move(e);
                     return true;
                 }
                 case MotionEvent.ACTION_UP: case MotionEvent.ACTION_CANCEL: {
                     if (speed == null) return true;
+                    // سحبة أسرع من أن يصل منها غير أولها وآخرها: مكان الرفع حركة هو أيضًا
+                    if (!dead && e.getActionMasked() == MotionEvent.ACTION_UP) move(e);
                     speed.computeCurrentVelocity(1000);
                     float v = -speed.getYVelocity();
+                    float mean = (y0 - e.getRawY()) * 1000f / Math.max(1, e.getEventTime() - e.getDownTime());
                     speed.recycle(); speed = null;
                     if (dead) return true;
-                    if (pulling && e.getActionMasked() == MotionEvent.ACTION_UP) shade.release(v);
+                    if (pulling && e.getActionMasked() == MotionEvent.ACTION_UP) shade.release(v, mean);
                     else {
                         shade.settle(false, 0);
                         if (!pulling && e.getActionMasked() == MotionEvent.ACTION_UP && Math.hypot(e.getRawX() - x0, e.getRawY() - y0) < slop) pass(e.getRawX(), e.getRawY(), SystemClock.uptimeMillis() - e.getDownTime());
