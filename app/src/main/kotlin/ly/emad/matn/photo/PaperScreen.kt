@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -159,8 +160,12 @@ import ly.emad.matn.ui.tones
 @Composable private fun ColumnScope.Way(vm: PaperViewModel, p: PageState, back: () -> Unit, retake: () -> Unit, options: () -> Unit) {
     val c = LocalContext.current; val bad = p.flaws.firstOrNull(); val warn = bad != null && !vm.accepted && p.words() > 0
     ScreenHead(stringResource(R.string.way), stringResource(when (bad) { Flaw.DARK -> R.string.dark_picture; Flaw.BLURRED -> R.string.blurred_picture; Flaw.FAR -> R.string.far_picture; null -> R.string.clear_picture }), Format.plural(c, R.plurals.words_count, p.words()), if (p.words() > 0) Format.plural(c, R.plurals.doubts_count, p.doubts().size) else "", back = back, backLabel = stringResource(R.string.back))
-    Box(Modifier.weight(1f).fillMaxWidth()) { vm.flat?.let { PaperView(it, p, vm.images, null, false, null, Modifier.fillMaxSize()) } }
-    Pager(vm)
+    val low = LocalConfiguration.current.screenHeightDp < 480
+    // الهاتف بالعرض: الورقة بجانب الاختيار لا فوقه
+    if (low) Row(Modifier.weight(1f).fillMaxWidth()) { Box(Modifier.weight(.8f).fillMaxHeight()) { vm.flat?.let { PaperView(it, p, vm.images, null, false, null, Modifier.fillMaxSize()) } }; Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.Bottom) { Pager(vm); WayChoice(vm, p, warn, retake, options) } }
+    else { Box(Modifier.weight(1f).fillMaxWidth()) { vm.flat?.let { PaperView(it, p, vm.images, null, false, null, Modifier.fillMaxSize()) } }; Pager(vm); WayChoice(vm, p, warn, retake, options) }
+}
+@Composable private fun WayChoice(vm: PaperViewModel, p: PageState, warn: Boolean, retake: () -> Unit, options: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
         when {
             p.words() == 0 -> { Text(stringResource(R.string.paper_no_words), color = tones.ink, style = Type.item); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { QuietButton(stringResource(R.string.edges_again), Modifier.weight(1f), Icons.whole) { vm.again() }; MainButton(stringResource(R.string.retake), Modifier.weight(1f), Icons.camera, click = retake) } }
@@ -179,7 +184,8 @@ import ly.emad.matn.ui.tones
 @Composable private fun ColumnScope.Edit(vm: PaperViewModel, p: PageState, title: String, back: () -> Unit, export: () -> Unit, options: () -> Unit) {
     val c = LocalContext.current; val at = vm.picked; var tuning by rememberSaveable { mutableStateOf(false) }; val typing = WindowInsets.isImeVisible; val changed = at != null && p.changes[at.first]?.containsKey(at.second) == true; LaunchedEffect(at, changed) { if (!changed) tuning = false }
     val done = at?.let { (l, w) -> p.patches[l]?.done?.firstOrNull { it.word == w } }; val face = done?.let { if (it.own) stringResource(R.string.font_own) else stringResource(if (it.fit < .125f) R.string.font_match else R.string.font_near, Letters.faces[it.face / 2]) } ?: ""
-    ScreenHead(title.ifBlank { stringResource(R.string.paper_untitled) }, if (p.changed == 0) stringResource(R.string.tap_word) else Format.plural(c, R.plurals.changes_count, p.changed), face, if (vm.unsaved) stringResource(R.string.not_saved) else "", back = back, backLabel = stringResource(R.string.back))
+    val low = LocalConfiguration.current.screenHeightDp < 480
+    if (!low || !typing) ScreenHead(title.ifBlank { stringResource(R.string.paper_untitled) }, if (p.changed == 0) stringResource(R.string.tap_word) else Format.plural(c, R.plurals.changes_count, p.changed), face, if (vm.unsaved) stringResource(R.string.not_saved) else "", back = back, backLabel = stringResource(R.string.back))
     Box(Modifier.weight(1f).fillMaxWidth()) { vm.flat?.let { PaperView(it, p, vm.images, at, vm.original, { s -> if (!vm.busy && !vm.original) vm.picked = s }, Modifier.fillMaxSize()) }; if (vm.busy) LinearProgressIndicator(Modifier.fillMaxWidth().height(3.dp), color = tones.primary, trackColor = Color.Transparent)
         if (vm.busy && vm.of > 0) Text(stringResource(R.string.exporting) + " · " + stringResource(R.string.paper_of, Format.number(vm.at), Format.number(vm.of)), Modifier.align(Alignment.BottomCenter).padding(12.dp).clip(RoundedCornerShape(14.dp)).background(tones.ink).padding(horizontal = 14.dp, vertical = 8.dp), color = tones.back, style = Type.small) }
     if (at != null) { if (tuning && changed) Tune(vm, p, at) { tuning = false } else WordRow(vm, p, at) } else if (!typing) Pager(vm)

@@ -123,6 +123,7 @@ jobs:
           - { part: paperflow, cls: ly.emad.matn.PaperFlowTest, api: 35 }
           - { part: paperflow, cls: ly.emad.matn.PaperFlowTest, api: 29, name: paperflow29 }
           - { part: paperflow, cls: ly.emad.matn.PaperFlowTest, api: 36, name: paperflow36 }
+          - { part: paperflow, cls: "ly.emad.matn.PaperFlowTest#a_from_camera_to_a_marked_pdf_and_back_after_closing,ly.emad.matn.PaperFlowTest#d_clean_document_with_review,ly.emad.matn.PaperFlowTest#m_english_dark", api: 34, profile: pixel_tablet, name: papertablet }
           - { part: shrunk, cls: smoke, api: 34 }
           - { part: upgrade, cls: smoke, api: 35 }
           - { part: upgrade, cls: smoke, api: 34, name: upgrade02, old: old02 }

@@ -15,12 +15,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 
-/** الشكل: الوضعان واللغتان وتكبير الخط إلى الضعف والشاشة الصغيرة. لا زر أصغر من 48 ولا شيء خارج الشاشة. */
-@RunWith(AndroidJUnit4::class) @FixMethodOrder(MethodSorters.NAME_ASCENDING)
-class LookTest {
-    @get:org.junit.Rule val watch = Watch()
-    @After fun back() { Kit.sh("settings put system font_scale 1.0"); Kit.sh("wm size reset"); Kit.sh("wm density reset"); Thread.sleep(1500) }
-    private fun touchable(where: String) {
+/** كل زر يتسع للإصبع، ولا شيء خارج الشاشة، ولا كلمة فوق كلمة. */
+fun touchable(where: String) {
         val d = Kit.app.resources.displayMetrics.density; val w = Kit.dev.displayWidth; val h = Kit.dev.displayHeight; val bad = ArrayList<String>(); val list = Kit.dev.findObjects(By.pkg(Kit.app.packageName).clickable(true)).mapNotNull { o -> runCatching { Triple(o.visibleBounds, (o.contentDescription ?: o.text ?: o.findObjects(By.clazz("android.widget.TextView")).firstOrNull()?.text ?: "").take(20), o.className) }.getOrNull() }
         for ((b, n, _) in list) { if (b.isEmpty) continue; if ((b.height() < 47 * d || b.width() < 47 * d) && b.bottom < h * .97 && b.top > h * .05) bad += "«$n» ${(b.width() / d).toInt()}x${(b.height() / d).toInt()}"; if (b.left < 0 || b.right > w || b.bottom > h) bad += "«$n» outside $b" }
         // كلمتان لا تركب إحداهما على الأخرى
@@ -28,6 +24,12 @@ class LookTest {
         for (i in texts.indices) for (j in 0 until i) { val r = Rect(texts[i].second); if (r.intersect(texts[j].second) && r.width() > 6 * d && r.height() > 6 * d && !texts[i].second.contains(texts[j].second) && !texts[j].second.contains(texts[i].second)) bad += "«${texts[i].first.take(18)}» over «${texts[j].first.take(18)}»" }
         Kit.log("LOOK $where: ${list.size} touchable, problems $bad"); assertTrue("$where: $bad", bad.isEmpty())
     }
+
+/** الشكل: الوضعان واللغتان وتكبير الخط إلى الضعف والشاشة الصغيرة. لا زر أصغر من 48 ولا شيء خارج الشاشة. */
+@RunWith(AndroidJUnit4::class) @FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class LookTest {
+    @get:org.junit.Rule val watch = Watch()
+    @After fun back() { Kit.sh("settings put system font_scale 1.0"); Kit.sh("wm size reset"); Kit.sh("wm density reset"); Thread.sleep(1500) }
     private fun tour(tag: String) {
         Kit.shot("l_${tag}_home"); touchable("$tag home"); Kit.tapDesc(str(R.string.more)); Kit.need(By.text(str(R.string.delete))); Thread.sleep(600); Kit.shot("l_${tag}_menu"); touchable("$tag menu"); Kit.back(); Kit.dev.findObjects(By.pkg(Kit.app.packageName).textContains("report")).firstOrNull(); Kit.tap(By.textStartsWith("تقرير")); Kit.editor; Thread.sleep(500); Kit.shot("l_${tag}_edit"); touchable("$tag editor"); Kit.openEditor(); Thread.sleep(900); Kit.shot("l_${tag}_keys"); touchable("$tag keyboard")
         for ((n, id) in listOf("font" to R.string.font, "para" to R.string.para)) { Kit.tapText(str(id)); Thread.sleep(900); Kit.shot("l_${tag}_$n"); touchable("$tag $n panel") }; Kit.openEditor(); Thread.sleep(700); val e = Kit.engine(); Kit.ui { e.select(0, 5) }; Thread.sleep(500); Kit.shot("l_${tag}_select"); touchable("$tag selection"); Kit.tapText(str(R.string.colour)); Thread.sleep(900); Kit.shot("l_${tag}_colour"); touchable("$tag colour panel"); Kit.back(); Kit.ui { e.select(0) }; Thread.sleep(400)

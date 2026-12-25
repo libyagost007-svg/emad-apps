@@ -29,9 +29,15 @@ tap(MARK+'first'); time.sleep(2); at([b for n,b in raw() if MARK in n][-1])   # 
 time.sleep(1); sh('shell input keyevent 123'); sh('shell input text %ssecond'); time.sleep(1.5); shot('s3'); sh(f'shell am kill {P}'); sh('shell input keyevent 3'); time.sleep(1); sh(f'shell am force-stop {P}'); start(); find('Last edit'); tap(MARK+'first'); time.sleep(1.5); shot('s4'); assert any('second' in n for n,_ in raw()), raw()
 sh('shell input keyevent 4'); time.sleep(1)
 # a photographed paper in the shrunk build: read, one word changed, saved as a marked PDF. The picker is the phone's own
-def pick():
-    try: return find('paper77',12)
-    except SystemExit: tap('Show roots'); at(find('Downloads')); return find('paper77',20)
+def pick():   # the name itself, not the little button beside it that opens a preview
+    for turn in range(2):
+        end=time.time()+15
+        while time.time()<end:
+            q=[b for n,b in raw() if n=='paper77.jpg']
+            if q: return q[-1]
+            time.sleep(.5)
+        if turn==0: tap('Show roots'); at(find('Downloads'))
+    shot('missing'); raise SystemExit('the picture is not in the phone picker: '+' | '.join(n for n,_ in raw() if n))
 sh('push app/src/androidTest/assets/prices.jpg /sdcard/Download/paper77.jpg'); sh('shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/paper77.jpg'); time.sleep(2)
 tap('Photographed paper'); tap('PDF or picture file'); time.sleep(2); at(pick()); find('Paper edges',60); shot('q1'); t0=time.time(); tap('Next'); find('Choose how',150); print('read in %.0f s'%(time.time()-t0)); shot('q2'); tap('Edit on the photo'); find('Tap the word'); time.sleep(1); b=find('The paper')
 for k in (.12,.16,.2,.3,.4,.62,.7):
