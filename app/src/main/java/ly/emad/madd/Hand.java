@@ -27,8 +27,8 @@ import java.util.Set;
  */
 final class Hand {
     interface State { boolean on(); }
-    /** @param ok تبدلت الحال، @param left بقيت الصفحة مفتوحة ليكمل منها */
-    interface End { void done(boolean ok, boolean left); }
+    /** @param ok تبدلت الحال، @param left ما بقي له: ‎0 لا شيء، ‎1 سؤال أو صفحة مفتوحة ليكمل منها، ‎2 الصفحة مفتوحة وليس له زر في اللوحة السريعة */
+    interface End { void done(boolean ok, int left); }
 
     static final int PANEL = 1, PAGE = 2;
     static final Set<String> IDS = new LinkedHashSet<>(Arrays.asList("plane", "data", "hot", "loc", "saver", "nfc"));
@@ -45,9 +45,9 @@ final class Hand {
     private Runnable leaving;
     private Set<String> names;
     private int way, scrolls, presses;
-    private long began, lastMove, pressedAt;
+    private long began, loaded, pressedAt;
     private int window = -1;
-    private boolean second;
+    private boolean second, was, taken, missing;
     private Rect seen;
     private final Runnable tick = this::step;
 
@@ -60,7 +60,7 @@ final class Hand {
     /** @param leaving ما يُفعل قبل أن نغادر إلى الصفحة (إغلاق الستارة). */
     boolean run(Ctl.Item it, boolean want, State state, Runnable leaving, End end) {
         if (busy) return false;
-        busy = true; wide = true; this.it = it; this.want = want; this.state = state; this.leaving = leaving; this.end = end; second = false;
+        busy = true; wide = true; this.it = it; this.want = want; this.state = state; this.leaving = leaving; this.end = end; second = missing = false;
         names = names(s, it.id); trace = it.id + ">" + want + ":";
         s.listen();
         if (P.way(s, it.id) == PAGE) page(); else panel();
@@ -70,7 +70,7 @@ final class Hand {
     /** أُطفئت الخدمة ونحن في الطريق. */
     void stop() { h.removeCallbacksAndMessages(null); busy = wide = false; }
 
-    private void begin(int w) { way = w; window = -1; scrolls = presses = 0; pressedAt = 0; seen = null; began = lastMove = SystemClock.uptimeMillis(); }
+    private void begin(int w) { way = w; window = -1; scrolls = presses = 0; pressedAt = 0; seen = null; loaded = 0; began = SystemClock.uptimeMillis(); }
 
     private void panel() {
         begin(PANEL); trace += " panel";
@@ -81,7 +81,7 @@ final class Hand {
     private void page() {
         begin(PAGE); trace += " page";
         if (leaving != null) leaving.run();
-        if (!Ctl.page(s, it, Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)) { finish(false, false); return; }
+        if (!Ctl.page(s, it, Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)) { finish(false, 0); return; }
         h.postDelayed(tick, 200);
     }
 
@@ -98,35 +98,54 @@ final class Hand {
         List<AccessibilityNodeInfo> roots = roots();
         if (pressedAt > 0) {
             long since = now - pressedAt;
-            // لم تتبدل: محاولة ثانية بلمسة حقيقية على المكان نفسه، ثم نترك الأمر له
-            if (since > 1600 && presses == 1 && !dialog(roots)) { AccessibilityNodeInfo n = find(roots); if (n != null) { presses = 2; pressedAt = now; trace += " touch"; touch(n); } else presses = 2; }
-            else if (since > (presses == 1 ? 4000 : 2600)) { lose(true); return; }
+            // سؤال من النظام («إيقاف بيانات الهاتف المحمول؟»): جوابه له وحده
+            if (since > 350 && dialog(roots)) { trace += " question"; if (leaving != null) leaving.run(); finish(false, 1); return; }
+            if (!taken && since > 900) { AccessibilityNodeInfo n = find(roots); if (n != null && (n.isChecked() != was || !n.isEnabled())) { taken = true; trace += " taken"; } }
+            // لم يتحرك المفتاح: محاولة ثانية بلمسة حقيقية على المكان نفسه. وإن تحرك فالنظام يعمل عليه، فننتظره ولا نضغط مرتين
+            if (!taken && since > 2000 && presses == 1) { presses = 2; AccessibilityNodeInfo n = find(roots); if (n != null) { pressedAt = now; trace += " touch"; touch(n); } }
+            else if (since > (taken ? 9000 : 3200)) { lose(true); return; }
             again(80); return;
         }
         AccessibilityNodeInfo n = find(roots);
         if (n != null) {
             Rect r = new Rect(); n.getBoundsInScreen(r);
-            // ننتظر حتى تستقر اللوحة في مكانها
-            if (r.equals(seen) || now - began > 1500) { presses = 1; pressedAt = now; window = n.getWindowId(); trace += " press"; if (!press(n)) touch(n); }
+            // ننتظر حتى تستقر اللوحة في مكانها. وزر في صفحة أخرى من اللوحة يُضغط من مكانه من غير تقليبها
+            if (n.isVisibleToUser() ? r.equals(seen) || now - began > 1500 : now - began > 1100) {
+                presses = 1; pressedAt = now; window = n.getWindowId(); was = n.isChecked(); taken = false;
+                trace += n.isVisibleToUser() ? " press" : " press-aside";
+                if (!press(n) && n.isVisibleToUser()) touch(n);
+            }
             seen = r; again(60); return;
         }
-        long limit = way == PANEL ? 2200 : 6000, pause = way == PANEL ? 450 : 1200;
-        if (!roots.isEmpty() && now - lastMove > pause && scrolls < 3) {
-            AccessibilityNodeInfo sc = scroller(roots);
-            if (sc != null && now - began > pause) { scrolls++; trace += " scroll"; sc.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD); }
-            lastMove = now;
+        if (way == PANEL) {
+            if (!roots.isEmpty() && scrolls == 0 && now - began > 1300) { scrolls = 1; trace += " again"; s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS); }
+            else if (scrolls > 0 && scrolls < 4 && now - began > 1700 + 500 * scrolls) { scrolls++; AccessibilityNodeInfo sc = scroller(roots); if (sc != null) { trace += " turn"; sc.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD); } }
+            if (now - began > 4000) { lose(false); return; }
+        } else {
+            if (loaded == 0 && open(roots)) loaded = now;
+            if (loaded > 0 && scrolls < 2 && now - loaded > 1300 + 900 * scrolls) { scrolls++; AccessibilityNodeInfo sc = scroller(roots); if (sc != null) { trace += " scroll"; sc.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD); } }
+            if (now - began > 7000 || loaded > 0 && now - loaded > 3600) { lose(false); return; }
         }
-        if (now - began > limit + scrolls * pause) { lose(false); return; }
         again(70);
     }
+
+    /** ظهرت صفحة الإعدادات نفسها، لا شريط الحالة وحده. */
+    private static boolean open(List<AccessibilityNodeInfo> roots) { for (AccessibilityNodeInfo r : roots) if (!String.valueOf(r.getPackageName()).equals("com.android.systemui") && all(r).size() > 12) return true; return false; }
 
     private void again(long ms) { h.removeCallbacks(tick); h.postDelayed(tick, ms); }
 
     private void win(long now) {
         trace += " ok " + (now - began) + "ms";
         P.way(s, it.id, way);
-        if (way == PANEL) { shutPanel(); finish(true, false); }
-        else h.postDelayed(() -> { if (window < 0 || there()) s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK); finish(true, false); }, 260);
+        if (way == PANEL) { shutPanel(); finish(true, 0); }
+        else h.postDelayed(() -> back(3), 260);
+    }
+
+    /** قد يظهر فوق الصفحة تنبيه من النظام، فنرجع حتى تذهب صفحتنا نفسها. */
+    private void back(int left) {
+        if (left == 0 || !there()) { finish(true, 0); return; }
+        s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+        h.postDelayed(() -> back(left - 1), 550);
     }
 
     /** نرجع من الصفحة التي فتحناها وحدها. */
@@ -134,14 +153,14 @@ final class Hand {
 
     private void lose(boolean pressed) {
         trace += pressed ? " no-change" : " not-found" + (debug ? look() : "");
-        if (way == PANEL) { shutPanel(); h.postDelayed(this::page, 250); return; }
+        if (way == PANEL) { missing = !pressed; shutPanel(); h.postDelayed(this::page, 250); return; }
         Intent other = second || pressed ? null : Ctl.second(it.id);
         if (other != null && Ctl.go(s, other)) { second = true; begin(PAGE); trace += " second"; h.postDelayed(tick, 200); return; }
         P.way(s, it.id, 0);
-        finish(false, true);
+        finish(false, missing ? 2 : 1);
     }
 
-    private void finish(boolean ok, boolean left) {
+    private void finish(boolean ok, int left) {
         h.removeCallbacksAndMessages(null);
         busy = false;
         End e = end; end = null; leaving = null; state = null;
@@ -175,7 +194,6 @@ final class Hand {
         return l;
     }
 
-    /** سؤال من النظام ظهر بعد الضغط: جوابه له وحده. */
     private static boolean dialog(List<AccessibilityNodeInfo> roots) {
         for (AccessibilityNodeInfo r : roots) for (String id : new String[]{"android:id/button1", "com.android.settings:id/button1"}) try { if (!r.findAccessibilityNodeInfosByViewId(id).isEmpty()) return true; } catch (RuntimeException ignored) { }
         return false;
@@ -184,13 +202,15 @@ final class Hand {
     private AccessibilityNodeInfo find(List<AccessibilityNodeInfo> roots) {
         AccessibilityNodeInfo best = null; int rank = 0;
         for (AccessibilityNodeInfo r : roots) for (AccessibilityNodeInfo n : all(r)) {
-            if (!n.isVisibleToUser() || !(is(n.getContentDescription()) || is(n.getText()))) continue;
+            boolean seen = n.isVisibleToUser();
+            if (!seen && way == PAGE || !(is(n.getContentDescription()) || is(n.getText()))) continue;
             if (way == PAGE) { AccessibilityNodeInfo k = rowSwitch(n, r); if (k != null) return k; continue; }
             AccessibilityNodeInfo k = n; int up = 0;
             while (k != null && !k.isClickable() && up++ < 4) k = k.getParent();
             if (k == null || !k.isClickable() || !k.isEnabled()) continue;
             int q = isSwitch(k) ? 3 : k == n ? 2 : 1;
             if (q == 1 && all(k).size() > 9) continue;       // حاوية كبيرة لا زر
+            if (seen) q += 3;
             if (q > rank) { rank = q; best = k; }
         }
         return best;

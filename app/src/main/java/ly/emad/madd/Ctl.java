@@ -150,13 +150,23 @@ final class Ctl {
                 case "rot": return Settings.System.getInt(c.getContentResolver(), Settings.System.ACCELEROMETER_ROTATION, 0) == 1;
                 case "awake": return Dock.awake;
                 case "data": return c.getSystemService(TelephonyManager.class).isDataEnabled();
-                case "hot": { Intent s = c.registerReceiver(null, new IntentFilter("android.net.wifi.WIFI_AP_STATE_CHANGED")); int w = s == null ? 11 : s.getIntExtra("wifi_state", 11); return w == 13 || w == 12; }
+                case "hot": return hotspot();
                 case "plane": return Settings.Global.getInt(c.getContentResolver(), Settings.Global.AIRPLANE_MODE_ON, 0) == 1;
                 case "loc": return c.getSystemService(LocationManager.class).isLocationEnabled();
                 case "saver": return c.getSystemService(PowerManager.class).isPowerSaveMode();
                 case "nfc": { NfcAdapter n = nfc(); return n != null && n.isEnabled(); }
             }
         } catch (RuntimeException ignored) { }
+        return false;
+    }
+
+    /** الخبر الملتصق لا يصل في كل الإصدارات، فنسأل خدمة الواي فاي نفسها، ثم واجهات الشبكة. */
+    private boolean hotspot() {
+        try { int w = (Integer) WifiManager.class.getMethod("getWifiApState").invoke(c.getSystemService(WifiManager.class)); return w == 12 || w == 13; } catch (Exception ignored) { }
+        Intent s = c.registerReceiver(null, new IntentFilter("android.net.wifi.WIFI_AP_STATE_CHANGED"));
+        int w = s == null ? 0 : s.getIntExtra("wifi_state", 0);
+        if (w != 0) return w == 12 || w == 13;
+        try { for (java.net.NetworkInterface n : java.util.Collections.list(java.net.NetworkInterface.getNetworkInterfaces())) if (n.isUp() && n.getName().matches("(swlan|ap|softap|wlan_ap).*")) return true; } catch (Exception ignored) { }
         return false;
     }
 

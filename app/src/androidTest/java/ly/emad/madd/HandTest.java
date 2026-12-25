@@ -38,15 +38,22 @@ public class HandTest {
 
     @Test public void a_planeFromThePanel() {
         start(false, true); all("wifi,plane,loc"); tiles(QS); ways();
-        press("plane", true); assertTrue(plane()); assertTrue(Hand.trace, Hand.trace.contains("panel press")); press("plane", true); assertFalse(plane()); shut();
+        press("plane", true); assertTrue(plane()); assertTrue(Hand.trace, Hand.trace.contains("panel") && !Hand.trace.contains("page")); press("plane", true); assertFalse(plane()); shut();
         for (int i = 0; i < 4; i++) press("plane", true); shut(); assertFalse(plane());
         must("looks at the screen no more", 3000, () -> ui(() -> { android.accessibilityservice.AccessibilityServiceInfo n = FullService.me.getServiceInfo(); return n.eventTypes == 0 && (n.flags & android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS) == 0; }));
     }
 
-    @Test public void b_planeNotInThePanel() {
+    /** The tile is not in the phone's own quick panel: its page. Where Android hides that switch from such services, the page is left for him and says so. */
+    @Test public void b_planeByItsPage() {
         start(true, true); all("wifi,plane,loc"); ways(); ui(() -> { P.way(C, "plane", Hand.PAGE); return 0; });
-        try { press("plane", false); assertTrue(Hand.trace, Hand.trace.contains("page press")); press("plane", false); assertFalse("goes to the page at once now: " + Hand.trace, Hand.trace.contains("panel")); assertFalse(plane()); other(); open(); shut(); } finally { ways(); }
+        boolean hidden = false; open(); tile("plane"); boolean y = until(14000, () -> plane()); until(9000, () -> !busy());
+        android.view.accessibility.AccessibilityNodeInfo r = U.getRootInActiveWindow(); if (!y && android.os.Build.VERSION.SDK_INT >= 34 && r != null) hidden = sensitive(r);
+        log(API + " plane by its page: " + y + ", hidden from services: " + hidden + " |" + Hand.trace + " | " + top()); shot("plane-page");
+        if (!y) { assertTrue("not pressed though it could be seen", hidden); assertTrue("page left open", top().contains("settings")); assertEquals("tries the panel first next time", 0, (int) ui(() -> P.way(C, "plane"))); }
+        else { must("back to the app", 6000, () -> top().contains("Other")); }
+        sh("cmd connectivity airplane-mode disable"); other(); ways(); open(); shut();
     }
+    private static boolean sensitive(android.view.accessibility.AccessibilityNodeInfo n) { if (n == null) return false; if (n.isAccessibilityDataSensitive() && (String.valueOf(n.getText()) + n.getContentDescription()).matches("(?s).*(Airplane mode|وضع الطيران).*")) return true; for (int i = 0; i < n.getChildCount(); i++) if (sensitive(n.getChild(i))) return true; return false; }
 
     @Test public void c_sisters() {
         start(false, true); all("data,hot,loc,saver,nfc,plane"); tiles(QS); ways(); StringBuilder no = new StringBuilder();
@@ -63,7 +70,7 @@ public class HandTest {
     @Test public void d_notFoundLeavesThePage() {
         start(false, true); boolean was = plane(); String[] r = {null};
         ui(() -> { FullService.me.hand.run(new Ctl.Item("zzz", "شيء", R.drawable.i_plane, true, false, android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS), true, () -> false, null, (ok, left) -> r[0] = ok + " " + left); return 0; });
-        must("says it failed", 25000, () -> r[0] != null); assertEquals("false true", r[0]); nap(800); assertTrue("the page is there for him: " + top(), top().contains("settings")); assertEquals(was, plane()); shot("left-open"); log("not found |" + Hand.trace); other();
+        must("says it failed", 25000, () -> r[0] != null); assertEquals("false 2", r[0]); nap(800); assertTrue("the page is there for him: " + top(), top().contains("settings")); assertEquals(was, plane()); shot("left-open"); log("not found |" + Hand.trace); other();
     }
 
     @Test public void e_duringACall() {

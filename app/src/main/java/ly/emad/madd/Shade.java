@@ -723,7 +723,7 @@ final class Shade implements Ctl.Watcher {
             Tile n = tile(it.id);
             if (n != null) n.waiting(false);
             if (attached) changed();
-            if (!ok) Ui.toast(c, left ? "لم يتبدل «" + it.name + "». أكمل من هذه الصفحة" : "لم يتبدل «" + it.name + "»");
+            if (!ok) Ui.toast(c, left == 2 ? "أكمل من هنا. وليعمل بضغطة، أضف زر «" + it.name + "» إلى لوحة الهاتف السريعة" : left == 1 ? "«" + it.name + "»: أكمل من هنا" : "لم يتبدل «" + it.name + "»");
         });
     }
 
