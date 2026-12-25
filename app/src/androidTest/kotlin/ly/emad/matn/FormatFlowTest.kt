@@ -83,12 +83,27 @@ class FormatFlowTest {
     @Test fun l_shortcutsOnARealKeyboard() {
         val id = open("مفاتيح", listOf("abc def")); pick(0, 3); fun ctrl(k: Int) { Kit.dev.pressKeyCode(k, KeyEvent.META_CTRL_ON); Thread.sleep(250) }; ctrl(KeyEvent.KEYCODE_B); ctrl(KeyEvent.KEYCODE_U); saved(); assertEquals(Fmt(bold = true, underline = true), block(id, 0).runs.at(1)); ctrl(KeyEvent.KEYCODE_Z); saved(); assertEquals(Fmt(bold = true), block(id, 0).runs.at(1)); ctrl(KeyEvent.KEYCODE_F); Kit.need(By.desc(str(R.string.find_close))); assertTrue("the selected word was not searched", Kit.hasText(str(R.string.find_of, "1", "1")))
     }
+    private fun root() = Kit.ins.uiAutomation.rootInActiveWindow
+    private fun node(n: AccessibilityNodeInfo?, p: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
+        if (n == null) return null
+        if (p(n)) return n
+        for (i in 0 until n.childCount) node(n.getChild(i), p)?.let { return it }
+        return null
+    }
+    private fun words(n: AccessibilityNodeInfo): List<String> = listOfNotNull(n.text?.toString(), n.contentDescription?.toString()) + (0 until n.childCount).flatMap { k -> n.getChild(k)?.let { words(it) }.orEmpty() }
+    private fun fresh36() { if (android.os.Build.VERSION.SDK_INT >= 34) Kit.ins.uiAutomation.clearCache() }
+    private fun switch(id: Int) = node(root()) { it.isCheckable && it.isClickable && str(id) in words(it) } ?: error("«${str(id)}» is not announced as a switch")
     @Test fun m_aScreenReaderCanDoItAll() {
-        val id = open("قارئ", listOf("كلمة أولى هنا")); fun node(p: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? { fun go(n: AccessibilityNodeInfo?): AccessibilityNodeInfo? { if (n == null) return null; if (p(n)) return n; for (i in 0 until n.childCount) go(n.getChild(i))?.let { return it }; return null }; return go(Kit.ins.uiAutomation.rootInActiveWindow) }
-        val t = node { it.className == "android.widget.EditText" }!!; val names = t.actionList.map { it.id }; assertTrue("no way to select", AccessibilityNodeInfo.ACTION_SET_SELECTION in names); assertTrue(t.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, Bundle().apply { putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, 5); putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, 9) })); Thread.sleep(600); Kit.need(By.text(str(R.string.bold)))
-        fun named(n: AccessibilityNodeInfo, s: String): Boolean = n.text?.toString() == s || n.contentDescription?.toString() == s || (0 until n.childCount).any { n.getChild(it)?.let { c -> named(c, s) } == true }
-        fun toggle(id: Int) = node { it.isCheckable && it.isClickable && named(it, str(id)) } ?: error("«${str(id)}» is not announced as a switch"); assertFalse(toggle(R.string.bold).isChecked); assertTrue(toggle(R.string.bold).performAction(AccessibilityNodeInfo.ACTION_CLICK)); Thread.sleep(700); if (android.os.Build.VERSION.SDK_INT >= 34) Kit.ins.uiAutomation.clearCache(); assertTrue("bold is on but not announced", toggle(R.string.bold).isChecked); saved(); assertTrue(block(id, 0).runs.at(6).bold)
-        for (panel in listOf(R.string.font, R.string.colour, R.string.para)) { Kit.tapText(str(panel)); Thread.sleep(500); if (android.os.Build.VERSION.SDK_INT >= 34) Kit.ins.uiAutomation.clearCache(); val mute = ArrayList<String>(); fun words(n: AccessibilityNodeInfo): String = listOfNotNull(n.text, n.contentDescription).joinToString("") + (0 until n.childCount).joinToString("") { n.getChild(it)?.let(::words) ?: "" }; fun look(n: AccessibilityNodeInfo?) { if (n == null) return; if (n.isClickable && n.className != "android.widget.EditText" && n.isVisibleToUser && words(n).isBlank()) mute += "${n.className}"; for (i in 0 until n.childCount) look(n.getChild(i)) }; look(Kit.ins.uiAutomation.rootInActiveWindow); assertTrue("buttons without a name in ${str(panel)}: $mute", mute.isEmpty()) }
+        val id = open("قارئ", listOf("كلمة أولى هنا")); val t = node(root()) { it.className == "android.widget.EditText" }!!
+        assertTrue("no way to select", AccessibilityNodeInfo.ACTION_SET_SELECTION in t.actionList.map { it.id })
+        assertTrue(t.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, Bundle().apply { putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, 5); putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, 9) }))
+        Thread.sleep(600); Kit.need(By.text(str(R.string.bold))); assertFalse(switch(R.string.bold).isChecked); assertTrue(switch(R.string.bold).performAction(AccessibilityNodeInfo.ACTION_CLICK)); Thread.sleep(700); fresh36()
+        assertTrue("bold is on but not announced", switch(R.string.bold).isChecked); saved(); assertTrue(block(id, 0).runs.at(6).bold)
+        for (panel in listOf(R.string.font, R.string.colour, R.string.para)) {
+            Kit.tapText(str(panel)); Thread.sleep(500); fresh36(); val mute = ArrayList<String>()
+            node(root()) { n -> if (n.isClickable && n.className != "android.widget.EditText" && n.isVisibleToUser && words(n).all { it.isBlank() }) mute += "${n.className}"; false }
+            assertTrue("buttons without a name in ${str(panel)}: $mute", mute.isEmpty())
+        }
     }
     @Test fun n_oldDocumentsOpenAsTheyWere() {
         val id = open("قديم", listOf("نص من النسخة الأولى", "", "سطر")); val e = Kit.engine(); assertTrue(ui { e.runsOf(0, e.text.length).plain && e.stylesOf(0, e.text.length).all { it.plain } }); assertEquals("نص من النسخة الأولى\n\nسطر", Kit.text(id)); io { Kit.repo.raw("UPDATE block SET style = '{oops', spans = '[[1,2' WHERE docId = $id") }; Kit.leave(); Kit.tapText("قديم"); assertEquals("damaged formatting stopped the document", "نص من النسخة الأولى\n\nسطر", Kit.editor.text)
