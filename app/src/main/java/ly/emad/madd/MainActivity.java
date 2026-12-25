@@ -150,7 +150,7 @@ public class MainActivity extends Activity {
 
         boolean choose = !full && !over;
         LinearLayout need = card();
-        need.setPaddingRelative(dp(16), dp(6), dp(8), dp(6));
+        need.setPadding(dp(16), dp(7), dp(16), dp(7));
         int n = 0;
         if (!choose) {
             if (!full) n += perm(need, "الوضع الكامل", "سحب من الحافة نفسها", "full");
@@ -198,8 +198,9 @@ public class MainActivity extends Activity {
         LinearLayout x = Ui.col(this);
         x.addView(t(name, 15.5f, Ui.bold, Ui.PEARL).one()); x.addView(t(why, 13.5f, Ui.reg, Ui.MUTED).one());
         r.addView(x, Ui.lp(0, Ui.WRAP, 1));
-        Txt b = t("السماح", 14.5f, Ui.bold, Ui.AQUA).center();
-        r.addView(b, Ui.lp(dp(82), dp(44)));
+        Txt b = t("السماح", 14.5f, Ui.bold, Ui.AQUA).one().center();
+        b.setPadding(dp(8), 0, dp(4), 0);
+        r.addView(b, Ui.lp(Ui.WRAP, dp(44)));
         r.setMinimumHeight(dp(52));
         r.setContentDescription("السماح: " + name);
         r.setOnClickListener(v -> ask(what));

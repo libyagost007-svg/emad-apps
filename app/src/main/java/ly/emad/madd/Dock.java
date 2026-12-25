@@ -103,6 +103,7 @@ final class Dock {
         fill();
         try { wm.addView(strip, p); } catch (RuntimeException e) { strip = null; }
         if (isFull && strip != null) sense();
+        if (c.getSystemService(android.os.PowerManager.class).isInteractive()) unlock(20);
     }
 
     // من سياق التطبيق لا من سياق خدمة إمكانية الوصول، وإلا عُدت نافذة فوق شريط النظام ولم تصلها حاله
@@ -199,9 +200,16 @@ final class Dock {
             else if (a.equals(Intent.ACTION_USER_PRESENT)) locked = false;
             else locked = lockedNow();
             place();
+            unlock(a.equals(Intent.ACTION_SCREEN_OFF) ? 0 : 20);
         }
     };
     private final ContentObserver navWatch = new ContentObserver(h) { @Override public void onChange(boolean s) { shade.stale(); again(); h.postDelayed(() -> place(), 4000); } };
+
+    /** بعد تشغيل الهاتف مباشرة يتأخر خبر فتح القفل، فنسأل كل ثانية ونصف ما دامت الشاشة مضيئة ومقفلة، نصف دقيقة على الأكثر. */
+    private int left;
+    private final Runnable askLock = () -> { if (strip() && locked && left > 0) { if (!lockedNow()) { locked = false; place(); } else unlock(left - 1); } };
+    private boolean strip() { return strip != null; }
+    private void unlock(int times) { left = times; h.removeCallbacks(askLock); if (locked && times > 0) h.postDelayed(askLock, 1500); }
 
     private boolean lockedNow() { return c.getSystemService(KeyguardManager.class).isKeyguardLocked(); }
 

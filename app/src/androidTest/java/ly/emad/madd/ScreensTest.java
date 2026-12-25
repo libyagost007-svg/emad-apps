@@ -16,7 +16,7 @@ public class ScreensTest {
     @Test public void a_firstTime() {
         nav(false); sh("settings delete secure enabled_accessibility_services"); must("no full", 6000, () -> Dock.full == null); perms(false); ui(() -> { P.sp(C).edit().clear().commit(); return 0; }); sh("input keyevent 3"); nap(500);
         page("home", "first"); see(activity(), "الوضع الخفيف"); tap(see(activity(), "الوضع الخفيف")); must("asks to show over apps", 6000, () -> top().contains("settings")); assertTrue(ui(() -> P.on(C)));
-        app("home"); nap(700); see(activity(), "افتح صفحة التطبيق"); shot("screen-blocked"); fits(activity(), "blocked"); tap(see(activity(), "افتح صفحة التطبيق")); must("app page", 6000, () -> top().contains("settings"));
+        app("home"); nap(700); see(activity(), "افتح صفحة التطبيق"); shot("screen-blocked"); fits(activity(), "blocked"); tap(see(activity(), "افتح صفحة التطبيق")); must("app page", 6000, () -> top().contains("settings")); nap(2500);
         grant("SYSTEM_ALERT_WINDOW", true); page("home", "light-missing"); must("works now", 6000, () -> ui(() -> Dock.light != null && Dock.light.running())); see(activity(), "الستارة تعمل");
         app("home"); tap(see(activity(), "السماح: الوضع الكامل")); must("accessibility page", 6000, () -> top().contains("settings")); log(API + " accessibility page " + top());
         for (String x : new String[]{"السماح: تعديل", "السماح: عدم", "السماح: الإشعارات", "السماح: البقاء"}) { app("home"); nap(500); tap(see(activity(), x)); must("page of " + x.length(), 6000, () -> !top().contains("MainActivity") || focus().contains("Request")); log(API + " " + x + " -> " + top()); sh("input keyevent 4"); nap(400); }
