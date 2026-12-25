@@ -3893,7 +3893,8 @@ def s_emoji_swipe():
         return
     clear_field()
     kb.press("الرموز التعبيرية")
-    st = kb.wait_state(lambda s: s.panel == "emoji" and len(s.emojis) >= 5, 6)
+    # it opens on the page he used last (here ⭐, emptied by the favourites check): wait for the panel and its tabs only
+    st = kb.wait_state(lambda s: s.panel == "emoji" and len(s.named_xy("emoji_cat")) >= 5, 6)
     if not check(st, "swipe: the emoji panel opens", repr(kb.state())):
         close_panel()
         return
