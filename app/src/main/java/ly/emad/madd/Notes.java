@@ -41,6 +41,7 @@ public class Notes extends NotificationListenerService {
         for (StatusBarNotification s : all) {
             Notification n = s.getNotification();
             if (s.getPackageName().equals(c.getPackageName())) continue;
+            if (s.getPackageName().equals("android") && String.valueOf(s.getTag()).endsWith(c.getPackageName())) continue;       // «يظهر فوق التطبيقات» عن مَدّ نفسه
             if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0 && kids.contains(s.getGroupKey())) continue;
             if (n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION)) continue;       // الموسيقى لها بطاقتها
             CharSequence t = n.extras.getCharSequence(Notification.EXTRA_TITLE), x = n.extras.getCharSequence(Notification.EXTRA_TEXT);

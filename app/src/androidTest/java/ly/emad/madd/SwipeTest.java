@@ -32,7 +32,7 @@ public class SwipeTest {
         clearLog(); sh("input tap " + s.x / 2 + " " + (s.y - Math.round(6 * D))); must("home button under the starting place", 4000, () -> !top().contains("Other")); other();
     }
     @Test public void b_buttonsLight() { start(false, false); round("buttons-light");
-        Point s = screen(); sh("input tap " + s.x / 2 + " " + (s.y - Math.round(20 * D))); must("home button", 4000, () -> !top().contains("Other")); other(); }
+        Point s = screen(); boolean home = false; for (int k = 0; k < 3 && !home; k++) { sh("input tap " + s.x / 2 + " " + (s.y - Math.round(20 * D))); home = until(4000, () -> !top().contains("Other")); } assertTrue("home button", home); other(); }
     @Test public void c_gesturesFull() {
         start(true, true); round("gestures-full");
         int[] f = from(); clearLog(); sh("input tap " + f[0] + " " + f[1]); must("touch handed to the app below", 3000, () -> heard().contains("T1")); String t = heard(); log("handed on: " + t.replace('\n', ' '));

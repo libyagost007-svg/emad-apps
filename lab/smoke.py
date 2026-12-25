@@ -17,15 +17,19 @@ def until(f,s=20):
     return False
 W,H=map(int,re.findall(r"(\d+)x(\d+)",sh("wm size"))[-1]); D=int(re.findall(r"density: (\d+)",sh("wm density"))[-1])/160
 win=lambda n: n in sh("dumpsys window windows")
-def swipe(off): sh(f"input swipe {W//2} {int(H-1-off*D)} {W//2} {int(H-off*D-330*D)} 500")
+def swipe(off):     # point by point: on a slow emulator `input swipe` may lift the finger half way
+    y=[int(H-1-off*D-330*D*k/6) for k in range(7)]
+    sh("'"+";".join(f"input motionevent {'DOWN' if k==0 else 'MOVE'} {W//2} {v}" for k,v in enumerate(y))+f";input motionevent UP {W//2} {y[-1]}'")
 def opens(n,off):
-    sh("input keyevent 3"); time.sleep(1.2); swipe(off); r=until(lambda: win("madd-shade"),5); time.sleep(1.8); ok(n+": a swipe opens the shade",r and win("madd-shade")); shot(re.sub(r"\W+","-",n)); sh("input keyevent 4"); ok(n+": back closes it",until(lambda: not win("madd-shade"),5))
+    sh("input keyevent 3"); time.sleep(1.2); swipe(off); r=until(lambda: win("madd-shade"),5)
+    if not r and "restart" in n: print("(once more: a phone that has just started tells apps late that it is unlocked)"); time.sleep(8); swipe(off); r=until(lambda: win("madd-shade"),5)
+    time.sleep(1.8); ok(n+": a swipe opens the shade",r and win("madd-shade")); shot(re.sub(r"\W+","-",n)); sh("input keyevent 4"); ok(n+": back closes it",until(lambda: not win("madd-shade"),5))
 def restart():
     adb("reboot"); time.sleep(15); adb("wait-for-device",200); until(lambda: sh("getprop sys.boot_completed").strip()=="1",240); time.sleep(12); sh("input keyevent 82"); sh("wm dismiss-keyguard"); time.sleep(3)
 apk=sys.argv[1]; print(adb(f"install -r {apk}",200)[-200:])
 sh("cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton"); time.sleep(5); sh("svc power stayon true")
 for a in ("SYSTEM_ALERT_WINDOW","WRITE_SETTINGS"): sh(f"appops set {P} {a} allow")
-sh(f"cmd notification allow_dnd {P}"); sh(f"cmd notification allow_listener {P}/{P}.Notes"); sh(f"pm grant {P} android.permission.POST_NOTIFICATIONS")
+sh("appops write-settings"); sh(f"cmd notification allow_dnd {P}"); sh(f"cmd notification allow_listener {P}/{P}.Notes"); sh(f"pm grant {P} android.permission.POST_NOTIFICATIONS")
 sh(f"am start -W -n {P}/.MainActivity"); time.sleep(2); shot("first-screen")
 sh(f"settings put secure enabled_accessibility_services {P}/{P}.FullService"); ok("full mode starts the shade",until(lambda: win("madd-strip"))); opens("full mode",3)
 t=sh(f"dumpsys package {P}"); print(re.findall(r"versionName=\S+|versionCode=\d+|targetSdk=\d+",t)[:3])
