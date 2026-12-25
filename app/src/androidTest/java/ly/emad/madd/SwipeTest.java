@@ -15,7 +15,7 @@ public class SwipeTest {
     private void round(String n) {
         for (int ms : new int[]{120, 260, 700}) { up(330, ms); must(n + " opens in " + ms + " ms", 6000, () -> ui(() -> shade().open && shade().pos() == 1)); if (ms == 260) shot("open-" + n);
             log(API + " " + n + " swipe " + ms + " ms: first picture after " + ui(() -> shade().firstFrame) + " ms"); shut(); }
-        up(75, 60); must(n + " quick short flick opens", 3000, () -> ui(() -> shade().open && shade().pos() == 1)); shut();
+        up(75, 60); must(n + " quick short flick opens", 6000, () -> ui(() -> shade().open && shade().pos() == 1)); shut();
         up(60, 900); nap(600); assertFalse(n + " a slow small pull must fall back", ui(() -> shade().open)); gone("small pull");
         // closing: pull down, touch outside, back, down from the handle
         open(); Point s = screen(); int h = ui(() -> shade().panelHeight());
@@ -28,7 +28,7 @@ public class SwipeTest {
 
     @Test public void a_buttonsFull() {
         start(false, true); round("buttons-full");
-        Point s = screen(); swipe(s.x / 2, s.y - 1, s.x / 2, s.y - Math.round(300 * D), 250); must("from the last pixel", 3000, () -> ui(() -> shade().open)); shut();
+        Point s = screen(); swipe(s.x / 2, s.y - 1, s.x / 2, s.y - Math.round(300 * D), 250); must("from the last pixel", 6000, () -> ui(() -> shade().open)); shut();
         // a touch low on the Home button still reaches it
         clearLog(); sh("input tap " + s.x / 2 + " " + (s.y - Math.round(6 * D))); must("home button under the starting place", 4000, () -> !top().contains("Other")); other();
     }

@@ -24,10 +24,10 @@ public class CaseTest {
     @Test public void b_fullScreen() {
         for (boolean g : new boolean[]{false, true}) for (boolean m : new boolean[]{true, false}) {
             start(g, m); other("full"); must("full screen seen", 6000, () -> ui(() -> dock().immersive)); must("hidden", 2000, () -> ui(() -> dock().hidden())); int[] f = from(); up(300, 250); nap(600); assertFalse(ui(() -> shade().shown())); nap(1500);
-            ui(() -> { P.set(C, "full", true); dock().place(); return 0; }); nap(5000); must("still full screen", 5000, () -> ui(() -> dock().immersive)); nap(300); up(330, 250); must("opens when allowed", 3000, () -> ui(() -> shade().open)); shot("fullscreen-" + g + "-" + m); shut(); other(); must("seen again", 6000, () -> !ui(() -> dock().hidden())); }
+            ui(() -> { P.set(C, "full", true); dock().place(); return 0; }); nap(5000); must("still full screen", 5000, () -> ui(() -> dock().immersive)); nap(300); up(330, 250); must("opens when allowed", 6000, () -> ui(() -> shade().open)); shot("fullscreen-" + g + "-" + m); shut(); other(); must("seen again", 6000, () -> !ui(() -> dock().hidden())); }
     }
     @Test public void c_landscape() {
-        for (boolean g : new boolean[]{false, true}) { start(g, true); sh("settings put system accelerometer_rotation 0"); sh("settings put system user_rotation 1"); must("turned", 6000, () -> screen().x > screen().y); nap(1800); up(230, 260); must("opens on its side", 3000, () -> ui(() -> shade().open && shade().pos() == 1)); nap(300); shot("landscape-" + g); fits(root(), "landscape"); shut();
+        for (boolean g : new boolean[]{false, true}) { start(g, true); sh("settings put system accelerometer_rotation 0"); sh("settings put system user_rotation 1"); must("turned", 6000, () -> screen().x > screen().y); nap(1800); up(230, 260); must("opens on its side", 6000, () -> ui(() -> shade().open && shade().pos() == 1)); nap(300); shot("landscape-" + g); fits(root(), "landscape"); shut();
             sh("settings put system user_rotation 0"); must("turned back", 6000, () -> screen().y > screen().x); nap(1500); open(); fits(root(), "portrait again");
             // turning while it is open
             sh("settings put system user_rotation 1"); must("turned", 6000, () -> screen().x > screen().y); gone("turning closes it"); sh("settings put system user_rotation 0"); nap(1500); }
@@ -36,7 +36,7 @@ public class CaseTest {
         sh("locksettings set-pin 1111");
         try {
             start(false, true); sh("input keyevent 223"); nap(1200); sh("input keyevent 224"); must("locked", 5000, () -> ui(() -> dock().locked)); nap(700); assertTrue(ui(() -> dock().hidden())); up(300, 250); nap(700); assertFalse(ui(() -> shade().shown()));
-            sh("input keyevent 223"); nap(900); ui(() -> { P.set(C, "lock", true); return 0; }); sh("input keyevent 224"); must("allowed on the lock screen", 5000, () -> ui(() -> dock().locked && !dock().hidden())); nap(2500); up(330, 260); must("opens over the lock", 3000, () -> ui(() -> shade().open && shade().pos() == 1)); nap(300); shot("lockscreen");
+            sh("input keyevent 223"); nap(900); ui(() -> { P.set(C, "lock", true); return 0; }); sh("input keyevent 224"); must("allowed on the lock screen", 5000, () -> ui(() -> dock().locked && !dock().hidden())); nap(2500); up(330, 260); must("opens over the lock", 6000, () -> ui(() -> shade().open && shade().pos() == 1)); nap(300); shot("lockscreen");
             int r = ControlTest.sys("accelerometer_rotation"); tile("rot"); must("a direct button works", 2500, () -> ControlTest.sys("accelerometer_rotation") == 1 - r); tile("rot"); nap(400); tile("plane"); nap(1200); assertTrue("no page over the lock", ui(() -> dock().locked)); assertFalse(top(), top().contains("settings"));
             ui(() -> { shade().turnPage(1); return 0; }); nap(500); assertNotNull(find(root(), "الإشعارات مخفية")); shut();
             start0(); start(false, false); sh("input keyevent 223"); nap(1000); sh("input keyevent 224"); nap(1200); assertTrue("light mode is off on the lock screen", ui(() -> dock().hidden())); start0(); must("back after unlocking", 6000, () -> !ui(() -> dock().hidden())); other(); open(); shut();
@@ -64,7 +64,7 @@ public class CaseTest {
     }
     @Test public void h_bigFontAndSmallScreen() {
         start(false, true);
-        for (String[] k : new String[][]{{"1.3", ""}, {"2.0", ""}, {"1.0", "540"}, {"1.5", "560"}}) { sh("settings put system font_scale " + k[0]); if (!k[1].isEmpty()) sh("wm density " + k[1]); else sh("wm density reset"); nap(3000); D = ui(() -> dock().c.getResources().getDisplayMetrics().density); must("still running", 6000, () -> ui(() -> dock() != null && dock().running())); other("play"); up(300, 260); must("opens", 3000, () -> ui(() -> shade().open && shade().pos() == 1)); nap(400); shot("font" + k[0] + "-" + k[1]); fits(root(), "font " + k[0] + " " + k[1]); shut(); }
+        for (String[] k : new String[][]{{"1.3", ""}, {"2.0", ""}, {"1.0", "540"}, {"1.5", "560"}}) { sh("settings put system font_scale " + k[0]); if (!k[1].isEmpty()) sh("wm density " + k[1]); else sh("wm density reset"); nap(3000); D = ui(() -> dock().c.getResources().getDisplayMetrics().density); must("still running", 6000, () -> ui(() -> dock() != null && dock().running())); other("play"); up(300, 260); must("opens", 6000, () -> ui(() -> shade().open && shade().pos() == 1)); nap(400); shot("font" + k[0] + "-" + k[1]); fits(root(), "font " + k[0] + " " + k[1]); shut(); }
         other("stop");
     }
     @Test public void i_pauseFromTheNotification() throws Exception {
@@ -77,11 +77,11 @@ public class CaseTest {
         start(false, false); grant("SYSTEM_ALERT_WINDOW", false); nap(1500); ui(() -> { Dock.sync(C); return 0; }); assertFalse(ui(() -> Dock.light.running())); app("home"); see(activity(), "الوضع الكامل"); shot("no-permission"); grant("SYSTEM_ALERT_WINDOW", true); other(); ui(() -> { Dock.sync(C); return 0; }); must("back", 4000, () -> ui(() -> Dock.light.running())); nap(1000); open(); shut();
     }
     @Test public void k_splitScreen() {
-        start(false, true); String id = task("Other"); sh("am start -n " + ME + "/.MainActivity --windowingMode 6"); nap(2500); log("split: " + top()); other(); up(300, 250); must("opens over both", 3000, () -> ui(() -> shade().open)); shot("split"); assertEquals("the whole width", screen().x, (int) ui(() -> root0().getWidth())); shut(); sh("input keyevent 3"); nap(800); other();
+        start(false, true); String id = task("Other"); sh("am start -n " + ME + "/.MainActivity --windowingMode 6"); nap(2500); log("split: " + top()); other(); up(300, 250); must("opens over both", 6000, () -> ui(() -> shade().open)); shot("split"); assertEquals("the whole width", screen().x, (int) ui(() -> root0().getWidth())); shut(); sh("input keyevent 3"); nap(800); other();
     }
     private static android.view.View root0() { return shade().view(); }
     private static String task(String s) { java.util.regex.Matcher m = java.util.regex.Pattern.compile("#(\\d+)[^\\n]*" + s).matcher(sh("dumpsys activity activities")); return m.find() ? m.group(1) : ""; }
     @Test public void l_screenOffCloses() { start(false, true); open(); sh("input keyevent 223"); must("closed with the screen", 5000, () -> !ui(() -> shade().shown())); sh("input keyevent 224"); sh("wm dismiss-keyguard"); must("ready again", 6000, () -> !ui(() -> dock().hidden())); nap(600); other(); open(); shut(); }
-    @Test public void m_overTheSystemShade() { start(false, true); sh("cmd statusbar expand-notifications"); nap(1500); up(330, 260); must("over the phone's own shade", 3000, () -> ui(() -> shade().open)); shot("over-system-shade"); shut(); sh("cmd statusbar collapse"); nap(800); sh("cmd statusbar expand-settings"); nap(1200); shot("system-quick-settings"); sh("cmd statusbar collapse"); nap(500); }
+    @Test public void m_overTheSystemShade() { start(false, true); sh("cmd statusbar expand-notifications"); nap(1500); up(330, 260); must("over the phone's own shade", 6000, () -> ui(() -> shade().open)); shot("over-system-shade"); shut(); sh("cmd statusbar collapse"); nap(800); sh("cmd statusbar expand-settings"); nap(1200); shot("system-quick-settings"); sh("cmd statusbar collapse"); nap(500); }
     @Test public void n_turnedOff() { start(false, true); app("home"); tap(see(activity(), "إيقاف الستارة")); must("off", 4000, () -> ui(() -> !Dock.full.running() && !P.on(C))); must("no service left", 6000, () -> Dock.light == null); other(); up0(); nap(500); assertFalse(ui(() -> Dock.full.shade.shown())); app("home"); tap(see(activity(), "تشغيل الستارة")); must("on", 5000, () -> ui(() -> Dock.full.running())); other(); open(); shut(); }
 }

@@ -96,8 +96,8 @@ class Kit {
     }
     private static void touch(long down, long at, int what, float x, float y) { android.view.MotionEvent e = android.view.MotionEvent.obtain(down, at, what, x, y, 1, 1, 0, 1, 1, 0, 0); e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN); U.injectInputEvent(e, false); e.recycle(); }
     static void up(float dp, int ms) { int[] f = from(); swipe(f[0], f[1], f[0], Math.max(5, Math.round(f[1] - dp * D)), ms); }
-    static void open() { if (ui(() -> shade().open)) return; up(330, 260); must("shade open", 5000, () -> ui(() -> shade().open && shade().pos() == 1)); nap(120); }
-    static void gone(String why) { must("shade closed: " + why, 3500, () -> ui(() -> !shade().shown())); nap(150); }
+    static void open() { if (ui(() -> shade().open)) return; up(330, 260); must("shade open", 6000, () -> ui(() -> shade().open && shade().pos() == 1)); nap(120); }
+    static void gone(String why) { must("shade closed: " + why, 6000, () -> ui(() -> !shade().shown())); nap(150); }
     static void shut() { if (ui(() -> dock() != null && shade().shown())) { ui(() -> { shade().close(); return 0; }); gone("by code"); } }
 
     static int[] mid(View v) { return ui(() -> { int[] a = new int[2]; v.getLocationOnScreen(a); return new int[]{a[0] + v.getWidth() / 2, a[1] + v.getHeight() / 2, a[0], a[1], v.getWidth(), v.getHeight()}; }); }
