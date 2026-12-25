@@ -76,7 +76,7 @@ public class CaseTest {
         start(false, false); grant("SYSTEM_ALERT_WINDOW", false); nap(1500); ui(() -> { Dock.sync(C); return 0; }); assertFalse(ui(() -> Dock.light.running())); app("home"); see(activity(), "الوضع الكامل"); shot("no-permission"); grant("SYSTEM_ALERT_WINDOW", true); other(); ui(() -> { Dock.sync(C); return 0; }); must("back", 4000, () -> ui(() -> Dock.light.running())); nap(1000); open(); shut();
     }
     @Test public void k_splitScreen() {
-        start(false, true); String id = task("Other"); sh("am start -W -n " + ME + "/.MainActivity --windowingMode 6"); nap(2500); log("split: " + top()); other(); up(300, 250); must("opens over both", 3000, () -> ui(() -> shade().open)); shot("split"); assertEquals("the whole width", screen().x, (int) ui(() -> root0().getWidth())); shut(); sh("input keyevent 3"); nap(800); other();
+        start(false, true); String id = task("Other"); sh("timeout 20 am start -W -n " + ME + "/.MainActivity --windowingMode 6"); nap(2500); log("split: " + top()); other(); up(300, 250); must("opens over both", 3000, () -> ui(() -> shade().open)); shot("split"); assertEquals("the whole width", screen().x, (int) ui(() -> root0().getWidth())); shut(); sh("input keyevent 3"); nap(800); other();
     }
     private static android.view.View root0() { return shade().view(); }
     private static String task(String s) { java.util.regex.Matcher m = java.util.regex.Pattern.compile("#(\\d+)[^\\n]*" + s).matcher(sh("dumpsys activity activities")); return m.find() ? m.group(1) : ""; }

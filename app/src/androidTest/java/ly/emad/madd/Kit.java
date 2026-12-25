@@ -77,8 +77,8 @@ class Kit {
         other(); must("strip up", 6000, () -> dock() != null && dock().running() && dock().isFull == fullMode && !ui(() -> dock().hidden()));
         nap(1200);
     }
-    static void app(String page) { sh("am start -W -n " + ME + "/.MainActivity --es page " + page); nap(500); }
-    static void other(String... flags) { StringBuilder s = new StringBuilder("am start -W -n " + OTHER + "/ly.emad.madd.other.Other"); for (String f : flags) s.append(" --ez ").append(f).append(" true"); sh(s.toString()); must("other app on top", 9000, () -> top().contains("Other")); nap(700); }
+    static void app(String page) { sh("timeout 20 am start -W -n " + ME + "/.MainActivity --es page " + page); nap(500); }
+    static void other(String... flags) { StringBuilder s = new StringBuilder("timeout 20 am start -W -n " + OTHER + "/ly.emad.madd.other.Other"); for (String f : flags) s.append(" --ez ").append(f).append(" true"); sh(s.toString()); must("other app on top", 9000, () -> top().contains("Other")); nap(700); }
     static String top() { String s = sh("dumpsys activity activities"); java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?:topResumedActivity|ResumedActivity)[=:].*? (\\S+/\\S+)").matcher(s); return m.find() ? m.group(1) : "?"; }
     static String focus() { String f = ""; for (String l : sh("dumpsys window").split("\n")) if (l.contains("mCurrentFocus")) f = l.trim(); return f; }
     static void clearLog() { sh("logcat -c"); }

@@ -10,7 +10,7 @@ import org.junit.runners.MethodSorters;
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 public class MediaTest {
     static android.view.View root() { return ui(() -> shade().view()); }
-    static void notes(int n) { clearLog(); sh("am start -W -n " + OTHER + "/ly.emad.madd.other.Other --ei notes " + n); nap(1500); }
+    static void notes(int n) { clearLog(); sh("timeout 20 am start -W -n " + OTHER + "/ly.emad.madd.other.Other --ei notes " + n); nap(1500); }
     private void turn(boolean next) { int[] m = ui(() -> { int[] a = new int[2]; android.view.View v = shade().view(); return new int[]{v.getWidth(), v.getHeight() - shade().panelHeight()}; }); int y = m[1] + Math.round(80 * D); if (next) swipe(Math.round(60 * D), y, m[0] - Math.round(50 * D), y, 200); else swipe(m[0] - Math.round(60 * D), y, Math.round(50 * D), y, 200); }
 
     @Test public void a_music() {
