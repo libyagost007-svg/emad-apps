@@ -64,5 +64,5 @@ jobs:
         with: { name: battery-json }
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          mv mothabbit.apk Mothabbit-1.0.apk
-          gh release create mothabbit-v1.0 Mothabbit-1.0.apk battery.json --target mothabbit --title "سبب الرفض 1.0" --latest=false --notes "يسلّم ملف التطبيق إلى مثبّت الهاتف، ويكتب سبب الرفض كما يقوله الهاتف مع الحل (ly.emad.mothabbit). بلا إذن إنترنت. ملف التثبيت: Mothabbit-1.0.apk"
+          mv mothabbit.apk Mothabbit-1.1.apk
+          gh release create mothabbit-v1.1 Mothabbit-1.1.apk battery.json --target mothabbit --title "سبب الرفض 1.1" --latest=false --notes "يسلّم ملف التطبيق إلى مثبّت الهاتف، ويكتب سبب الرفض كما يقوله الهاتف مع الحل (ly.emad.mothabbit). بلا إذن إنترنت. ملف التثبيت: Mothabbit-1.1.apk"

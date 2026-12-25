@@ -28,7 +28,7 @@ import java.security.MessageDigest
 import java.util.concurrent.Executors
 
 /** What is known about the file he picked and about the same app on the phone. */
-class Facts(val file: File, val from: String, val size: Long, val sha: String, val info: PackageInfo?, val name: String, val sign: String, var here: PackageInfo?, var hereSign: String, val abi: String) {
+class Facts(val file: File, val from: String, val size: Long, val sha: String, val info: PackageInfo?, val name: String, val sign: String, var here: PackageInfo?, var hereSign: String, val abi: String, val hurt: String) {
     val code get() = info?.longVersionCode ?: 0; val hereCode get() = here?.longVersionCode ?: 0
     val same get() = here == null || sign == hereSign
 }
@@ -52,6 +52,10 @@ class Main : Activity() {
     // ---- the file
     private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
     private fun sign(p: PackageInfo?) = runCatching { p!!.signingInfo!!.apkContentsSigners.map { hex(MessageDigest.getInstance("SHA-256").digest(it.toByteArray())) }.sorted().joinToString("+") }.getOrDefault("")
+    /** Which parts of a damaged file are damaged: every part carries its own check number. Also the longest empty stretch, the mark of a download that left a hole. */
+    private fun hurt(f: File) = runCatching { val bad = ArrayList<String>(); java.util.zip.ZipFile(f).use { z -> val b = ByteArray(1 shl 16); for (e in z.entries()) runCatching { val c = java.util.zip.CRC32(); z.getInputStream(e).use { i -> while (true) { val k = i.read(b); if (k < 0) break; c.update(b, 0, k) } }; check(c.value == e.crc) }.onFailure { bad += "${e.name} (${e.compressedSize} B)" } }
+        var at = 0L; var run = 0L; var best = 0L; var where = 0L; f.inputStream().use { i -> val b = ByteArray(1 shl 16); while (true) { val k = i.read(b); if (k < 0) break; for (j in 0 until k) { if (b[j].toInt() == 0) { run++; if (run > best) { best = run; where = at - run + 1 } } else run = 0; at++ } } }
+        "${bad.size} damaged parts${if (bad.isEmpty()) "" else ": " + bad.take(6).joinToString()}; longest empty stretch $best B at $where" }.getOrElse { "cannot be opened: ${it.message}" }
     private fun there(p: String) = runCatching { packageManager.getPackageInfo(p, PackageManager.GET_SIGNING_CERTIFICATES) }.getOrNull()
     private fun read(u: Uri) { busy = "يُفحص الملف…"; said = null; line = ""; done = false; broken = ""; facts = null; draw(); work.execute {
         val r = runCatching { val f = File(cacheDir, "pick.apk"); val md = MessageDigest.getInstance("SHA-256"); var n = 0L
@@ -60,7 +64,8 @@ class Main : Activity() {
             val p = packageManager.getPackageArchiveInfo(f.path, PackageManager.GET_SIGNING_CERTIFICATES); p?.applicationInfo?.let { it.sourceDir = f.path; it.publicSourceDir = f.path }
             val here = p?.let { there(it.packageName) }
             val abi = runCatching { java.util.zip.ZipFile(f).use { z -> z.entries().asSequence().map { it.name }.filter { it.startsWith("lib/") }.map { it.split("/")[1] }.toSet().joinToString(",") } }.getOrDefault("?")
-            Facts(f, name, n, hex(md.digest()), p, p?.applicationInfo?.loadLabel(packageManager)?.toString() ?: name, sign(p), here, sign(here), abi) }
+            val hurt = if (p == null) hurt(f) else ""
+            Facts(f, name, n, hex(md.digest()), p, p?.applicationInfo?.loadLabel(packageManager)?.toString() ?: name, sign(p), here, sign(here), abi, hurt) }
         ui.post { busy = ""; r.onSuccess { facts = it }.onFailure { broken = "${it.javaClass.simpleName}: ${it.message}" }; draw() } } }
 
     // ---- the phone's installer
@@ -77,7 +82,7 @@ class Main : Activity() {
     private fun free() = runCatching { StatFs(Environment.getDataDirectory().path).availableBytes }.getOrDefault(0)
     fun report(): String { val f = facts; return buildString { append("Phone: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}), ${Build.DISPLAY}\nSecurity patch: ${Build.VERSION.SECURITY_PATCH}\nABIs: ${Build.SUPPORTED_ABIS.joinToString(",")}\nFree: ${mb(free())}\n")
         if (broken.isNotEmpty()) append("Read error: $broken\n")
-        if (f != null) { append("File: ${f.from}, ${f.size} B\nsha256: ${f.sha}\nApp: ${f.info?.packageName ?: "cannot be parsed"} ${f.info?.versionName ?: ""} (${f.code}), libs ${f.abi}\nSigner: ${f.sign.take(32)}\n"); append(if (f.here == null) "On the phone: none\n" else "On the phone: ${f.here!!.versionName} (${f.hereCode}), signer ${f.hereSign.take(32)}\n") }
+        if (f != null) { append("File: ${f.from}, ${f.size} B\nsha256: ${f.sha}\nApp: ${f.info?.packageName ?: "cannot be parsed"} ${f.info?.versionName ?: ""} (${f.code}), libs ${f.abi}\nSigner: ${f.sign.take(32)}\n"); if (f.hurt.isNotEmpty()) append("Damage: ${f.hurt}\n"); append(if (f.info == null) "On the phone: unknown, the file does not say which app it is\n" else if (f.here == null) "On the phone: none\n" else "On the phone: ${f.here!!.versionName} (${f.hereCode}), signer ${f.hereSign.take(32)}\n") }
         if (line.isNotEmpty()) append("Answer: $line\n") } }
     private fun copy() { getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("report", report())); if (Build.VERSION.SDK_INT < 33) android.widget.Toast.makeText(this, "نُسخ التقرير", android.widget.Toast.LENGTH_SHORT).show() }
 
@@ -86,14 +91,14 @@ class Main : Activity() {
     private fun LinearLayout.fact(k: String, v: String, bad: Boolean = false) { addView(Look.row(context).apply { minimumHeight = dp(34); addView(Look.text(context, k, 14f, Look.reg, Look.MUTED).one(), Look.lp(Look.WRAP, Look.WRAP)); addView(Look.text(context, v, 14.5f, Look.med, if (bad) Look.CORAL else Look.PEARL).one().apply { textAlignment = View.TEXT_ALIGNMENT_VIEW_END }, Look.lp(0, Look.WRAP, 1f).apply { marginStart = dp(12) }) }, Look.lp(Look.FULL, Look.WRAP)) }
     private fun draw() { if (isDestroyed) return; root.removeAllViews(); val f = facts; val s = said; val good = done; val parse = f != null && f.info == null
         val (h, t, x) = when { busy.isNotEmpty() -> Triple("لحظة", busy, ""); good -> Triple("تم التثبيت", "أصبح «${f?.name}» على الهاتف بالنسخة ${f?.info?.versionName}.", ""); s != null -> Triple(s.head, s.what, s.fix)
-            broken.isNotEmpty() -> Triple("تعذّرت قراءة الملف", "لم يسمح الهاتف بقراءة هذا الملف.", "اختره من مجلد التنزيلات في «ملفاتي»."); parse -> Triple("الملف غير سليم", "لا يستطيع الهاتف قراءة محتوى هذا الملف.", "احذفه ونزّله من جديد.")
+            broken.isNotEmpty() -> Triple("تعذّرت قراءة الملف", "لم يسمح الهاتف بقراءة هذا الملف.", "اختره من مجلد التنزيلات في «ملفاتي»."); parse -> Triple("الملف غير سليم", "تغيّر محتوى الملف أو نقص أثناء التنزيل، ولو كان حجمه صحيحًا.", "احذفه ونزّله من جديد.")
             f != null && !f.same -> Triple("توقيع مختلف", "المثبَّت على الهاتف موقَّع بمفتاح آخر، وسيرفض الهاتف هذا الملف.", "احذف النسخة المثبَّتة أولًا."); f != null && f.here != null && f.code < f.hereCode -> Triple("النسخة أقدم", "على الهاتف نسخة أحدث (${f.here!!.versionName}).", "نزّل أحدث نسخة.")
             f != null -> Triple("الملف سليم", "اضغط «تثبيت». إن رفضه الهاتف فسيظهر السبب هنا.", ""); else -> Triple("لماذا يرفض الهاتف التطبيق؟", "اختر ملف التطبيق من مجلد التنزيلات، وسيُثبَّت أو يظهر سبب الرفض كما يكتبه الهاتف.", "") }
         val wrong = s != null || broken.isNotEmpty() || parse || (f != null && !good && (!f.same || f.here != null && f.code < f.hereCode)); val tint = if (wrong) Look.CORAL else if (good) Look.AQUA else Look.EMBER
         root.addView(card(tint and 0x66FFFFFF) { addView(Look.row(context).apply { if (busy.isNotEmpty()) addView(ProgressBar(context), Look.lp(dp(26), dp(26))) else addView(Look.icon(context, if (wrong) R.drawable.i_warn else if (good || f != null) R.drawable.i_check else R.drawable.i_save, tint), Look.lp(dp(26), dp(26))); addView(Look.text(context, h, 20f, Look.bold, Look.PEARL), Look.lp(0, Look.WRAP, 1f).apply { marginStart = dp(10) }) })
             addView(Look.text(context, t, 15f, Look.reg, Look.PEARL).apply { setLineSpacing(0f, 1.3f) }, Look.lp(Look.FULL, Look.WRAP, 0f, 0, dp(8))); if (x.isNotEmpty()) addView(Look.text(context, x, 15f, Look.med, Look.EMBER).apply { setLineSpacing(0f, 1.3f) }, Look.lp(Look.FULL, Look.WRAP, 0f, 0, dp(6)))
             if (line.isNotEmpty() && !good) addView(Look.text(context, line, 12f, Look.reg, Look.MUTED).apply { textDirection = View.TEXT_DIRECTION_LTR; textAlignment = View.TEXT_ALIGNMENT_VIEW_START; layoutDirection = View.LAYOUT_DIRECTION_LTR; maxLines = 6; ellipsize = android.text.TextUtils.TruncateAt.END; background = Look.round(Look.NIGHT, dp(12f)); setPadding(dp(12), dp(9), dp(12), dp(9)); contentDescription = "answer: $line" }, Look.lp(Look.FULL, Look.WRAP, 0f, 0, dp(11))) }, Look.lp(Look.FULL, Look.WRAP))
-        if (f != null) root.addView(card(Look.HAIR) { fact("التطبيق", f.name); fact("نسخة الملف", f.info?.versionName ?: "غير معروفة", parse); fact("المثبَّتة الآن", f.here?.versionName ?: "لا توجد", !good && f.here != null && f.code < f.hereCode); fact("التوقيع", if (f.here == null) "لا توجد نسخة للمقارنة" else if (f.same) "مطابق" else "مختلف", !f.same); fact("حجم الملف", "\u2066" + mb(f.size) + "\u2069"); fact("المساحة الفارغة", "\u2066" + mb(free()) + "\u2069", free() < f.size * 3) }, Look.lp(Look.FULL, Look.WRAP, 0f, 0, dp(12)))
+        if (f != null) root.addView(card(Look.HAIR) { fact("التطبيق", f.name); fact("نسخة الملف", f.info?.versionName ?: "غير معروفة", parse); fact("المثبَّتة الآن", if (parse) "غير معروفة" else f.here?.versionName ?: "لا توجد", !good && f.here != null && f.code < f.hereCode); fact("التوقيع", if (parse) "لا يُقرأ" else if (f.here == null) "لا توجد نسخة للمقارنة" else if (f.same) "مطابق" else "مختلف", !f.same); fact("حجم الملف", "\u2066" + mb(f.size) + "\u2069"); fact("المساحة الفارغة", "\u2066" + mb(free()) + "\u2069", free() < f.size * 3) }, Look.lp(Look.FULL, Look.WRAP, 0f, 0, dp(12)))
         root.addView(View(this), Look.lp(1, 0, 1f)); val idle = busy.isEmpty()
         if (f != null || broken.isNotEmpty()) root.addView(Look.row(this).apply { addView(Look.button(context, "نسخ التقرير", R.drawable.i_copy, if (s != null) 2 else 0) { copy() }, Look.lp(0, dp(54), 1f)); addView(Look.button(context, "ملف آخر", R.drawable.i_save, 0) { if (idle) pick() }, Look.lp(0, dp(54), 1f).apply { marginStart = dp(10) }) }, Look.lp(Look.FULL, Look.WRAP, 0f, 0, dp(10)))
         val (l, i) = if (f == null) "اختيار ملف التطبيق" to R.drawable.i_save else if (good) "فتح التطبيق" to R.drawable.i_full else if (s != null) "إعادة المحاولة" to R.drawable.i_save else "تثبيت" to R.drawable.i_save
