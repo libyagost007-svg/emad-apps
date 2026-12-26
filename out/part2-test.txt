@@ -1,8 +1,31 @@
 
-ly.emad.nasikh.ScenarioTest:................
+ly.emad.nasikh.ScenarioTest:..............
+Error in s49_modesInPageView(ly.emad.nasikh.ScenarioTest):
+java.lang.AssertionError: المستند العادي ما فيهش «ممسوح ضوئيًا»
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertFalse(Assert.java:65)
+	at ly.emad.nasikh.ScenarioTest.s49_modesInPageView$lambda$305(ScenarioTest.kt:771)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$QxjJq0JGRcZHugICxxaCzxnkiuY(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
+	at ly.emad.nasikh.ScenarioTest.s49_modesInPageView(ScenarioTest.kt:751)
+.
 
-Time: 712.838
+Time: 617.197
+There was 1 failure:
+1) s49_modesInPageView(ly.emad.nasikh.ScenarioTest)
+java.lang.AssertionError: المستند العادي ما فيهش «ممسوح ضوئيًا»
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertFalse(Assert.java:65)
+	at ly.emad.nasikh.ScenarioTest.s49_modesInPageView$lambda$305(ScenarioTest.kt:771)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$QxjJq0JGRcZHugICxxaCzxnkiuY(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
+	at ly.emad.nasikh.ScenarioTest.s49_modesInPageView(ScenarioTest.kt:751)
 
-OK (16 tests)
+FAILURES!!!
+Tests run: 16,  Failures: 1
 
 

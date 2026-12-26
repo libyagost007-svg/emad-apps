@@ -9,14 +9,14 @@ dark rejected ok
 wood edge darkest=253
 finger rot=0 skin=0.0
 fold wood=0.0
-fold ink=0.030126125
+fold ink=0.03012055
 pen before=0.09607774 after=0.0 strokes=1
 card 3307x4677
-order before=[c06eebd4-206, 62756e93-002] after=[62756e93-002, c06eebd4-206]
+order before=[a6d942c3-d68, b192ba5b-0f2] after=[b192ba5b-0f2, a6d942c3-d68]
 undo text w=70 need=70.0
 plain 1500x2000 failed=false
 plain 1500x2000 failed=false
 pdf page0 600x800 dark=2721
 gallery images=2
-pdf text chars=1568 has=true
-image text chars=775
+pdf text chars=1569 has=true
+image text chars=774

@@ -1,7 +1,7 @@
 
 == s35 | كرت إنجليزي: الاسم والوظيفة والشركة ورقمين والإيميل والموقع
 s35: lines=[AL NOOR TRADING CO., www.example.ly, Sales Manager, Mob: +218 92 765 4321, E-mail: sara@example.ly, Sara Ben Ali]
-s35: ocr=95:AL NOOR TRADING CO. | 91:www.example.ly | 95:Sales Manager | 96:Mob: +218 92 765 4321 | 91:E-mail: sara@example.ly | 96:Sara Ben Ali
+s35: ocr=95:AL NOOR TRADING CO. | 90:www.example.ly | 96:Sales Manager | 96:Mob: +218 92 765 4321 | 91:E-mail: sara@example.ly | 95:Sara Ben Ali
 s35: PASS
 
 == s36 | لافتة صيدلية على حيط: يضغط الزر، والاسم والرقمين ينقروا
@@ -18,7 +18,7 @@ s38: PASS
 == s39 | يشغّل النسخة المشفرة (يختار مكانها من نافذة الملفات)، تتحدث لحالها، ويرجّعها في «تلفون جديد» بكلمة السر
 s39: picker pkg com.google.android.documentsui
 s39: uri content://com.android.providers.downloads.documents/document/14
-s39: size 1695212
+s39: size 1695194
 s39: auto sync ok
 s39: PASS
 
@@ -30,12 +30,12 @@ s41: page 1626x2300 jpg=186KB mrc=true 2219x3138 mask=17KB bg=84KB
 s41: page 1202x1700 jpg=83KB mrc=false 0x0 mask=0KB bg=0KB
 s41: page 1626x2300 jpg=182KB mrc=true 2219x3138 mask=19KB bg=74KB
 s41: pdf=187KB vs pages jpg=270KB gray pdf=95KB vs 182KB
-s41: mean diff=3.821052454331584 ink=8410 kept=100%
+s41: mean diff=3.8224957542926146 ink=8409 kept=100%
 s41: photo-like mrc=true
 s41: PASS
 
 == s42 | «نسخ النص» من صورة شهادة ميلاد فيها جدول (صورة تلفون على واتساب، وممسوحة مستقيمة): الخانات وقيمها تنقرا، بلا كلام إنجليزي غلط
-s42: f1.jpg ms=2335 recall=89% missing=[المولود, خالد, حسن, الأم, فاطمة, مكان]
+s42: f1.jpg ms=2165 recall=85% missing=[المولود, خالد, علي, علي, حسن, فاطمة, علي, مكان]
 STATE OF LIBYA ‏دولة ليبيا‎
 CIVIL REGISTRY AUTHORITY ‏وزا زة الداخلية‎
 مصلحة الأحوال المدنية
@@ -45,15 +45,15 @@ CIVIL REGISTRY AUTHORITY ‏وزا زة الداخلية‎
 مكتب السجل المدني 2 بنغازي المركز
 | رقم القيد 0 4417302
 الرقم الوطني 119980000417
-| اسم المولوة . ‎ats‏ محمد علي 000 ْ
+| اسم المولوة . ‎ats‏ محمد ‎fe‏ ْ
 اسم الأب
-اسم ‎Pil‏
+اسم الأم
 تاريخ الميلاد 14/06/2005
 الجنس ذكر
 رقم ورقة العائلة 52614 1
 السنة 2005
 حرر بتاريخ: 20/12/2026 أمين السجل المدني
-s42: f2.jpg ms=2086 recall=96% missing=[خالد, الأم]
+s42: f2.jpg ms=1847 recall=96% missing=[خالد, الأم]
 STATE OF LIBYA   دولة ليبيا
 CIVIL REGISTRY AUTHORITY   وزارة الداخلية
 مصلحة الأحوال المدنية
@@ -81,7 +81,7 @@ s43: PASS
 == s44 | يحط الكاميرا على يدوي: الورقة قدامه وما يصوّرش وحده، يصوّر بس لما يضغط الزر، ويتفكر الاختيار المرة الجاية
 s44: PASS
 
-== s45 | «وقف بعد كل صورة واسألني»: تنلقط الورقة وتوقف الكاميرا تسأل، صفحة ثانية، يعاود الثانية، وإنهاء وحفظ
+== s45 | «توقّف بعد كل صورة واسألني»: تنلقط الورقة وتوقف الكاميرا تسأل، صفحة ثانية، يعاود الثانية، وإنهاء وحفظ
 s45: PASS
 
 == s46 | عدة مستندات مع السؤال: يصوّر الأول، «مستند جديد» من السؤال، يصوّر الثاني، إنهاء وحفظ
@@ -91,13 +91,34 @@ s46: PASS
 s47: PASS
 
 == s48 | يصوّر صفحة شبه جواز (خلفية صفراء ووردية، صورة شخصية، علم، حروف صغيرة) ويختار «ممسوح ضوئيًا»: الألوان والوجه يقعدوا، والظل يروح، والدقة من الصورة نفسها
-s48: size 2481x1755 881KB (old 2300x1626 113KB) paper=[245, 219, 195] pink=[244, 209, 209] photoBg=[218, 220, 221] skin=[224, 177, 152] shadow=[244, 209, 207] | old skin=[243, 225, 229] paper=[255, 255, 255]
-s48: tiny text ink scan=0.06745834 color=0.021135626
+s48: size 2481x1755 881KB (old 2300x1626 113KB) paper=[245, 220, 195] pink=[244, 209, 209] photoBg=[218, 220, 221] skin=[224, 177, 152] shadow=[244, 209, 207] | old skin=[243, 225, 229] paper=[255, 255, 255]
+s48: tiny text ink scan=0.06749665 color=0.021135626
 s48: PASS
 
 == s49 | يختار «جواز» في الكاميرا ويصوّر: يبدأ على «ممسوح ضوئيًا». من داخل الصفحة يبدّل الخيار ويشوفه على طول، ويرجع للمستند بلا شاشة «نجهّز ملف PDF». والمستند العادي ما فيهش «ممسوح ضوئيًا»
 s49: pdf page 354x249 pt, image 2481x1755
-s49: PASS
+s49: FAIL المستند العادي ما فيهش «ممسوح ضوئيًا»
+java.lang.AssertionError: المستند العادي ما فيهش «ممسوح ضوئيًا»
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertFalse(Assert.java:65)
+	at ly.emad.nasikh.ScenarioTest.s49_modesInPageView$lambda$305(ScenarioTest.kt:771)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$QxjJq0JGRcZHugICxxaCzxnkiuY(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
+	at ly.emad.nasikh.ScenarioTest.s49_modesInPageView(ScenarioTest.kt:751)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at androidx.test.internal.runner.junit4.statement.RunBefores.evaluate(RunBefores.java:80)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit
 
 == s50 | يضغط «حفظ»: الملف في مجلد ناسخ (Documents)، يتفتح وفيه صفحاته، ونفس الاسم مرتين يحفظ الاثنين، و«فتح الملف»، ونقل الملفات القديمة من التنزيلات
 s50: saved تجربة الحفظ.pdf 169KB
