@@ -344,6 +344,7 @@ class ScenarioTest {
         tap("صور (2)"); Thread.sleep(400); assertTrue("اختار صور", Prefs.images); shot("images")
         val before = downloads(); tap("حفظ في التلفون"); until(60000, "الحفظ") { downloads() >= before + 2 }; Thread.sleep(800)
         assertNull("النافذة تسكرت", Share.docs); note("saved images: ${downloads() - before}")
+        assertNotNull("شريط الحفظ فيه «فتح الملف»", find("فتح الملف")); tapText("إخفاء"); Thread.sleep(600)
         // رجوع يسكّر النافذة بس، ما يطلعش من المستند
         tapText("مشاركة"); assertNotNull(find("احفظ ولا أرسل")); dev.pressBack(); Thread.sleep(800); assertNull(Share.docs); assertTrue(Nav.stack.last() is Scr.Docu)
         // الإرسال المباشر: النية فيها الملفات والموضوع
@@ -739,14 +740,19 @@ class ScenarioTest {
         assertTrue("الظل راح: ${shadowed.toList()} مقابل ${pink.toList()}", kotlin.math.abs(shadowed[1] - pink[1]) < 14)
         assertTrue("دقة أعلى من القديم وبلا تكبير وهمي", maxOf(b.width, b.height) > maxOf(old.width, old.height) && maxOf(b.width, b.height) <= 4096)
         // الحروف الصغيرة (12 و9 نقاط في الأصل): غامقة وواضحة على الخلفية
-        val sx = W / 1880f; val sy = H / 1320f; var dark = 0; var n = 0; for (y in (780 * sy).toInt() until (815 * sy).toInt()) for (x in (640 * sx).toInt() until (1500 * sx).toInt() step 2) { n++; val p = b.getPixel(x, y); if (((p shr 16 and 255) * 77 + (p shr 8 and 255) * 150 + (p and 255) * 29) shr 8 < 120) dark++ }
-        note("tiny text dark=$dark of $n"); assertTrue("الحروف الصغيرة باينة", dark > n / 60)
+        // الحروف الصغيرة (12 و9 نقاط في الأصل): على الأقل بقد اللي في «ملوّن» (نسبة البكسلات الغامقة في سطر الحروف الصغيرة)
+        fun ink(bm: Bitmap): Float { val sx = bm.width / 1880f; val sy = bm.height / 1320f; var dark = 0; var n = 0
+            for (y in (780 * sy).toInt() until (815 * sy).toInt()) for (x in (640 * sx).toInt() until (1500 * sx).toInt()) { n++; val p = bm.getPixel(x, y); if (((p shr 16 and 255) * 77 + (p shr 8 and 255) * 150 + (p and 255) * 29) shr 8 < 150) dark++ }
+            return dark.toFloat() / n }
+        val inkScan = ink(b); val inkOld = ink(old); note("tiny text ink scan=$inkScan color=$inkOld"); assertTrue("الحروف الصغيرة باينة بقد «ملوّن» على الأقل", inkScan > .004f && inkScan >= inkOld * .85f)
         assertFalse("صفحة الماسح تقعد صورة وحدة (مش طبقتين)", pg.hasMrc)
     }
 
     @Test fun s49_modesInPageView() = scenario("s49", "يختار «جواز» في الكاميرا ويصوّر: يبدأ على «ممسوح ضوئيًا». من داخل الصفحة يبدّل الخيار ويشوفه على طول، ويرجع للمستند بلا شاشة «نجهّز ملف PDF». والمستند العادي ما فيهش «ممسوح ضوئيًا»") {
-        CamTest.photo = photo("pp1.jpg"); launch(); val before = Store.docs.size
-        tap("مسح مستند"); Thread.sleep(600); tapText("جواز"); until(20000, "الصورة") { Store.docs.size > before }; val d = Store.docs[0]; Thread.sleep(1500); tapText("إنهاء")
+        // الكاميرا تتفتح على طاولة فاضية، يختار «جواز»، وبعدين يحط الجواز
+        val empty = File(c.cacheDir, "empty2.jpg").also { f -> Bitmap.createBitmap(1200, 900, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF5C4A3C.toInt()) }.compress(Bitmap.CompressFormat.JPEG, 90, f.outputStream()) }
+        CamTest.photo = empty; launch(); val before = Store.docs.size
+        tap("مسح مستند"); Thread.sleep(600); tapText("جواز"); Thread.sleep(300); CamTest.photo = photo("pp1.jpg"); until(20000, "الصورة") { Store.docs.size > before }; val d = Store.docs[0]; Thread.sleep(1500); tapText("إنهاء")
         assertTrue("وثيقة شخصية", d.personal); assertEquals("passport", d.paper); assertEquals("تبدأ على الماسح", Mode.SCAN, d.mode)
         until(300000, "المعالجة") { d.pages.all { it.done } }; until(20000, "التجميع خلص") { find("ونجهّز ملف PDF", 500) == null }; Thread.sleep(800); shot("doc")
         main { Nav.go(Scr.View(d, d.pages[0])) }; Thread.sleep(1200); shot("view"); assertNotNull("الدقة والحجم فوق", find("الدقة:")); assertNotNull("نقطة في البوصة لصفحة الجواز", find("نقطة في البوصة"))

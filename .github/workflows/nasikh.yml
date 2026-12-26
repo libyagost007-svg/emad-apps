@@ -117,8 +117,14 @@ jobs:
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Find the system image (Android 17 can be named 37, 37.0 or by codename)
+        id: img
+        run: |
+          L=$($ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep -oE "system-images;android-[^;]+;google_apis;x86_64" | sort -u); echo "$L" | tail -15
+          if [ "${{ matrix.api }}" = 37 ]; then A=$(echo "$L" | grep -oE "android-(37[^;]*|CinnamonBun)" | sort -u | tail -1 | sed 's/^android-//'); else A=$(echo "$L" | grep -oE "android-36[^;]*" | sort -u | head -1 | sed 's/^android-//'); fi
+          echo "image: ${A:-none}"; [ -n "$A" ] || { echo "::error::no Android ${{ matrix.api }} emulator image on this runner"; exit 1; }; echo "api=$A" >> "$GITHUB_OUTPUT"
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: "${{ matrix.api }}", arch: x86_64, target: google_apis, profile: pixel_6, cores: 2, emulator-boot-timeout: 600, disk-size: 4096M, ram-size: 4096M, disable-animations: false, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene", script: ./ci-newer.sh }
+        with: { api-level: "${{ steps.img.outputs.api }}", arch: x86_64, target: google_apis, profile: pixel_6, cores: 2, emulator-boot-timeout: 600, disk-size: 4096M, ram-size: 4096M, disable-animations: false, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene", script: ./ci-newer.sh }
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "out-api${{ matrix.api }}", path: out/, retention-days: 3, if-no-files-found: ignore }
