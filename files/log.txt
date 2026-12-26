@@ -1,0 +1,17 @@
+time a_theBarFormatsWhatIsSelected 26.0 s
+time b_panelsTakeThePlaceOfTheKeyboard 27.1 s
+time c_listsFromThePanel 15.0 s
+time d_undoAndRedoButtons 11.8 s
+time e_typingAfterChoosingAFormat 9.0 s
+time f_findInside 14.8 s
+time g_editingWhileSearching 13.9 s
+time h_turningKeepsSelectionUndoAndPanel 20.6 s
+CASE found only after a fresh look: BySelector [TEXT='\Qمحفوظ\E']
+time i_storageFullWhileFormatting 11.3 s
+CASE faults in i_storageFullWhileFormatting: [SQLException 13]
+CASE 100 pages made bold: on screen within 1062 ms, saved within 2007 ms
+time j_aHundredPagesAtOnce 9.7 s
+time k_pastingFromAPageAndWithoutFormat 8.6 s
+time l_shortcutsOnARealKeyboard 12.0 s
+time m_aScreenReaderCanDoItAll 11.0 s
+time n_oldDocumentsOpenAsTheyWere 7.7 s
