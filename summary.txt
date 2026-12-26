@@ -1,0 +1,8 @@
+PASS ScreensTest.a_settings
+PASS ScreensTest.b_rolePage
+PASS ScreensTest.c_board
+PASS ScreensTest.d_practice
+PASS ScreensTest.e_roleInHalfAScreen
+PASS ScreensTest.f_smallWindows
+PASS ScreensTest.g_check
+DEVICE 7 tests, 7 passed, 0 failed, 0 skipped
