@@ -1,0 +1,16 @@
+time a_theBarFormatsWhatIsSelected 18.7 s
+time b_panelsTakeThePlaceOfTheKeyboard 19.9 s
+time c_listsFromThePanel 13.3 s
+time d_undoAndRedoButtons 11.7 s
+time e_typingAfterChoosingAFormat 9.7 s
+time f_findInside 15.3 s
+time g_editingWhileSearching 14.8 s
+time h_turningKeepsSelectionUndoAndPanel 20.4 s
+time i_storageFullWhileFormatting 9.3 s
+CASE faults in i_storageFullWhileFormatting: [SQLException 13]
+CASE 100 pages made bold: on screen within 1358 ms, saved within 1751 ms
+time j_aHundredPagesAtOnce 8.1 s
+time k_pastingFromAPageAndWithoutFormat 6.7 s
+time l_shortcutsOnARealKeyboard 10.7 s
+time m_aScreenReaderCanDoItAll 11.0 s
+time n_oldDocumentsOpenAsTheyWere 6.7 s
