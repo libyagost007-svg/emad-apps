@@ -135,7 +135,7 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
             val p = before; val same = p != null && (w * h / 16 until w * h).count { kotlin.math.abs(p[it] - q[it]) > 10 } < w * h / 500
             // the very edge doesn't count: an empty window of this app has a thin bright line round it
             fun dark(a: Int, e: Int) = (a until e).all { y -> (w * 4 / 100 until w * 96 / 100).all { q[y * w + it] < 7 } }
-            val empty = dark(h * 62 / 100, h * 96 / 100) || dark(h * 6 / 100, h * 40 / 100)
+            val empty = dark(h * 62 / 100, h * 96 / 100) || dark(h * 6 / 100, h * 40 / 100) || Veil.on(q, w, h)
             if (dark(h * 6 / 100, h * 96 / 100) ) { if (blacks < 2) { blacks++; tries++; before = null; half = true; return true }; careful = false; panel = 0L; before = null; aside = tries; tries = 0; blacks = 0; return false }
             // after half a screen the phone itself has said that the half is gone: where pictures come fast, the first whole one is his screen
             if (tries == 0 && !shade && !empty && lag < 450) { careful = false; aside = 0; blacks = 0; return false }

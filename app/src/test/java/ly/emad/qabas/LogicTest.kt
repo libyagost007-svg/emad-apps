@@ -37,8 +37,17 @@ class LogicTest {
         assertEquals("المبيعات\nالدعم", w("المبيعات 0910000123\nالدعم 094-0000456")); assertEquals("هاتف:", w("هاتف: 0910000123/0920000456")); assertEquals("", w("0910000123\n.0920000456")); assertEquals("اتصل على أو على", w("اتصل على 0910000123 أو على 0920000456"))
         assertEquals(listOf("099123456780012", "48213"), n("الحساب 099123456780012 الزبون 48213 سنة 2027")); assertEquals("الحساب الزبون سنة 2027", w("الحساب 099123456780012 الزبون 48213 سنة 2027"))
         assertEquals(listOf("48213", "48214"), n("الطلب 48213\nالطلب 48214")); assertEquals(listOf("1275.500", "80.250"), n("1,275.500 ثم 80.250")); assertEquals(listOf("0910000123"), n("0910000123 السعر 1,275.500")); assertEquals(listOf("LY38021001000000123456789", "0910000123"), n("LY38 0210 0100 0000 1234 5678 9\n0910000123"))
-        assertTrue(n("hello@example.com كلام").isEmpty()); assertEquals("راسلنا hello@example.com", w("راسلنا hello@example.com 0910000123"))
+        assertEquals("ابعتلي رقم الحساب 10:40\n10:44 متصل", w("ابعتلي رقم الحساب 10:40\n099123456780012 10:41\n.0910000123 10:43\n10:44 متصل")); assertTrue(n("hello@example.com كلام").isEmpty()); assertEquals("راسلنا hello@example.com", w("راسلنا hello@example.com 0910000123"))
     }
+    /** The sheet the phone lays over a half that is leaving, and pages that only look a little like it. */
+    @Test fun splitStillClosing() { val w = 270; val h = 600
+        fun pic(f: (Int, Int) -> Int) = IntArray(w * h) { f(it % w, it / w) }
+        fun page(x: Int, y: Int) = if (y % 40 < 8 && x > 120) 60 else 245
+        fun icon(x: Int, y: Int) = if (x in 112..158 && y in 428..474) 150 else 48
+        fun split(x: Int, y: Int, top: Boolean, bar: Int = 19) = when { y in 297..302 -> if (x in 112..158 && y in 299..300) 240 else bar; (y < 297) == top -> page(x, y); else -> icon(x, if (top) y else y + 300) }
+        assertTrue(Veil.on(pic { x, y -> split(x, y, true) }, w, h)); assertTrue(Veil.on(pic { x, y -> split(x, y, false) }, w, h))
+        assertFalse("a page", Veil.on(pic(::page), w, h)); assertFalse("a page with a dark line", Veil.on(pic { x, y -> if (y in 297..302) 19 else page(x, y) }, w, h)); assertFalse("a dark page", Veil.on(pic { x, y -> if (y % 40 < 8 && x > 120) 220 else 18 }, w, h))
+        assertFalse("nothing but one colour", Veil.on(pic { _, _ -> 48 }, w, h)); assertFalse("a film between two dark bars", Veil.on(pic { x, y -> if (y in 200..400) 40 + (x * 7 + y * 3) % 160 else 0 }, w, h)) }
     @Test fun notPhones() {
         for (t in listOf("099123456780012", "0960000123", "091000012", "09100001234", "2027/03/14", "14-03-2027", "12:45", "10.0.0.138")) assertTrue(t + kinds(t), kinds(t).none { it.startsWith("PHONE") })
         assertEquals(listOf("ACCOUNT:099123456780012"), kinds("099123456780012")); assertEquals(listOf("ACCOUNT:099123456780012"), kinds("رقم الحساب 0991 2345 6780 012"))

@@ -64,9 +64,9 @@ object Kind {
     }
     /** The numbers he may want one by one. A short one, a year or a price, only counts where no phone, account or IBAN stands beside it, and an amount where nothing else does. */
     fun numbers(f: List<Found>): List<Found> { val strong = f.any { it.k == K.PHONE || it.k == K.ACCOUNT || it.k == K.IBAN }; val plain = strong || f.any { it.k == K.NUMBER }; return f.filter { when (it.k) { K.PHONE, K.ACCOUNT, K.IBAN -> true; K.NUMBER -> !strong || it.clean.length >= 5; K.AMOUNT -> !plain; else -> false } } }
-    /** What is left of a text without [cut]: the words alone, line by line, and no line that holds nothing but a mark. */
-    fun words(raw: String, cut: List<IntRange>): String { val b = StringBuilder(); raw.forEachIndexed { i, ch -> if (cut.none { i in it }) b.append(ch) else if (ch == '\n' || b.isNotEmpty() && b.last() != ' ' && b.last() != '\n') b.append(if (ch == '\n') '\n' else ' ') }
-        return b.split('\n').map { it.replace(Regex("[ \\u00a0]+"), " ").trim(' ', '-', '–', '/', '|', '،', ',') }.filter { l -> l.any { it.isLetterOrDigit() } }.joinToString("\n") }
+    /** What is left of a text without [cut]: the words alone, line by line. A line that held a number and has no word left, only a mark or a message's hour, goes with it. */
+    fun words(raw: String, cut: List<IntRange>): String { val gap = '\u0000'; val b = StringBuilder(); raw.forEachIndexed { i, ch -> b.append(if (ch == '\n' || cut.none { i in it }) ch else gap) }
+        return b.split('\n').filter { l -> l.any { if (gap in l) it.isLetter() else it.isLetterOrDigit() } }.joinToString("\n") { it.replace(Regex("[ \\u00a0\\u0000]+"), " ").trim(' ', '-', '–', '/', '|', '،', ',') } }
     /** The whole selection is one thing (a word or two may stand beside it). */
     fun main(raw: String): Found? { val f = all(raw); return f.singleOrNull() ?: f.filter { it.k == K.PHONE }.singleOrNull() }
     /** Is the selection a bare number, so that spaces inside it can be dropped? */

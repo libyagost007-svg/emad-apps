@@ -9,3 +9,4 @@
 - The opening colours are stopped at the first touch. Left running they came back over the choice.
 - The phone's own opening picture of Go, seen in half a screen from cold, is plain black: with the icon on it that half passed for something on his screen and was frozen with it.
 - Several numbers in one choice: each has its own copy (and call, for a phone) and the board stays open for the next one. The words come without those numbers. A short number, a year or a price only counts where no phone, account or IBAN stands beside it. A number read without certainty is shown on its card before it can be copied.
+- A split that is being taken away: the phone lays a plain sheet with the icon over the half that leaves and says before that it is gone. Such a picture (a thin dark bar across the middle, one side of one colour) is put aside like a black half.
