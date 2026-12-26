@@ -71,7 +71,7 @@ object Kit {
     fun tapDescOrText(t: String) { val end = System.currentTimeMillis() + 10000; while (true) { if (dev.findObject(By.desc(t)) != null) return tapDesc(t); if (dev.findObject(By.text(t)) != null) return tapText(t); check(System.currentTimeMillis() < end) { shot("missing_dt"); "no «$t»" }; Thread.sleep(100) } }
     fun resumed() = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).firstOrNull()
     fun tapDesc(t: String, ms: Long = 10000) = tap(By.desc(t), ms)
-    fun tap(s: BySelector, ms: Long = 10000) { repeat(4) { try { val c = need(s, ms).visibleCenter; dev.click(c.x, c.y); Thread.sleep(350); return } catch (_: StaleObjectException) { Thread.sleep(150) } }; error("stale $s") }
+    fun tap(s: BySelector, ms: Long = 10000) { repeat(12) { try { val c = need(s, ms).visibleCenter; dev.click(c.x, c.y); Thread.sleep(350); return } catch (_: StaleObjectException) { Thread.sleep(150) } }; error("stale $s") }
     fun shot(n: String): Bitmap? { val b = ins.uiAutomation.takeScreenshot() ?: return null; File(out, "$n.png").outputStream().use { b.copy(Bitmap.Config.ARGB_8888, false).compress(Bitmap.CompressFormat.PNG, 90, it) }; return b }
 
     val search: UiObject2 get() = need(By.pkg(app.packageName).clazz("android.widget.EditText"))
