@@ -1,0 +1,40 @@
+Generating 2048-bit RSA key pair and self-signed certificate (SHA384withRSA) with a validity of 30 days
+	for: CN=Throwaway
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/37.0.0/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/37.0.0/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+old Serving...
+Performing Incremental Install
+Success
+Install command complete in 3226 ms
+ All files should be loaded. Notifying the device.
+
+tap New document
+tap Add to favourites
+tap Photographed paper
+tap PDF or picture file
+tap prices.jpg
+tap Next
+tap Edit on the photo
+new over old Serving...
+Performing Incremental Install
+Success
+Install command complete in 1427 ms
+ All files should be loaded. Notifying the device.
+
+versionCode 5 -> 6
+tap Favourites
+tap UPGRADE77
+tap Font
+tap Bold
+tap UPGRADE77
+tap متجر النسيم
+the paper of 0.3 opens in the new version, ready to edit
+UPGRADE ok: written in the old version, still there and editable in the new version
