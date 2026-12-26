@@ -71,7 +71,7 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
         super.onShow(a, f)
         // a second call, made while a slow phone was still answering the first: what is already there stays, or the picture would be of this very window
         if (shown && !empty && a?.getBoolean("icon") == true) { shows++; Track.add(context, "second answer ignored"); return }
-        ui.removeCallbacks(net); clear(); focus(false); shown = true; setKeepAwake(false); val first = tries == 0; if (first) { kept?.recycle(); kept = null; rough?.recycle(); rough = null }
+        ui.removeCallbacks(net); clear(); focus(false); shown = true; var p: View? = root; while (p != null) { p.defaultFocusHighlightEnabled = false; p = p.parent as? View }; setKeepAwake(false); val first = tries == 0; if (first) { kept?.recycle(); kept = null; rough?.recycle(); rough = null }
         if (a?.getBoolean("last") == true) { Go.leave(); best(); return }
         a?.getString("tell")?.let { Track.add(context, "says $it"); say(Words.valueOf(it)); return }
         val n = a?.getInt("bring", 0) ?: 0; brought = n > 0; if (n > 0) { Track.add(context, "assistant brings the page"); runCatching { startAssistantActivity(Intent(context, Go::class.java).putExtra("again", n).putExtra("brought", true)) }.onFailure { Track.add(context, "refused too") }; root.postDelayed(late, 3500); return }
