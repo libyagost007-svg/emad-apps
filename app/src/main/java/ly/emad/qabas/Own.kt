@@ -56,18 +56,23 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     private var nodes: List<Node> = emptyList(); private var blocked = false
     /** Nothing on it yet: neither a picture nor a word. */
     val empty get() = board == null && (!::root.isInitialized || root.childCount == 0)
-    private val late: Runnable = Runnable { if (empty && shown) { val k = kept; if (k != null) { kept = null; calm(); Track.add(context, "no better picture"); frozen(k) } else { Track.add(context, "no picture"); say(if (Keep.sees(context) == false) Words.SEES else if (Keep.off(context)) Words.OFF else if (brought) Words.HALF else Words.LATE) } } }
-    private var brought = false; private var twice = false
+    private val late: Runnable = Runnable { if (empty && shown) best() }
+    private var brought = false
+    /** The time is up: the best picture there is, however it came out, and with none at all the phone's own question for one. */
+    private fun best() { val k = kept ?: rough; kept = null; rough = null; calm(); if (k != null) { Track.add(context, "no better picture"); frozen(k) } else if (Keep.sees(context) == false) say(Words.SEES) else if (Keep.off(context)) say(Words.OFF) else if (brought) say(Words.HALF) else asked("no picture") }
+    private fun asked(why: String) { Track.add(context, "asks instead: $why"); Go.leave(); Go.word(context.applicationContext, "لم تصل صورة الشاشة، فالالتقاط هذه المرة بسؤال."); runCatching { startAssistantActivity(Intent(context, Ask::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) }.onSuccess { root.postDelayed({ if (empty) hide() }, 400) }.onFailure { Track.add(context, "question refused"); say(Words.LATE) } }
+    /** While nothing is on it, this window is clear and leaves the screen's attention where it was: a picture taken through it shows his app, and the page that called can call again. */
+    private fun focus(y: Boolean) { window.window?.let { if (solid) it.setFormat(android.graphics.PixelFormat.OPAQUE) else if (!y) it.setFormat(android.graphics.PixelFormat.TRANSLUCENT); if (y) it.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) else it.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) } }
     init { setTheme(R.style.Clear) }
-    override fun onCreate() { super.onCreate(); live = this; Look.init(context); window.window?.let { w -> w.setDecorFitsSystemWindows(false); w.setBackgroundDrawable(null); w.attributes = w.attributes.also { it.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS; it.title = "qabas-board" }; w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING); w.statusBarColor = 0; w.navigationBarColor = 0; w.isNavigationBarContrastEnforced = false } }
+    override fun onCreate() { super.onCreate(); live = this; Look.init(context); window.window?.let { w -> w.setDecorFitsSystemWindows(false); w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0)); w.setFormat(android.graphics.PixelFormat.TRANSLUCENT); w.attributes = w.attributes.also { it.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS; it.title = "qabas-board" }; w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING); w.statusBarColor = 0; w.navigationBarColor = 0; w.isNavigationBarContrastEnforced = false } }
     override fun onCreateContentView(): View = FrameLayout(context).also { root = it; it.layoutDirection = View.LAYOUT_DIRECTION_RTL }
     override fun onComputeInsets(o: Insets) { super.onComputeInsets(o); o.contentInsets.set(0, 0, 0, 0); o.touchableInsets = Insets.TOUCHABLE_INSETS_FRAME }
     override fun onShow(a: Bundle?, f: Int) {
         super.onShow(a, f)
         // a second call, made while a slow phone was still answering the first: what is already there stays, or the picture would be of this very window
         if (shown && !empty && a?.getBoolean("icon") == true) { shows++; Track.add(context, "second answer ignored"); return }
-        twice = shown; ui.removeCallbacks(net); clear(); shown = true; setKeepAwake(false)
-        if (a?.getBoolean("last") == true) { val k = kept; kept = null; calm(); Go.leave(); if (k != null) { Track.add(context, "no better picture"); frozen(k) } else say(Words.LATE); return }
+        ui.removeCallbacks(net); clear(); focus(false); shown = true; setKeepAwake(false); val first = tries == 0; if (first) { kept?.recycle(); kept = null; rough?.recycle(); rough = null }
+        if (a?.getBoolean("last") == true) { Go.leave(); best(); return }
         a?.getString("tell")?.let { Track.add(context, "says $it"); say(Words.valueOf(it)); return }
         val n = a?.getInt("bring", 0) ?: 0; brought = n > 0; if (n > 0) { Track.add(context, "assistant brings the page"); runCatching { startAssistantActivity(Intent(context, Go::class.java).putExtra("again", n).putExtra("brought", true)) }.onFailure { Track.add(context, "refused too") }; root.postDelayed(late, 3500); return }
         shows++; Track.add(context, "shown flags=$f")
@@ -75,27 +80,29 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
         if (context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) { say(Words.LOCKED); return }
         if (f and SHOW_WITH_SCREENSHOT == 0) { say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }
         // with the phone's switch off no picture will come: that is said soon, otherwise the picture gets its time
-        root.postDelayed(late, if (Keep.off(context) || Keep.sees(context) == false) 900 else 4000)
+        root.postDelayed(late, if (Keep.off(context) || Keep.sees(context) == false) 900 else if (first) 4000 else patience)
     }
-    override fun onHandleScreenshot(b: Bitmap?) { if (!careful || b == null) Go.leave(); root.removeCallbacks(late); if (!shown || root.childCount > 0) return; if (b == null) { calm(); Track.add(context, "empty picture"); say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }; // the phone's own copy lives on the graphics chip: one plain copy is taken and that one is given back at once
-        val s = Reader.soft(b); if (s !== b) b.recycle()
-        // called twice before the first answer: a black picture may be of this very window, so another one is taken
-        if (!careful && twice && Scene.dark(s)) careful = true
-        // this window has to go before the next picture, or it would be the picture. Should no next one come, the last good one is shown
-        if (careful) { if (moving(s)) { if (!half) { kept?.recycle(); kept = s }; if (shade) runCatching { closeSystemDialogs() }; hide(); Go.more(); ui.removeCallbacks(net); ui.postDelayed(net, 3400); return }; Go.leave() }; kept?.recycle(); kept = null; frozen(s) }
-    private fun frozen(s: Bitmap) { Go.leave(); if (blocked || Scene.dark(s)) { Track.add(context, "protected screen"); say(Words.SHUT); return }; Track.add(context, "frozen after $aside")
+    override fun onHandleScreenshot(b: Bitmap?) { if (b == null) Go.leave(); root.removeCallbacks(late); if (!shown || root.childCount > 0) return; if (b == null) { calm(); Track.add(context, "empty picture"); say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }; // the phone's own copy lives on the graphics chip: one plain copy is taken and that one is given back at once
+        val s = Reader.soft(b); if (s !== b) b.recycle(); if (blind > 0) { blind--; s.eraseColor(0xFF000000.toInt()) }
+        lag = (android.os.SystemClock.uptimeMillis() - asked).coerceIn(0, 4000); val none = nothing(s)
+        // not even the clock on it: that is no picture of a screen, so another one is taken
+        if (none) careful = true else if (!careful) Go.leave()
+        // should no better one come in time, the best of those before is shown
+        if (careful) { if (moving(s)) { Track.add(context, "picture put aside: " + (if (none) "black" else if (half) "half" else "moving") + ", came in $lag ms"); if (none) s.recycle() else if (half) { rough?.recycle(); rough = s } else { kept?.recycle(); kept = s }; if (shade) runCatching { closeSystemDialogs() }; Go.more(); ui.removeCallbacks(net); ui.postDelayed(net, patience); return }; Go.leave() }
+        ui.removeCallbacks(net); kept?.recycle(); kept = null; rough?.recycle(); rough = null; if (none) asked("black") else frozen(s) }
+    private fun frozen(s: Bitmap) { Go.leave(); if (blocked || Scene.dark(s)) { Track.add(context, "protected screen"); say(Words.SHUT); return }; Track.add(context, "frozen after $aside, came in $lag ms"); focus(true)
         val v = Board(context, s, this); board = v; root.addView(v, FrameLayout.LayoutParams(-1, -1)); v.start(); if (nodes.isNotEmpty()) v.say(nodes) }
     override fun onHandleAssist(s: AssistState) { val t = s.assistStructure ?: return; if (t.activityComponent?.packageName == context.packageName && t.activityComponent.className.endsWith(".Go")) return; val o = ArrayList<Node>(); var shut = false
         fun walk(n: AssistStructure.ViewNode, x: Float, y: Float, d: Int) { if (n.isAssistBlocked) { shut = true; return }; if (n.visibility != View.VISIBLE || d > 200 || o.size > 3000) return; val l = x + n.left; val u = y + n.top; val q = n.text; if (!q.isNullOrBlank() && n.width > 0 && n.height > 0) o += Node(q.toString().take(6000), l, u, l + n.width, u + n.height); for (i in 0 until n.childCount) walk(n.getChildAt(i), l - n.scrollX, u - n.scrollY, d + 1) }
         for (i in 0 until t.windowNodeCount) { val w = t.getWindowNodeAt(i); runCatching { walk(w.rootViewNode, w.left.toFloat(), w.top.toFloat(), 0) } }
         if (shut && o.isEmpty()) blocked = true; if (!shown) return
         nodes = nodes + o; if (blocked && nodes.isEmpty() && board == null && root.childCount == 0) return; board?.say(nodes) }
-    private fun say(w: Words) { Go.leave(); root.removeAllViews(); root.addView(Notice(context, w, this), FrameLayout.LayoutParams(-1, -1)) }
+    private fun say(w: Words) { Go.leave(); focus(true); root.removeAllViews(); root.addView(Notice(context, w, this), FrameLayout.LayoutParams(-1, -1)) }
     private fun clear() { root.removeCallbacks(late); board?.end(); board = null; nodes = emptyList(); blocked = false; root.removeAllViews() }
     override fun onHide() { shown = false; clear(); Scene.pool.execute { if (!shown) Reader.close() }; super.onHide() }
     override fun onDestroy() { if (live === this) live = null; board?.end(); super.onDestroy() }
     override fun onBackPressed() = hide()
-    override fun onCloseSystemDialogs() = hide()
+    override fun onCloseSystemDialogs() { if (!empty) hide() }
     override fun onConfigurationChanged(n: android.content.res.Configuration) { super.onConfigurationChanged(n); if (shown && board != null) { val s = context.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds; val p = board!!.scene.shown; if ((s.width() > s.height()) != (p.width > p.height)) hide() } }
     override fun close() = hide()
     override fun go(i: Intent): Boolean = try { context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); hide(); true } catch (e: Exception) { false }
@@ -104,14 +111,23 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
         @Volatile var careful = false
         /** Called from the quick settings: their panel is asked to close before the picture that counts. */
         @Volatile var shade = false; private var blacks = 0
-        /** How long the next picture waits: on a slow phone this window needs its time to go, and while it stands there the picture is nothing but black. */
-        val pause get() = if (blacks > 0) 500L + 250L * blacks else 340L
+        /** How long the next picture waits. */
+        val pause get() = if (blacks > 0) 250L * blacks else 340L
+        /** When the last picture was asked for, and how long it took: a fast phone is not made to wait for what a slow one needs. */
+        @Volatile var asked = 0L; private var lag = 0L; private val patience get() = pause + (lag * 5).coerceIn(900, 3400)
+        private var rough: Bitmap? = null
+        /** For the tests: so many pictures come black, and a window that is not clear while it is empty. */
+        @Volatile var blind = 0
+        @Volatile var solid = false
+        private fun nothing(s: Bitmap): Boolean { val q = IntArray(54 * 120); Bitmap.createScaledBitmap(s, 54, 120, true).getPixels(q, 0, 54, 0, 0, 54, 120); return (1 until 116).all { y -> (2 until 52).all { q[y * 54 + it] and 0xF8F8F8 == 0 } } }
         /** Their panel stands as still as a page does, and this page can get the screen's attention before it has gone: so long after the first picture two alike prove nothing. */
-        @Volatile var panel = 0L; private var half = false; private var kept: Bitmap? = null; private val ui = android.os.Handler(android.os.Looper.getMainLooper()); private val net = Runnable { if (live?.shown != true) Keep.me?.last() }
+        @Volatile var panel = 0L; private var half = false; private var kept: Bitmap? = null; private val ui = android.os.Handler(android.os.Looper.getMainLooper()); private val net = Runnable { val l = live; if (l?.shown != true) Keep.me?.last() else if (l.empty) l.best() }
         private var before: IntArray? = null; private var tries = 0
         /** For the tests: how many pictures were put aside the last time. */
         @Volatile var aside = 0; private set
         private var since = 0L
+        /** A new press: nothing of the last one counts. */
+        fun anew() { calm(); ui.removeCallbacks(net) }
         private fun calm() { careful = false; before = null; tries = 0; blacks = 0 }
         /** Two pictures exactly alike, or a video going on in a screen that has long come to rest. A half that is still black is waited for a little longer. */
         private fun moving(s: Bitmap): Boolean { val w = 270; val h = 600; val q = IntArray(w * h); Bitmap.createScaledBitmap(s, w, h, true).getPixels(q, 0, w, 0, 0, w, h); for (i in q.indices) q[i] = ((q[i] shr 16 and 255) + (q[i] shr 8 and 255) + (q[i] and 255)) / 3
@@ -120,7 +136,9 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
             // the very edge doesn't count: an empty window of this app has a thin bright line round it
             fun dark(a: Int, e: Int) = (a until e).all { y -> (w * 4 / 100 until w * 96 / 100).all { q[y * w + it] < 7 } }
             val empty = dark(h * 62 / 100, h * 96 / 100) || dark(h * 6 / 100, h * 40 / 100)
-            if (dark(h * 6 / 100, h * 96 / 100) && blacks < 5) { blacks++; tries++; before = null; half = true; return true }
+            if (dark(h * 6 / 100, h * 96 / 100) ) { if (blacks < 2) { blacks++; tries++; before = null; half = true; return true }; careful = false; panel = 0L; before = null; aside = tries; tries = 0; blacks = 0; return false }
+            // after half a screen the phone itself has said that the half is gone: where pictures come fast, the first whole one is his screen
+            if (tries == 0 && !shade && !empty && lag < 450) { careful = false; aside = 0; blacks = 0; return false }
             val soon = t - since < panel
             if (!soon && !empty && (same || t - since > 1800) || !soon && same && tries >= 4 || tries >= 8) { careful = false; panel = 0L; before = null; aside = tries; tries = 0; blacks = 0; return false }; before = q; tries++; half = empty; return true }
         /** How often the frozen screen has come up. */

@@ -36,9 +36,9 @@ class Go : Activity() {
     override fun onEnterAnimationComplete() { super.onEnterAnimationComplete(); if (half != null) h.postDelayed({ half?.invoke() }, 80) }
     override fun onCreate(b: Bundle?) { super.onCreate(b); val app = applicationContext; val tile = intent.getBooleanExtra("tile", false)
         // two quick presses are one: the second would only throw away the screen that was just frozen
-        if (b == null && n == 0 && now() - last < 1300 || Sess.live?.let { it.shown && !it.empty } == true) { finish(); return }; last = now(); live = this; val held = Keep.held(app); val asks = P.way(app) == "ask"
+        if (b == null && n == 0 && now() - last < 1300 || Sess.live?.let { it.shown && it.board != null } == true) { if (cut()) { setContentView(View(this)); called = true; half = { half = null; finishAndRemoveTask() }; h.postDelayed({ half?.invoke() }, 900) } else finish(); return }; if (n == 0) Sess.live?.let { if (it.shown) it.hide() }; last = now(); live = this; val held = Keep.held(app); val asks = P.way(app) == "ask"
         Track.add(app, (if (n == 0) "press" else "again $n") + (if (tile) " tile" else "") + (if (cut()) " half" else "") + " role=" + (if (held) 1 else 0) + " service=" + (if (Keep.me != null) 1 else 0) + (if (asks) " way=ask" else ""))
-        if (n > 0) { seen = n; if (intent.getBooleanExtra("brought", false)) Sess.live?.hide() else P.back(app, true) }; if (held && !asks) Keep.wake(app); if (n == 0) { Sess.careful = tile && held && !asks; Sess.shade = tile; Sess.panel = if (!tile) 0L else if (Build.VERSION.SDK_INT < 37) 1200L else 500L }
+        if (n > 0) { seen = n; if (intent.getBooleanExtra("brought", false)) Sess.live?.hide() else P.back(app, true) }; if (held && !asks) Keep.wake(app); if (n == 0) { Sess.anew(); Sess.careful = tile && held && !asks; Sess.shade = tile; Sess.panel = if (!tile) 0L else if (Build.VERSION.SDK_INT < 37) 1200L else 500L }
         if (intent.getBooleanExtra("other", false)) { other("no picture"); return }
         // opened in half a screen all the same: the half is given back first, and only when the app under it has the whole screen again is it frozen
         if (cut() && split()) return
@@ -57,20 +57,20 @@ class Go : Activity() {
         if (Keep.me == null) { if (now() - since > PATIENCE) other("service off") else { if (now() - since > 700) wait(true); ask(100, since) } }
         else if (sign != null) { wait(false); ask(120, since) }
         else if (Build.VERSION.SDK_INT < 37) { called = true; finish(); call(0, app) }
-        else { val s = Sess.shows; if (showAssist(Bundle().apply { putBoolean("icon", true) })) { called = true; h.postDelayed({ if (Sess.shows != s) finish() else if (now() - since > PATIENCE) other("nothing shown") else { called = false; ask(0, since) } }, 2500) } else if (now() - since > PATIENCE) other("call refused") else ask(150, since) } } }, ms) }
+        else { val s = Sess.shows; Sess.asked = now(); if (showAssist(Bundle().apply { putBoolean("icon", true) })) { called = true; h.postDelayed({ if (Sess.shows != s) finish() else if (now() - since > PATIENCE) other("nothing shown") else { called = false; ask(0, since) } }, 2500) } else if (now() - since > PATIENCE) other("call refused") else ask(150, since) } } }, ms) }
     /** A small sign while the phone is still starting the assistant. It is taken away before the picture. */
-    private fun wait(y: Boolean) { if (y == (sign != null)) return; if (!y) { sign = null; setContentView(View(this)); return }; Look.init(this)
-        val v = Look.text(this, "يبدأ «قَبَس»…", 15f, Look.med, Look.PEARL).apply { background = Look.round(Look.DEEP or (0xFF shl 24), resources.displayMetrics.density * 22, Look.HAIR, 2); val p = (resources.displayMetrics.density * 18).toInt(); setPadding(p, p * 2 / 3, p, p * 2 / 3) }
+    private fun wait(y: Boolean) { if (y == (sign != null)) return; if (!y) { sign = null; setContentView(View(this)); return }; val v = small("يبدأ «قَبَس»…")
         sign = v; setContentView(FrameLayout(this).apply { addView(v, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply { bottomMargin = (resources.displayMetrics.density * 96).toInt() }) }) }
+    private fun small(s: String): View { Look.init(this); return Look.text(this, s, 15f, Look.med, Look.PEARL).apply { background = Look.round(Look.DEEP or (0xFF shl 24), resources.displayMetrics.density * 22, Look.HAIR, 2); val p = (resources.displayMetrics.density * 18).toInt(); setPadding(p, p * 2 / 3, p, p * 2 / 3) } }
     /** The assistant gives nothing: the phone's own question for one picture works without it, and the settings page says what is wrong. */
-    private fun other(why: String) { val app = applicationContext; Track.add(app, "other way: $why"); if (Keep.me == null) Main.late = true; word = android.widget.Toast.makeText(app, "لم يبدأ الهاتف تشغيل المساعد، فالالتقاط هذه المرة بسؤال.", android.widget.Toast.LENGTH_LONG).also { it.show() }; open(Ask::class.java) }
+    private fun other(why: String) { val app = applicationContext; Track.add(app, "other way: $why"); if (Keep.me == null) Main.late = true; word(app, "لم يبدأ الهاتف تشغيل المساعد، فالالتقاط هذه المرة بسؤال."); open(Ask::class.java) }
     private fun cut() = isInMultiWindowMode || windowManager.let { val c = it.currentWindowMetrics.bounds; val m = it.maximumWindowMetrics.bounds; c.height() < m.height() * .92f || c.width() < m.width() * .92f }
     /** In half a screen. Leaving it means coming back from behind, which only the running assistant may do on every phone. So whatever ends on the settings page opens it right here, in front. */
     private fun split(): Boolean { val app = applicationContext; if (P.way(app) == "ask") { if (P.back(app)) return aside(false); open(Ask::class.java); return true }; if (!Keep.held(app)) { open(Main::class.java); return true }; if (Keep.me != null) return aside(true)
         h.removeCallbacksAndMessages(null); free = null; called = true; halves++; val t = now(); wait(true); fun look() { h.postDelayed({ if (!isFinishing) { if (Keep.me != null) { called = false; if (!aside(true)) go(0, true, false) } else if (now() - t > PATIENCE) { Track.add(app, "service off, in half"); Main.late = true; open(Main::class.java) } else look() } }, 100) }; look(); return true }
     /** Gives the half back and comes again alone. Leaving before the split has finished opening makes the phone complain in a message over the screen, so it opens and is closed at once. */
     private fun aside(direct: Boolean): Boolean { halves++; val app = applicationContext; Sess.careful = direct; if (n >= 3) return false
-        h.removeCallbacksAndMessages(null); free = null; sign = null; setContentView(View(this)); val k = n + 1; half = { half = null; closing = true; closed { again(app, k, direct) }; finishAndRemoveTask() }; h.postDelayed({ half?.invoke() }, 900); return true }
+        h.removeCallbacksAndMessages(null); free = null; sign = null; setContentView(FrameLayout(this).apply { addView(small("لحظة…"), FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER)) }); val k = n + 1; half = { half = null; closing = true; closed { again(app, k, direct) }; finishAndRemoveTask() }; h.postDelayed({ half?.invoke() }, 900); return true }
     /** Put into half a screen a moment after it opened. */
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); if (half == null && !called && !isFinishing && cut()) split() }
     /** The split was still closing and put his app back in front of this page before it could ask: it comes again. */
@@ -101,12 +101,14 @@ class Go : Activity() {
         private var word: android.widget.Toast? = null
         private fun page(app: Context, i: Intent) { if (!shut) runCatching { app.startActivity(i.setClass(app, Go::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) } }
         /** Up to Android 16: the assistant is called with no page in front. */
-        private fun call(ms: Long, app: Context, tries: Int = 0) { ui.postDelayed({ val s = Sess.shows; Keep.me?.call(); ui.postDelayed({ if (Sess.shows == s) { if (tries == 0) call(0, app, 1) else { Track.add(app, "call without an answer"); page(app, Intent().putExtra("other", true)) } } }, 2500) }, ms) }
+        private fun call(ms: Long, app: Context, tries: Int = 0) { ui.postDelayed({ val s = Sess.shows; Sess.asked = now(); Keep.me?.call(); ui.postDelayed({ if (Sess.shows == s) { if (tries == 0) call(0, app, 1) else { Track.add(app, "call without an answer"); page(app, Intent().putExtra("other", true)) } } }, 2500) }, ms) }
         /** Once more from the start, on its own and without the half. Up to Android 16 no page is needed at all. From Android 17, should the phone not let a page come back, the assistant itself comes to the front and brings it. */
         private fun again(app: Context, n: Int, direct: Boolean) { seen = 0; if (direct && Build.VERSION.SDK_INT < 37 && Keep.me != null) { call(CLOSING, app); return }
             ui.postDelayed({ page(app, Intent().putExtra("again", n)); ui.postDelayed({ if (seen < n) { Track.add(app, "return refused"); P.back(app, false); val k = Keep.me; if (direct && k != null) k.bring(n) else page(app, Intent().putExtra("again", n)) } }, 900) }, CLOSING) }
         /** The picture was taken while the screen was still moving: another one. */
-        fun more() { if (once) return; val g = live; if (Build.VERSION.SDK_INT >= 37 && g != null && !g.isFinishing) { g.called = false; g.h.removeCallbacksAndMessages(null); g.ask(Sess.pause, now()) } else ui.postDelayed({ Keep.me?.call() }, Sess.pause) } }
+        fun more() { if (once) return; val g = live; if (Build.VERSION.SDK_INT >= 37) { if (g != null && !g.isFinishing) { g.called = false; g.h.removeCallbacksAndMessages(null); g.ask(Sess.pause, now()) } else Keep.me?.let { page(it, Intent().putExtra("again", 1)) } } else ui.postDelayed({ Sess.asked = now(); Keep.me?.call() }, Sess.pause) }
+        /** A word over the phone's own question. */
+        fun word(app: Context, s: String) { quiet(); word = android.widget.Toast.makeText(app, s, android.widget.Toast.LENGTH_LONG).also { it.show() } } }
 }
 
 class Quick : TileService() {

@@ -11,5 +11,7 @@ object Track {
     private fun sp(c: Context) = c.applicationContext.getSharedPreferences("track", Context.MODE_PRIVATE)
     @Synchronized private fun all(c: Context) = list ?: ArrayDeque(sp(c).getString("t", "")!!.split("\n").filter { it.isNotEmpty() }).also { list = it }
     @Synchronized fun add(c: Context, s: String) { runCatching { val l = all(c); l.addLast(SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.ROOT).format(Date()) + " " + s); while (l.size > MOST) l.removeFirst(); sp(c).edit().putString("t", l.joinToString("\n")).apply() } }
+    /** For the tests. */
+    @Synchronized fun clear(c: Context) { list = ArrayDeque(); sp(c).edit().clear().apply() }
     @Synchronized fun read(c: Context): List<String> = runCatching { all(c).toList() }.getOrDefault(emptyList())
 }
