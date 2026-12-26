@@ -7,7 +7,7 @@ final class TabSwipe {
     private TabSwipe() {}
 
     /** The tabs in their right-to-left order. */
-    static final String[] ORDER = {"clip", "phrases"};
+    static final String[] ORDER = {"clip", "phrases", "pics"};
 
     /** The share of the page's width past which a slow drag turns the page. */
     static final float TURN_SHARE = 0.3f;

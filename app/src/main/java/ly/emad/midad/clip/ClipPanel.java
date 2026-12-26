@@ -131,7 +131,8 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         LinearLayout tabBar = new LinearLayout(c);
         tabBar.setOrientation(LinearLayout.HORIZONTAL);
         tabBar.setBackgroundColor(cTab);
-        String[][] T = {{"clip", "الحافظة"}, {"phrases", "الجمل المستخدمة"}};
+        // 3.1.13 his words «صورة ملتقطة خليهم تبويب خاص ف الحافظة»: a third tab «الصور»
+        String[][] T = {{"clip", "الحافظة"}, {"phrases", "الجمل المستخدمة"}, {"pics", "الصور"}};
         final int ulH = Math.max(1, Math.round(1.4f * d));
         for (String[] t : T) {
             // the tab is its label, as wide as its text (at least 69 dp); the dark line under the open one is drawn by the
@@ -232,6 +233,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
     private void selectTab(String id) {
         if (id.equals(tab)) return;
         tab = id;
+        try { Prefs.get(c).edit().putString(Prefs.CLIP_LAST_TAB, id).apply(); } catch (Throwable ignored) { }
         openActions = null;
         paintTabs();
         rebuild();
@@ -449,7 +451,9 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         message = null;
         msg.setText("");
         msg.setVisibility(View.GONE);
-        tab = "clip";
+        // 3.1.13: it opens on the tab he used last
+        String last = host.src().s(Prefs.CLIP_LAST_TAB, "clip");
+        tab = TabSwipe.indexOf(last) >= 0 ? last : "clip";
         trashArmed = 0;
         lastSwipe = "";
         scroll.animate().cancel();
@@ -458,6 +462,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         ClipStore.addListener(this);
         shotsLoaded = false;
         shots = new ArrayList<>();
+        shelf = new Pics.Shelf();
         rebuild();
         scroll.scrollTo(0, 0);
         loadShots();
@@ -475,20 +480,31 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
 
     private boolean screensOn() { return host.src().b(Prefs.CLIP_SCREENS, true); }
 
+    /** 3.1.13: the pictures for «الصور» (screenshots when allowed, and copied pictures), sorted by his keep time; what has
+     *  expired is removed here, when the panel opens (nothing runs for it while the keyboard is away). */
     private void loadShots() {
-        if (!screensOn() || !Screens.allowed(c)) { shotsLoaded = true; return; }
-        Screens.recent(c, ClipStore.keep(host.src()), l -> {
+        Context app = c.getApplicationContext() != null ? c.getApplicationContext() : c;
+        Screens.Got<List<Screens.Shot>> then = l -> {
             if (!shown) return;
-            shots = l;
-            shotsLoaded = true;
-            rebuild();
-        });
+            shots = l == null ? new ArrayList<>() : l;
+            // null when screenshots can't be read: copied pictures only, and pins of screenshots are kept
+            final List<Screens.Shot> got = l;
+            new Thread(() -> {
+                Pics.Shelf sh = Pics.prune(app, got);
+                h.post(() -> { if (!shown) return; shelf = sh; shotsLoaded = true; if ("pics".equals(tab)) rebuild(); host.changed(); });
+            }, "midad-shelf").start();
+        };
+        if (!screensOn() || !Screens.allowed(c)) then.got(null);
+        else Screens.forShelf(c, Pics.keepMs(c), Pics.set(c, "pic_pins"), then);
     }
+
+    private Pics.Shelf shelf = new Pics.Shelf();
 
     // ------------------------------------------------------------------ building
     private void rebuild() {
         lines.clear();
         unlockBtn = null;
+        if (!locked() && "pics".equals(tab)) { rebuildPics(); return; }
         if (locked() || !"clip".equals(tab)) { rebuildOther(); return; }
         int y0 = scroll.getScrollY();
         openWrap = null;
@@ -532,16 +548,8 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
             }
             list.addView(pinnedBox, new LinearLayout.LayoutParams(-1, -2));
         }
-        boolean wantShots = screensOn();
-        boolean permOk = Screens.allowed(c);
-        Screens.Shot newest = shots.isEmpty() ? null : shots.get(0);
-        // only the latest screenshot, and gone once he used it (his words: «تعرض اخر صورة ملتقطة فقط» and
-        // «صورة منسوخة مجرد مانستعملها تختفي من القايمة المنسوخة مؤخرا»)
-        if (newest != null && Screens.used(c, newest)) newest = null;
-        boolean hasShots = wantShots && permOk && newest != null;
-        final Screens.Shot shotShown = newest;
-        if (wantShots && !permOk) list.addView(permissionRow());
-        if (hasShots) list.addView(shotStrip(shotShown));
+        // 3.1.13: pictures moved to their own tab «الصور»
+        boolean hasShots = false;
         for (ClipRules.Item it : view.rest) list.addView(row(it, idx++, false, false));
 
         if (idx == 0 && !hasShots) {
@@ -827,6 +835,150 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         return t;
     }
 
+    // ------------------------------------------------------------------ 3.1.13 «الصور»
+    private final List<Object[]> picPins = new ArrayList<>(), keepOpts = new ArrayList<>();
+    private final List<Pics.Pic> picsShown = new ArrayList<>();
+
+    private void rebuildPics() {
+        list.removeAllViews();
+        rows.clear(); handles.clear(); menus.clear(); acts.clear(); tiles.clear();
+        picPins.clear(); keepOpts.clear(); picsShown.clear();
+        permRow = null; pinnedBox = null; pinnedShown.clear(); view = null;
+        aboveTop.removeAllViews();
+        aboveTop.setVisibility(View.GONE);
+        LinearLayout page = new LinearLayout(c);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(10), dp(8), dp(10), dp(10));
+        // how long a picture stays: his choice, here and in the settings
+        LinearLayout keepRow = new LinearLayout(c);
+        keepRow.setOrientation(LinearLayout.HORIZONTAL);
+        keepRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView kl = new TextView(c);
+        kl.setText("تبقى الصور:");
+        kl.setTextSize(13.5f);
+        kl.setTextColor(cTabText);
+        kl.setPadding(0, 0, 0, 0);
+        keepRow.addView(kl, new LinearLayout.LayoutParams(-2, -2));
+        String keep = PicShelf.keepOf(host.src().s(Prefs.PIC_KEEP, PicShelf.DEFAULT_KEEP));
+        for (String[] k : PicShelf.KEEPS) {
+            TextView o = chip(k[1], k[0].equals(keep));
+            o.setPadding(dp(12), dp(5), dp(12), dp(5));
+            final String v = k[0];
+            o.setContentDescription("تبقى الصور " + k[1]);
+            o.setOnClickListener(x -> {
+                try { Prefs.get(c).edit().putString(Prefs.PIC_KEEP, v).apply(); } catch (Throwable ignored) { }
+                loadShots();
+                rebuild();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.setMarginStart(dp(6));
+            keepRow.addView(o, lp);
+            keepOpts.add(new Object[]{o, v});
+        }
+        page.addView(keepRow, new LinearLayout.LayoutParams(-1, -2));
+        if (screensOn() && !Screens.allowed(c)) {
+            View pr = permissionRow();
+            ((LinearLayout.LayoutParams) pr.getLayoutParams()).topMargin = dp(8);
+            page.addView(pr);
+        }
+        List<Pics.Pic> l = shelf.pics;
+        if (l.isEmpty()) {
+            TextView e = new TextView(c);
+            String kn = "ساعة";
+            for (String[] k : PicShelf.KEEPS) if (k[0].equals(keep)) kn = k[1];
+            e.setText(shotsLoaded ? "لا توجد صور\nتظهر هنا لقطات الشاشة والصور التي تنسخها، وتبقى " + kn + " ما لم تثبّتها" : "");
+            e.setTextColor(cTabText);
+            e.setTextSize(15);
+            e.setGravity(Gravity.CENTER);
+            e.setLineSpacing(0, 1.25f);
+            e.setPadding(dp(16), dp(26), dp(16), dp(16));
+            page.addView(e, new LinearLayout.LayoutParams(-1, -2));
+        }
+        int cols = 3, gap = dp(8);
+        int panelW = root.getWidth() > 0 ? root.getWidth() : c.getResources().getDisplayMetrics().widthPixels;
+        int tw = Math.max(dp(60), (panelW - dp(20) - gap * (cols - 1)) / cols), th = Math.round(tw * 1.45f);
+        LinearLayout line = null;
+        for (int i = 0; i < l.size(); i++) {
+            if (i % cols == 0) {
+                line = new LinearLayout(c);
+                line.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(-1, -2);
+                ll.topMargin = dp(8);
+                page.addView(line, ll);
+            }
+            line.addView(picTile(l.get(i), tw, th), tileLp(tw, i % cols == cols - 1 ? 0 : gap));
+        }
+        list.addView(page, new LinearLayout.LayoutParams(-1, -2));
+        host.restyle(root);
+        scroll.post(() -> scroll.scrollTo(0, 0));
+        host.changed();
+    }
+
+    private LinearLayout.LayoutParams tileLp(int tw, int endGap) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(tw, -2);
+        lp.setMarginEnd(endGap);
+        return lp;
+    }
+
+    private View picTile(Pics.Pic p, int tw, int th) {
+        LinearLayout cell = new LinearLayout(c);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout box = new FrameLayout(c);
+        ImageView iv = new ImageView(c);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setClipToOutline(true);
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(12));
+        g.setColor(col[1]);
+        g.setStroke(Math.max(1, dp(0.8f)), sub() & 0x33FFFFFF);
+        iv.setBackground(g);
+        iv.setContentDescription(p.isShot() ? "لقطة شاشة" : "صورة منسوخة");
+        // the tile's own size (its pixels), never the bar's small chip picture blown up
+        Pics.tileThumb(c, p, tw, bm -> { if (bm != null) iv.setImageBitmap(bm); });
+        iv.setOnClickListener(v -> sendPic(p));
+        box.addView(iv, new FrameLayout.LayoutParams(-1, th));
+        boolean pin = Pics.pinned(c, p.id);
+        ImageView pb = iconButton(pin ? ClipIcons.PIN : ClipIcons.PIN_EMPTY, pin ? col[3] : 0xFF000000, pin ? 0 : 45,
+                pin ? "ألغِ تثبيت الصورة" : "ثبّت الصورة", v -> { Pics.togglePin(c, p.id); loadShots(); });
+        GradientDrawable pg = new GradientDrawable();
+        pg.setShape(GradientDrawable.OVAL);
+        pg.setColor(0xE6FFFFFF);
+        pb.setBackground(pg);
+        int ps = dp(34);
+        FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(ps, ps, Gravity.TOP | Gravity.START);
+        pl.setMargins(dp(5), dp(5), dp(5), dp(5));
+        box.addView(pb, pl);
+        cell.addView(box, new LinearLayout.LayoutParams(-1, th));
+        TextView t = new TextView(c);
+        Long left = shelf.left.get(p.id);
+        t.setText(pin ? "مثبّتة" : left == null ? "" : PicShelf.leftText(left));
+        t.setTextSize(11.5f);
+        t.setTextColor(pin ? col[3] : cTabText);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, dp(3), 0, 0);
+        cell.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        tiles.add(iv);
+        picsShown.add(p);
+        picPins.add(new Object[]{pb, p.id, pin, t});
+        return cell;
+    }
+
+    private void sendPic(Pics.Pic p) {
+        Pics.file(c, p, f -> {
+            if (!shown) return;
+            boolean ok = false;
+            if (f != null) try { ok = host.editor().commitImage(f, p.mime); } catch (Throwable ignored) { }
+            if (!ok) flash(f == null ? "تعذّرت قراءة الصورة" : MSG_NO_IMAGES);
+            else {
+                Pics.markUsed(c, p);
+                flash("أُرسلت الصورة ✓");
+                loadShots();
+            }
+        });
+    }
+
     private View shotStrip(Screens.Shot only) {
         HorizontalScrollView hs = new HorizontalScrollView(c);
         hs.setHorizontalScrollBarEnabled(false);
@@ -844,7 +996,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
             g.setColor(col[1]);
             iv.setBackground(g);
             iv.setContentDescription("لقطة شاشة");
-            Bitmap b = Screens.cached(s);
+            Bitmap b = Screens.cached(s, tw * 2);
             if (b != null) iv.setImageBitmap(b);
             else Screens.thumb(c, s, tw * 2, bm -> { if (bm != null) iv.setImageBitmap(bm); });
             iv.setOnClickListener(v -> sendShot(s));
@@ -1095,6 +1247,28 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         for (Object[] r : acts) {
             p = center((View) r[0], vis);
             if (p != null) sb.append("clip_act ").append(r[1]).append(' ').append(p[0]).append(' ').append(p[1]).append('\n');
+        }
+        if ("pics".equals(tab)) {
+            sb.append("pic_count ").append(picsShown.size()).append(' ').append(shotsLoaded ? 1 : 0).append('\n');
+            sb.append("pic_keep ").append(PicShelf.keepOf(host.src().s(Prefs.PIC_KEEP, PicShelf.DEFAULT_KEEP))).append('\n');
+            for (int i = 0; i < picPins.size(); i++) {
+                Object[] r = picPins.get(i);
+                int[] tp = center(tiles.get(i), vis), pp = center((View) r[0], vis);
+                if (tp == null) continue;
+                Rect tr = new Rect();
+                tiles.get(i).getGlobalVisibleRect(tr);
+                sb.append("pic_tile ").append(i).append(' ').append(tp[0]).append(' ').append(tp[1]).append(' ')
+                        .append((Boolean) r[2] ? 1 : 0).append(' ').append(r[1]).append(' ').append(tr.left).append(' ').append(tr.right)
+                        .append(' ').append(clean(((TextView) r[3]).getText().toString())).append('\n');
+                if (pp != null) sb.append("pic_pin ").append(i).append(' ').append(pp[0]).append(' ').append(pp[1]).append('\n');
+                android.graphics.drawable.Drawable dr = tiles.get(i) instanceof ImageView ? ((ImageView) tiles.get(i)).getDrawable() : null;
+                sb.append("pic_px ").append(i).append(' ').append(dr == null ? 0 : dr.getIntrinsicWidth()).append(' ')
+                        .append(tiles.get(i).getWidth()).append('\n');
+            }
+            for (Object[] o : keepOpts) {
+                int[] kp = center((View) o[0], null);
+                if (kp != null) sb.append("pic_keep_opt ").append(o[1]).append(' ').append(kp[0]).append(' ').append(kp[1]).append('\n');
+            }
         }
         if (permRow != null) {
             p = center(permRow, vis);

@@ -20,7 +20,10 @@ public class TabSwipeTest {
         assertEquals("finger to the right brings in the tab on the left", "phrases", TabSwipe.target("clip", 100));
         assertNull("no tab right of «الحافظة»", TabSwipe.target("clip", -100));
         assertEquals("clip", TabSwipe.target("phrases", -100));
-        assertNull("no tab left of «الجمل المستخدمة»", TabSwipe.target("phrases", 100));
+        // 3.1.13: «الصور» to the left of «الجمل المستخدمة», the last one
+        assertEquals("pics", TabSwipe.target("phrases", 100));
+        assertEquals("phrases", TabSwipe.target("pics", -100));
+        assertNull("no tab left of «الصور»", TabSwipe.target("pics", 100));
         assertNull(TabSwipe.target("clip", 0));
     }
 

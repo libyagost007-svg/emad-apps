@@ -612,6 +612,46 @@ def secret_code():
                   "copied code: × drops it and types nothing (%r)" % text("plain"))
 
 
+def pics_tab_copied(btn):
+    if not focus("plain"):
+        return
+    ui.tap_xy((btn.x1 + btn.x2) // 2, (btn.y1 + btn.y2) // 2)
+    kb.wait_state(lambda s: s.get("pic_chip"), 8)
+    if not focus("pic"):
+        return
+    time.sleep(0.8)
+    if not kb.press("الحافظة"):
+        check(False, "«الصور»: the «الحافظة» key opens the clipboard")
+        return
+    st = kb.wait_state(lambda s: s.panel == "clipboard" and s.named_xy("clip_tab").get("pics"), 5)
+    if not check(st, "«الصور»: the clipboard opens with the tab «الصور»", repr(kb.state().panel)):
+        return
+    if st.get("clip_tab_on") != "pics":
+        kb.tap(*st.named_xy("clip_tab")["pics"])
+    st = kb.wait_state(lambda s: s.get("clip_tab_on") == "pics" and (s.get("pic_count") or "0 0").split()[1] == "1", 6) or kb.state()
+    tl = st.all("pic_tile")
+    cp = [t for t in tl if t.split()[4].startswith("c")]
+    check(len(cp) == 1, "«الصور»: the new copied picture shows there, the one already sent doesn't (%r)" % ([t.split()[4] for t in tl],))
+    if cp:
+        v = cp[0].split()
+        n0 = text("pic")
+        kb.tap(int(v[1]), int(v[2]))
+        s2 = kb.wait_state(lambda s: s.get("clip_msg"), 5)
+        time.sleep(0.6)
+        check(text("pic").startswith("got") and text("pic") != n0, "«الصور»: a tap sends the picture into the field (%r, %r)"
+              % (s2 and s2.get("clip_msg"), text("pic")))
+        s3 = kb.wait_state(lambda s: not [t for t in s.all("pic_tile") if t.split()[4] == v[4]], 5)
+        check(s3, "«الصور»: once sent the picture leaves the tab")
+    st = kb.state()
+    if st.named_xy("clip_tab").get("clip"):
+        kb.tap(*st.named_xy("clip_tab")["clip"])
+        time.sleep(0.6)
+    xy = kb.state().xy("clip_back")
+    if xy:
+        kb.tap(*xy)
+    time.sleep(0.6)
+
+
 def pills():
     """3.1.9 his words «صورة منسوخة حتي هي تقعد ف ايقونة الشريط بعد التقاط شاشة وبمجرد نستعملها معش تقعد ف الحافظة»:
     a copied picture and a new screenshot show in the bar's pill; a field that takes no pictures keeps it (with a word why);
@@ -664,6 +704,9 @@ def pills():
             focus("pic")
             time.sleep(1.0)
             check(not kb.state().get("pic_chip"), "pill: and it doesn't come back (%r)" % kb.state().get("pic_chip"))
+    # 3.1.13: a second copied picture waits in the clipboard's «الصور»; a tap there sends it into the field that takes
+    # pictures and it leaves the tab (the first one, already sent, isn't there)
+    pics_tab_copied(b)
     # screenshots (with the photo permission, which he gives in «الحافظة»)
     ui.sh("pm grant %s android.permission.READ_MEDIA_IMAGES" % MIDAD)
     n0 = ui.sh("content query --uri content://media/external/images/media --projection _display_name").count("_pilltest")

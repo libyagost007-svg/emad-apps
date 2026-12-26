@@ -47,6 +47,7 @@ public final class Keys {
         s(Prefs.CLIP_KEEP, "7d");
         i(Prefs.CLIP_MAX, 50);
         b(Prefs.CLIP_SCREENS, true);
+        s(Prefs.PIC_KEEP, ly.emad.midad.clip.PicShelf.DEFAULT_KEEP);
         b(Prefs.CLIP_LAST_TOP, false);
         b(Prefs.CLIP_CHIP, true);
         // 3.1.6 (his «لما نحفظ تغيير يقولي لايوجد شي للحفظ»): these four were missing here, so the draft ignored their switches

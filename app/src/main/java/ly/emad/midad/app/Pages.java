@@ -111,6 +111,11 @@ final class Pages {
                             new String[][]{{"1h", "ساعة"}, {"1d", "يوم"}, {"3d", "3 أيام"}, {"7d", "أسبوع"}, {"30d", "شهر"}, {"forever", "للأبد"}}),
                     slider(Prefs.CLIP_MAX, 50, 10, 200, 10, "", "أقصى عدد للمنسوخ",
                             "عند الامتلاء يحلّ الجديد محل أقدم عنصر غير مثبّت")));
+            col.addView(Ui.section(c, "الصور"));
+            col.addView(group(
+                    choice(Prefs.PIC_KEEP, ly.emad.midad.clip.PicShelf.DEFAULT_KEEP, "مدة بقاء الصور",
+                            "لقطات الشاشة والصور المنسوخة في تبويب «الصور». المثبّتة تبقى، وتختفي الصورة فور إرسالها",
+                            ly.emad.midad.clip.PicShelf.KEEPS)));
             col.addView(Ui.section(c, "آخر منسوخ"));
             col.addView(group(
                     sw(Prefs.CLIP_CHIP, true, "آخر منسوخ في الشريط", "زر أبيض في بداية الشريط، يُلصق عند الضغط عليه، وتخفيه × حتى تنسخ شيئًا جديدًا"),
@@ -143,7 +148,7 @@ final class Pages {
             permBtn = Ui.secondary(c, "اسمح بالوصول إلى الصور", v -> a.askPhotos());
             perm.addView(permBtn);
             col.addView(group(sw(Prefs.CLIP_SCREENS, true, "تظهر صور الشاشة في الحافظة",
-                    "تظهر آخر لقطة شاشة فقط مع المنسوخ، وتختفي من الحافظة فور إرسالها"), perm));
+                    "تظهر لقطات الشاشة في تبويب «الصور» بالحافظة، وتختفي الصورة فور إرسالها"), perm));
             refresh();
             return scroll(col);
         }

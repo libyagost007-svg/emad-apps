@@ -37,7 +37,7 @@ public final class Screens {
     private Screens() { }
 
     /** At most this many screenshots show in the clipboard. */
-    public static final int MAX = 12;
+    public static final int MAX = PicShelf.MAX;
 
     public static final class Shot {
         public final long id;
@@ -58,9 +58,13 @@ public final class Screens {
 
     private static Handler io;
     private static final Handler main = new Handler(Looper.getMainLooper());
-    private static final LruCache<Long, Bitmap> thumbs = new LruCache<Long, Bitmap>(8 * 1024 * 1024) {
-        @Override protected int sizeOf(Long k, Bitmap b) { return b.getByteCount(); }
+    // 3.1.13: kept by picture and size: the bar's small chip picture was cached by picture alone and then shown, blown up and
+    // blurred, in the clipboard's bigger tile (his picture of the clipboard)
+    private static final LruCache<String, Bitmap> thumbs = new LruCache<String, Bitmap>(12 * 1024 * 1024) {
+        @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
     };
+
+    private static String key(long id, int px) { return id + "@" + px; }
 
     private static synchronized Handler io() {
         if (io == null) {
@@ -120,18 +124,18 @@ public final class Screens {
         return out;
     }
 
-    /** A cached thumbnail, or null (then call {@link #thumb}). */
-    public static Bitmap cached(Shot s) { return thumbs.get(s.id); }
+    /** A cached thumbnail of this size, or null (then call {@link #thumb}). */
+    public static Bitmap cached(Shot s, int px) { return thumbs.get(key(s.id, px)); }
 
     /** Loads a thumbnail (about px wide) off the main thread. */
     public static void thumb(Context ctx, Shot s, int px, Got<Bitmap> done) {
-        Bitmap b = thumbs.get(s.id);
+        Bitmap b = thumbs.get(key(s.id, px));
         if (b != null) { done.got(b); return; }
         ContentResolver cr = ctx.getContentResolver();
         io().post(() -> {
             Bitmap t = null;
-            try { t = cr.loadThumbnail(s.uri, new Size(px, px * 2), null); } catch (Throwable ignored) { }
-            if (t != null) thumbs.put(s.id, t);
+            try { t = cr.loadThumbnail(s.uri, new Size(px, px * 3), null); } catch (Throwable ignored) { }
+            if (t != null) thumbs.put(key(s.id, px), t);
             final Bitmap ft = t;
             main.post(() -> done.got(ft));
         });
@@ -164,6 +168,46 @@ public final class Screens {
         if (!tmp.renameTo(f)) { tmp.delete(); return null; }
         trim(dir);
         return f;
+    }
+
+    /** 3.1.13: our copy of a screenshot that left «الصور» goes too (the picture in his gallery stays). */
+    static void dropCopy(Context c, long id) {
+        File[] fs = ClipFiles.dir(c).listFiles((d, n) -> n.startsWith("shot_" + id + "."));
+        if (fs != null) for (File f : fs) f.delete();
+    }
+
+    /** 3.1.13: recent screenshots (younger than keepMs) and the pinned ones (any age, while they are in the gallery). */
+    public static void forShelf(Context ctx, long keepMs, java.util.Set<String> pinnedIds, Got<List<Shot>> done) {
+        Context c = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
+        io().post(() -> {
+            List<Shot> l = query(c, keepMs);
+            List<Long> want = new ArrayList<>();
+            for (String id : pinnedIds) if (id.startsWith("s")) try { want.add(Long.parseLong(id.substring(1))); } catch (Throwable ignored) { }
+            for (Shot s : l) want.remove(s.id);
+            if (!want.isEmpty()) l.addAll(byIds(c, want));
+            main.post(() -> done.got(l));
+        });
+    }
+
+    static List<Shot> byIds(Context c, List<Long> ids) {
+        List<Shot> out = new ArrayList<>();
+        if (!allowed(c) || ids.isEmpty()) return out;
+        Uri base = MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+        String[] proj = {MediaStore.Images.Media._ID, MediaStore.Images.Media.MIME_TYPE, MediaStore.Images.Media.DISPLAY_NAME,
+                MediaStore.Images.Media.DATE_ADDED};
+        StringBuilder in = new StringBuilder();
+        String[] args = new String[ids.size()];
+        for (int i = 0; i < ids.size(); i++) { in.append(i == 0 ? "?" : ",?"); args[i] = String.valueOf(ids.get(i)); }
+        try (Cursor cur = c.getContentResolver().query(base, proj, MediaStore.Images.Media._ID + " IN (" + in + ")", args, null)) {
+            if (cur == null) return out;
+            while (cur.moveToNext()) {
+                long id = cur.getLong(0);
+                String mime = cur.getString(1);
+                if (mime == null || !mime.startsWith("image/")) mime = "image/png";
+                out.add(new Shot(id, ContentUris.withAppendedId(base, id), mime, cur.getString(2), cur.getLong(3) * 1000));
+            }
+        } catch (Throwable ignored) { }
+        return out;
     }
 
     /** Keeps only the newest {@link #MAX} screenshot copies. */

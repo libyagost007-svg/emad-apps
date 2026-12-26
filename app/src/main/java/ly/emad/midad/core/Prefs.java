@@ -68,6 +68,8 @@ public final class Prefs {
     public static final String CLIP_LAST_TOP = "clip_last_top";   // bool false: «آخر نسخ» above the clipboard panel's top bar
     public static final String CLIP_CHIP = "clip_chip";           // bool true: the newest copy shows in the suggestions bar with ×
     public static final String CLIP_MAX = "clip_max";             // int 10..200, default 50 (oldest unpinned item overwritten)
+    public static final String PIC_KEEP = "pic_keep";             // 3.1.13 «الصور»: "10m" | "1h" (default) | "1d"
+    public static final String CLIP_LAST_TAB = "clip_last_tab";   // 3.1.13: the clipboard opens on the tab he used last
     public static final String CLIP_SCREENS = "clip_screens";     // bool true: new screenshots show in the clipboard
     public static final String EMOJI_STYLE = "emoji_style";       // "system" (default) | "noto" | "twemoji" | "openmoji" | "fluent" | "blob"
     public static final String PREVIEW = "preview";               // bool true: letter preview above the key

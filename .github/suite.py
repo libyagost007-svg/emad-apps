@@ -2914,7 +2914,18 @@ def copy_timing_checks():
     set_prefs({"clip_max": None}, "clipboard size back")
 
 
-def open_clip(timeout=5):
+def open_clip(timeout=5, tab="clip"):
+    """Opens the clipboard; 3.1.13 it opens on the tab used last, so it turns to tab (None: leave it where it opened)."""
+    st = open_clip_raw(timeout)
+    if st and tab and st.get("clip_tab_on") != tab:
+        tabs = st.named_xy("clip_tab")
+        if tab in tabs:
+            kb.tap(*tabs[tab])
+            st = kb.wait_state(lambda s: s.panel == "clipboard" and s.get("clip_tab_on") == tab and s.get("clip_page_x") == "0", timeout) or st
+    return st
+
+
+def open_clip_raw(timeout=5):
     close_panel()
     if kb.by_name(kb.keys(), "الحافظة") is None:
         # a design of his own without the «الحافظة» key (the update check): the bar's 📋 tool, the way he opens it
@@ -2930,7 +2941,7 @@ def open_clip(timeout=5):
         kb.tap(*xy)
     elif not kb.press("الحافظة"):
         return None
-    return kb.wait_state(lambda s: s.panel == "clipboard" and s.clip_count is not None, timeout)
+    return kb.wait_state(lambda s: s.panel == "clipboard" and (s.clip_count is not None or s.get("clip_tab_on") not in (None, "clip")), timeout)
 
 
 def clip_scroll_to(text, tries=5):
@@ -3076,55 +3087,41 @@ def s_clipboard():
     check(st and st.clips and st.clips[0]["text"] == "m11" and st.clips[0]["latest"], "the newest copy m11 is «آخر منسوخ»",
           repr(st and st.clips[:2]))
     close_panel()
-    # screenshots show once the photo permission is given; tapping one sends it or says the field can't take images
+    # 3.1.13: screenshots show in their own tab «الصور» once the photo permission is given; tapping one sends it or says
+    # the field can't take images
     ui.sh("pm grant %s android.permission.READ_MEDIA_IMAGES" % PKG)
     if not add_screenshot():
         warn("could not add a screenshot to the media store")
-    st = open_clip()
-    st = kb.wait_state(lambda s: s.panel == "clipboard" and (s.clip_count or (0, 0, 0, 0))[3] >= 1, 6)
-    for _ in range(4):
-        # the screenshots row sits under «آخر منسوخ» and the pinned ones: scroll the panel down to it as he would
-        cur = kb.state()
-        if cur.indexed_xy("clip_img"):
-            st = cur
-            break
-        ys = [c["y"] for c in cur.clips]
-        if not ys:
-            break
-        cx, y1 = cur.clips[0]["x"], max(ys)
-        ui.swipe(cx, y1, cx, y1 - ui.dp(150), 400)
-        time.sleep(0.8)
-    else:
-        st = kb.state()
-    st = st if st and st.indexed_xy("clip_img") else None
-    if check(st, "a new screenshot shows in the clipboard (clip_img)", repr(kb.state().clip_count)):
-        shot("clipboard-screenshot")
-        x, y = st.indexed_xy("clip_img")[min(st.indexed_xy("clip_img"))]
-        kb.tap(x, y)
+    st = open_clip(tab="pics")
+    st = kb.wait_state(lambda s: s.get("clip_tab_on") == "pics" and s.all("pic_tile"), 6)
+    if check(st, "a new screenshot shows in «الصور» (pic_tile)", repr(kb.state().all("pic_count"))):
+        shot("clipboard-pictures")
+        v = st.all("pic_tile")[0].split()
+        kb.tap(int(v[1]), int(v[2]))
         s2 = kb.wait_state(lambda s: s.get("clip_msg"), 5)
         check(s2, "tapping the screenshot sends it or says the field can't take images (%r)" % (s2 and s2.get("clip_msg")))
     close_panel()
-    # 3.1: only the latest screenshot shows, however many there are
     add_screenshot()
-    st = open_clip()
-    st = kb.wait_state(lambda s: s.panel == "clipboard" and s.int("clip_shots_found", 0) >= 2, 6) or kb.state()
-    cc = st.clip_count
-    check(cc and cc[3] <= 1 and st.int("clip_shots_found", 0) >= 2,
-          "two screenshots on the phone, the clipboard shows only the latest (%r, found %s)" % (cc, st.get("clip_shots_found")))
+    st = open_clip(tab="pics")
+    st = kb.wait_state(lambda s: s.get("clip_tab_on") == "pics" and len(s.all("pic_tile")) >= 2, 6) or kb.state()
+    n_two = len(st.all("pic_tile"))
+    check(n_two >= 2, "two screenshots on the phone: «الصور» shows both (%d)" % n_two)
     close_panel()
-    # 3.1: a screenshot he used (sent from the clipboard) is gone from it; the picture stays in the gallery
+    # a screenshot he used (sent from the clipboard) is gone from «الصور»; the picture stays in the gallery
     q = ui.sh("content query --uri content://media/external/images/media --projection _id:_display_name:relative_path "
               "--sort 'date_added DESC'")
     m = re.search(r"_id=(\d+), _display_name=[^,]*, relative_path=[^,\n]*Screenshots", q)
     if m and set_prefs({"clip_used_shot": LongV(int(m.group(1)))}, "mark the latest screenshot used") and ensure_kb():
-        st = open_clip()
-        st = kb.wait_state(lambda s: s.panel == "clipboard" and s.int("clip_shots_found", 0) >= 1, 6) or kb.state()
-        cc = st.clip_count
-        check(cc and cc[3] == 0, "after he used the latest screenshot it no longer shows (%r)" % (cc,))
+        st = open_clip(tab="pics")
+        st = kb.wait_state(lambda s: s.get("clip_tab_on") == "pics" and s.get("pic_count", "0 0").split()[1:] == ["1"], 6) or kb.state()
+        tiles = [v.split()[4] for v in st.all("pic_tile")]
+        check(("s" + m.group(1)) not in tiles, "after he used the latest screenshot it leaves «الصور» (%r)" % (tiles,))
         close_panel()
         set_prefs({"clip_used_shot": None}, "used screenshot back")
     else:
         warn("could not read the newest screenshot id: the «used» case was not tested")
+    open_clip(tab="clip")
+    close_panel()
     # clip_keep: items older than it disappear; pinned ones never
     if set_prefs({"clip_keep": "1h"}, "clip_keep 1h") and ensure_kb():
         now = int(ui.sh("date +%s").strip() or "0")
@@ -3230,8 +3227,9 @@ def s_clipboard_kp():
         return
     # 3.1.4 his words «نبي الحافظة والجمل المستخدمة»: those two tabs only, «الحافظة» first (from the right)
     tabs = st.named_xy("clip_tab")
-    check(set(tabs.keys()) == {"clip", "phrases"} and st.get("clip_tab_on") == "clip" and tabs["clip"][0] > tabs["phrases"][0],
-          "two tabs: «الحافظة» (open, on the right) and «الجمل المستخدمة»", repr(tabs))
+    check(set(tabs.keys()) == {"clip", "phrases", "pics"} and st.get("clip_tab_on") == "clip"
+          and tabs["clip"][0] > tabs["phrases"][0] > tabs["pics"][0],
+          "three tabs: «الحافظة» (open, on the right), «الجمل المستخدمة» and «الصور» (3.1.13)", repr(tabs))
     tools = st.named_xy("clip_tool")
     back = st.xy("clip_back")
     check(set(tools.keys()) >= {"add", "lock", "settings", "trash"} and back
@@ -3328,16 +3326,23 @@ def clip_swipe_checks():
           "a swipe to the right turns the page to «الجمل المستخدمة»",
           repr(kb.state().get("clip_tab_on")) + " " + repr(kb.state().get("clip_swipe")))
     shot("clipboard-swipe-phrases")
-    # further right: no tab on that side, the page stretches a little and comes back. Waits for this swipe's own result:
-    # a state written while the finger was still down (tab «phrases», page at 0, the last result still «switch phrases»)
-    # would otherwise be taken for the end of it
+    # 3.1.13: further right «الصور» comes in (the last tab)
     ui.swipe(w * 0.2, y, w * 0.8, y, 350)
-    s2 = kb.wait_state(lambda s: s.get("clip_tab_on") == "phrases" and s.get("clip_page_x") == "0"
+    s1b = settle("pics")
+    check(s1b and (s1b.get("clip_swipe") or "").startswith("switch pics"), "another swipe to the right turns the page to «الصور»",
+          repr(kb.state().get("clip_tab_on")) + " " + repr(kb.state().get("clip_swipe")))
+    # further right: no tab on that side, the page stretches a little and comes back. Waits for this swipe's own result:
+    # a state written while the finger was still down (page at 0, the last result still «switch pics») would otherwise be
+    # taken for the end of it
+    ui.swipe(w * 0.2, y, w * 0.8, y, 350)
+    s2 = kb.wait_state(lambda s: s.get("clip_tab_on") == "pics" and s.get("clip_page_x") == "0"
                        and s.get("clip_swipe") in ("edge", "back"), 3)
     check(s2 and s2.get("clip_swipe") in ("edge", "back"), "with no tab on that side the page comes back, the tab stays",
           repr(kb.state().get("clip_tab_on")) + " " + repr(kb.state().get("clip_swipe")) + " x " + repr(kb.state().get("clip_page_x"))
           + " dbg " + repr(kb.state().get("clip_swipe_dbg")))
-    # finger to the left: back to «الحافظة»
+    # finger to the left twice: back to «الحافظة»
+    ui.swipe(w * 0.8, y, w * 0.2, y, 350)
+    settle("phrases")
     ui.swipe(w * 0.8, y, w * 0.2, y, 350)
     s3 = settle("clip")
     check(s3 and (s3.get("clip_swipe") or "").startswith("switch clip"), "a swipe to the left brings «الحافظة» back",
@@ -3357,6 +3362,12 @@ def clip_swipe_checks():
     kb.tap(*tabs["phrases"])
     s6 = settle("phrases")
     check(s6 is not None, "a tap on the tab still opens it", repr(kb.state().get("clip_tab_on")))
+    # 3.1.13: the clipboard opens again on the tab he used last
+    close_panel()
+    s7 = open_clip(tab=None)
+    check(s7 and s7.get("clip_tab_on") == "phrases", "the clipboard opens on the tab used last («الجمل المستخدمة»)",
+          repr(s7 and s7.get("clip_tab_on")))
+    open_clip(tab="clip")
     close_panel()
     clear_field()
 
@@ -3623,6 +3634,78 @@ def s_lens_calm():
     set_prefs({"lens_speed": None}, "lens speed back to calm")
     clear_field()
     no_crash("calm lens")
+
+
+def s_pics_313():
+    """3.1.13 his words «صورة ملتقطة خليهم تبويب خاص ف الحافظة وحددلي زمان بقاهن ف حافظة»: «الصور» in the clipboard, each
+    picture with the time it has left, sharp tiles clear of the panel's edge, the keep time chosen in the tab (an hour unless
+    he changes it), a pinned picture that stays, an expired one that leaves, and the clipboard opening on the tab used last."""
+    if not set_prefs({"pic_keep": None, "pic_pins": None, "pic_used_ids": None}, "pictures from the start") or not ensure_kb():
+        bad("keyboard for «الصور»")
+        return
+    ui.sh("pm grant %s android.permission.READ_MEDIA_IMAGES" % PKG)
+    add_screenshot()
+    st = open_clip(tab="pics")
+    st = kb.wait_state(lambda s: s.get("clip_tab_on") == "pics" and s.all("pic_tile") and s.all("pic_px")
+                       and int(s.all("pic_px")[0].split()[1]) > 0, 8)
+    if not check(st, "«الصور»: the new screenshot shows as a tile", repr(kb.state().all("pic_count"))):
+        close_panel()
+        return
+    w, _ = ui.screen_size()
+    v = st.all("pic_tile")[0].split()
+    left, right, rest = int(v[5]), int(v[6]), " ".join(v[7:])
+    check(st.get("pic_keep") == "1h", "«الصور»: a picture stays an hour unless he changes it (%r)" % st.get("pic_keep"))
+    check(left >= ui.dp(6) and right <= w - ui.dp(6), "«الصور»: the tile stands clear of the panel's edges (%d..%d of %d)"
+          % (left, right, w))
+    px = st.all("pic_px")[0].split()
+    check(int(px[1]) >= 0.8 * int(px[2]), "«الصور»: the tile's picture is made at its own size, so it is sharp (%s px for a %s px tile)"
+          % (px[1], px[2]))
+    check(rest.startswith("تختفي بعد") and ("ساعة" in rest or "دقيقة" in rest or "دقائق" in rest),
+          "«الصور»: under the picture, the time it has left (%r)" % rest)
+    shot("pictures-tab")
+    # the keep time from the tab itself
+    opts = {o.split()[0]: (int(o.split()[1]), int(o.split()[2])) for o in st.all("pic_keep_opt")}
+    if check("10m" in opts, "«الصور»: the keep choices show in the tab (%r)" % list(opts)):
+        kb.tap(*opts["10m"])
+        check(kb.wait_state(lambda s: s.get("pic_keep") == "10m", 4), "«الصور»: «10 دقائق» chosen in the tab",
+              repr(kb.state().get("pic_keep")))
+    # pin the newest picture
+    st = kb.wait_state(lambda s: s.all("pic_pin"), 4) or kb.state()
+    pins = st.indexed_xy("pic_pin")
+    pinned_id = None
+    if check(0 in pins, "«الصور»: each picture has a pin"):
+        pinned_id = st.all("pic_tile")[0].split()[4]
+        kb.tap(*pins[0])
+        s2 = kb.wait_state(lambda s: any(t.split()[4] == pinned_id and t.split()[3] == "1" for t in s.all("pic_tile")), 4)
+        tl = [t for t in (s2.all("pic_tile") if s2 else []) if t.split()[4] == pinned_id]
+        check(tl and " ".join(tl[0].split()[7:]) == "مثبّتة", "«الصور»: a pinned picture says «مثبّتة»", repr(tl))
+    close_panel()
+    # one more screenshot, not pinned; eleven minutes later (keep 10 minutes) it is gone and the pinned one stays
+    add_screenshot()
+    now = int(ui.sh("date +%s").strip() or "0")
+    if now > 0:
+        t0 = time.time()
+        ui.sh("settings put global auto_time 0")
+        set_clock(now + 11 * 60)
+        time.sleep(1)
+        st = open_clip(tab=None)
+        check(st and st.get("clip_tab_on") == "pics", "the clipboard opens on the tab used last («الصور»)",
+              repr(st and st.get("clip_tab_on")))
+        st = kb.wait_state(lambda s: s.get("clip_tab_on") == "pics" and (s.get("pic_count") or "0 0").split()[1] == "1", 6) or kb.state()
+        ids = [t.split()[4] for t in st.all("pic_tile")]
+        check(pinned_id is not None and ids == [pinned_id],
+              "«الصور»: after the keep time the unpinned pictures are gone and the pinned one stays (%r)" % (ids,))
+        shot("pictures-expired")
+        close_panel()
+        set_clock(now + int(time.time() - t0) + 1)
+        ui.sh("settings put global auto_time 1")
+    else:
+        warn("could not read the device clock: the keep time was not tested")
+    set_prefs({"pic_keep": None, "pic_pins": None}, "pictures back")
+    ensure_kb()
+    open_clip(tab="clip")
+    close_panel()
+    no_crash("pictures tab")
 
 
 def s_ios7():
@@ -4896,6 +4979,7 @@ def main():
             section("3.1.1 the blue and the font", s_style)
             section("3.1.4 the theme «تمام»", s_tamam)
             section("3.1.12 the theme «آيفون 7»", s_ios7)
+            section("3.1.13 the clipboard tab «الصور» and how long pictures stay", s_pics_313)
         if B1:  # with the heavy design: its language-key check needs the heavy design's «تبديل اللغة» key
             section("sliders and choices of the settings pages + «تجاهل»", s_settings_ui)
         if A:

@@ -15,6 +15,13 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import ly.emad.midad.core.Prefs;
 import ly.emad.midad.kb.ClipFiles;
@@ -88,23 +95,118 @@ public final class Pics {
                 while ((k = in.read(b)) > 0) { n += k; if (n > MAX_BYTES) break; out.write(b, 0, k); }
             } catch (Throwable e) { tmp.delete(); return; }
             if (n <= 0 || n > MAX_BYTES || !tmp.renameTo(f)) { tmp.delete(); return; }
-            // one copied picture at a time: the one before it goes (our own copy only)
-            File[] old = dir.listFiles((d, name) -> name.startsWith("pic_") && !name.equals(f.getName()));
-            if (old != null) for (File o : old) o.delete();
+            // 3.1.13: copied pictures stay in «الصور» for the time he chose; a new copy is when the old ones are sorted out
             Prefs.get(c).edit().putString(P_FILE, f.getPath()).putString(P_MIME, m).putLong(P_TIME, t).apply();
+            prune(c, null);
             tell();
         });
     }
 
+    /** The newest copied picture we still keep, or null. */
     static Pic copiedPic(Context c) {
+        List<Pic> l = copiedPics(c);
+        return l.isEmpty() ? null : l.get(0);
+    }
+
+    /** Our copies of pictures copied in other apps (pic_<time>.<ext>), newest first. */
+    static List<Pic> copiedPics(Context c) {
+        List<Pic> out = new ArrayList<>();
         try {
-            String p = Prefs.get(c).getString(P_FILE, null);
-            if (p == null) return null;
-            File f = new File(p);
-            if (!f.isFile()) return null;
-            long t = Prefs.get(c).getLong(P_TIME, 0);
-            return new Pic("c" + t, t, Prefs.get(c).getString(P_MIME, "image/png"), f, null);
-        } catch (Throwable t) { return null; }
+            File[] fs = ClipFiles.dir(c).listFiles((d, n) -> n.startsWith("pic_") && !n.endsWith(".part"));
+            if (fs == null) return out;
+            for (File f : fs) {
+                String n = f.getName();
+                int dot = n.lastIndexOf('.');
+                long t;
+                try { t = Long.parseLong(n.substring(4, dot > 4 ? dot : n.length())); } catch (Throwable e) { continue; }
+                String ext = dot > 0 ? n.substring(dot + 1).toLowerCase(java.util.Locale.ROOT) : "png";
+                String mime = ext.equals("jpg") ? "image/jpeg" : "image/" + ext;
+                out.add(new Pic("c" + t, t, mime, f, null));
+            }
+        } catch (Throwable ignored) { }
+        out.sort((a, b) -> Long.compare(b.time, a.time));
+        return out;
+    }
+
+    // ------------------------------------------------------------------ 3.1.13 the «الصور» tab
+    private static final String P_PINS = "pic_pins", P_USED_IDS = "pic_used_ids", P_SEEN = "pic_seen";
+
+    public static long keepMs(Context c) {
+        try { return PicShelf.keepMs(Prefs.get(c).getString(Prefs.PIC_KEEP, PicShelf.DEFAULT_KEEP)); } catch (Throwable t) { return PicShelf.keepMs(null); }
+    }
+
+    static Set<String> set(Context c, String key) {
+        try { return new HashSet<>(Prefs.get(c).getStringSet(key, Collections.emptySet())); } catch (Throwable t) { return new HashSet<>(); }
+    }
+
+    public static boolean pinned(Context c, String id) { return set(c, P_PINS).contains(id); }
+
+    /** Pins or unpins a picture (a pinned one stays whatever the time, and after it is sent). */
+    public static void togglePin(Context c, String id) {
+        Set<String> p = set(c, P_PINS);
+        if (!p.remove(id)) p.add(id);
+        try { Prefs.get(c).edit().putStringSet(P_PINS, p).apply(); } catch (Throwable ignored) { }
+    }
+
+    static Set<String> usedIds(Context c) {
+        Set<String> u = set(c, P_USED_IDS);
+        try { long s = Prefs.get(c).getLong("clip_used_shot", -1); if (s >= 0) u.add("s" + s); } catch (Throwable ignored) { }
+        return u;
+    }
+
+    static Map<String, Long> seen(Context c) {
+        Map<String, Long> m = new HashMap<>();
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(Prefs.get(c).getString(P_SEEN, "{}"));
+            for (java.util.Iterator<String> it = o.keys(); it.hasNext(); ) { String k = it.next(); m.put(k, o.getLong(k)); }
+        } catch (Throwable ignored) { }
+        return m;
+    }
+
+    /** What «الصور» shows now: pictures and the time left of each unpinned one. */
+    public static final class Shelf {
+        public final List<Pic> pics = new ArrayList<>();
+        public final Map<String, Long> left = new HashMap<>();
+    }
+
+    /** Sorts the copied pictures and the screenshots given (may be null: copied ones only) by his keep time, his pins and what
+     *  he sent; deletes our own copies of what is gone (never a picture in his gallery). Runs where it is called. */
+    public static Shelf prune(Context c, List<Screens.Shot> shots) {
+        Shelf out = new Shelf();
+        if (c == null) return out;
+        Map<String, Pic> byId = new HashMap<>();
+        List<PicShelf.Entry> entries = new ArrayList<>();
+        for (Pic p : copiedPics(c)) { byId.put(p.id, p); entries.add(new PicShelf.Entry(p.id, p.time)); }
+        if (shots != null) for (Screens.Shot sh : shots) {
+            Pic p = new Pic("s" + sh.id, sh.addedMs, sh.mime, null, sh);
+            if (byId.put(p.id, p) == null) entries.add(new PicShelf.Entry(p.id, p.time));
+        }
+        Set<String> pins = set(c, P_PINS);
+        PicShelf.Sorted s = PicShelf.sort(entries, System.currentTimeMillis(), keepMs(c), pins, usedIds(c), seen(c));
+        for (PicShelf.Entry e : s.show) out.pics.add(byId.get(e.id));
+        out.left.putAll(s.left);
+        for (PicShelf.Entry e : s.gone) {
+            Pic p = byId.get(e.id);
+            if (p == null) continue;
+            if (p.file != null) p.file.delete();
+            if (p.shot != null) Screens.dropCopy(c, p.shot.id);
+        }
+        try {
+            // pins and «sent» marks only for pictures that still exist (a screenshot deleted from the gallery leaves them)
+            Set<String> live = new HashSet<>(byId.keySet());
+            android.content.SharedPreferences.Editor ed = Prefs.get(c).edit();
+            ed.putString(P_SEEN, new org.json.JSONObject(new HashMap<String, Object>(s.seen)).toString());
+            if (shots != null) {
+                Set<String> keepPins = new HashSet<>();
+                for (String id : pins) if (live.contains(id)) keepPins.add(id);
+                if (!keepPins.equals(pins)) ed.putStringSet(P_PINS, keepPins);
+                Set<String> used = set(c, P_USED_IDS), keepUsed = new HashSet<>();
+                for (String id : used) if (live.contains(id)) keepUsed.add(id);
+                if (!keepUsed.equals(used)) ed.putStringSet(P_USED_IDS, keepUsed);
+            }
+            ed.apply();
+        } catch (Throwable ignored) { }
+        return out;
     }
 
     // ------------------------------------------------------------------ screenshots
@@ -148,22 +250,31 @@ public final class Pics {
     }
 
     // ------------------------------------------------------------------ the newest one
-    /** The newest picture he hasn't sent yet, or null. */
+    /** The newest picture he hasn't sent yet, still inside his keep time (3.1.13), or null. */
     public static Pic newest(Context c, Prefs.Src s) {
-        long used = usedUntil(c);
+        long used = usedUntil(c), now = System.currentTimeMillis(), keep = keepMs(c);
+        Set<String> sent = usedIds(c);
         Pic best = null;
         Pic cp = copiedPic(c);
-        if (cp != null && cp.time > used) best = cp;
+        if (cp != null && cp.time > used && !sent.contains(cp.id) && fresh(cp.time, now, keep)) best = cp;
         Screens.Shot sh = shotsOn(c, s) ? newestShot : null;
-        if (sh != null && sh.addedMs > used && !Screens.used(c, sh) && (best == null || sh.addedMs > best.time))
+        if (sh != null && sh.addedMs > used && !Screens.used(c, sh) && !sent.contains("s" + sh.id) && fresh(sh.addedMs, now, keep)
+                && (best == null || sh.addedMs > best.time))
             best = new Pic("s" + sh.id, sh.addedMs, sh.mime, null, sh);
         return best;
     }
 
+    /** Younger than the keep time (a picture dated ahead of the clock counts as new). */
+    static boolean fresh(long t, long now, long keep) { return t > now || now - t < keep; }
+
     /** He sent p: it, and every picture before it, leaves the chip and the clipboard. */
     public static void markUsed(Context c, Pic p) {
         if (c == null || p == null) return;
-        try { Prefs.get(c).edit().putLong(P_USED, Math.max(usedUntil(c), p.time)).apply(); } catch (Throwable ignored) { }
+        try {
+            Set<String> u = set(c, P_USED_IDS);
+            u.add(p.id);
+            Prefs.get(c).edit().putLong(P_USED, Math.max(usedUntil(c), p.time)).putStringSet(P_USED_IDS, u).apply();
+        } catch (Throwable ignored) { }
         if (p.shot != null) Screens.markUsed(c, p.shot);
         tell();
     }
@@ -181,7 +292,7 @@ public final class Pics {
     /** A small picture for the chip, or null for now (then the keyboard is told when it is ready). */
     public static Bitmap thumb(Context c, Pic p, int px) {
         if (p.shot != null) {
-            Bitmap b = Screens.cached(p.shot);
+            Bitmap b = Screens.cached(p.shot, px);
             if (b == null) Screens.thumb(c, p.shot, px, bm -> { if (bm != null) tell(); });
             return b;
         }
@@ -204,6 +315,35 @@ public final class Pics {
             main.post(() -> { copiedThumbId = id; copiedThumb = fb; if (fb != null) tell(); });
         });
         return null;
+    }
+
+    private static final android.util.LruCache<String, Bitmap> tileThumbs = new android.util.LruCache<String, Bitmap>(12 * 1024 * 1024) {
+        @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
+    };
+
+    /** 3.1.13: a picture for a tile of «الصور», about px wide (the tile's own pixels), off the main thread. */
+    public static void tileThumb(Context c, Pic p, int px, Screens.Got<Bitmap> done) {
+        if (p.shot != null) { Screens.thumb(c, p.shot, px, done); return; }
+        final String key = p.id + "@" + px;
+        Bitmap hit = tileThumbs.get(key);
+        if (hit != null) { done.got(hit); return; }
+        final File f = p.file;
+        io().post(() -> {
+            Bitmap b = null;
+            try {
+                BitmapFactory.Options o = new BitmapFactory.Options();
+                o.inJustDecodeBounds = true;
+                BitmapFactory.decodeFile(f.getPath(), o);
+                int sm = 1;
+                while (Math.min(o.outWidth, o.outHeight) / (sm * 2) >= px) sm *= 2;
+                BitmapFactory.Options o2 = new BitmapFactory.Options();
+                o2.inSampleSize = sm;
+                b = BitmapFactory.decodeFile(f.getPath(), o2);
+            } catch (Throwable ignored) { }
+            if (b != null) tileThumbs.put(key, b);
+            final Bitmap fb = b;
+            main.post(() -> done.got(fb));
+        });
     }
 
     /** For the tests: the newest screenshot seen (id) or -1. */
