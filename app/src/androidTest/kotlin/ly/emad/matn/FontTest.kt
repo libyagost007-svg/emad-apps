@@ -34,7 +34,7 @@ class FontTest {
     @Before @After fun fresh() { io { own.clear() } }
     private fun engine(t: String, w: Int = 900): EditorEngine { val e = EditorEngine(t.split("\n").mapIndexed { i, x -> Block(++ids, (i + 1) * 1000L, x) }, { ++ids }); e.style(FontFiles.forDocument(app, own.revision.value), 48f, Color.BLACK, 16, 40, 200); e.resize(w, 1500); return e }
     private fun paint(t: Typeface, size: Float = 100f) = TextPaint(1).apply { textSize = size; typeface = t }
-    private fun ink(t: Typeface, s: String): Pair<Int, Int> { val b = Bitmap.createBitmap(1200, 400, Bitmap.Config.ARGB_8888); Canvas(b).drawText(s, 60f, 240f, paint(t)); val px = IntArray(1200 * 400); b.getPixels(px, 0, 1200, 0, 0, 1200, 400); return px.count { Color.alpha(it) > 120 } to px.contentHashCode() }
+    private fun ink(t: Typeface, s: String): Pair<Int, Int> { val b = Bitmap.createBitmap(1200, 400, Bitmap.Config.ARGB_8888); Canvas(b).drawText(s, 60f, 240f, paint(t)); val px = IntArray(1200 * 400); b.getPixels(px, 0, 1200, 0, 0, 1200, 400); for (i in px.indices) px[i] = Color.alpha(px[i]); return px.count { it > 120 } to px.contentHashCode() }
     private fun copy(asset: String, name: String): Uri { val f = File(Kit.app.cacheDir, name); app.assets.open(asset).use { i -> f.outputStream().use { i.copyTo(it) } }; return Uri.fromFile(f) }
 
     @Test fun a_everyFontOpensAndDrawsItsOwnShapes() {
@@ -59,10 +59,10 @@ class FontTest {
             if (over > 35) bad += "${f.face}${if (bold) " bold" else ""} «$t» $over"; if (over > 0) log("FONT ${f.face} ${if (bold) "bold " else ""}outside its line $over of 100, line ${l.height}"); assertTrue("${f.face} «$t» $over", over <= 80); b.recycle() }
         log("FONT over the usual 35: ${bad.size} $bad") }
     @Test fun d_arabicAndEnglishEachTakeTheirFont() = ui {
-        val t = "نسبة 87% في report v2.1 يوم"; val e = engine(t); val w0 = { a: String, b: String -> val l = e.lay(0).layout!!; abs(l.getPrimaryHorizontal(t.indexOf(a)) - l.getPrimaryHorizontal(t.indexOf(b))) }
-        val arabic = w0("نسبة", "في"); val tinos = Face.of("tinos")!!; val lato = Face.of("lato")!!; e.selectAll(); e.format { it.copy(latin = tinos) }; assertEquals("Arabic moved", arabic, w0("نسبة", "في"), 1f); assertEquals("the English word is not in Tinos", paint(FontFiles.face(app, tinos, false), 48f).measureText("report "), w0("report", "v2.1"), 2f)
-        assertTrue(e.current().sameLatin); assertSame(tinos, e.current().fmt.latin); assertNull(e.current().fmt.face); e.format { it.copy(face = Face.CAIRO) }; assertEquals("English moved with the Arabic font", paint(FontFiles.face(app, tinos, false), 48f).measureText("report "), w0("report", "v2.1"), 2f); assertNotEquals(arabic, w0("نسبة", "في"), .5f)
-        e.format { it.copy(latin = lato) }; assertEquals(paint(FontFiles.face(app, lato, false), 48f).measureText("report "), w0("report", "v2.1"), 2f); e.format { it.copy(latin = null) }; assertEquals("automatic does not follow the Arabic font", paint(FontFiles.face(app, Face.CAIRO, false), 48f).measureText("report "), w0("report", "v2.1"), 2f)
+        val t = "نسبة 87% في report v2.1 يوم"; val e = engine(t); val w0 = { a: String, b: String -> val l = e.lay(0).layout!!; abs(l.getPrimaryHorizontal(t.indexOf(a)) - l.getPrimaryHorizontal(t.indexOf(b))) }; val word = { val l = e.lay(0).layout!!; val i = t.indexOf("report"); abs(l.getPrimaryHorizontal(i + 5) - l.getPrimaryHorizontal(i + 1)) }
+        val arabic = w0("نسبة", "في"); val tinos = Face.of("tinos")!!; val lato = Face.of("lato")!!; e.selectAll(); e.format { it.copy(latin = tinos) }; assertEquals("Arabic moved", arabic, w0("نسبة", "في"), 1f); assertEquals("the English word is not in Tinos", paint(FontFiles.face(app, tinos, false), 48f).measureText("epor"), word(), 2f)
+        assertTrue(e.current().sameLatin); assertSame(tinos, e.current().fmt.latin); assertNull(e.current().fmt.face); e.format { it.copy(face = Face.CAIRO) }; assertEquals("English moved with the Arabic font", paint(FontFiles.face(app, tinos, false), 48f).measureText("epor"), word(), 2f); assertNotEquals(arabic, w0("نسبة", "في"), .5f)
+        e.format { it.copy(latin = lato) }; assertEquals(paint(FontFiles.face(app, lato, false), 48f).measureText("epor"), word(), 2f); e.format { it.copy(latin = null) }; assertEquals("automatic does not follow the Arabic font", paint(FontFiles.face(app, Face.CAIRO, false), 48f).measureText("epor"), word(), 2f)
         repeat(4) { e.undo() }; assertTrue(e.runsOf(0, t.length).plain); assertEquals(arabic, w0("نسبة", "في"), .5f)
         // جزء من التحديد بخط آخر
         e.select(0, 6); e.format { it.copy(latin = tinos) }; e.selectAll(); assertFalse(e.current().sameLatin); assertTrue(e.current().sameFace)

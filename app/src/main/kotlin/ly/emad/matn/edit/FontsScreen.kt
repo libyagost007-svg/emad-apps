@@ -88,13 +88,15 @@ enum class FontTab { ARABIC, LATIN, OWN }
 /** اسم الخط كما يظهر في اللوحة والقائمة. خط لا نعرف اسمه يظهر رمزه. */
 fun OwnFontFiles.label(f: Face, arabicUi: Boolean): String = Catalog.of(f)?.let { if (arabicUi && !it.latin) it.arabicName else it.englishName } ?: of(f)?.name ?: f.code
 
+/** اسم بلغة أخرى وسط السطر يبقى قطعة واحدة، فلا تختلط أجزاؤه بما بعده. */
+private fun apart(s: String) = "\u2068$s\u2069"
 private class Line(val face: Face?, val name: String, val note: String, val own: OwnFont? = null, val keys: String = name)
 private class Part(val title: String, val lines: List<Line>)
 
 /** كل الخطوط، وكل اسم مكتوب بخطه. البيانات فوق والتحكم تحت. اختيار خط يطبّقه ويرجع إلى المستند. */
 @Composable fun FontsScreen(start: FontTab, arabic: Face?, latin: Face?, prefs: Prefs, count: suspend (Face) -> Int, say: (Int) -> Unit, pick: (Face?, Boolean) -> Unit, close: () -> Unit) {
     val c = LocalContext.current; val files = remember { OwnFontFiles.of(c) }; val all by files.all.collectAsStateWithLifecycle(); val stars by prefs.stars.collectAsStateWithLifecycle(); val scope = rememberCoroutineScope()
-    var tab by rememberSaveable { mutableStateOf(start) }; var query by rememberSaveable { mutableStateOf("") }; var asked by remember { mutableStateOf<OwnFont?>(null) }; var uses by remember { mutableIntStateOf(0) }; val adder = rememberFontAdder(say) { f -> tab = FontTab.OWN; query = ""; prefs.used(f.face, !f.arabic); pick(f.face, !f.arabic) }
+    var tab by rememberSaveable { mutableStateOf(start) }; var query by rememberSaveable { mutableStateOf("") }; var asked by remember { mutableStateOf<OwnFont?>(null) }; var uses by remember { mutableIntStateOf(0) }; val adder = rememberFontAdder(say) { f -> prefs.used(f.face, !f.arabic); pick(f.face, !f.arabic); close() }
     val own = all.filter { !it.gone }; val r = c.resources; val ui = r.configuration.locales[0].language == "ar"; val name = stringResource(R.string.fonts)
     fun leave() { if (query.isNotEmpty()) query = "" else close() }
     BackHandler { leave() }
@@ -103,7 +105,7 @@ private class Part(val title: String, val lines: List<Line>)
     val parts = remember(tab, query, stars, all, ui) {
         val key = Arabic.key(query.trim()); fun hit(l: Line) = key.isEmpty() || key in Arabic.key(l.keys)
         val base = if (tab == FontTab.OWN) listOf(Part("", own.map(::ownLine))) else { val lat = tab == FontTab.LATIN; val list = if (lat) Catalog.latin else Catalog.arabic; val names = if (lat) kinds.second else kinds.first
-            fun line(f: ly.emad.matn.fonts.Family) = Line(f.face, if (lat) f.englishName else f.arabicName, f.twin?.let { r.getString(R.string.font_twin, it) } ?: (if (lat) "" else f.englishName + " · ") + r.getString(if (f.bold) R.string.font_weights else R.string.font_weight), null, f.arabicName + " " + f.englishName + " " + f.twin.orEmpty())
+            fun line(f: ly.emad.matn.fonts.Family) = Line(f.face, if (lat) f.englishName else f.arabicName, f.twin?.let { r.getString(R.string.font_twin, it) } ?: (if (lat) "" else apart(f.englishName) + " · ") + r.getString(if (f.bold) R.string.font_weights else R.string.font_weight), null, f.arabicName + " " + f.englishName + " " + f.twin.orEmpty())
             val mine = own.filter { if (lat) it.latin else it.arabic }.map(::ownLine); val lines = list.map(::line); val auto = if (lat) listOf(Part("", listOf(Line(null, r.getString(R.string.font_auto), r.getString(R.string.font_auto_note))))) else emptyList()
             auto + Part(r.getString(R.string.tab_fav), (mine + lines).filter { it.face in stars }) + Part(r.getString(R.string.fonts_own), mine.filter { it.face !in stars }) + names.mapIndexed { g, t -> Part(t, list.filter { it.group == g }.map(::line).filter { it.face !in stars }) } }
         base.map { p -> Part(p.title, p.lines.filter(::hit)) }.filter { it.lines.isNotEmpty() }
@@ -165,7 +167,7 @@ private class Part(val title: String, val lines: List<Line>)
     when (val g = got) {
         null -> Unit
         is Picked.Ready -> Sheet({ files.drop(g); got = null }) { val o = g.font; val family = remember(g) { FontFiles.trial(c, g.file)?.let { FontFamily(it) } }
-            SheetTitle(stringResource(R.string.font_add_title)); Text(o.name + " · " + Format.bytes(c, o.size), color = tones.mute, style = Type.small)
+            SheetTitle(stringResource(R.string.font_add_title)); Text(apart(o.name) + " · " + Format.bytes(c, o.size), color = tones.mute, style = Type.small)
             Column(Modifier.padding(vertical = 12.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(tones.back).border(1.dp, tones.line, RoundedCornerShape(16.dp)).padding(14.dp)) {
                 val s = Type.body.copy(fontFamily = family, fontSize = 22.sp, lineHeight = androidx.compose.ui.unit.TextUnit.Unspecified)
                 if (o.arabic) Text(stringResource(R.string.font_sample_ar), Modifier.fillMaxWidth(), color = tones.ink, style = s.copy(textDirection = TextDirection.Rtl)); if (o.latin) Text(stringResource(R.string.font_sample_en), Modifier.fillMaxWidth(), color = tones.ink, style = s.copy(textDirection = TextDirection.Ltr, fontSize = 19.sp))
@@ -175,7 +177,7 @@ private class Part(val title: String, val lines: List<Line>)
             Row(Modifier.padding(top = 16.dp), Arrangement.spacedBy(10.dp)) { QuietButton(stringResource(R.string.cancel), Modifier.weight(1f)) { files.drop(g); got = null }; MainButton(stringResource(R.string.font_add), Modifier.weight(1f), enabled = !busy) { if (!busy) { busy = true; scope.launch { if (files.keep(g)) { got = null; say(R.string.font_added); added(o) } else got = Picked.No(Picked.Why.SPACE, g.fileName, o.size, o.size); busy = false } } } }
         }
         is Picked.No -> Sheet({ got = null }) {
-            SheetTitle(stringResource(if (g.why == Picked.Why.SAME) R.string.font_same_title else R.string.font_not_added)); if (g.fileName.isNotEmpty()) Text(g.fileName + " · " + Format.bytes(c, g.size), color = tones.mute, style = Type.small)
+            SheetTitle(stringResource(if (g.why == Picked.Why.SAME) R.string.font_same_title else R.string.font_not_added)); if (g.fileName.isNotEmpty()) Text(apart(g.fileName) + " · " + Format.bytes(c, g.size), color = tones.mute, style = Type.small)
             Text(when (g.why) { Picked.Why.SAME -> stringResource(R.string.font_bad_same, g.name); Picked.Why.SPACE -> stringResource(R.string.font_bad_space, Format.bytes(c, maxOf(g.missing, 1024))); Picked.Why.BIG -> stringResource(R.string.font_bad_big); Picked.Why.TYPE -> stringResource(R.string.font_bad_type)
                 Picked.Why.NO_LETTERS -> stringResource(R.string.font_bad_letters); Picked.Why.READ -> stringResource(R.string.font_bad_read); Picked.Why.DAMAGED, Picked.Why.EMPTY -> stringResource(R.string.font_bad_damaged) }, Modifier.padding(top = 10.dp), color = tones.ink, style = Type.body)
             Row(Modifier.padding(top = 16.dp), Arrangement.spacedBy(10.dp)) { QuietButton(stringResource(R.string.font_close), Modifier.weight(1f)) { got = null }; MainButton(stringResource(R.string.font_other), Modifier.weight(1f)) { got = null; ask() } }
