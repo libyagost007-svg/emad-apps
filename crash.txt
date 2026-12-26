@@ -1,0 +1,11 @@
+12-26 11:28:46.159  6144  6144 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-26 11:28:46.162  6144  6144 I AndroidRuntime: Using default boot image
+12-26 11:28:46.162  6144  6144 I AndroidRuntime: Leaving lock profiling enabled
+12-26 11:28:46.233  6144  6144 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-26 11:29:04.829  6159  6180 I QABASTEST: stroke a1 | sess=none board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=true top=ly.emad.qabas/.Ask
+12-26 11:29:56.305  6159  6180 I QABASTEST: asked, in half a screen, forced=0 shared=true: 1080x2400 like his screen 1.0
+12-26 11:29:58.833  6159  6180 I QABASTEST: stroke a1 | sess=none board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=true top=ly.emad.qabas/.Ask
+12-26 11:30:17.786  6159  6180 I QABASTEST: asked, in half a screen, forced=1 shared=true: 1080x2400 like his screen 1.0
+12-26 11:30:21.263  6159  6180 I QABASTEST: stroke a1 | sess=none board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=true top=ly.emad.qabas/.Ask
+12-26 11:30:35.490  6159  6180 I QABASTEST: the half is kept: picture 1080x1213 shared=true in Point(1080, 2400)
+12-26 11:30:39.309  6144  6144 I AndroidRuntime: VM exiting with result code 0.

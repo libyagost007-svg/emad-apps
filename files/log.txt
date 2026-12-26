@@ -1,0 +1,6 @@
+stroke a1 | sess=none board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=true top=ly.emad.qabas/.Ask
+asked, in half a screen, forced=0 shared=true: 1080x2400 like his screen 1.0
+stroke a1 | sess=none board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=true top=ly.emad.qabas/.Ask
+asked, in half a screen, forced=1 shared=true: 1080x2400 like his screen 1.0
+stroke a1 | sess=none board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=true top=ly.emad.qabas/.Ask
+the half is kept: picture 1080x1213 shared=true in Point(1080, 2400)
