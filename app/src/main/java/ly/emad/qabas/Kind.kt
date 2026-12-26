@@ -14,7 +14,8 @@ object Kind {
     /** The two check digits of a bank number prove the other ones. */
     fun proven(v: String): Boolean = v.length in 15..34 && v.all { it in '0'..'9' || it in 'A'..'Z' } && (v.drop(4) + v.take(4)).fold(0) { a, ch -> if (ch.isDigit()) (a * 10 + (ch - '0')) % 97 else (a * 100 + (ch - 'A' + 10)) % 97 } == 1
     // a full stop or a colon before a number only belongs to it when digits stand before that too: "هاتف:091…" and a stop that is seen on its left side are plain numbers
-    private val run = Regex("(?<![0-9A-Za-z])(?<![0-9][.,:])(?:\\+|00)?\\(?\\d(?:$G{0,2}\\d)*\\)?(?![0-9A-Za-z])")
+    // the hour a chat writes beside a number ("10:42") is no part of it
+    private val run = Regex("(?<![0-9A-Za-z])(?<![0-9][.,:])(?:\\+|00)?\\(?\\d(?:$G{0,2}\\d)*\\)?(?![0-9A-Za-z]|:[0-9])")
     private val date = Regex("(?<!\\d)(?:\\d{4}[/.\\-]\\d{1,2}[/.\\-]\\d{1,2}|\\d{1,2}[/.\\-]\\d{1,2}[/.\\-]\\d{4})(?!\\d)")
     private val money = Regex("(?<![0-9A-Za-z.,/])\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,3})?(?![0-9])|(?<![0-9A-Za-z.,/:])\\d+\\.\\d{1,3}(?![0-9.])")
     private val western = { c: Char -> when (c) { in '٠'..'٩' -> '0' + (c - '٠'); in '۰'..'۹' -> '0' + (c - '۰'); '٫' -> '.'; '٬' -> ','; else -> c } }

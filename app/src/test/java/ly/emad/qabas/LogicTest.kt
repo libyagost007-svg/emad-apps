@@ -17,6 +17,7 @@ class LogicTest {
     /** A stop, a colon or an emoji beside the number, the way adverts write it. */
     @Test fun phonesBesideMarks() {
         for (t in listOf(".0910000123", "0910000123.", "هاتف:0910000123", "هاتف.0910000123", "تواصلوا معنا على الرقم\n.0910000123\nنفس الرقم واتساب", ":0910000123", "0910000123،", "☎0910000123.", "Tel:0910000123", "#0910000123", "*0910000123*")) assertEquals(t, listOf("PHONE:0910000123"), kinds(t))
+        assertEquals(listOf("PHONE:0910000123"), kinds("0910000123 10:42")); assertEquals(listOf("PHONE:0910000123"), kinds("10:42 0910000123")); assertEquals(listOf("ACCOUNT:099123456780012"), kinds("099123456780012 10:42 ص")); assertEquals(listOf("PHONE:0910000123"), kinds("0910000123: 10"))
         for (t in listOf("12.0910000123", "1,0910000123", "5:0910000123", "A0910000123")) assertTrue(t + kinds(t), kinds(t).none { it.startsWith("PHONE") })
         assertEquals("0910000123.", Match.tail(".0910000123", false)); assertEquals("0910-000-123.", Match.tail(".0910-000-123", false)); assertNull(Match.tail(".500", false)); assertEquals("1500.", Match.tail(".1500", true)); assertNull(Match.tail("0910000123.", true)); assertNull(Match.tail(".com", true)); assertNull(Match.tail(".1.5", true))
     }
