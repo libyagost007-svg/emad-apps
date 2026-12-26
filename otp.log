@@ -1,0 +1,263 @@
+PASS: install Midad-3.1.12.apk
+PASS: install Rasaili.apk
+PASS: install OtpHost.apk
+   device: 0dpi-finger-keysexposed-qwerty-navhidden-nonav-2209x1080-v34 | Android 14
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at section start; setting مِداد again
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at screen open; setting مِداد again
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 1; setting مِداد again
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 2; setting مِداد again
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 3; setting مِداد again
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 4; setting مِداد again
+   sentence 4: 'شكرا وصلت الرسالة نتقابلورحبا يا صديقي كيف الحال اليوما بعد الظهر'
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 133 911 1898 1 | touch_bar 0 | touch_keys 133 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:913 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:200 Handler/ly.emad.midad.kb.Keyboard$$ExternalSyntheticLambda5:_0:122 Handler/ly.emad.midad.kb.Keyboard$$ExternalSyntheticLambda5:_0:106 | timing suggest:122/217 | otp_next - | otp_auto - | bar_box 0 1412 1080 1528 | cursor 54 | sug_for اليو
+   state file age: 1798247682 1798247686 
+   top: topResumedActivity=ActivityRecord{8ee5218 u0 ly.emad.otphost/.CodeActivity t9}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+Failed to write while dumping service input_method: Broken pipe
+   window: Window #0 Window{fd7088 u0 ScreenDecorOverlayBottom}:
+   window: Window #1 Window{a9b0158 u0 ScreenDecorOverlay}:
+   window: Window #2 Window{c61afbe u0 SecondaryHomeHandle0}:
+   window: Window #3 Window{b2ce42c u0 EdgeBackGestureHandler0}:
+   window: Window #4 Window{6c120aa u0 NavigationBar0}:
+   window: Window #5 Window{72c061d u0 NotificationShade}:
+   window: Window #6 Window{c1d33de u0 StatusBar}:
+   window: Window #7 Window{7e866ba u0 ShellDropTarget}:
+   window: Window #8 Window{239ef53 u0 InputMethod}:
+   window: Window #9 Window{6970314 u0 ly.emad.otphost/ly.emad.otphost.CodeActivity}:
+   probe: keyboard finger-downs 133 → 134 after one tap on the keys
+   probe2: key م at (911, 1898) from keys.tsv (1 s old): finger-downs 134 → 135; screen (1080, 2400)
+   input: frame=[0,128][1080,2400], globalScale=1. touchableRegion=[0,1296][1080,2400], ownerPid=4833, ownerUid
+   input:  
+   touch: FocusedWindows:
+   touch: displayId=0, name='6970314 ly.emad.otphost/ly.emad.otphost.CodeActivity'
+   touch: FocusRequests:
+   ims: mCurClient=ClientState{9b5b176 mUid=10194 mPid=5169 mSelfReportedDisplayId=0} mCurSeq=13
+   ims: mInputShown=true
+   ims: mDecorViewVisible=true mDecorViewWasVisible=true mWindowVisible=true mInShowWindow=false
+   ims: mInputStarted=true mInputViewStarted=true mCandidatesViewStarted=false
+   ims: mInputEditorInfo:
+   ims: mShowInputRequested=true mLastShowInputRequested=true mShowInputFlags=0x1
+   ims: mCandidatesVisibility=4 mFullscreenApplied=true mIsFullscreen=false mExtractViewHidden=false
+   ims: mIsInputViewShown=true mStatusIcon=0
+   ims: contentTopInsets=1168 visibleTopInsets=1168 touchableInsets=3 touchableRegion=SkRegion((0,1168,1080,2146))
+   cfg: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h842dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2209x1080-v34
+   cfg: abi: x86_64,arm64-v8a
+   cfg: show_ime_with_hard_keyboard=1
+   cfg: release=14
+   ilog: I/PTCommittedOperation( 5547): Receive new configuration for com.google.android.gms.autofill
+   ilog: I/MlBenchmarkInstaller( 5618): COMMITTED Extra package name: com.google.android.gms.autofill [CONTEXT service_id=340 ]
+   ilog: W/PhenotypeConfigurationU( 5547): Update for unknown DeviceConfig package com.google.android.gms.autofill [CONTEXT service_id=204 ]
+   ilog: W/PhenotypeConfigurationU( 5547): bwix: No package exists for config package: com.google.android.gms.autofill
+   ilog: Segmentation fault
+   main: "main" prio=5 tid=1 Native
+   main: | group="main" sCount=1 ucsCount=0 flags=1 obj=0x728f2c38 self=0x7e04e3de7f50
+   main: | sysTid=4833 nice=-10 cgrp=top-app sched=0/0 handle=0x7e05d387a4f8
+   main: | state=S schedstat=( 613233656 3751015187 3351 ) utm=43 stm=17 core=0 HZ=100
+   main: | stack=0x7ffc48a2e000-0x7ffc48a30000 stackSize=8188KB
+   main: | held mutexes=
+   main: native: #00 pc 000b94da  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+10) (BuildId: fa337969c798946280caa45e2d71a2e7)
+   main: native: #01 pc 0000fa9f  /system/lib64/libutils.so (android::Looper::pollOnce+303) (BuildId: c777bd164e6d4a5c070cb5e2d9bb92e0)
+   main: native: #02 pc 00179ea3  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce+35) (BuildId: 58f47cb2665b829aa74415f458f1922a)
+   main: at android.os.MessageQueue.nativePollOnce(Native method)
+   main: at android.os.MessageQueue.next(MessageQueue.java:335)
+   main: at android.os.Looper.loopOnce(Looper.java:162)
+   main: at android.os.Looper.loop(Looper.java:294)
+   main: at android.app.ActivityThread.main(ActivityThread.java:8177)
+   main: at java.lang.reflect.Method.invoke(Native method)
+   main: at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+   main: at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+   main: 
+   main: "ReferenceQueueDaemon" daemon prio=5 tid=8 Waiting
+   main: | group="system" sCount=1 ucsCount=0 flags=1 obj=0x148802b8 self=0x7e04e3deb6f0
+   main: | sysTid=4844 nice=4 cgrp=top-app sched=0/0 handle=0x7e02ac5b2cf0
+   main: | state=S schedstat=( 20521757 20383957 47 ) utm=2 stm=0 core=0 HZ=100
+   main: | stack=0x7e02ac4b0000-0x7e02ac4b2000 stackSize=1035KB
+   main: | held mutexes=
+   main: at java.lang.Object.wait(Native method)
+   main: - waiting on <0x0b767d18> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+   main: at java.lang.Object.wait(Object.java:386)
+   main: at java.lang.Object.wait(Object.java:524)
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 5; setting مِداد again
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 7; setting مِداد again
+   sentence 7: 'شكرا وصلت الرسالة نتقابلورحبا يا صديقي كيف الحال اليوما بعد الظهر'
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 238 911 1898 1 | touch_bar 0 | touch_keys 238 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:913 Handler/ly.emad.midad.kb.Keyboard$$ExternalSyntheticLambda5:_0:204 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:200 Handler/ly.emad.midad.kb.Keyboard$$ExternalSyntheticLambda5:_0:122 | timing suggest:204/375 keysDraw:69/314 | otp_next - | otp_auto - | bar_box 0 1412 1080 1528 | cursor 5
+   state file age: 1798247737 1798247742 
+   top: topResumedActivity=ActivityRecord{8ee5218 u0 ly.emad.otphost/.CodeActivity t9}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   window: Window #0 Window{fd7088 u0 ScreenDecorOverlayBottom}:
+   window: Window #1 Window{a9b0158 u0 ScreenDecorOverlay}:
+   window: Window #2 Window{c61afbe u0 SecondaryHomeHandle0}:
+   window: Window #3 Window{b2ce42c u0 EdgeBackGestureHandler0}:
+   window: Window #4 Window{6c120aa u0 NavigationBar0}:
+   window: Window #5 Window{72c061d u0 NotificationShade}:
+   window: Window #6 Window{c1d33de u0 StatusBar}:
+   window: Window #7 Window{7e866ba u0 ShellDropTarget}:
+   window: Window #8 Window{239ef53 u0 InputMethod}:
+   window: Window #9 Window{6970314 u0 ly.emad.otphost/ly.emad.otphost.CodeActivity}:
+   probe: keyboard finger-downs 238 → 239 after one tap on the keys
+   probe2: key م at (911, 1898) from keys.tsv (1 s old): finger-downs 239 → 240; screen (1080, 2400)
+   input: frame=[0,128][1080,2400], globalScale=1. touchableRegion=[0,1296][1080,2400], ownerPid=4833, ownerUid
+   input:  
+   touch: FocusedWindows:
+   touch: displayId=0, name='6970314 ly.emad.otphost/ly.emad.otphost.CodeActivity'
+   touch: FocusRequests:
+   ims: mCurClient=ClientState{9b5b176 mUid=10194 mPid=5169 mSelfReportedDisplayId=0} mCurSeq=13
+   ims: mInputShown=true
+   ims: mDecorViewVisible=true mDecorViewWasVisible=true mWindowVisible=true mInShowWindow=false
+   ims: mInputStarted=true mInputViewStarted=true mCandidatesViewStarted=false
+   ims: mInputEditorInfo:
+   ims: mShowInputRequested=true mLastShowInputRequested=true mShowInputFlags=0x1
+   ims: mCandidatesVisibility=4 mFullscreenApplied=true mIsFullscreen=false mExtractViewHidden=false
+   ims: mIsInputViewShown=true mStatusIcon=0
+   ims: contentTopInsets=1168 visibleTopInsets=1168 touchableInsets=3 touchableRegion=SkRegion((0,1168,1080,2146))
+   cfg: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h842dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2209x1080-v34
+   cfg: abi: x86_64,arm64-v8a
+   cfg: show_ime_with_hard_keyboard=1
+   cfg: release=14
+   ilog: F/DEBUG   ( 7521): Cmdline: grep -iE inline|autofill|InputMethodService|ImeTracker
+   ilog: Segmentation fault
+   main: "main" prio=5 tid=1 Native
+   main: | group="main" sCount=1 ucsCount=0 flags=1 obj=0x728f2c38 self=0x7e04e3de7f50
+   main: | sysTid=4833 nice=-10 cgrp=top-app sched=0/0 handle=0x7e05d387a4f8
+   main: | state=S schedstat=( 1008810080 6026556405 5818 ) utm=70 stm=30 core=1 HZ=100
+   main: | stack=0x7ffc48a2e000-0x7ffc48a30000 stackSize=8188KB
+   main: | held mutexes=
+   main: native: #00 pc 000b94da  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+10) (BuildId: fa337969c798946280caa45e2d71a2e7)
+   main: native: #01 pc 0000fa9f  /system/lib64/libutils.so (android::Looper::pollOnce+303) (BuildId: c777bd164e6d4a5c070cb5e2d9bb92e0)
+   main: native: #02 pc 00179ea3  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce+35) (BuildId: 58f47cb2665b829aa74415f458f1922a)
+   main: at android.os.MessageQueue.nativePollOnce(Native method)
+   main: at android.os.MessageQueue.next(MessageQueue.java:335)
+   main: at android.os.Looper.loopOnce(Looper.java:162)
+   main: at android.os.Looper.loop(Looper.java:294)
+   main: at android.app.ActivityThread.main(ActivityThread.java:8177)
+   main: at java.lang.reflect.Method.invoke(Native method)
+   main: at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+   main: at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+   main: 
+   main: "ReferenceQueueDaemon" daemon prio=5 tid=8 Waiting
+   main: | group="system" sCount=1 ucsCount=0 flags=1 obj=0x148802b8 self=0x7e04e3deb6f0
+   main: | sysTid=4844 nice=4 cgrp=top-app sched=0/0 handle=0x7e02ac5b2cf0
+   main: | state=S schedstat=( 25764941 57011327 54 ) utm=2 stm=0 core=0 HZ=100
+   main: | stack=0x7e02ac4b0000-0x7e02ac4b2000 stackSize=1035KB
+   main: | held mutexes=
+   main: at java.lang.Object.wait(Native method)
+   main: - waiting on <0x0b767d18> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+   main: at java.lang.Object.wait(Object.java:386)
+   main: at java.lang.Object.wait(Object.java:524)
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 9; setting مِداد again
+   sentence 9: 'السلام عليكم نتقابلوا بكرة كرت وصلت الرسالة نتقابلوا بعد الظهرالساعة عشرة'
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 313 579 2040 1 | touch_bar 0 | touch_keys 313 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:913 Handler/ly.emad.midad.kb.Keyboard$$ExternalSyntheticLambda5:_0:204 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:200 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:130 | timing suggest:204/484 barDraw:40/484 keysDraw:69/423 | otp_next - | otp_auto - | 
+   state file age: 1798247776 1798247781 
+   top: topResumedActivity=ActivityRecord{8ee5218 u0 ly.emad.otphost/.CodeActivity t9}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   window: Window #0 Window{fd7088 u0 ScreenDecorOverlayBottom}:
+   window: Window #1 Window{a9b0158 u0 ScreenDecorOverlay}:
+   window: Window #2 Window{c61afbe u0 SecondaryHomeHandle0}:
+   window: Window #3 Window{b2ce42c u0 EdgeBackGestureHandler0}:
+   window: Window #4 Window{6c120aa u0 NavigationBar0}:
+   window: Window #5 Window{72c061d u0 NotificationShade}:
+   window: Window #6 Window{c1d33de u0 StatusBar}:
+   window: Window #7 Window{7e866ba u0 ShellDropTarget}:
+   window: Window #8 Window{239ef53 u0 InputMethod}:
+   window: Window #9 Window{6970314 u0 ly.emad.otphost/ly.emad.otphost.CodeActivity}:
+   probe: keyboard finger-downs 313 → 314 after one tap on the keys
+   probe2: key م at (911, 1898) from keys.tsv (2 s old): finger-downs 314 → 315; screen (1080, 2400)
+   input: frame=[0,128][1080,2400], globalScale=1. touchableRegion=[0,1296][1080,2400], ownerPid=4833, ownerUid
+   input:  
+   touch: FocusedWindows:
+   touch: displayId=0, name='6970314 ly.emad.otphost/ly.emad.otphost.CodeActivity'
+   touch: FocusRequests:
+   ims: mCurClient=ClientState{9b5b176 mUid=10194 mPid=5169 mSelfReportedDisplayId=0} mCurSeq=13
+   ims: mInputShown=true
+   ims: mDecorViewVisible=true mDecorViewWasVisible=true mWindowVisible=true mInShowWindow=false
+   ims: mInputStarted=true mInputViewStarted=true mCandidatesViewStarted=false
+   ims: mInputEditorInfo:
+   ims: mShowInputRequested=true mLastShowInputRequested=true mShowInputFlags=0x1
+   ims: mCandidatesVisibility=4 mFullscreenApplied=true mIsFullscreen=false mExtractViewHidden=false
+   ims: mIsInputViewShown=true mStatusIcon=0
+   ims: contentTopInsets=1168 visibleTopInsets=1168 touchableInsets=3 touchableRegion=SkRegion((0,1168,1080,2146))
+   cfg: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h842dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2209x1080-v34
+   cfg: abi: x86_64,arm64-v8a
+   cfg: show_ime_with_hard_keyboard=1
+   cfg: release=14
+   ilog: I/ImeTracker( 5169): ly.emad.otphost:ce8823f4: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT
+   ilog: I/ImeTracker( 5169): ly.emad.otphost:ce8823f4: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+   ilog: F/DEBUG   ( 8687): Cmdline: grep -iE inline|autofill|InputMethodService|ImeTracker
+   ilog: I/ImeTracker( 5169): ly.emad.otphost:898ae6f4: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT
+   ilog: I/ImeTracker( 5169): ly.emad.otphost:898ae6f4: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+   ilog: Segmentation fault
+   main: "main" prio=5 tid=1 Native
+   main: | group="main" sCount=1 ucsCount=0 flags=1 obj=0x728f2c38 self=0x7e04e3de7f50
+   main: | sysTid=4833 nice=-10 cgrp=top-app sched=0/0 handle=0x7e05d387a4f8
+   main: | state=S schedstat=( 1276170853 7784289659 7576 ) utm=90 stm=37 core=0 HZ=100
+   main: | stack=0x7ffc48a2e000-0x7ffc48a30000 stackSize=8188KB
+   main: | held mutexes=
+   main: native: #00 pc 000b94da  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+10) (BuildId: fa337969c798946280caa45e2d71a2e7)
+   main: native: #01 pc 0000fa9f  /system/lib64/libutils.so (android::Looper::pollOnce+303) (BuildId: c777bd164e6d4a5c070cb5e2d9bb92e0)
+   main: native: #02 pc 00179ea3  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce+35) (BuildId: 58f47cb2665b829aa74415f458f1922a)
+   main: at android.os.MessageQueue.nativePollOnce(Native method)
+   main: at android.os.MessageQueue.next(MessageQueue.java:335)
+   main: at android.os.Looper.loopOnce(Looper.java:162)
+   main: at android.os.Looper.loop(Looper.java:294)
+   main: at android.app.ActivityThread.main(ActivityThread.java:8177)
+   main: at java.lang.reflect.Method.invoke(Native method)
+   main: at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+   main: at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+   main: 
+   main: "ReferenceQueueDaemon" daemon prio=5 tid=8 Waiting
+   main: | group="system" sCount=1 ucsCount=0 flags=1 obj=0x148802b8 self=0x7e04e3deb6f0
+   main: | sysTid=4844 nice=4 cgrp=top-app sched=0/0 handle=0x7e02ac5b2cf0
+   main: | state=S schedstat=( 29488169 64366217 56 ) utm=2 stm=0 core=1 HZ=100
+   main: | stack=0x7e02ac4b0000-0x7e02ac4b2000 stackSize=1035KB
+   main: | held mutexes=
+   main: at java.lang.Object.wait(Native method)
+   main: - waiting on <0x0b767d18> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+   main: at java.lang.Object.wait(Object.java:386)
+   main: at java.lang.Object.wait(Object.java:524)
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 10; setting مِداد again
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 11; setting مِداد again
+   sentence 11: 'مرحبا يا صديقي كيف الحالسلام عليكم نتقابلوا بكرة الساعة عشرةل اليوم'
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 12; setting مِداد again
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 13; setting مِداد again
+   sentence 13: 'شكرا وصلت الرسالة نتقابلورحبا يا صديقي كيف الحال اليوما بعد الظهر'
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 14; setting مِداد again
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 16; setting مِداد again
+   sentence 16: 'شكرا وصلت الرسالة نتقابلورحبا يا صديقي كيف الحال اليوما بعد الظهر'
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 17; setting مِداد again
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 20; setting مِداد again
+   sentence 20: 'مرحبا يا صديقي كيف الحالسلام عليكم نتقابلوا بكرة الساعة عشرةل اليوم'
+FAIL: sentence-6 — 13 of 20 whole sentences arrived letter for letter, one letter every 0.10 s
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at section start; setting مِداد again
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at screen open; setting مِداد again
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 1; setting مِداد again
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 3; setting مِداد again
+   sentence 3: 'السلام عليكم نتقابلوا بكرة كرت وصلت الرسالة نتقابلوا بعد الظهرالساعة عشرة'
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 794 579 2040 1 | touch_bar 0 | touch_keys 794 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:913 Handler/ly.emad.midad.kb.Keyboard$$ExternalSyntheticLambda5:_0:259 Handler/ly.emad.midad.kb.Keyboard$$ExternalSyntheticLambda5:_0:204 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:200 | timing suggest:259/1194 barDraw:40/1196 keysDraw:69/1032 | otp_next - | otp_auto - | bar_box 0 1412 10
+   state file age: 1798248048 1798248053 
+   top: topResumedActivity=ActivityRecord{4da0b1 u0 ly.emad.otphost/.CodeActivity t10}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+Failed to write while dumping service input_method: Broken pipe
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 4; setting مِداد again
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 7; setting مِداد again
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 8; setting مِداد again
+   sentence 8: 'مرحبا يا صديقي كيف الحالسلام عليكم نتقابلوا بكرة الساعة عشرةل اليوم'
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 965 785 2040 1 | touch_bar 0 | touch_keys 965 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:913 Handler/ly.emad.midad.kb.Keyboard$$ExternalSyntheticLambda5:_0:259 Handler/ly.emad.midad.kb.Keyboard$$ExternalSyntheticLambda5:_0:204 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:200 | timing suggest:259/1461 barDraw:40/1463 keysDraw:69/1255 | otp_next - | otp_auto - | bar_box 0 1412 10
+   state file age: 1798248124 1798248128 
+   top: topResumedActivity=ActivityRecord{4da0b1 u0 ly.emad.otphost/.CodeActivity t10}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 9; setting مِداد again
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 12; setting مِداد again
+   sentence 12: 'السلام عليكم نتقابلوا بكرة كرت وصلت الرسالة نتقابلوا بعد الظهرالساعة عشرة'
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 1104 579 2040 1 | touch_bar 0 | touch_keys 1104 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:913 Handler/ly.emad.midad.kb.Keyboard$$ExternalSyntheticLambda5:_0:259 Handler/ly.emad.midad.kb.Keyboard$$ExternalSyntheticLambda5:_0:204 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:200 | timing suggest:259/1665 barDraw:40/1667 keysDraw:69/1446 | otp_next - | otp_auto - | bar_box 0 1412 
+   state file age: 1798248180 1798248185 
+   top: topResumedActivity=ActivityRecord{4da0b1 u0 ly.emad.otphost/.CodeActivity t10}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 13; setting مِداد again
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 16; setting مِداد again
+   sentence 16: 'شكرا وصلت الرسالة نتقابلورحبا يا صديقي كيف الحال اليوما بعد الظهر'
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 17; setting مِداد again
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 19; setting مِداد again
+   sentence 19: 'شكرا وصلت الرسالة نتقابلورحبا يا صديقي كيف الحال اليوما بعد الظهر'
+   the active keyboard was 'ly.emad.midad/.MidadIME\nFailed to write while dumping service input_method: Broken pipe' at sentence 20; setting مِداد again
+FAIL: sentence-6 — 15 of 20 whole sentences arrived letter for letter, one letter every 0.08 s
+TESTS FAILED
