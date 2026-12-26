@@ -1,0 +1,60 @@
+the page: com.google.android.permissioncontroller/com.android.permissioncontroller.role.ui.DefaultAppActivity
+press on the phone's page: ‎‫قَبَس‬‎
+press on the phone's page: Change
+after his choice: ly.emad.qabas/.Main
+then: SEES
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke p3 | sess=shown=true board=ready=true rows=16 chosen=0910000123 target=0910000123 sure=true own=false said=[رقم هاتف] last= trace=LINE rows=[10] box=787,1004,1016,1022 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke i4 | sess=shown=true board=ready=true rows=16 chosen=LY38 0210 0100 0000 1234 5678 9 target=LY38021001000000123456789 sure=true own=false said=[رقم آيبان] last= trace=LINE rows=[12] box=474,1222,1016,1240 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke title | sess=shown=true board=ready=true rows=16 chosen=تحويل الأموال target=تحويل الأموال sure=true own=false said=[النص المحدّد] last= trace=LINE rows=[3] box=701,183,1016,201 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+settings from half a screen: level 2 shared=true
+settings forced into half: level 2 shared=true
+window 420 font 1.0 CHOOSE level 2
+window 420 font 1.0 ROLE level 2
+window 420 font 1.0 ASKS level 2
+window 420 font 1.3 CHOOSE level 3
+window 420 font 1.3 ROLE level 3
+window 420 font 1.3 ASKS level 3
+window 330 font 1.0 CHOOSE level 2
+window 330 font 1.0 ROLE level 3
+window 330 font 1.0 ASKS level 3
+window 330 font 1.3 CHOOSE level 3
+window 330 font 1.3 ROLE level 3
+window 330 font 1.3 ASKS level 3
+window 560 font 1.0 CHOOSE level 1
+window 560 font 1.0 ROLE level 1
+window 560 font 1.0 ASKS level 1
+window 560 font 1.3 CHOOSE level 2
+window 560 font 1.3 ROLE level 2
+window 560 font 1.3 ASKS level 2
+window 700 font 1.0 CHOOSE level 1
+window 700 font 1.0 ROLE level 1
+window 700 font 1.0 ASKS level 1
+window 700 font 1.3 CHOOSE level 1
+window 700 font 1.3 ROLE level 1
+window 700 font 1.3 ASKS level 1
+Qabas 1.0.5 | Android 17 (37) | sdk_gphone64_x86_64
+way=own role=true service=true active=true sees=true screenshot=1 text=1 wait=400
+installed 12-26 11:27:20, updated 12-26 11:27:20, now 12-26 11:31:49
+12-26 11:29:12.838 service woken
+12-26 11:29:12.846 service started
+12-26 11:29:13.846 service stopped by the phone
+12-26 11:29:13.866 service started
+12-26 11:29:20.261 service stopped by the phone
+12-26 11:29:24.645 press role=0 service=0
+12-26 11:29:31.341 service started
+12-26 11:29:36.221 press role=1 service=1
+12-26 11:29:36.809 shown flags=267
+12-26 11:29:36.852 frozen after 0, came in 189 ms
+12-26 11:29:46.070 press role=1 service=1
+12-26 11:29:46.521 shown flags=267
+12-26 11:29:46.529 frozen after 0, came in 51 ms
+12-26 11:30:08.767 press role=1 service=1
+12-26 11:30:09.184 shown flags=267
+12-26 11:30:09.259 frozen after 0, came in 81 ms
+12-26 11:30:14.611 service stopped by the phone
+12-26 11:30:17.402 press half role=0 service=0
+12-26 11:30:26.239 service started
+12-26 11:30:27.603 service stopped by the phone
+12-26 11:31:46.041 service started

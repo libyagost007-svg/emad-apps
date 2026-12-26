@@ -1,0 +1,65 @@
+12-26 11:29:08.942  5294  5294 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-26 11:29:08.953  5294  5294 I AndroidRuntime: Using default boot image
+12-26 11:29:08.953  5294  5294 I AndroidRuntime: Leaving lock profiling enabled
+12-26 11:29:09.053  5294  5294 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-26 11:29:29.151  5306  5320 I QABASTEST: the page: com.google.android.permissioncontroller/com.android.permissioncontroller.role.ui.DefaultAppActivity
+12-26 11:29:29.389  5306  5320 I QABASTEST: press on the phone's page: ‎‫قَبَس‬‎
+12-26 11:29:31.118  5306  5320 I QABASTEST: press on the phone's page: Change
+12-26 11:29:32.645  5306  5320 I QABASTEST: after his choice: ly.emad.qabas/.Main
+12-26 11:29:32.789  5306  5320 I QABASTEST: then: SEES
+12-26 11:29:42.060  5306  5320 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-26 11:29:51.261  5306  5320 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-26 11:29:56.474  5306  5320 I QABASTEST: stroke p3 | sess=shown=true board=ready=true rows=16 chosen=0910000123 target=0910000123 sure=true own=false said=[رقم هاتف] last= trace=LINE rows=[10] box=787,1004,1016,1022 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-26 11:30:01.801  5306  5320 I QABASTEST: stroke i4 | sess=shown=true board=ready=true rows=16 chosen=LY38 0210 0100 0000 1234 5678 9 target=LY38021001000000123456789 sure=true own=false said=[رقم آيبان] last= trace=LINE rows=[12] box=474,1222,1016,1240 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-26 11:30:03.772  5306  5320 I QABASTEST: stroke title | sess=shown=true board=ready=true rows=16 chosen=تحويل الأموال target=تحويل الأموال sure=true own=false said=[النص المحدّد] last= trace=LINE rows=[3] box=701,183,1016,201 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-26 11:30:18.786  5306  5320 I QABASTEST: settings from half a screen: level 2 shared=true
+12-26 11:30:24.989  5306  5320 I QABASTEST: settings forced into half: level 2 shared=true
+12-26 11:30:30.822  5306  5320 I QABASTEST: window 420 font 1.0 CHOOSE level 2
+12-26 11:30:33.930  5306  5320 I QABASTEST: window 420 font 1.0 ROLE level 2
+12-26 11:30:36.993  5306  5320 I QABASTEST: window 420 font 1.0 ASKS level 2
+12-26 11:30:40.139  5306  5320 I QABASTEST: window 420 font 1.3 CHOOSE level 3
+12-26 11:30:43.226  5306  5320 I QABASTEST: window 420 font 1.3 ROLE level 3
+12-26 11:30:46.235  5306  5320 I QABASTEST: window 420 font 1.3 ASKS level 3
+12-26 11:30:49.471  5306  5320 I QABASTEST: window 330 font 1.0 CHOOSE level 2
+12-26 11:30:52.513  5306  5320 I QABASTEST: window 330 font 1.0 ROLE level 3
+12-26 11:30:55.609  5306  5320 I QABASTEST: window 330 font 1.0 ASKS level 3
+12-26 11:30:58.735  5306  5320 I QABASTEST: window 330 font 1.3 CHOOSE level 3
+12-26 11:31:01.762  5306  5320 I QABASTEST: window 330 font 1.3 ROLE level 3
+12-26 11:31:04.783  5306  5320 I QABASTEST: window 330 font 1.3 ASKS level 3
+12-26 11:31:08.128  5306  5320 I QABASTEST: window 560 font 1.0 CHOOSE level 1
+12-26 11:31:11.239  5306  5320 I QABASTEST: window 560 font 1.0 ROLE level 1
+12-26 11:31:14.357  5306  5320 I QABASTEST: window 560 font 1.0 ASKS level 1
+12-26 11:31:17.559  5306  5320 I QABASTEST: window 560 font 1.3 CHOOSE level 2
+12-26 11:31:20.677  5306  5320 I QABASTEST: window 560 font 1.3 ROLE level 2
+12-26 11:31:23.816  5306  5320 I QABASTEST: window 560 font 1.3 ASKS level 2
+12-26 11:31:27.289  5306  5320 I QABASTEST: window 700 font 1.0 CHOOSE level 1
+12-26 11:31:30.364  5306  5320 I QABASTEST: window 700 font 1.0 ROLE level 1
+12-26 11:31:33.621  5306  5320 I QABASTEST: window 700 font 1.0 ASKS level 1
+12-26 11:31:37.125  5306  5320 I QABASTEST: window 700 font 1.3 CHOOSE level 1
+12-26 11:31:40.475  5306  5320 I QABASTEST: window 700 font 1.3 ROLE level 1
+12-26 11:31:43.656  5306  5320 I QABASTEST: window 700 font 1.3 ASKS level 1
+12-26 11:31:53.333  5306  5320 I QABASTEST: Qabas 1.0.5 | Android 17 (37) | sdk_gphone64_x86_64
+12-26 11:31:53.333  5306  5320 I QABASTEST: way=own role=true service=true active=true sees=true screenshot=1 text=1 wait=400
+12-26 11:31:53.333  5306  5320 I QABASTEST: installed 12-26 11:27:20, updated 12-26 11:27:20, now 12-26 11:31:49
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:29:12.838 service woken
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:29:12.846 service started
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:29:13.846 service stopped by the phone
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:29:13.866 service started
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:29:20.261 service stopped by the phone
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:29:24.645 press role=0 service=0
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:29:31.341 service started
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:29:36.221 press role=1 service=1
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:29:36.809 shown flags=267
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:29:36.852 frozen after 0, came in 189 ms
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:29:46.070 press role=1 service=1
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:29:46.521 shown flags=267
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:29:46.529 frozen after 0, came in 51 ms
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:30:08.767 press role=1 service=1
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:30:09.184 shown flags=267
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:30:09.259 frozen after 0, came in 81 ms
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:30:14.611 service stopped by the phone
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:30:17.402 press half role=0 service=0
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:30:26.239 service started
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:30:27.603 service stopped by the phone
+12-26 11:31:53.333  5306  5320 I QABASTEST: 12-26 11:31:46.041 service started
+12-26 11:33:11.187  5294  5294 I AndroidRuntime: VM exiting with result code 0.
