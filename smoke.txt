@@ -1,0 +1,33 @@
+Performing Streamed Install
+Success
+
+cold start 2932 ms
+tap New document
+killed
+start again 2367 ms
+tap SMOKEMARK77first
+tap SMOKEMARK77first
+tap Photographed paper
+tap PDF or picture file
+tap Next
+read in 13 s
+tap Edit on the photo
+tap Change
+tap Export
+tap Save to the phone
+/sdcard/Documents:
+
+/sdcard/Download:
+paper77.jpg
+كشف 77 متجر النسيم - نسخة معدلة.pdf
+
+tap Photographed paper ·
+PAPER ok in the shrunk build
+tap Settings
+tap Dark
+tap العربية
+tap بياناتك على الهاتف
+tap المستندات
+log lines with the text: 0
+settings file: <?xml version='1.0' encoding='utf-8' standalone='yes' ?> <map> <long name="opened" value="1798278441274" /> <string name="theme">DARK</string> <string name="language">ARABIC</string> </map> 
+SMOKE ok: the shrunk build keeps what was written a second before it was killed
