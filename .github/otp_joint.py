@@ -715,9 +715,6 @@ def pills():
             focus("pic")
             time.sleep(1.0)
             check(not kb.state().get("pic_chip"), "pill: and it doesn't come back (%r)" % kb.state().get("pic_chip"))
-    # 3.1.13: a second copied picture waits in the clipboard's «الصور»; a tap there sends it into the field that takes
-    # pictures and it leaves the tab (the first one, already sent, isn't there)
-    pics_tab_copied(b)
     # screenshots (with the photo permission, which he gives in «الحافظة»)
     ui.sh("pm grant %s android.permission.READ_MEDIA_IMAGES" % MIDAD)
     n0 = ui.sh("content query --uri content://media/external/images/media --projection _display_name").count("_pilltest")
@@ -733,17 +730,21 @@ def pills():
     check(p and p[0] == "shot", "pill: a new screenshot shows in the bar's pill (%r)" % (p,))
     if p:
         kb.tap(p[1], p[2])
-        st = kb.wait_state(lambda s: (s.get("pic_last") or "").startswith("sent"), 6)
+        st = kb.wait_state(lambda s: (s.get("pic_last") or "").startswith("sent s"), 6)
         time.sleep(0.6)
         check(st and text("pic").startswith("got2"), "pill: a tap sends the newest screenshot (%r, %r)"
               % (kb.state().get("pic_last"), text("pic")))
-        check(kb.wait_state(lambda s: not s.get("pic_chip"), 4), "pill: once sent the screenshot leaves the bar")
+        check(kb.wait_state(lambda s: not s.get("pic_chip"), 4), "pill: once sent the screenshot leaves the bar",
+              "pic_last %r, chip %r" % (kb.state().get("pic_last"), kb.state().get("pic_chip")))
         focus("plain")
         focus("pic")
         time.sleep(1.5)
         check(not kb.state().get("pic_chip"), "pill: the screenshot before it doesn't take its place (%r)" % kb.state().get("pic_chip"))
     n1 = ui.sh("content query --uri content://media/external/images/media --projection _display_name").count("_pilltest")
     check(n1 == n0 + 2, "pill: both screenshots are still in the gallery (%d → %d)" % (n0, n1))
+    # 3.1.13: a second copied picture waits in the clipboard's «الصور»; a tap there sends it into the field that takes
+    # pictures and it leaves the tab (the first one, already sent, isn't there)
+    pics_tab_copied(b)
 
 
 def stress(name, cycles=20):

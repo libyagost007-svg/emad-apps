@@ -132,6 +132,19 @@ public class GesturesTest {
         assertEquals(Arrays.asList("popup 3", "choose"), only(null)); // the choice is typed, not the key
     }
 
+    @Test public void aQuickTapIsATapEvenWhenTheLongPressTimerRanLate() {
+        // 3.1.13 round: a busy frame let the long-press timer run before the finger's lift was handled; the lift's own time
+        // (60 ms after the down) shows it was a tap, so the letter is typed, not the list's first choice
+        g.firstDown();
+        g.evTime = 1000;
+        g.down(0, 350, 50);
+        advance(400);
+        assertEquals(Arrays.asList("popup 3"), only(null));
+        g.evTime = 1060;
+        g.up(0, 350, 50);
+        assertEquals(Arrays.asList("popup 3", "dismiss", "tap 3"), only(null));
+    }
+
     @Test public void otherFingersIgnoredWhileListOpen() {
         g.firstDown();
         g.down(0, 350, 50);
