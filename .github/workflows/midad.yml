@@ -61,8 +61,9 @@ jobs:
       fail-fast: false
       matrix:
         # «[only-lens]»: the space-hold check alone on this build, six emulators (n1-n6)
-        part: ${{ fromJSON(contains(github.event.head_commit.message, '[only-lens]') && '["n1","n2","n3","n4","n5","n6"]' || '["a","b1","b2"]') }}
-    env: { MIDAD_PART: "${{ matrix.part }}", MIDAD_ONLY: "${{ contains(github.event.head_commit.message, '[only-copy]') && 'copy' || contains(github.event.head_commit.message, '[only-lens]') && 'lens' || '' }}" }
+        # «[only-words]»: the suggestion bar's slide alone, six emulators, several times each
+        part: ${{ fromJSON((contains(github.event.head_commit.message, '[only-lens]') || contains(github.event.head_commit.message, '[only-words]')) && '["n1","n2","n3","n4","n5","n6"]' || '["a","b1","b2"]') }}
+    env: { MIDAD_PART: "${{ matrix.part }}", MIDAD_ONLY: "${{ contains(github.event.head_commit.message, '[only-copy]') && 'copy' || contains(github.event.head_commit.message, '[only-lens]') && 'lens' || contains(github.event.head_commit.message, '[only-words]') && 'words' || '' }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

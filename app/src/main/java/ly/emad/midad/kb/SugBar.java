@@ -608,6 +608,9 @@ public final class SugBar extends View {
     int downs;
     /** Test hook: the last slide. */
     String slideLine = "-";
+    /** Test line: what the last touch on the bar did (where it went down, its moves, how it ended). */
+    String gesture = "-";
+    private int moves;
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) downs++;
@@ -616,6 +619,9 @@ public final class SugBar extends View {
         vt.addMovement(e);
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                gesture = "down " + Math.round(x) + " in " + (inWords(x) ? 1 : 0) + " max " + Math.round(slideMax) + " area "
+                        + Math.round(wordsArea.left) + ".." + Math.round(wordsArea.right) + " tool " + toolAt(x) + " chip " + (onChip(x) ? 1 : 0);
+                moves = 0;
                 // 3.1.12: a finger on moving words stops them; that touch picks nothing
                 flingStopped = !scroller.isFinished();
                 scroller.forceFinished(true);
@@ -634,6 +640,7 @@ public final class SugBar extends View {
                 invalidate();
                 return true;
             case MotionEvent.ACTION_MOVE:
+                moves++;
                 if (!sliding && inWords(downX) && Math.abs(x - downX) > touchSlop && !pressedClose && !pressedChip && pressedTool < 0) {
                     sliding = true;
                     pressed = -1;
@@ -650,7 +657,16 @@ public final class SugBar extends View {
                 if (pressedClose && !onClose(x)) { pressedClose = false; invalidate(); }
                 if (pressedChip && !onChip(x)) { pressedChip = false; invalidate(); }
                 return true;
+            case MotionEvent.ACTION_CANCEL:
+                gesture += " | cancel after " + moves + " moves" + (sliding ? " sliding" : "");
+                sliding = false;
+                pressed = -1; pressedTool = -1; pressedClose = false; pressedChip = false;
+                removeCallbacks(longTask);
+                if (vt != null) { vt.recycle(); vt = null; }
+                invalidate();
+                return true;
             case MotionEvent.ACTION_UP: {
+                gesture += " | up " + Math.round(x) + " after " + moves + " moves" + (sliding ? " sliding" : "");
                 if (sliding) {
                     sliding = false;
                     vt.computeCurrentVelocity(1000);
@@ -691,16 +707,6 @@ public final class SugBar extends View {
                 if (i >= 0 && i < items.size() && at(x) == i && listener != null) listener.onPick(items.get(i));
                 return true;
             }
-            case MotionEvent.ACTION_CANCEL:
-                sliding = false;
-                if (vt != null) { vt.recycle(); vt = null; }
-                removeCallbacks(longTask);
-                pressed = -1;
-                pressedTool = -1;
-                pressedClose = false;
-                pressedChip = false;
-                invalidate();
-                return true;
         }
         return true;
     }

@@ -3567,7 +3567,9 @@ def s_whole_words():
         s2 = kb.state()
         sc2 = [int(x) for x in (s2.get("sug_scroll") or "0 0").split()]
         check(sc2[0] > 0, "whole words: sliding the words shows the ones that didn't fit (%r → %r)" % (sc, sc2),
-              "slide %r, words before %r, after %r" % (s2.get("sug_slide"), [w for w, _, _ in st.sugs], [w for w, _, _ in s2.sugs]))
+              "slide %r, gesture %r, bar touches %r → %r, root %r, words before %r, after %r"
+              % (s2.get("sug_slide"), s2.get("sug_gesture"), st.get("touch_bar"), s2.get("touch_bar"), s2.get("touch_root"),
+                 [w for w, _, _ in st.sugs], [w for w, _, _ in s2.sugs]))
         check(field_text().endswith("الت"), "whole words: the slide typed nothing (%r)" % field_text())
         if s2.sugs:
             w, x, y = s2.sugs[-1]
@@ -4919,6 +4921,17 @@ def main():
                 section("install and enable", s_setup, apk):
             section("update over the last release: nothing of his is lost", s_upgrade_check)
         Crashes.new()
+        say("\n%d passed, %d failed" % (NPASS[0], len(FAILS)))
+        if FAILS:
+            say("failed: " + " | ".join(FAILS))
+            say("TESTS FAILED")
+            return 1
+        say("ALL TESTS PASSED")
+        return 0
+    if os.environ.get("MIDAD_ONLY") == "words":   # the suggestion bar's slide, again and again (commit «[only-words]»), never a release
+        if section("install and enable", s_setup, apk):
+            for i in range(5):
+                section("3.1.12 whole words in the bar, run %d" % (i + 1), s_whole_words)
         say("\n%d passed, %d failed" % (NPASS[0], len(FAILS)))
         if FAILS:
             say("failed: " + " | ".join(FAILS))

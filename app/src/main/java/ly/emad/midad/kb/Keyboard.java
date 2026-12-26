@@ -1555,6 +1555,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             s.append("sug_scroll ").append(Math.round(bar.slide())).append(' ').append(Math.round(bar.slideMax())).append('\n');
             s.append("sug_cut ").append(bar.cutCount()).append(' ').append(items.size()).append('\n');
             s.append("sug_slide ").append(bar.slideLine).append('\n');
+            s.append("sug_gesture ").append(bar.gesture).append('\n');
             for (int i = 0; i < items.size(); i++) {
                 RectF r = bar.visibleCell(i);   // 3.1.12: a word slid out of sight isn't listed (nothing taps it)
                 if (r == null) continue;
