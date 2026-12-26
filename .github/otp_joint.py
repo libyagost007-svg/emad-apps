@@ -620,9 +620,20 @@ def pics_tab_copied(btn):
     if not focus("pic"):
         return
     time.sleep(0.8)
-    if not kb.press("الحافظة"):
-        check(False, "«الصور»: the «الحافظة» key opens the clipboard")
+    # the default layout has no «الحافظة» key: the bar's 📋 tool opens it, the way he does
+    st = kb.wait_state(lambda s: any(v.split()[0] == "الحافظة" for v in s.all("bar_tool")), 5)
+    xy = None
+    for v in (st.all("bar_tool") if st else []):
+        q = v.split()
+        if q[0] == "الحافظة":
+            xy = (int(q[-2]), int(q[-1]))
+    if xy is None and kb.by_name(kb.keys(), "الحافظة") is None:
+        check(False, "«الصور»: the bar's clipboard tool opens the clipboard", repr(kb.state().all("bar_tool")))
         return
+    if xy:
+        kb.tap(*xy)
+    else:
+        kb.press("الحافظة")
     st = kb.wait_state(lambda s: s.panel == "clipboard" and s.named_xy("clip_tab").get("pics"), 5)
     if not check(st, "«الصور»: the clipboard opens with the tab «الصور»", repr(kb.state().panel)):
         return
