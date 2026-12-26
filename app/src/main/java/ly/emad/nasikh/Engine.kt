@@ -32,8 +32,10 @@ import kotlin.math.roundToInt
 
 object Engine {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val work = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
-    private val read = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    /** المعالجة والقراية بأولوية أقل شوية من الكاميرا: الورقة الجاية تنلقط بسرعة حتى والصفحة اللي قبلها تتعالج. */
+    private fun lowThread() = Executors.newSingleThreadExecutor { r -> Thread { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT + 4); r.run() } }
+    private val work = lowThread().asCoroutineDispatcher()
+    private val read = lowThread().asCoroutineDispatcher()
     private lateinit var app: Context
 
     fun init(c: Context) { app = c.applicationContext }

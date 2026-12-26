@@ -393,7 +393,7 @@ class ScenarioTest {
     }
 
     // ---------- «صلاحية وثائق» و«كَرت» ----------
-    private fun desc(t: String, ms: Long = 15000) = dev.wait(Until.findObject(By.descContains(t)), ms)
+    private fun desc(t: String, ms: Long = 15000) = dev.wait(Until.findObject(By.descContains(t)), ms) ?: fresh(t)
     private fun tapDesc(t: String) { repeat(5) { try { (desc(t) ?: run { shot("missing"); fail("لم يظهر: $t"); return }).click(); return } catch (e: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(400) } }; fail("ما قدرناش نضغط: $t") }
     private fun day(y: Int, m: Int, d: Int) = java.time.LocalDate.of(y, m, d).toEpochDay()
     private fun waitRead() { until(180000, "قراية الصورة") { Snaps.lines != null || Snaps.failed }; assertFalse("الصورة انقرت", Snaps.failed); note("lines=${Snaps.lines}"); note("ocr=${Engine.snapLog}"); Thread.sleep(1200) }
