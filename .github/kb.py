@@ -588,6 +588,13 @@ def type_text(s, pause=0.22, dock=False):
         if k is None:
             ks = keys(dock)
             k = by_name(ks, n)
+        # just after focus moves from a code box to a text field, keys.tsv can still hold the number pad for a moment
+        # (Android 17 stress run, 3.1.12): give the page up to 2 s to change before calling the key missing
+        t_end = time.time() + 2.0
+        while k is None and time.time() < t_end:
+            time.sleep(0.25)
+            ks = keys(dock)
+            k = by_name(ks, n)
         if k is None:
             print("   missing key %r for %r; have: %s" % (n, s, " ".join(x.name for x in ks[:80])), flush=True)
             return False
