@@ -3535,7 +3535,15 @@ def s_whole_words():
         xs = [x for _, x, _ in st.sugs]
         check(xs == sorted(xs, reverse=True), "whole words: the best first, at the right (%r)" % xs)
     shot("whole-words")
+    # the row must have settled (a later refresh with other words starts the row again, as it should)
     st = kb.state()
+    for _ in range(8):
+        time.sleep(0.6)
+        nx = kb.state()
+        if nx and st and nx.sugs == st.sugs:
+            st = nx
+            break
+        st = nx
     sc = [int(x) for x in (st.get("sug_scroll") or "0 0").split()]
     if sc[1] > 0:
         bb = [int(x) for x in (st.get("bar_box") or "0 0 0 0").split()]
@@ -3547,7 +3555,8 @@ def s_whole_words():
         time.sleep(0.8)
         s2 = kb.state()
         sc2 = [int(x) for x in (s2.get("sug_scroll") or "0 0").split()]
-        check(sc2[0] > 0, "whole words: sliding the words shows the ones that didn't fit (%r → %r)" % (sc, sc2))
+        check(sc2[0] > 0, "whole words: sliding the words shows the ones that didn't fit (%r → %r)" % (sc, sc2),
+              "slide %r, words before %r, after %r" % (s2.get("sug_slide"), [w for w, _, _ in st.sugs], [w for w, _, _ in s2.sugs]))
         check(field_text().endswith("الت"), "whole words: the slide typed nothing (%r)" % field_text())
         if s2.sugs:
             w, x, y = s2.sugs[-1]
@@ -3595,18 +3604,18 @@ def s_lens_calm():
     kb.type_text("سلام عليكم يا جماعة الخير كيف الحال اليوم في بنغازي")
     t0 = field_text()
     c0 = kb.state().cursor
-    held, out = lens_slide(1.6, end_hold=0.6)
+    held, out = lens_slide(1.0, end_hold=0.6)
     after = kb.wait_state(lambda s: s.lens == 0, 2)
     c1 = after.cursor if after else None
     check(c0 is not None and c1 is not None and 1 <= c0 - c1 <= 3,
-          "calm lens: a slide of 1.6 keys moves 2 letters or so, not half the text (%s → %s of %d)" % (c0, c1, len(t0 or "")),
+          "calm lens: a slide of one key (inside the space bar) moves a letter or two, not half the text (%s → %s of %d)" % (c0, c1, len(t0 or "")),
           "lens_dbg %r" % (held and held.get("lens_dbg"),))
     check(field_text() == t0, "calm lens: nothing typed", repr(field_text()))
     if set_prefs({"lens_speed": "fast"}, "lens speed fast") and ensure_kb():
         kb.wait_state(lambda s: s.lens != 1, 2)
         kb.type_text("سلام عليكم يا جماعة الخير كيف الحال اليوم في بنغازي")
         c0 = kb.state().cursor
-        held, out = lens_slide(1.6, end_hold=0.6)
+        held, out = lens_slide(1.0, end_hold=0.6)
         after = kb.wait_state(lambda s: s.lens == 0, 2)
         c2 = after.cursor if after else None
         check(c0 is not None and c2 is not None and c0 - c2 >= 8,
