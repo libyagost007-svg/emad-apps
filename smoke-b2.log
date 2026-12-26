@@ -1,0 +1,251 @@
+Midad 3.0 device tests — Midad-3.1.13.apk
+part «b2» of the device tests (the other parts run on other emulators at the same time)
+
+=== install and enable  (0m00s) ===
+PASS: adb root (needed to set settings for the tests)
+   system settled after 84s (idle 188%)
+   screen (1080, 2400), density 2.62, config: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h842dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2209x1080-v34
+PASS: install Midad-3.1.13.apk
+PASS: keyboard enabled (ime list -s)
+PASS: «مِداد» is the default input method
+   installed version: 3.1.13
+   test field: the app's own ('' hint='' desc='حقل تجربة لوحة المفاتيح')
+learned «مستحيل» for «مس» (like part a)
+
+=== key editor: move, save, reset, «تجاهل», save sheet  (1m43s) ===
+PASS: the key editor opens with the test keyboard folded (one keyboard on screen)
+PASS: the editing keyboard takes the screen's width (1016 of 1080)
+PASS: the key editor opens and writes editor.tsv (page ar)
+PASS: the editor shows the Arabic rows as on the keyboard (ids, rows, order)
+PASS: editor_state: rows 4 and keys 38, no empty row
+PASS: the editor shows the «new row» strip for page ar
+PASS: the editor page has its canvas «لوحة تعديل الأزرار» and the page chips («صفحة العربية» …)
+PASS: the key's card opens above the big keyboard (as in the preview he tried)
+PASS: the «الشكل» tab shows the look (width) and hides the long-press list
+PASS: the «المطوّل» tab shows the long-press list and hides the look
+PASS: drag ض to row 2, 3rd place → editor.tsv has it at row 1 index 2
+PASS: the editor marks the change as unsaved (dirty 1)
+PASS: the top bar shows «1 تعديل غير محفوظ» and «حفظ» lights up (selected)
+PASS: the docked test keyboard shows ض moved at once (between س and ي)
+PASS: unsaved: the real keyboard's settings are unchanged before «حفظ»
+PASS: the first «حفظ» saves directly
+PASS: «حفظ» writes the design (ض at row 2, 3rd)
+PASS: saved on the default profile «إعداداتي»
+PASS: after «حفظ» nothing is left unsaved (no count, «حفظ» not lit)
+PASS: the real keyboard has ض in row 2 between س and ي after «حفظ»
+PASS: the moved ض types «ض»
+PASS: the editor opens on the saved design (ض still moved)
+PASS: «الرجوع للافتراضي» asks first («استعد الافتراضي» / «رجوع»)
+PASS: «الرجوع للافتراضي» puts the default rows back in the editor
+PASS: deleting the space warns (editor_state «warn صفحة العربية لا تحتوي على زر مسافة»)
+PASS: the editor page shows that warning
+PASS: the key panel names the selected key («الزر المختار ض»)
+PASS: «انقل إلى صفحة English» moves ض to the end of the English page's last row
+PASS: «إضافة صف» adds an empty row under the last one (editor.tsv «emptyrow» row 4, state rows 5)
+PASS: dropping ج on the empty row puts it there (row 4, index 0); the row is no longer empty
+PASS: the dock shows ج alone in that row
+PASS: leaving with unsaved edits asks (حفظ / تجاهل)
+PASS: «تجاهل» drops the edits (saved design unchanged)
+PASS: after «تجاهل» the editor shows the saved design again
+PASS: «الرجوع للافتراضي» asks first («استعد الافتراضي» / «رجوع»)
+PASS: a later «حفظ» asks: «احفظ على «إعداداتي»» / «احفظ باسم جديد»
+PASS: the save sheet offers احفظ على
+PASS: the save sheet offers احفظ باسم جديد
+PASS: the save sheet offers تجاهل
+PASS: «احفظ على» names the profile in use «إعداداتي»
+PASS: reset to default + save writes the default design
+PASS: the real keyboard is back to the default layout
+
+=== key editor: the heavy design  (5m10s) ===
+   -- move ض (5m13s)
+PASS: heavy: ض moved to row 2, 3rd
+PASS: «↶ تراجع» sits in the top bar beside «حفظ»
+PASS: «تراجع» puts ض back where it was ('ar', 0, 0)
+PASS: «↷» makes the move again (ض row 2, 3rd)
+   -- ظ to the end of row 1 (5m27s)
+PASS: hold ظ, then drag it from row 3 to the end of row 1 → editor.tsv row 0, last place
+PASS: the dock shows ظ in the first letter row at once
+   -- new row (5m33s)
+PASS: dropping ث on the «new row» strip adds a row under the last one holding ث
+PASS: the dock shows the new row with ث
+   -- width (5m45s)
+PASS: tapping ش in the editor selects it (editor_state selected)
+PASS: the key panel names the selected key («الزر المختار ش»)
+PASS: «العرض أكبر» ×2 widens ش (w ratio to س 1.00 → 1.51)
+PASS: «العرض أصغر» narrows it again (1.26)
+PASS: the panel shows the width «العرض 1.25 وحدة»
+PASS: the dock draws the same width ratio at once (1.26 vs 1.26)
+   -- text size (6m28s)
+PASS: «الخط أكبر» ×2 grows the label of ش in the dock (textPx 60 → 71)
+PASS: ش's label is now bigger than س's
+PASS: the panel shows «حجم الخط 120%»
+   -- colours (6m52s)
+PASS: «لون الزر» has its «الافتراضي» choice
+PASS: the tapped swatch «لون الزر #D4AF37» is marked as the key's colour
+PASS: «لون الزر» #D4AF37 colours ب in the dock (bg)
+PASS: «لون الحرف» has its «الافتراضي» choice
+PASS: the tapped swatch «لون الحرف #B8892B» is marked as the key's colour
+PASS: «لون الحرف» #B8892B colours ب's letter in the dock (fg)
+   -- long-press list (8m05s)
+PASS: selecting ي shows what its long press has: «يظهر: = ى ئ»
+PASS: ي's long-press list shows «ى» and «ئ» (items «اختيار ى» …)
+PASS: editor «حرف جديد للقائمة»: the tapped field keeps the focus when the phone keyboard opens, and takes the text
+PASS: «أضف إلى القائمة» adds x to ي's list (its «احذف x» button)
+PASS: «احذف ى» removes ى from the list
+PASS: the dock's long-press on ي shows the edited list at once (= x ئ)
+PASS: the card shows ي's list left to right like the popup (= x ئ)
+PASS: holding ئ and sliding it to the left puts it first (ئ = x)
+PASS: «للخلف →» moves ئ back step by step (= x ئ)
+   -- long-press command (10m34s)
+PASS: a command where there are symbols asks first («متابعة»)
+PASS: ك's «أمر الضغط المطوّل» now reads «قائمة التحديد والنسخ»
+PASS: setting a long-press command clears ك's list (no «گ»)
+PASS: the editor marks ك with the gold dot (a command on its long press)
+PASS: the card's line says «يكتب ك · مطوّل: قائمة التحديد والنسخ»
+PASS: the dock's long-press on ك opens the text menu (no list)
+   -- his case: a command on ت (11m25s)
+PASS: a letter key's normal press is locked: «بدّل الحرف», no «أمر الضغط»
+PASS: ت has a corner symbol: the command asks first
+PASS: ت's card says «يكتب ت · مطوّل: تحديد الكل»
+PASS: ت gets the gold dot
+PASS: the dock still shows ت
+   -- undo a long-press command (12m09s)
+PASS: ط has the corner symbol «<»: the command asks first
+PASS: ط gets the gold dot
+PASS: «تراجع» brings ط's «<» back and takes the dot off
+   -- «بدّل الحرف» + missing letter + undo (12m44s)
+PASS: «بدّل الحرف» field: the tapped field keeps the focus when the phone keyboard opens, and takes the text
+PASS: the dock shows the new letter q in place of ذ
+PASS: a red warning says ذ is missing
+PASS: «تراجع» brings ذ back and the warning goes
+   -- reset one key (13m24s)
+PASS: ظ is wider before the reset
+PASS: «أعد الزر إلى أصله» gives ظ its width back and leaves it in place
+   -- corner symbol per key (14m09s)
+PASS: ص's symbol is hidden on the dock, ق's still shows (#)
+PASS: the hidden «@» is still the first long-press choice of ص
+   -- add a letter key (14m48s)
+PASS: «إضافة زر» → «لا» + «أضف الحرف» adds a key that the dock shows
+   -- add command keys (15m40s)
+PASS: «إضافة زر» adds the command keys نسخ، لصق، قص، تحديد الكل، تحديد كلمة، الحافظة، الرموز التعبيرية، تبديل اللغة
+   -- language key on English (22m48s)
+PASS: «تبديل اللغة» added to the English page too
+   -- delete a key (23m36s)
+PASS: «حذف الزر» deletes «-» from the editor
+PASS: no warning: the letter pages still have delete, enter and space
+PASS: the dock no longer shows «-»
+   -- «أبج» stays (24m15s)
+PASS: the page chip «صفحة الرموز 1» shows symbols page 1 in the editor
+PASS: «أبج» can't be deleted from the symbol pages (still there)
+PASS: «أبج» can't be moved off the symbol pages either («انقل إلى صفحة العربية» keeps it)
+PASS: «حفظ» after more edits asks again
+PASS: «احفظ باسم جديد» takes a name (Heavy1)
+PASS: saving under a new name makes «Heavy1» the profile in use
+
+=== clipboard  (25m33s) ===
+PASS: the «الحافظة» key opens the clipboard panel
+PASS: the newest copy is on top as «آخر منسوخ»
+PASS: no «آخر منسوخ» / «المثبّتة» / «المنسوخ» headings in the clipboard
+PASS: the newest copy has the small clock at the top right of its row
+PASS: without the photo permission «الصور» offers to allow screenshots (clip_perm)
+PASS: ⋮ → «ثبّت» pins «alpha1»
+PASS: ⋮ → «ثبّت» pins «bravo2»
+PASS: «آخر منسوخ» stays above the pinned ones
+PASS: holding a pinned row and sliding it reorders the pinned items (['bravo2', 'alpha1'] → ['alpha1', 'bravo2'])
+PASS: «انقل للأعلى» moves a pinned item up
+PASS: tapping «آخر منسوخ» pastes it
+PASS: after pasting, «آخر منسوخ» drops into the normal order
+PASS: clip_max 10: at most 10 unpinned items, both pinned kept
+PASS: the newest copy m11 is «آخر منسوخ»
+PASS: a new screenshot shows in «الصور» (pic_tile)
+PASS: tapping the screenshot sends it or says the field can't take images ('هذه الخانة لا تقبل الصور')
+PASS: two screenshots on the phone: «الصور» shows both (2)
+PASS: after he used the latest screenshot it leaves «الصور» (['s1000000019'])
+   no «الحافظة» key or bar tool; bar: []
+PASS: clip_keep 1h: two hours later the unpinned copies are gone, the pinned stay
+PASS: a new copy shows in the suggestions bar (clip_chip)
+PASS: the bar shows the copied text «delta4»
+PASS: it is a pill inside the bar (90 px high, bar [0, 1271, 1080, 1387])
+PASS: the bar's tools stay beside the pill
+PASS: tapping it pastes it
+PASS: once pasted it leaves the bar
+PASS: × hides it
+PASS: it stays hidden until a new copy
+PASS: a new copy shows again after ×
+PASS: «آخر منسوخ» shows on top of the panel
+PASS: the clipboard's bottom bar has ＋ (clip_add)
+PASS: ＋ opens the app on «ثبّت نص جديد» with its field
+PASS: pin field: the tapped field keeps the focus when the phone keyboard opens, and takes the text
+PASS: «hotel8» he typed in is pinned in the clipboard
+PASS: three tabs: «الحافظة» (open, on the right), «الجمل المستخدمة» and «الصور» (3.1.13)
+PASS: the bottom bar: bin, gear, lock, plus from the left, the keyboard key on the right
+PASS: the rows are 42 dp, as in Tamam (111 px, want 110)
+PASS: the first 🗑 only asks ('اضغط 🗑 مرة أخرى لحذف المنسوخ، ويبقى المثبّت')
+PASS: the second 🗑 clears the copies and keeps the pinned ((1, 3, 4, 0) → (0, 3, 0, 0))
+PASS: «الجمل المستخدمة» lists his shortcut sentences and the one with no shortcut
+PASS: tapping it types the sentence
+PASS: a swipe to the right turns the page to «الجمل المستخدمة»
+PASS: another swipe to the right turns the page to «الصور»
+PASS: with no tab on that side the page comes back, the tab stays
+PASS: a swipe to the left brings «الحافظة» back
+PASS: a short slow drag springs back and the tab stays
+PASS: a slanted move does not turn the page
+PASS: a tap on the tab still opens it
+PASS: the clipboard opens on the tab used last («الجمل المستخدمة»)
+PASS: while locked the bar shows no copy
+PASS: the locked clipboard hides the copies and offers to open it
+
+=== themes and a key's own colour  (29m14s) ===
+PASS: the theme gallery starts with «مِداد (الافتراضي)»
+PASS: the gallery has «آيفون (تلقائي)»
+PASS: tapping «آيفون (تلقائي)» marks it as the theme in use
+PASS: …but nothing is saved before «حفظ»
+PASS: picking the theme «آيفون (تلقائي)» in the gallery + «حفظ» saves it
+PASS: dark theme «أسود»: dark keys, light letters (bg FF1A1A1A fg FFF1F1F1)
+PASS: theme «أسود»: ب keeps its own key colour #D4AF37
+PASS: theme «أسود»: ب keeps its own text colour #B8892B
+PASS: light theme «فاتح»: light keys, dark letters (bg FFFFFFFF fg FF202124)
+PASS: theme «فاتح»: ب keeps its own key colour #D4AF37
+PASS: theme «فاتح»: ب keeps its own text colour #B8892B
+PASS: animated theme «مجرة» moves (two captures differ)
+PASS: theme «مجرة»: ب keeps its own key colour #D4AF37
+PASS: theme «مجرة»: ب keeps its own text colour #B8892B
+PASS: the three themes draw the keys differently
+
+=== conflicts on the heavy design  (30m31s) ===
+PASS: conflict: number row off on the heavy design
+PASS: conflict: the heavy layout is in use
+PASS: conflict: typing the sentence key by key (moved ض ظ ث, theme, no number row) → the text is exactly 'مرحبا يا خوي ضابط ظل ثلاثة'
+PASS: conflict: with symbol hints off ض shows no corner symbol
+PASS: conflict: with symbol hints off the long press of ض still offers «!»
+PASS: conflict: long-press ض with hints off types its hidden «!» → the text is exactly 'مرحبا يا خوي ضابط ظل ثلاثة!'
+PASS: conflict: delete → the text is exactly 'مرحبا يا خوي ضابط ظل ثلاثة'
+PASS: conflict: space swipe → English
+PASS: conflict: space swipe → Arabic
+PASS: conflict: «تبديل اللغة» key → English
+PASS: conflict: «تبديل اللغة» key on English → Arabic
+PASS: conflict: language round trips → the text is exactly 'مرحبا يا خوي ضابط ظل ثلاثة ok'
+PASS: conflict: symbols ‹ › and «أبج» back
+PASS: conflict: long-press ?123 → number pad
+PASS: conflict: symbols and number pad round trip → the text is exactly 'مرحبا يا خوي ضابط ظل ثلاثة ok 5'
+PASS: conflict: «الرموز التعبيرية» opens its panel
+PASS: conflict: back to the letters from «الرموز التعبيرية»
+PASS: conflict: «الحافظة» opens its panel
+PASS: conflict: back to the letters from «الحافظة»
+PASS: conflict: long-press ك → text menu
+PASS: conflict: emoji, clipboard and text menu opened and closed → the text is exactly 'مرحبا يا خوي ضابط ظل ثلاثة ok 5'
+PASS: conflict: the lens moves the cursor
+PASS: conflict: lens (cursor back to the end) → the text is exactly 'مرحبا يا خوي ضابط ظل ثلاثة ok 5'
+PASS: conflict: «الس» still shows his phrase first
+PASS: conflict: the learned «مستحيل» still comes first for «مس»
+PASS: conflict: phrase and learned prediction shown, nothing typed → the text is exactly 'مرحبا يا خوي ضابط ظل ثلاثة ok 5 '
+PASS: conflict: final word → the text is exactly 'مرحبا يا خوي ضابط ظل ثلاثة ok 5 بنغازي'
+
+=== crash watch  (32m16s) ===
+PASS: no FATAL EXCEPTION of ly.emad.midad in logcat
+PASS: no ANR in ly.emad.midad
+
+206 passed, 0 failed, 0 warnings, 22 screenshots, 32m17s
+ALL TESTS PASSED
+Performing Streamed Install
+Success
