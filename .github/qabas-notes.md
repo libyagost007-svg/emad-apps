@@ -7,3 +7,4 @@
 - Numbers: a stop, a colon or the hour of a chat beside a number is no part of it. In Arabic writing the stop after a number is seen on its left.
 - Phone, account and IBAN numbers get a thin line by themselves, one line of writing read at a time so that a stroke never waits. A touch takes the whole number, also in groups; words with one number among them offer its call and copy beside the text.
 - The opening colours are stopped at the first touch. Left running they came back over the choice.
+- The phone's own opening picture of Go, seen in half a screen from cold, is plain black: with the icon on it that half passed for something on his screen and was frozen with it.

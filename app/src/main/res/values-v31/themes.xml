@@ -1,0 +1,12 @@
+<resources>
+    <!-- the phone's own opening picture, seen for a moment when Go is put into half a screen from cold: plain black, so that a half that is on its way out can never pass for something on his screen -->
+    <style name="Clear" parent="App">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowSplashScreenBackground">#FF000000</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+    </style>
+</resources>
