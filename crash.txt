@@ -1,0 +1,7 @@
+12-26 09:44:35.396  3509  3509 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-26 09:44:35.402  3509  3509 I AndroidRuntime: Using default boot image
+12-26 09:44:35.402  3509  3509 I AndroidRuntime: Leaving lock profiling enabled
+12-26 09:44:35.661  3509  3509 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-26 09:44:41.336   164   164 I lowmemorykiller: Kill 'com.android.keychain' (1853), uid 1000, oom_score_adj 999 to free 105460kB rss, 0kB swap; reason: low watermark is breached
+12-26 09:44:41.360   164   175 E lowmemorykiller: process_mrelease 1853 failed: No such process
+12-26 09:45:04.459  3509  3509 I AndroidRuntime: VM exiting with result code 0.
