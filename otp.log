@@ -1,0 +1,167 @@
+install Midad-3.1.13.apk: Performing Streamed Install
+Success
+PASS: install Midad-3.1.13.apk
+install Rasaili.apk: Performing Streamed Install
+Success
+PASS: install Rasaili.apk
+install OtpHost.apk: Performing Streamed Install
+Success
+PASS: install OtpHost.apk
+   device: 0dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1080-v37 | Android 17
+PASS: رسائلي is the SMS app on the emulator
+PASS: the test screen's code field
+PASS: the code shows first in مِداد's bar (4.4 s after the SMS)
+PASS: a plain code is not marked as a payment code (plain)
+PASS: one tap fills the code field ('482913')
+PASS: after the tap the code leaves the bar
+PASS: a used code is not offered again (رسائلي cleared it)
+PASS: the code shows for the one-digit boxes
+PASS: the six one-digit boxes get one digit each ('593716')
+PASS: the code shows for the slow boxes
+PASS: with the focus moving 2 s after each digit, all six boxes still get theirs ('274185')
+PASS: in a text field the code shows while nothing is typed
+PASS: and steps aside while a word is typed
+PASS: nothing was typed by itself in the text field ('مرحبا')
+PASS: a payment code shows, marked as one (('money', 600, 1470))
+PASS: a payment code is never typed by itself ('')
+PASS: his tap fills the payment code ('731845')
+PASS: with the setting on, a plain code fills the empty code field by itself ('135792')
+PASS: and nothing was sent: the test screen is still open
+PASS: and once typed it is gone from the bar
+PASS: self-fill: a code that comes while a text field is open shows in the bar
+PASS: self-fill: a text field is never filled by itself ('')
+PASS: self-fill: the code field opened after the code came: it waits in the bar ('')
+PASS: self-fill: his tap still fills it
+PASS: self-fill: a field with something typed keeps it, the code waits ('9')
+PASS: self-fill: two codes close together: the first typed once, the second waits in the bar ('468035', 'plain')
+PASS: self-fill: six one-digit boxes for a code get one digit each by themselves ('680257')
+PASS: self-fill off: the code waits in the bar ('')
+PASS: a new code shows (before it expires)
+   waiting 5 minutes for the code to expire…
+PASS: after 5 minutes the code is gone from the bar
+PASS: a message without a code offers nothing
+PASS: رسائلي's «تمرير الرمز إلى لوحة مِداد» set off for the check
+PASS: with رسائلي's «تمرير الرمز إلى لوحة مِداد» off, no code reaches مِداد
+PASS: without رسائلي the keyboard types as usual ('سلام')
+PASS: and shows no code
+PASS: the test screen's text field
+PASS: pill: a copied text shows in the bar (('kilo9', 940, 1470))
+PASS: the test screen's password field
+PASS: pill: a password field shows no copy at all (None None)
+PASS: the test screen's «انسخ رمزًا» button
+PASS: copied code: it shows in the pill of the code field (('6', 917, 1470))
+PASS: copied code: one tap types it ('735190')
+PASS: copied code: once used it leaves the pill
+PASS: copied code: it is not kept in the clipboard history (pill now '')
+PASS: copied code: a password field shows no code (None)
+PASS: copied code: it shows in a text field too
+PASS: copied code: × drops it and types nothing ('')
+PASS: the test screen's «انسخ صورة» button
+PASS: pill: a copied picture shows in the bar's pill (('copied', 928, 1470))
+PASS: pill: a field that takes no pictures keeps it, it wasn't used ('refused c1798260678511')
+PASS: pill: nothing was typed into the text field ('')
+PASS: pill: the picture still waits in the field that takes pictures
+PASS: pill: a tap sends the copied picture into the field ('sent c1798260678511', 'got1')
+PASS: pill: once sent the picture leaves the bar
+PASS: pill: and it doesn't come back (None)
+PASS: «الصور»: the clipboard opens with the tab «الصور»
+PASS: «الصور»: the new copied picture shows there, the one already sent doesn't (['c1798260704492'])
+PASS: «الصور»: a tap sends the picture into the field (None, 'got2')
+PASS: «الصور»: once sent the picture leaves the tab
+PASS: two new screenshots in the gallery
+PASS: pill: a new screenshot shows in the bar's pill (('shot', 928, 1470))
+FAIL: pill: a tap sends the newest screenshot ('sent s21', 'got3')
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 12 928 1470 1 | touch_bar 6 | touch_keys 4 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:1741 Handler/ly.emad.midad.kb.Keyboard$$ExternalSyntheticLambda5:_0:364 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:255 Handler/ly.emad.midad.kb.Keyboard$$ExternalSyntheticLambda5:_0:239 | timing suggest:364/69 startInputView:104/21 barDraw:37/96 setOtp:40/21 | otp_next - | otp_auto kind 3 on
+   state file age: 1798260737 1798260741 
+   top: topResumedActivity=ActivityRecord{15725922 u0 ly.emad.otphost/.CodeActivity t27}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   window: Window #0 Window{65c9e4c u0 ScreenDecorOverlayBottom}:
+   window: Window #1 Window{9d1a49f u0 ScreenDecorOverlay}:
+   window: Window #2 Window{c8fdb64 u0 DisplayBackGestureHandler 0}:
+   window: Window #3 Window{4398836 u0 Taskbar}:
+   window: Window #4 Window{f57b3cc u0 NotificationShade}:
+   window: Window #5 Window{5f93c2a u0 StatusBar}:
+   window: Window #6 Window{16abc01 u0 ShellDropTarget}:
+   window: Window #7 Window{d88bb45 u0 InputMethod}:
+   window: Window #8 Window{15bca58 u0 ly.emad.otphost/ly.emad.otphost.CodeActivity}:
+   window: Window #9 Window{a148d7 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}:
+   probe: keyboard finger-downs 12 → 13 after one tap on the keys
+   probe2: key م at (911, 1898) from keys.tsv (1 s old): finger-downs 13 → 14; screen (1080, 2400)
+   input:  
+   touch: FocusedWindows:
+   touch: displayId=0, name='15bca58 ly.emad.otphost/ly.emad.otphost.CodeActivity'
+   touch: FocusRequests:
+   touch: --
+   touch: TouchStatesByDisplay: <no displays touched>
+   touch: CursorStatesByDisplay: <no displays touched by cursor>
+   touch: Display: 0
+   touch: --
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_E, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_EMAIL'}], allowCaptureByFocusedWindow = true }
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_U, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALCULATOR'}], allowCaptureByFocusedWindow = t
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_B, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=RoleData{mRole='android.app.role.BROWSER'}], allowCaptureByFocusedWindow = true }
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_C, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALENDAR'}], allowCaptureByFocusedWindow = tru
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_P, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CONTACTS'}], allowCaptureByFocusedWindow = tru
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_M, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_MAPS'}], allowCaptureByFocusedWindow = true }
+   ims: mImeWindowVis=3
+   ims: mCurClient=ClientState{60ab30f mUid=10236 mPid=9340 mSelfReportedDisplayId=0}
+   ims: mInputShown=true
+   ims: mDecorViewVisible=true mDecorViewWasVisible=true mWindowVisible=true mInShowWindow=false
+   ims: mInputStarted=true mInputViewStarted=true mCandidatesViewStarted=false
+   ims: mInputEditorInfo:
+   ims: mShowInputRequested=true mLastShowInputRequested=true mShowInputFlags=0x1
+   ims: mCandidatesVisibility=4 mFullscreenApplied=true mIsFullscreen=false mExtractViewHidden=false
+   ims: mIsInputViewShown=true mStatusIcon=0
+   ims: contentTopInsets=1168 visibleTopInsets=1168 touchableInsets=3 touchableRegion=SkRegion((0,1168,1080,2146))
+   cfg: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h914dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1080-v37
+   cfg: abi: x86_64,arm64-v8a
+   cfg: show_ime_with_hard_keyboard=1
+   cfg: release=17
+   ilog: I/AconfigPackage(10278): com.android.tethering.mainline.beta is mapped to com.android.tethering
+   ilog: I/AutofillManager( 9340): showAutofillDialog() return false due to improve fill dialog
+   ilog: I/ImeTracker( 9340): ly.emad.otphost:6d9905e4: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser true userId 0 displayId 0
+   ilog: I/ImeTracker( 9340): ly.emad.otphost:6d9905e4: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+   ilog: I/ImeTracker(  620): ly.emad.otphost:6e2170fe: onRequestShow at ORIGIN_SERVER reason ATTACH_NEW_INPUT fromUser false userId 0 displayId 0
+   ilog: I/ImeTracker(  620): ly.emad.otphost:362e27fb: onCancelled at PHASE_SERVER_ABORT_SHOW_IME_POST_LAYOUT
+   ilog: I/ImeTracker(  620): ly.emad.otphost:6e2170fe: onCancelled at PHASE_SERVER_POST_LAYOUT_NOTIFY_CONTROLS_CHANGED
+   ilog: I/AconfigPackage(10313): android.uprobestats.mainline.flags is mapped to com.android.uprobestats
+   ilog: I/AconfigPackage(10313): com.android.media.mainline.flags is mapped to com.android.media
+   ilog: I/AconfigPackage(10313): com.android.tethering.mainline.beta is mapped to com.android.tethering
+   ilog: I/AconfigPackage(10337): android.uprobestats.mainline.flags is mapped to com.android.uprobestats
+   ilog: I/AconfigPackage(10337): com.android.media.mainline.flags is mapped to com.android.media
+   ilog: I/AconfigPackage(10337): com.android.tethering.mainline.beta is mapped to com.android.tethering
+   ilog: I/ImeTracker(  620): system_server:63923817: onRequestShow at ORIGIN_SERVER reason CONTROLS_CHANGED fromUser false displayId 0
+   ilog: I/adbd    ( 2936): adbd service requested 'shell,v2,raw:logcat -d -t 2000 -v brief | grep -iE 'inline|autofill|InputMethodService|ImeTracker' | tail -15'
+   main: "main" prio=5 tid=1 Native
+   main: | group="main" sCount=1 ucsCount=0 flags=1 obj=0x72864f78 self=0x715a46e127b0
+   main: | sysTid=8345 nice=-10 cgrp=top-app sched=0/0 handle=0x715c4d936038
+   main: | state=S schedstat=( 521423282 3583044513 2217 ) utm=36 stm=15 core=1 HZ=100
+   main: | stack=0x7fffaa18b000-0x7fffaa18d000 stackSize=8188KB
+   main: | held mutexes=
+   main: native: #00 pc 0005dfea  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+10) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+   main: native: #01 pc 00017780  /system/lib64/libutils.so (android::Looper::pollOnce+352) (BuildId: b7a1c04525d0c043cfcd4ee3f13e4762)
+   main: native: #02 pc 00207056  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce +38) (BuildId: e2564b9361f25203d4d8bb218bfef57e)
+   main: at android.os.MessageQueue.nativePollOnce(Native method)
+   main: at android.os.MessageQueue.nextLegacy(MessageQueue.java:871)
+   main: at android.os.MessageQueue.next(MessageQueue.java:773)
+   main: at android.os.Looper.loopOnce(Looper.java:232)
+   main: at android.os.Looper.loop(Looper.java:397)
+   main: at android.app.ActivityThread.main(ActivityThread.java:9523)
+   main: at java.lang.reflect.Method.invoke(Native method)
+   main: at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+   main: at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:939)
+   main: DumpLatencyMs: 1.26634
+   main: 
+   main: "ReferenceQueueDaemon" daemon prio=5 tid=6 Waiting
+   main: | group="system" sCount=1 ucsCount=0 flags=1 obj=0x2000290 self=0x715a46e14380
+   main: | sysTid=8350 nice=4 cgrp=top-app sched=0/0 handle=0x715953e260c0
+   main: | state=S schedstat=( 27489602 72396797 54 ) utm=2 stm=0 core=0 HZ=100
+   main: | stack=0x715953d23000-0x715953d25000 stackSize=1036KB
+   main: | held mutexes=
+   main: at java.lang.Object.wait(Native method)
+   main: - waiting on <0x0811e23f> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+PASS: pill: once sent the screenshot leaves the bar
+PASS: pill: the screenshot before it doesn't take its place (None)
+PASS: pill: both screenshots are still in the gallery (0 → 2)
+PASS: no crash of مِداد
+
+1 failed
