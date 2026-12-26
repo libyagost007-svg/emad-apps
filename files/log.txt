@@ -1,0 +1,5 @@
+READ clear: 240 numbers, lines found 240, right 240, sure 240, sure but wrong 0, 172 ms a line | 
+READ poor: 160 numbers, lines found 160, right 160, sure 159, sure but wrong 0, 141 ms a line | 
+READ awful: 160 numbers, lines found 160, right 155, sure 13, sure but wrong 1, 96 ms a line | 0950742051->0950747051 0922418564->092241856 305070783099261930->305070783099251930! 5432023143->54320231431 198939063189->1989390631891 
+READ arabic letters right: 0.9978008
+READ ibans: 84, right 84, sure but wrong 0
