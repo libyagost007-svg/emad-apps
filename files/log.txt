@@ -1,0 +1,140 @@
+PAPER prices corners [0.08, 0.08, 0.95, 0.09, 0.95, 0.95, 0.04, 0.93] sure 1.15
+SPEED paper prices 1966×2508: flat 373 ms, read 5922 ms, structure 5507 ms, 79 words, tables [[9, 3]], family 3, flaws []
+SPEED paper change prices «زيتون» → «سمسم» 244 ms, face 7, fit 0.071, own false
+SPEED paper change prices «22.75» → «19.50» 178 ms, face 2, fit 0.057, own false
+SPEED paper change prices «40» → «65» 156 ms, face 32, fit 0.027, own false
+SPEED paper change prices «الخميس» → «الأربعاء» 363 ms, face 7, fit 0.073, own false
+SPEED paper change prices «10%» → «15%» 332 ms, face 7, fit 0.059, own false
+SPEED paper marks 1162 ms
+time a_reads_and_changes_a_price_list 28.4 s
+PAPER notice corners [0.08, 0.20, 0.93, 0.23, 0.90, 0.90, 0.09, 0.92] sure 1.10
+SPEED paper notice 1862×2634: flat 363 ms, read 1983 ms, structure 2259 ms, 54 words, tables [], family 2, flaws []
+SPEED paper change notice «السبت» → «الاثنين» 209 ms, face 4, fit 0.059, own false
+SPEED paper change notice «2027/01/16» → «2027/01/25» 469 ms, face 4, fit 0.135, own true
+SPEED paper change notice «5:30» → «6:15» 112 ms, face 4, fit 0.011, own false
+SPEED paper change notice «15%» → «30%» 199 ms, face 4, fit 0.031, own false
+CASE clean notice: TITLE:إعلان إلى زبائننا الكرام / BODY:افتتاح الفرع الجديد لمتجر النسيم / BODY:يسرِّنا دعوتكم إلى افتتاح فرعنا الثاني يوم السبت / BODY:الموافق 2027/01/16 في شارع الزيتون عمارة رقم 27 يبدأ الحفل عند الساعة 5:30 مساءً ويستمر ثلاث ساعات تشمل عروض الافتتاح خصمًا قدره 15% على كل الأصناف وهدية لأول خمسين زائرًا من أصحاب البطاقات الذهبية / BODY:إدارة متجر النسيم
+time b_reads_and_changes_a_bent_notice 8.7 s
+PAPER letter corners [0.06, 0.05, 0.94, 0.05, 0.93, 0.92, 0.04, 0.93] sure 1.16
+SPEED paper letter 1928×2540: flat 207 ms, read 1350 ms, structure 2021 ms, 51 words, tables [], family 24, flaws [DARK]
+SPEED paper change letter «48213» → «48321» 163 ms, face 48, fit 0.039, own false
+SPEED paper change letter «الأول» → «الثاني» 169 ms, face 48, fit 0.034, own false
+time c_dark_paper_is_known_and_still_changes 6.8 s
+PAPER prices corners [0.08, 0.08, 0.95, 0.09, 0.95, 0.95, 0.04, 0.93] sure 1.15
+SPEED paper prices 1966×2508: flat 205 ms, read 1814 ms, structure 2428 ms, 79 words, tables [[9, 3]], family 3, flaws []
+CASE reopened: at most 0 grey levels apart
+time d_reopened_page_gives_the_same_change 6.4 s
+PAPER prices corners [0.08, 0.08, 0.95, 0.09, 0.95, 0.95, 0.04, 0.93] sure 1.15
+SPEED paper prices 1966×2508: flat 205 ms, read 1882 ms, structure 2559 ms, 79 words, tables [[9, 3]], family 3, flaws []
+time e_refuses_what_cannot_be_done 5.9 s
+PAPER prices corners [0.08, 0.08, 0.95, 0.09, 0.95, 0.95, 0.04, 0.93] sure 1.15
+SPEED paper prices 1966×2508: flat 206 ms, read 1835 ms, structure 2367 ms, 79 words, tables [[9, 3]], family 3, flaws []
+time f_tuning_and_deleting 7.4 s
+time g_stops_when_asked 3.6 s
+time h_pdf_pages_come_one_by_one 4.4 s
+time i_bad_files_leave_nothing_behind 0.6 s
+time j_copy_erase_and_no_room_on_the_phone 0.7 s
+PAPER prices corners [0.08, 0.08, 0.95, 0.09, 0.95, 0.95, 0.04, 0.93] sure 1.15
+SPEED paper prices 1966×2508: flat 204 ms, read 1793 ms, structure 2393 ms, 79 words, tables [[9, 3]], family 3, flaws []
+PAPER prices corners [0.08, 0.08, 0.95, 0.09, 0.95, 0.95, 0.04, 0.93] sure 1.15
+SPEED paper prices 1966×2508: flat 207 ms, read 1890 ms, structure 2779 ms, 79 words, tables [[9, 3]], family 3, flaws []
+PAPER prices corners [0.08, 0.08, 0.95, 0.09, 0.95, 0.95, 0.04, 0.93] sure 1.15
+SPEED paper prices 1966×2508: flat 208 ms, read 1755 ms, structure 2390 ms, 79 words, tables [[9, 3]], family 3, flaws []
+PAPER prices corners [0.08, 0.08, 0.95, 0.09, 0.95, 0.95, 0.04, 0.93] sure 1.15
+SPEED paper prices 1966×2508: flat 204 ms, read 1790 ms, structure 2439 ms, 79 words, tables [[9, 3]], family 3, flaws []
+SPEED paper native memory after closing 17 MB, after three more 18 MB, whole app 83 MB
+time k_memory_comes_back 21.3 s
+time l_blank_page_reads_nothing 1.5 s
+PAPER chat corners [0.05, 0.09, 0.90, 0.08, 0.90, 0.92, 0.10, 0.91] sure 1.13
+SPEED paper chat 1697×2400: flat 136 ms, read 1783 ms, structure 1860 ms, 91 words, tables [], family 19, flaws []
+CASE every word of chat: 78 tried, 0 without room [], 93 ms each
+time m_every_word_of_a_small_photo_changes 11.8 s
+PAPER ruled corners [0.05, 0.05, 0.92, 0.05, 0.90, 0.92, 0.10, 0.95] sure 1.15
+SPEED paper ruled 1696×2400: flat 149 ms, read 1723 ms, structure 1892 ms, 91 words, tables [], family 10, flaws []
+CASE every word of ruled: 78 tried, 0 without room [], 80 ms each
+time n_every_word_between_ruled_lines_changes 10.8 s
+PAPER chat corners [0.05, 0.09, 0.90, 0.08, 0.90, 0.92, 0.10, 0.91] sure 1.13
+SPEED paper chat 1697×2400: flat 142 ms, read 1764 ms, structure 1842 ms, 91 words, tables [], family 19, flaws []
+CASE chat after the change: fit [0.017], «طرابلس» read again: true
+PAPER ruled corners [0.05, 0.05, 0.92, 0.05, 0.90, 0.92, 0.10, 0.95] sure 1.15
+SPEED paper ruled 1696×2400: flat 140 ms, read 1721 ms, structure 1907 ms, 91 words, tables [], family 10, flaws []
+CASE ruled after the change: fit [0.029], «طرابلس» read again: true
+PAPER heading corners [0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00] sure 0.00
+SPEED paper heading 1132×327: flat 6 ms, read 348 ms, structure 230 ms, 2 words, tables [], family 1, flaws []
+CASE heading after the change: fit [0.013], «طرابلس» read again: true
+time o_benghazi_is_changed_and_read_again 14.0 s
+PAPER chat corners [0.05, 0.09, 0.90, 0.08, 0.90, 0.92, 0.10, 0.91] sure 1.13
+SPEED paper chat 1697×2400: flat 137 ms, read 1769 ms, structure 1889 ms, 91 words, tables [], family 19, flaws []
+time p_the_lock_holds_inside_the_engine 4.6 s
+PAPER toner corners [0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00] sure 0.00
+SPEED paper toner 1737×1575: flat 37 ms, read 1505 ms, structure 2287 ms, 56 words, tables [], family 0, flaws []
+INK toner 1737×1575, 19 words: level -0.6% (worst 10.4), unevenness ×1.08
+SPEED paper change toner «النسيم» → «بنغازي» 275 ms, face 1, fit 0.024, own false
+time q_the_new_ink_looks_like_its_neighbour 9.0 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+SPEED paper screens: camera to corners 4086 ms, reading 6627 ms
+time a_from_camera_to_a_marked_pdf_and_back_after_closing 39.8 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+CASE found only after a fresh look: BySelector [TEXT='\Qتغيير واحد\E']
+time b_undo_redo_original_tune_and_reset 37.2 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+time c_no_room_keeps_the_paper_as_it_is 27.6 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+CASE review: 6 doubtful of 54
+CASE clean text: إعلان إلى زبائننا الكرام/افتتاح الفرع الجديد لمتجر كلمةمصححة/يسرِّنا دعوتكم إلى افتتاح فرعنا الثاني يوم السبت/الموافق 2027/01/16 في شارع الزيتون عمارة رقم 27 يبدأ الحفل كلمةمصححة الساعة 5:30 مساءً ويستمر ثلاث ساعات تشمل عروض الافتتاح خصمًا قدره 15% على كل الأصناف وهدية لأول خمسين زائرًا من أصحاب البطاقات الذهبية/إدارة متجر النسيم
+time d_clean_document_with_review 26.6 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+time e_dark_paper_warns_first 23.8 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+time f_identity_papers_are_not_edited_on_the_photo 25.7 s
+time g_corners_turn_whole_and_stop 18.8 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+CASE found only after a fresh look: BySelector [TEXT='\Qصفحة 2 من 3\E']
+CASE found only after a fresh look: BySelector [TEXT='^.*\Qصفحة 2 من 2\E.*$']
+time h_several_pages 40.2 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+time i_full_phone_keeps_the_work_open 25.3 s
+time j_bad_files_and_no_camera 22.6 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+time k_copy_search_trash_and_erase 20.4 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+time l_share_is_marked_too 20.2 s
+CASE found only after a fresh look: BySelector [TEXT='\QChoose how\E']
+time m_english_dark 23.8 s
+LOOK small paper home: 5 touchable, problems []
+LOOK small start: 5 touchable, problems []
+LOOK small corners: 4 touchable, problems []
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+LOOK small way: 4 touchable, problems []
+LOOK small edit: 7 touchable, problems []
+LOOK small word: 11 touchable, problems []
+LOOK small tune: 18 touchable, problems []
+LOOK small export: 5 touchable, problems []
+LOOK small options: 6 touchable, problems []
+LOOK small review: 5 touchable, problems []
+time n_small_phone 30.8 s
+LOOK big paper home: 5 touchable, problems []
+LOOK big start: 5 touchable, problems []
+LOOK big corners: 4 touchable, problems []
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+LOOK big way: 4 touchable, problems []
+LOOK big edit: 7 touchable, problems []
+LOOK big word: 11 touchable, problems []
+LOOK big tune: 18 touchable, problems []
+LOOK big export: 5 touchable, problems []
+LOOK big options: 6 touchable, problems []
+LOOK big review: 5 touchable, problems []
+time o_double_text 30.8 s
+LOOK land corners: 4 touchable, problems []
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+LOOK land way: 4 touchable, problems []
+time p_sideways 20.5 s
+time q_home_screen_untouched_by_papers 12.1 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+time r_the_reported_word_in_a_small_photo 17.4 s
+time s_the_reported_word_in_a_cut_heading 14.3 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+time t_the_reason_can_be_copied_and_says_nothing_of_the_paper 21.8 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+time u_a_paper_opened_before_the_lock_is_locked_now 19.6 s
