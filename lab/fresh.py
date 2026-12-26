@@ -21,7 +21,7 @@ API=int(sh("getprop ro.build.version.sdk").strip() or 0)
 def state(): d=sh("dumpsys voiceinteraction"); return f"running={'No active implementation' not in d and P in d} role={P in sh('cmd role get-role-holders android.app.role.ASSISTANT')} set={sh('settings get secure voice_interaction_service').strip()} switches={sh('settings get secure assist_screenshot_enabled').strip()}{sh('settings get secure assist_structure_enabled').strip()} pid={sh('pidof '+P).strip()}"
 def choose():
     sh(f"am start -n {P}/.Main"); time.sleep(3); press("مباشرة"); time.sleep(1.5); a=press("اختيار «قَبَس» مساعدًا"); time.sleep(4)
-    if not a: sh("am start -a android.settings.VOICE_INPUT_SETTINGS"); time.sleep(3)
+    if f"{P}/" in sh("dumpsys window | grep mCurrentFocus"): sh("am start -a android.settings.VOICE_INPUT_SETTINGS"); time.sleep(4) # the button of 1.0 opens nothing on its own
     press("Default digital assistant app","Digital assistant app","Digital assistant"); time.sleep(2.5); press("قَبَس"); time.sleep(2); press("OK","Change"); time.sleep(3); print("  chosen:",state())
 def allow(): sh(f"am start -n {P}/.Main"); time.sleep(3); press("السماح بمحتوى الشاشة"); time.sleep(3); press("Allow","Turn on","Yes","OK"); time.sleep(2); print("  allowed:",state()); sh("input keyevent 3")
 def use(n,how):
