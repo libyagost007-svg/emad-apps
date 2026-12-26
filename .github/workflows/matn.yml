@@ -89,7 +89,9 @@ jobs:
           # version 0.1 for the emulator, to install this build over it
           git fetch -q --depth 1 origin matn-out-old01 && git show FETCH_HEAD:matn01-emu.apk > a/old01.apk
           # version 0.2 the same way: taken once from its own release run, then kept in a branch
-          if git fetch -q --depth 1 origin matn-out-old02; then git show FETCH_HEAD:matn02-emu.apk > a/old02.apk; else gh run download 51765811893 -n emu -D /tmp/old02 && mkdir -p k && cp /tmp/old02/app-shrunk.apk k/matn02-emu.apk && cp k/matn02-emu.apk a/old02.apk && bash lab/push.sh old02 k; fi; ls -la a
+          if git fetch -q --depth 1 origin matn-out-old02; then git show FETCH_HEAD:matn02-emu.apk > a/old02.apk; else gh run download 51765811893 -n emu -D /tmp/old02 && mkdir -p k && cp /tmp/old02/app-shrunk.apk k/matn02-emu.apk && cp k/matn02-emu.apk a/old02.apk && bash lab/push.sh old02 k; fi
+          # and version 0.3
+          if git fetch -q --depth 1 origin matn-out-old03; then git show FETCH_HEAD:matn03-emu.apk > a/old03.apk; else gh run download 51801362492 -n emu -D /tmp/old03 && mkdir -p k3 && cp /tmp/old03/app-shrunk.apk k3/matn03-emu.apk && cp k3/matn03-emu.apk a/old03.apk && bash lab/push.sh old03 k3; fi; ls -la a
       - uses: actions/upload-artifact@v4
         with: { name: emu, retention-days: 3, path: a/ }
 
@@ -127,6 +129,7 @@ jobs:
           - { part: shrunk, cls: smoke, api: 34 }
           - { part: upgrade, cls: smoke, api: 35 }
           - { part: upgrade, cls: smoke, api: 34, name: upgrade02, old: old02 }
+          - { part: upgrade, cls: smoke, api: 34, name: upgrade03, old: old03 }
     steps:
       - id: sel
         env: { MSG: "${{ github.event.head_commit.message }}", PART: "${{ matrix.name || matrix.part }}" }
