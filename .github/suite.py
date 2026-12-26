@@ -3032,8 +3032,12 @@ def s_clipboard():
     ck = st.xy("clip_clock")
     check(ck and top and ck[0] > top["x"] and abs(ck[1] - top["y"]) < ui.dp(21),
           "the newest copy has the small clock at the top right of its row", "%r %r" % (ck, top))
-    check(st.get("clip_perm") is not None and (st.clip_count or (0, 0, 0, 0))[3] == 0,
-          "without the photo permission the clipboard offers to allow screenshots (clip_perm)", repr(st.clip_count))
+    # 3.1.13: the offer to allow screenshots sits in «الصور»
+    sp = open_clip(tab="pics")
+    sp = kb.wait_state(lambda s: s.get("clip_tab_on") == "pics" and s.get("clip_perm") is not None, 4) or sp
+    check(sp and sp.get("clip_perm") is not None, "without the photo permission «الصور» offers to allow screenshots (clip_perm)",
+          repr(sp and sp.get("clip_tab_on")))
+    st = open_clip(tab="clip") or st
     shot("clipboard-latest")
     # pin two
     for t in ("alpha1", "bravo2"):

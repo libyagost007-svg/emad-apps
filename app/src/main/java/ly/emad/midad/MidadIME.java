@@ -26,6 +26,11 @@ public class MidadIME extends InputMethodService {
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable reload = () -> { if (kb != null) kb.reload(); };
     private final SharedPreferences.OnSharedPreferenceChangeListener prefs = (p, k) -> {
+        // 3.1.13: marks the keyboard keeps for itself while in use (the clipboard's last tab, pictures sent, pinned or first
+        // seen, the copied picture) change nothing about how it is set up: no reload, which closed and reopened the
+        // clipboard on every tab change and cut a key held at that moment
+        if (k != null && (k.startsWith("pic_") && !k.equals(ly.emad.midad.core.Prefs.PIC_KEEP)
+                || k.equals(ly.emad.midad.core.Prefs.CLIP_LAST_TAB) || k.equals("clip_used_shot"))) return;
         h.removeCallbacks(reload);
         h.postDelayed(reload, 150);
     };
