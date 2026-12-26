@@ -1,0 +1,35 @@
+Performing Streamed Install
+Success
+
+Performing Streamed Install
+Success
+
+  chosen: running=True role=True set=ly.emad.qabas/.Keep switches=nullnull pid=4770
+PASS 1.0-before-the-permission icon shown after 1.5 still there True frozen picture True | running=True role=True set=ly.emad.qabas/.Keep switches=nullnull pid=4770
+PASS 1.0 icon shown after 0.2 still there True frozen picture True | running=True role=True set=ly.emad.qabas/.Keep switches=nullnull pid=4770
+PASS 1.0 tile shown after 0.2 still there True frozen picture True | running=True role=True set=ly.emad.qabas/.Keep switches=nullnull pid=4770
+UPDATE Performing Streamed Install
+Success
+
+  after the update: running=True role=True set=ly.emad.qabas/.Keep switches=nullnull pid=6671
+PASS 1.0.1-over-1.0 tile shown after 3.6 still there True frozen picture True | running=True role=True set=ly.emad.qabas/.Keep switches=nullnull pid=6671
+REMOVE Success
+
+  removed: running=False role=False set=com.google.android.googlequicksearchbox/com.google.android.voiceinteraction.GsaVoiceInteractionService switches=nullnull pid=
+FRESH Performing Streamed Install
+Success
+
+  chosen: running=True role=True set=ly.emad.qabas/.Keep switches=nullnull pid=7158
+PASS 1.0.1-fresh-before-the-permission tile shown after 1.9 still there True frozen picture True | running=True role=True set=ly.emad.qabas/.Keep switches=nullnull pid=7158
+PASS 1.0.1-fresh-before-the-permission icon shown after 0.1 still there True frozen picture True | running=True role=True set=ly.emad.qabas/.Keep switches=nullnull pid=7158
+PASS 1.0.1-fresh tile shown after 0.1 still there True frozen picture True | running=True role=True set=ly.emad.qabas/.Keep switches=nullnull pid=7158
+PASS 1.0.1-fresh icon shown after 0.1 still there True frozen picture True | running=True role=True set=ly.emad.qabas/.Keep switches=nullnull pid=7158
+PASS 1.0.1-fresh half shown after 0.2 still there True frozen picture True | running=True role=True set=ly.emad.qabas/.Keep switches=nullnull pid=7158
+PASS 1.0.1-fresh-2 half shown after 0.1 still there True frozen picture True | running=True role=True set=ly.emad.qabas/.Keep switches=nullnull pid=7158
+REMOVE, THEN AN UPDATE STRAIGHT AFTER A FRESH 1.0
+  1.0 put on, nothing chosen: running=False role=False set=com.google.android.googlequicksearchbox/com.google.android.voiceinteraction.GsaVoiceInteractionService switches=nullnull pid=
+  chosen: running=True role=True set=ly.emad.qabas/.Keep switches=nullnull pid=8131
+  updated: running=True role=True set=ly.emad.qabas/.Keep switches=nullnull pid=8357
+PASS 1.0-fresh-then-1.0.1 tile shown after 3.3 still there True frozen picture True | running=True role=True set=ly.emad.qabas/.Keep switches=nullnull pid=8357
+PASS 1.0-fresh-then-1.0.1-allowed tile shown after 0.1 still there True frozen picture True | running=True role=True set=ly.emad.qabas/.Keep switches=nullnull pid=8357
+list of the phone: ly.emad.qabas
