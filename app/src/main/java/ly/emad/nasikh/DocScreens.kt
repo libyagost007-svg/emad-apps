@@ -55,11 +55,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.layout.onSizeChanged
 import kotlinx.coroutines.delay
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.geometry.Rect
@@ -88,8 +90,9 @@ class Dragger {
     }
 }
 
-@Composable fun DocScreen(d: Doc, fresh: Boolean) {
-    val act = rememberActions(); var merging by remember { mutableStateOf(fresh) }; var menu by remember { mutableStateOf(false) }
+@Composable fun DocScreen(d: Doc, fresh: Boolean, entry: Scr.Docu? = null) {
+    // التجميع يظهر بعد التصوير بس، مرة وحدة: الرجوع من عرض صفحة يرجع للمستند على طول
+    val act = rememberActions(); var merging by remember { mutableStateOf(fresh && entry?.played != true) }; LaunchedEffect(Unit) { entry?.played = true }; var menu by remember { mutableStateOf(false) }
     val drag = remember { Dragger() }; val haptic = LocalHapticFeedback.current
     val ctx = LocalContext.current; val outlook = remember { Prefs.outlook && Engine.hasOutlook() }
     LaunchedEffect(d.pages.size) { if (d.pages.isEmpty()) { Store.delete(d); Nav.home() } }
@@ -103,7 +106,7 @@ class Dragger {
                         RoundIcon(Icons.Rounded.Delete, "حذف المستند", tint = Alarm) { menu = true }
                     }
                     TitlePicker(d)
-                    ModePick(d.mode) { Engine.setMode(d, it) }
+                    ModePick(d.mode, d.modes) { Engine.setMode(d, it) }
                     if (Vault.owns(d)) VaultPanel(d)
                     if (d.pages.size > 1) Text("اضغط مطوّل على صفحة واسحبها لتبدّل ترتيبها", color = Mist, fontSize = 13.sp)
                 }
@@ -136,11 +139,13 @@ class Dragger {
     }
 }
 
-@Composable private fun ModePick(m: Mode, pick: (Mode) -> Unit) {
-    Row(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(16.dp)).background(Raised.copy(alpha = .6f)).padding(4.dp)) {
-        Mode.entries.forEach { e ->
+/** نوع المعالجة: خمس خيارات في سطر واحد، كل واحد بعرض اسمه. */
+@Composable fun ModePick(m: Mode, modes: List<Mode>, modifier: Modifier = Modifier, pick: (Mode) -> Unit) {
+    Row(modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(16.dp)).background(Raised.copy(alpha = .6f)).padding(4.dp)) {
+        modes.forEach { e ->
             val bg by animateColorAsState(if (e == m) Paper else Color.Transparent, label = "m"); val fg by animateColorAsState(if (e == m) Night else Paper, label = "f")
-            Box(Modifier.weight(if (e == Mode.BW) 1.35f else 1f).fillMaxHeight().press { pick(e) }.clip(RoundedCornerShape(12.dp)).background(bg), Alignment.Center) { Text(e.label, color = fg, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+            Box(Modifier.weight(when (e) { Mode.SCAN -> 1.55f; Mode.BW -> 1.3f; Mode.RAW -> 1.15f; else -> 1f }).fillMaxHeight().press { pick(e) }.semantics { stateDescription = if (e == m) "مختار" else "" }.clip(RoundedCornerShape(12.dp)).background(bg), Alignment.Center) {
+                Text(e.label, color = fg, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
         }
     }
 }
@@ -182,7 +187,14 @@ class Dragger {
             Row(Modifier.fillMaxWidth().padding(16.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 RoundIcon(Icons.Rounded.Close, "رجوع") { Nav.pop() }; Text("الصفحة ${pager.currentPage + 1} من ${d.pages.size}", Modifier.weight(1f), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center); Spacer(Modifier.width(46.dp))
             }
+            // المعلومة فوق: دقة الصفحة الحقيقية وحجمها (تتغير مع نوع المعالجة)
+            if (p != null) { p.ver; val px = if (p.hasMrc) "${p.mw} × ${p.mh}" else "${p.w} × ${p.h}"
+                // صفحة جواز مقاسها معروف (125 ملم): الدقة بالنقطة في البوصة حقيقية
+                val dpi = if (d.paper == "passport" && !p.card && p.w > 0) " (${(maxOf(p.w, p.h) / (125 / 25.4f)).roundToInt()} نقطة في البوصة)" else ""
+                Text(if (p.done && p.w > 0) "الدقة: $px نقطة$dpi · ${size(p.out().length())}" else "جارٍ تجهيز الصفحة…", Modifier.fillMaxWidth().padding(bottom = 4.dp).semantics { contentDescription = "دقة الصفحة وحجمها" }, color = Mist, fontSize = 13.sp, textAlign = TextAlign.Center) }
             HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), userScrollEnabled = !zoomed, key = { d.pages.getOrNull(it)?.id ?: it }) { i -> d.pages.getOrNull(i)?.let { ZoomPage(it) { z -> if (i == pager.currentPage) zoomed = z } } }
+            // نوع المعالجة من داخل الصفحة: التغيير يبان على الصفحة نفسها على طول (لكل صفحات المستند)
+            ModePick(d.mode, d.modes, Modifier.padding(horizontal = 14.dp).padding(top = 8.dp)) { Engine.setMode(d, it) }
             if (p != null) Row(Modifier.fillMaxWidth().padding(12.dp, 14.dp), Arrangement.SpaceEvenly) {
                 Tool(Icons.Rounded.CameraAlt, "إعادة") { Nav.go(Scr.Cam(d, p)) }
                 Tool(Icons.Rounded.Crop, "الحواف") { if (p.quad != null && !p.card) crop = p }

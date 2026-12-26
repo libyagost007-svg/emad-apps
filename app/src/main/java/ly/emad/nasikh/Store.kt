@@ -15,7 +15,10 @@ import java.util.Locale
 import java.util.UUID
 
 enum class Mode(val label: String, val native: Int, val long: Int) {
-    COLOR("ملوّن", 0, 2300), GRAY("رمادي", 1, 2300), BW("أبيض وأسود", 2, 3300), RAW("بلا تعديل", 3, 2300)
+    COLOR("ملوّن", 0, 2300), GRAY("رمادي", 1, 2300), BW("أبيض وأسود", 2, 3300), RAW("بلا تعديل", 3, 2300),
+    /** كأنه من ماسحة ضوئية: الألوان والصورة والحروف الدقيقة كما هي، بأعلى دقة في الصورة نفسها (بلا تكبير وهمي). */
+    SCAN("ممسوح ضوئيًا", 4, 4096);
+    companion object { /** ترتيب الأزرار: الماسح أولا. */ val shown = listOf(SCAN, COLOR, GRAY, BW, RAW) }
 }
 
 /** خط ممحاة: عرضه نسبة من أطول ضلع، ونقاطه x,y بنسب من 0 إلى 1. */
@@ -71,6 +74,11 @@ class Doc(val id: String, val dir: File, val created: Long) {
     /** عناوين مقترحة من نص أول صفحة، يختار منها المستخدم (التطبيق ما يسمّيش من راسه). */
     var suggestions by mutableStateOf<List<String>>(emptyList())
     var mode by mutableStateOf(Mode.COLOR)
+    /** وثيقة شخصية (جواز، بطاقة): خيار «ممسوح ضوئيًا» بدقة عالية يخصها هي بس. paper = "passport" لصفحة الجواز (125×88 ملم). */
+    var personal by mutableStateOf(false)
+    var paper by mutableStateOf("")
+    /** الخيارات اللي تبان للمستند: «ممسوح ضوئيًا» للوثائق الشخصية فقط. */
+    val modes get() = if (personal) Mode.shown else Mode.shown - Mode.SCAN
     /** «مستنداتي الخاصة»: القسم (الهوية، السيارة…)، والوثيقة المربوطة في «صلاحية وثائق». */
     var category by mutableStateOf("")
     var due by mutableStateOf<String?>(null)
@@ -85,6 +93,8 @@ object Prefs {
     private var _outlook by mutableStateOf(true)
     var outlook: Boolean get() = _outlook; set(v) { _outlook = v; sp.edit().putBoolean("outlook", v).apply() }
     var cardMode by mutableStateOf(false)
+    /** الكاميرا على «جواز»: صفحة وحدة، وثيقة شخصية بخيار «ممسوح ضوئيًا». */
+    var passMode by mutableStateOf(false)
     private var _images by mutableStateOf(false)
     /** الحفظ والإرسال: صورة لكل صفحة بدل PDF واحد. */
     var images: Boolean get() = _images; set(v) { _images = v; sp.edit().putBoolean("images", v).apply() }
@@ -138,7 +148,7 @@ object Store {
 
     fun save(d: Doc) {
         if (!d.dir.exists()) return
-        val o = JSONObject().put("t", d.created).put("title", d.title).put("auto", d.autoTitle).put("mode", d.mode.name).put("sugg", JSONArray(d.suggestions)).put("cat", d.category).put("due", d.due ?: "")
+        val o = JSONObject().put("t", d.created).put("title", d.title).put("auto", d.autoTitle).put("mode", d.mode.name).put("sugg", JSONArray(d.suggestions)).put("cat", d.category).put("due", d.due ?: "").put("personal", d.personal).put("paper", d.paper)
         o.put("pages", JSONArray().apply {
             d.pages.forEach { p ->
                 put(JSONObject().put("id", p.id).put("rot", p.rot).put("w", p.w).put("h", p.h).put("mw", p.mw).put("mh", p.mh).put("bw", p.bw).put("up", p.upright)
@@ -154,7 +164,7 @@ object Store {
     fun load(dir: File): Doc {
         val o = JSONObject(File(dir, "doc.json").readText())
         val d = Doc(dir.name, dir, o.getLong("t"))
-        d.title = o.getString("title"); d.autoTitle = o.getBoolean("auto"); d.mode = Mode.valueOf(o.getString("mode"))
+        d.title = o.getString("title"); d.autoTitle = o.getBoolean("auto"); d.mode = Mode.valueOf(o.getString("mode")); d.personal = o.optBoolean("personal", false); d.paper = o.optString("paper", "")
         o.optJSONArray("sugg")?.let { a -> d.suggestions = List(a.length()) { a.getString(it) } }
         d.category = o.optString("cat"); d.due = o.optString("due").ifEmpty { null }
         val a = o.getJSONArray("pages")

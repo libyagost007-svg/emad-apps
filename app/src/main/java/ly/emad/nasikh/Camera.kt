@@ -139,6 +139,7 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
     var fx by remember { mutableStateOf<Fx?>(null) }; val fxT = remember { Animatable(0f) }
     // وضع البطاقة: لقطتان (الوجه ثم الظهر) تصيران صفحة وحدة
     var card by remember { mutableStateOf(if (purpose != null) false else replace?.card ?: Prefs.cardMode) }; var front by remember { mutableStateOf<File?>(null) }
+    var pass by remember { mutableStateOf(purpose == null && replace == null && !card && Prefs.passMode) }
     var box by remember { mutableStateOf(Rect.Zero) }; var thumb by remember { mutableStateOf(Rect.Zero) }; var root by remember { mutableStateOf(Offset.Zero) }
     val preview = remember { if (test == null) PreviewView(ctx).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE; scaleType = PreviewView.ScaleType.FILL_CENTER } else null }
     var still by remember { mutableStateOf<Bitmap?>(null) }
@@ -178,6 +179,8 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
         fun saved() {
             taking = false; if (purpose != null) { snapped(f); return }
             if (!f.exists() || !(into in Store.docs || into.pages.isEmpty())) return
+            // جواز ولا بطاقة: وثيقة شخصية، تبدأ على «ممسوح ضوئيًا» بأعلى دقة (المستند العادي يقعد على خياراته)
+            if ((pass || card) && into.pages.isEmpty() && replace == null) { into.personal = true; into.paper = if (pass) "passport" else ""; into.mode = Mode.SCAN }
             val p = if (!card) Engine.add(into, f, replace)
             else if (front == null) { front = f; Nav.say("اقلب البطاقة وصوّر الظهر"); null }
             else { val a = front!!; front = null; Engine.addCard(into, a, f, replace) }
@@ -237,9 +240,9 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
                 }
             }
             if (replace == null && purpose == null) Row(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp).clip(RoundedCornerShape(14.dp)).background(Raised.copy(alpha = .7f)).padding(3.dp)) {
-                listOf(false to "مستند", true to "بطاقة").forEach { (c, t) ->
-                    val on = card == c
-                    Text(t, Modifier.press { if (card != c) { card = c; Prefs.cardMode = c; front?.delete(); front = null } }.clip(RoundedCornerShape(11.dp)).background(if (on) Paper else Color.Transparent).padding(horizontal = 22.dp, vertical = 6.dp), color = if (on) Night else Paper, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                listOf(0 to "مستند", 1 to "جواز", 2 to "بطاقة").forEach { (k, t) ->
+                    val on = (if (card) 2 else if (pass) 1 else 0) == k
+                    Text(t, Modifier.press { if (!on) { card = k == 2; pass = k == 1; Prefs.cardMode = card; Prefs.passMode = pass; front?.delete(); front = null } }.clip(RoundedCornerShape(11.dp)).background(if (on) Paper else Color.Transparent).padding(horizontal = 22.dp, vertical = 6.dp), color = if (on) Night else Paper, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp), Alignment.Center) {

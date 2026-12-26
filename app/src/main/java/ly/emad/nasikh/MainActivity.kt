@@ -1,5 +1,6 @@
 package ly.emad.nasikh
 
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -26,6 +27,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.OpenInNew
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -43,7 +49,7 @@ sealed interface Scr {
     data class Read(val purpose: Purpose) : Scr
     data class Due(val item: Item) : Scr
     data class Contact(val card: Card) : Scr
-    data class Docu(val doc: Doc, val fresh: Boolean) : Scr
+    data class Docu(val doc: Doc, val fresh: Boolean) : Scr { /** التجميع ظهر مرة: الرجوع لنفس الشاشة ما يعاودوش. */ var played = false }
     data class View(val doc: Doc, val start: PageItem) : Scr
 }
 
@@ -51,6 +57,8 @@ object Nav {
     val stack = mutableStateListOf<Scr>(Scr.Home)
     var back by mutableStateOf(false)
     var note by mutableStateOf<Pair<String, Boolean>?>(null)
+    /** آخر ملفات انحفظت: شريط تحت فيه اسم الملف وزر «فتح الملف». */
+    var saved by mutableStateOf<List<Saved>?>(null)
     private var lastGo = 0L
     /** آخر تنقّل: الضغطة الثانية من ضغطتين سريعتين ما تنزلش على الشاشة الجديدة. */
     @Volatile var moved = 0L
@@ -83,7 +91,7 @@ class Actions(val save: (Doc) -> Unit, val share: (Doc) -> Unit, val working: St
     val scope = Engine.scope
     fun run(tag: String, f: suspend () -> Unit) { if (working != null) return; working = tag; scope.launchSafe({ working = null }) { f() } }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { u: Uri? -> val d = pending; pending = null; if (u != null && d != null) run("save" + d.id) { Engine.copyTo(d, u); Nav.say("انحفظ الملف") } }
-    fun save(d: Doc) { if (Build.VERSION.SDK_INT >= 29) run("save" + d.id) { val im = Prefs.images; val fs = Engine.export(listOf(d), im); Engine.saveFiles(fs); Nav.say(if (im) "انحفظت ${fs.size} ${if (fs.size == 1) "صورة" else "صور"} في التنزيلات، مجلد «ناسخ»" else "انحفظ في التنزيلات، مجلد «ناسخ»") } else { pending = d; pick.launch(Namer.clean(d.shownTitle) + ".pdf") }  }
+    fun save(d: Doc) { if (Build.VERSION.SDK_INT >= 29) run("save" + d.id) { val im = Prefs.images; val fs = Engine.export(listOf(d), im); Nav.saved = Engine.saveFiles(fs) } else { pending = d; pick.launch(Namer.clean(d.shownTitle) + ".pdf") }  }
     return Actions(
         save = { d -> if (Vault.owns(d)) auth("احفظ المستند الخاص") { save(d) } else save(d) },
         share = { d -> if (Vault.owns(d)) auth("شارك المستند الخاص") { Share.open(listOf(d)) } else Share.open(listOf(d)) }, working = working, run = { t, f -> run(t, f) })
@@ -137,11 +145,12 @@ class MainActivity : ComponentActivity() {
                 is Scr.Read -> if (s.purpose == Purpose.EXPIRY) DueScreen(null) else ContactScreen(null)
                 is Scr.Due -> DueScreen(s.item)
                 is Scr.Contact -> ContactScreen(s.card)
-                is Scr.Docu -> DocScreen(s.doc, s.fresh)
+                is Scr.Docu -> DocScreen(s.doc, s.fresh, s)
                 is Scr.View -> ViewScreen(s.doc, s.start)
             }
         }
         ShareSheet()
+        SavedBar()
         val n = Nav.note; var last by remember { mutableStateOf("" to false) }; if (n != null) last = n
         LaunchedEffect(n) { if (n != null) { delay(2600); Nav.note = null } }
         AnimatedVisibility(n != null, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 8.dp, start = 24.dp, end = 24.dp), enter = slideInVertically(spring(.6f, 420f)) { -it * 2 } + fadeIn(), exit = slideOutVertically { -it * 2 } + fadeOut()) {
@@ -149,3 +158,30 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+/** ملف انحفظ في مجلد ناسخ. */
+class Saved(val name: String, val uri: Uri, val mime: String)
+
+/** بعد الحفظ: شريط تحت (عند الإبهام) فيه اسم الملف ومكانه، وزر يفتحه على طول. */
+@Composable fun SavedBar() {
+    val s = Nav.saved; var last by remember { mutableStateOf<List<Saved>?>(null) }; if (s != null) last = s
+    val ctx = LocalContext.current
+    LaunchedEffect(s) { if (s != null) { delay(9000); if (Nav.saved === s) Nav.saved = null } }
+    Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
+        AnimatedVisibility(s != null, enter = slideInVertically(spring(.7f, 420f)) { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+            val l = last ?: return@AnimatedVisibility
+            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(14.dp).clip(RoundedCornerShape(22.dp)).background(Deep).pointerInput(Unit) { detectTapGestures { } }.padding(18.dp, 14.dp), Arrangement.spacedBy(10.dp)) {
+                Text(if (l.size == 1) "تم حفظ الملف" else "تم حفظ ${l.size} ملفات", color = Color(0xFF6EDCA0), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text(l[0].name + if (l.size > 1) " و${l.size - 1} غيره" else "", fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 2)
+                Text("مكانه في «ملفاتي»: ${Engine.FOLDER_SHOWN}", color = Mist, fontSize = 14.sp)
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+                    WideButton("فتح الملف", Icons.Rounded.OpenInNew, Modifier.weight(1f)) {
+                        val i = Intent(Intent.ACTION_VIEW).setDataAndType(l[0].uri, l[0].mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                        try { ctx.startActivity(i); Nav.saved = null } catch (e: android.content.ActivityNotFoundException) { Nav.say("لا يوجد في الهاتف تطبيق يفتح هذا الملف", true) } }
+                    WideButton("إخفاء", null, Modifier.weight(.6f), primary = false) { Nav.saved = null }
+                }
+            }
+        }
+    }
+}
+

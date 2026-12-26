@@ -98,6 +98,31 @@ jobs:
         uses: actions/upload-artifact@v4
         with: { name: "out-${{ matrix.shard }}", path: out/, retention-days: 3, if-no-files-found: ignore }
 
+  # أندرويد 16 و17 في نفس الوقت مع الأجزاء الثلاثة: الحفظ وفتح الملف والتصوير والخيار الجديد
+  newer:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [36, 37]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: emu-apks, path: app/build/outputs/apk/ }
+      - name: Free disk
+        run: chmod +x ci-newer.sh; rm -rf out; mkdir -p out; sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: "${{ matrix.api }}", arch: x86_64, target: google_apis, profile: pixel_6, cores: 2, emulator-boot-timeout: 600, disk-size: 4096M, ram-size: 4096M, disable-animations: false, emulator-options: "-no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene", script: ./ci-newer.sh }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "out-api${{ matrix.api }}", path: out/, retention-days: 3, if-no-files-found: ignore }
+
   # بعد الأجزاء الثلاثة: نتأكدوا إنها نجحت كلها وإن ما فيش اختبار نقص، بعدين النشر وحفظ النتائج زي قبل
   # البطارية: نفس الملف اللي انبنى، في نفس الوقت مع الاختبارات. يوقف النشر لو التطبيق يصرف أكثر من النسخة اللي قبله
   battery:
@@ -131,7 +156,7 @@ jobs:
         with: { name: battery-json, path: "battery*.json\nbattery-note.txt", retention-days: 3, if-no-files-found: ignore }
 
   finish:
-    needs: [phone, build, test, battery]
+    needs: [phone, build, test, battery, newer]
     if: always()
     runs-on: ubuntu-latest
     steps:

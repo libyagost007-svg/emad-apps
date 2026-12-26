@@ -14,6 +14,8 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
@@ -69,7 +71,7 @@ object Tabs { var cur by mutableIntStateOf(0) }
 /** تبويب «مسح»: بطاقة مسح عريضة، وجنبها بطاقة المستندات الممسوحة. */
 @Composable fun ScanTab() {
     val docs = Store.docs; val n = docs.size
-    val scan = { Nav.go(Scr.Cam(Store.create(docs.firstOrNull()?.mode ?: Mode.COLOR))) }
+    val scan = { Nav.go(Scr.Cam(Store.create(docs.firstOrNull { !it.personal }?.mode?.takeIf { it != Mode.SCAN } ?: Mode.COLOR))) }
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 22.dp)) {
         Spacer(Modifier.height(18.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -123,7 +125,7 @@ object Pick {
     var askDel by remember { mutableStateOf(false) }
     BackHandler(Pick.on && !askDel) { Pick.stop() }
     LaunchedEffect(docs.size) { Pick.ids.removeAll { id -> docs.none { it.id == id } } }
-    val scan = { Nav.go(Scr.Cam(Store.create(docs.firstOrNull()?.mode ?: Mode.COLOR))) }
+    val scan = { Nav.go(Scr.Cam(Store.create(docs.firstOrNull { !it.personal }?.mode?.takeIf { it != Mode.SCAN } ?: Mode.COLOR))) }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF12305A), Night), endY = 900f))) {
         val hits = remember(find, docs.size) { if (find.isBlank()) docs.map { it to null } else docs.mapNotNull { d -> Search.match(d, find)?.let { d to it.ifEmpty { null } } } }
         val shown = hits.map { it.first }; val snip = hits.toMap()
@@ -250,6 +252,17 @@ object Pick {
                     Text(if (has) "زر يفتح رسالة جديدة فيها الملف مرفق، والموضوع اسم المستند" else "أوتلوك مش مثبّت في الهاتف، فالزر ما يطلعش حتى لو التفعيل شغّال", color = Mist, fontSize = 14.sp, lineHeight = 20.sp)
                 }
                 Spacer(Modifier.width(12.dp)); Switch(Prefs.outlook)
+            }
+        }
+        // الملفات المحفوظة قبل 2.5 في التنزيلات: ننقلوها لمجلد ناسخ (نقل بس، بلا حذف)
+        var old by remember { mutableIntStateOf(0) }; var moving by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { old = withContext(Dispatchers.IO) { Engine.oldSaved().size } }
+        Text("الملفات المحفوظة", Modifier.padding(top = 22.dp, start = 4.dp), color = Beam, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Column(Modifier.padding(top = 8.dp).clip(RoundedCornerShape(22.dp)).background(Deep).padding(18.dp, 14.dp), Arrangement.spacedBy(10.dp)) {
+            Text("تُحفظ الملفات في: ${Engine.FOLDER_SHOWN}", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            if (old > 0) {
+                Text("يوجد $old ${if (old == 1) "ملف محفوظ" else "ملفات محفوظة"} سابقًا في مجلد «ناسخ» داخل مجلد Download", color = Mist, fontSize = 14.sp)
+                WideButton("نقلها إلى مجلد ناسخ", Icons.Rounded.DriveFileMove, Modifier.fillMaxWidth(), busy = moving) { moving = true; Engine.scope.launchSafe({ moving = false }) { val n = Engine.moveOld(); old = Engine.oldSaved().size; Nav.say(if (n > 0) "تم نقل $n ${if (n == 1) "ملف" else "ملفات"} إلى مجلد ناسخ" else "تعذّر نقل الملفات", n == 0) } }
             }
         }
         Spacer(Modifier.weight(1f))

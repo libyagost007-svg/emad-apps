@@ -217,7 +217,7 @@ static void homography(const Quad& q, int W, int H, double* m) {
     double t[9] = {x1 - x0 + g * x1, x3 - x0 + h * x3, x0, y1 - y0 + g * y1, y3 - y0 + h * y3, y0, g, h, 1};
     for (int i = 0; i < 3; i++) { m[i * 3] = t[i * 3] / W; m[i * 3 + 1] = t[i * 3 + 1] / H; m[i * 3 + 2] = t[i * 3 + 2]; }
 }
-bool sc_warp(const uint8_t* s, int w, int h, int st, const Quad& q0, uint8_t* out, int W, int H, int ost) {
+bool sc_warp(const uint8_t* s, int w, int h, int st, const Quad& q0, uint8_t* out, int W, int H, int ost, bool cubic) {
     Quad q = q0; float cx = 0, cy = 0; for (auto& p : q.p) { cx += p.x / 4; cy += p.y / 4; } for (auto& p : q.p) { p.x += (cx - p.x) * .006f; p.y += (cy - p.y) * .006f; }
     double m[9]; homography(q, W, H, m);
     float area = 0; for (int i = 0; i < 4; i++) { P2 a = q.p[i], b = q.p[(i + 1) % 4]; area += a.x * b.y - b.x * a.y; }
@@ -225,6 +225,18 @@ bool sc_warp(const uint8_t* s, int w, int h, int st, const Quad& q0, uint8_t* ou
     bool fin = true; for (double v : m) if (!finiteBits(v)) fin = false;
     if (!fin || fabsf(area) / 2 < 64 * 64) { for (int y = 0; y < H; y++) memset(out + (size_t)y * ost, 255, (size_t)W * 4); return false; }
     float ratio = sqrtf(fabsf(area) / 2 / ((float)W * H)); int ss = ratio > 1.9f ? 3 : ratio > 1.25f ? 2 : 1;
+    if (cubic && ss == 1) { // «ممسوح ضوئيا»: تكبير وتسوية بمرشّح مكعّب (Catmull-Rom) يحافظ على حدّة الحروف الصغيرة بدل التنعيم الخطّي
+        auto wt = [](float t, float* k) { float t2 = t * t, t3 = t2 * t; k[0] = -.5f * t3 + t2 - .5f * t; k[1] = 1.5f * t3 - 2.5f * t2 + 1; k[2] = -1.5f * t3 + 2 * t2 + .5f * t; k[3] = .5f * t3 - .5f * t2; };
+        for (int y = 0; y < H; y++) { uint8_t* o = out + (size_t)y * ost;
+            for (int x = 0; x < W; x++, o += 4) { double X = x + .5, Y = y + .5; double d = 1 / (m[6] * X + m[7] * Y + m[8]);
+                float u = (float)((m[0] * X + m[1] * Y + m[2]) * d) - .5f, v = (float)((m[3] * X + m[4] * Y + m[5]) * d) - .5f; if (!finiteBits(u) || !finiteBits(v)) { u = 0; v = 0; } u = min(max(u, 0.f), w - 1.01f); v = min(max(v, 0.f), h - 1.01f);
+                int iu = (int)u, iv = (int)v; float ku[4], kv[4]; wt(u - iu, ku); wt(v - iv, kv); float acc[3] = {0, 0, 0};
+                for (int j = 0; j < 4; j++) { const uint8_t* row = s + (size_t)clampi(iv - 1 + j, 0, h - 1) * st; float a[3] = {0, 0, 0};
+                    for (int i = 0; i < 4; i++) { const uint8_t* p = row + clampi(iu - 1 + i, 0, w - 1) * 4; a[0] += p[0] * ku[i]; a[1] += p[1] * ku[i]; a[2] += p[2] * ku[i]; }
+                    acc[0] += a[0] * kv[j]; acc[1] += a[1] * kv[j]; acc[2] += a[2] * kv[j]; }
+                o[0] = (uint8_t)clampi((int)(acc[0] + .5f), 0, 255); o[1] = (uint8_t)clampi((int)(acc[1] + .5f), 0, 255); o[2] = (uint8_t)clampi((int)(acc[2] + .5f), 0, 255); o[3] = 255; } }
+        return true;
+    }
     for (int y = 0; y < H; y++) { uint8_t* o = out + (size_t)y * ost;
         for (int x = 0; x < W; x++, o += 4) { float r = 0, g = 0, b = 0;
             for (int j = 0; j < ss; j++) for (int i = 0; i < ss; i++) { double X = x + (i + .5) / ss, Y = y + (j + .5) / ss; double d = 1 / (m[6] * X + m[7] * Y + m[8]);
@@ -276,7 +288,7 @@ static void background(const uint8_t* im, int w, int h, int st, F bg[3], int& gw
 }
 static void cleanBorder(uint8_t* im, int w, int h, int st, int thr) {
     // بقايا الطاولة الملتصقة بحافة الورقة
-    int m = max(4, (int)(max(w, h) * .012f)); 
+    int m = min(max(4, (int)(max(w, h) * .012f)), min(w, h) / 2); if (m < 1) return; // صورة رفيعة جدا: ما فيش حافة، وكانت تكتب برا الذاكرة
     auto dark = [&](int x, int y) { uint8_t* p = im + (size_t)y * st + x * 4; return min(p[0], min(p[1], p[2])) < thr; }; auto wipe = [&](int x, int y) { uint8_t* p = im + (size_t)y * st + x * 4; p[0] = p[1] = p[2] = 255; };
     for (int side = 0; side < 4; side++) { int len = side < 2 ? w : h; vector<int> dep(len, 0);
         auto XY = [&](int i, int d, int& x, int& y) { if (side == 0) { x = i; y = d; } else if (side == 1) { x = i; y = h - 1 - d; } else if (side == 2) { x = d; y = i; } else { x = w - 1 - d; y = i; } };
@@ -285,8 +297,76 @@ static void cleanBorder(uint8_t* im, int w, int h, int st, int thr) {
                 int c = 0, k = 0; for (int j = max(0, i - m * 2); j < min(len, i + m * 2); j += 2) { k++; if (dep[j] != 0) c++; } d = c > k * 8 / 10 ? m : 0; }
             for (int j = 0; j < min(d + 2, m) && d; j++) { int x, y; XY(i, j, x, y); wipe(x, y); } } }
 }
+/** «ممسوح ضوئيا»: كأن الورقة دخلت ماسحة ضوئية. إضاءة متساوية بلا ما نغيّر لون الورقة ولا الصورة ولا الحبر:
+ *  نقدّروا الإضاءة (السطوع بس) على شبكة خشنة، ونقسموا عليها السطوع، ونفس النسبة للألوان الثلاثة (اللون يقعد زي ما هو).
+ *  المناطق المطبوعة الكبيرة (صورة شخصية، خانة ملوّنة) تتعرف من حوافها الحادة وشكلها المستطيل، وما تتحسبش ظل. */
+static void enhanceScan(uint8_t* im, int w, int h, int st) {
+    int c = max(16, max(w, h) / 40), gw = (w + c - 1) / c, gh = (h + c - 1) / c, n = gw * gh; F Lb(n);
+    for (int gy = 0; gy < gh; gy++) for (int gx = 0; gx < gw; gx++) { int hist[256] = {0}, k = 0;
+        for (int y = gy * c; y < min(h, (gy + 1) * c); y += 2) { const uint8_t* p = im + (size_t)y * st + (size_t)gx * c * 4; for (int x = gx * c; x < min(w, (gx + 1) * c); x += 2, p += 8) { hist[max(p[0], max(p[1], p[2]))]++; k++; } }
+        int t = k / 10, a = 0, v = 255; while (v > 0 && a + hist[v] <= t) a += hist[v--]; Lb[gy * gw + gx] = max(8, v); } // 90% من أقوى قناة: الورقة الملوّنة (صفراء، وردية) تقعد بلونها وما تتبيّضش
+    F Cl = Lb; closing(Cl, gw, gh, 6); F Wc(n, 0);
+    { F W(n, 0); vector<uint8_t> on(n, 0); vector<int> lab(n, -1), q;
+      for (int i = 0; i < n; i++) on[i] = Cl[i] / Lb[i] > 1.10f; // أغمق من الورقة حواليه بأكثر من 10%
+      for (int s0 = 0; s0 < n; s0++) { if (!on[s0] || lab[s0] >= 0) continue; q.clear(); q.push_back(s0); lab[s0] = s0; int x0 = gw, y0 = gh, x1 = -1, y1 = -1; int edges = 0, steep = 0;
+          for (size_t h0 = 0; h0 < q.size(); h0++) { int i = q[h0], x = i % gw, y = i / gw; x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y);
+              const int nb[4] = {x > 0 ? i - 1 : -1, x < gw - 1 ? i + 1 : -1, y > 0 ? i - gw : -1, y < gh - 1 ? i + gw : -1};
+              for (int k = 0; k < 4; k++) { int j = nb[k]; if (j < 0) continue; if (on[j]) { if (lab[j] < 0) { lab[j] = s0; q.push_back(j); } } else { edges++;
+                  // الخلية اللي على الحافة نصها ورق ونصها طباعة: نقارنوا كمان بالخلية اللي بعدها
+                  int x2 = x + (k == 0 ? -2 : k == 1 ? 2 : 0), y2 = y + (k == 2 ? -2 : k == 3 ? 2 : 0); float o = Lb[j]; if (x2 >= 0 && x2 < gw && y2 >= 0 && y2 < gh) o = max(o, Lb[y2 * gw + x2]);
+                  if ((o - Lb[i]) / max(o, 1.f) > .08f) steep++; } } }
+          long box = (long)(x1 - x0 + 1) * (y1 - y0 + 1);
+          // طباعة (صورة شخصية، خانة ملوّنة): شكلها مستطيل ولا حافتها حادة، ومش أكبر من ربع الصفحة. الظل ناعم وعريض
+          // حافتها حادة من أغلب الجهات (صورة، خانة مطبوعة). الظل ولا لون الورقة اللي يتبدّل جنب شريط فاتح: حافته ناعمة من أغلب الجهات
+          // ونزيد: ما تلمسش طرف الورقة (الظل يجي من برا، الصورة الشخصية داخل الورقة)
+          bool inside = x0 > 0 && y0 > 0 && x1 < gw - 1 && y1 < gh - 1;
+          bool content = inside && q.size() * 4 <= (size_t)n && q.size() * 3 >= (size_t)box && steep * 2 >= edges;
+          if (content) for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) W[y * gw + x] = 1; } // داخل الصورة كله (الوجه الفاتح زادة)
+      Wc.swap(W); }
+    blur5(Wc, gw, gh); blur5(Cl, gw, gh);
+    // الإضاءة الدقيقة: نفس خلفية «ملوّن» (تتبع ظل اليد وحافة ظل التلفون الحادة)، لكن نقسموا كل الألوان على أقوى قناة فيها، فلون الورقة يقعد
+    F bg[3]; int bw, bh; background(im, w, h, st, bg, bw, bh); int s = max(8, max(w, h) / 115);
+    F E((size_t)bw * bh, 0); bool edgy = false;
+    { F G((size_t)bw * bh); for (int i = 0; i < bw * bh; i++) G[i] = (bg[0][i] * 77 + bg[1][i] * 150 + bg[2][i] * 29) / 256;
+      for (int y = 0; y < bh; y++) for (int x = 0; x < bw; x++) { int i = y * bw + x; float c0 = max(G[i], 12.f);
+          float gx = fabsf(G[y * bw + min(x + 1, bw - 1)] - G[y * bw + max(x - 1, 0)]), gy = fabsf(G[min(y + 1, bh - 1) * bw + x] - G[max(y - 1, 0) * bw + x]);
+          if ((gx + gy) / c0 > .14f) { E[i] = 1; edgy = true; } }
+      if (edgy) { F t = E; for (int y = 0; y < bh; y++) for (int x = 0; x < bw; x++) { float m = 0; for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) m = max(m, t[clampi(y + dy, 0, bh - 1) * bw + clampi(x + dx, 0, bw - 1)]); E[y * bw + x] = m; } blur5(E, bw, bh); } }
+    int fw = (w + 1) / 2, fh = (h + 1) / 2; F fine;
+    if (edgy) { fine.assign((size_t)fw * fh, 0);
+        for (int y = 0; y < fh; y++) for (int x = 0; x < fw; x++) { int x0 = min(2 * x, w - 1), x1 = min(2 * x + 1, w - 1), y0 = min(2 * y, h - 1), y1 = min(2 * y + 1, h - 1);
+            const uint8_t *a = im + (size_t)y0 * st, *b = im + (size_t)y1 * st; float m = 0; for (int c = 0; c < 3; c++) m = max(m, (a[x0 * 4 + c] + a[x1 * 4 + c] + b[x0 * 4 + c] + b[x1 * 4 + c]) / 4.f); fine[(size_t)y * fw + x] = m; }
+        closing(fine, fw, fh, max(4, max(w, h) / 300)); blur5(fine, fw, fh); }
+    F srt = Cl; std::sort(srt.begin(), srt.end()); float ref = srt[(size_t)(n * .97f)]; const float T = 240, Top = 248;
+    // السطوع بعد الإضاءة، ونقطة السواد من الصفحة كلها (مش محلية)
+    vector<uint8_t> L((size_t)w * h); int hist[256] = {0};
+    for (int y = 0; y < h; y++) { uint8_t* p = im + (size_t)y * st; float fy = min(max((y + .5f) / c - .5f, 0.f), gh - 1.f); int j = min((int)fy, max(0, gh - 2)), j1 = min(j + 1, gh - 1); float v = fy - j;
+        for (int x = 0; x < w; x++, p += 4) { float fx = min(max((x + .5f) / c - .5f, 0.f), gw - 1.f); int i = min((int)fx, max(0, gw - 2)), i1 = min(i + 1, gw - 1); float u = fx - i;
+            auto lerp = [&](const F& A) { return (A[j * gw + i] * (1 - u) + A[j * gw + i1] * u) * (1 - v) + (A[j1 * gw + i] * (1 - u) + A[j1 * gw + i1] * u) * v; };
+            float wc = lerp(Wc), B;
+            { float by = min(max((y + .5f) / s - .5f, 0.f), bh - 1.f), bx = min(max((x + .5f) / s - .5f, 0.f), bw - 1.f); int bj = min((int)by, max(0, bh - 2)), bj1 = min(bj + 1, bh - 1), bi = min((int)bx, max(0, bw - 2)), bi1 = min(bi + 1, bw - 1); float bu = bx - bi, bv = by - bj;
+              auto at2 = [&](const F& A) { return (A[bj * bw + bi] * (1 - bu) + A[bj * bw + bi1] * bu) * (1 - bv) + (A[bj1 * bw + bi] * (1 - bu) + A[bj1 * bw + bi1] * bu) * bv; };
+              B = max(at2(bg[0]), max(at2(bg[1]), at2(bg[2])));
+              if (edgy) { float e = at2(E); if (e > .01f) { float f = fine[(size_t)min(y / 2, fh - 1) * fw + min(x / 2, fw - 1)]; if (f > B * .5f && f < B * 1.8f) B += (f - B) * e; } } }
+            if (wc > .01f) B += (lerp(Cl) - B) * min(1.f, wc); // داخل الصورة الشخصية والخانات الملوّنة: إضاءة الورق اللي حواليها، مش لونها هي
+            float g = Top / max(B, ref * .25f);
+            float r = p[0] * g, gg = p[1] * g, b = p[2] * g, mx = max(r, max(gg, b));
+            if (mx > 244) { float k = (244 + (mx - 244) * 11 / (11 + (mx - 244))) / mx; r *= k; gg *= k; b *= k; } // ركبة ناعمة: الأبيض ما يحترقش واللون ما يتبدلش
+            p[0] = (uint8_t)(r + .5f); p[1] = (uint8_t)(gg + .5f); p[2] = (uint8_t)(b + .5f); int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; L[(size_t)y * w + x] = l; hist[l]++;
+        } }
+    int lo = 0; { long a = 0, t = (long)w * h / 500; while (lo < 120 && a + hist[lo] <= t) a += hist[lo++]; } // 0.2% الأغمق = حبر
+    uint8_t lut[512]; for (int i = 0; i < 512; i++) { float v = (i - 128 - lo) / (float)(T - lo); v = v < 0 ? v * .3f : v; float o = 6 + v * (T - 6); lut[i] = (uint8_t)clampi((int)(o + .5f), 0, 255); }
+    // حدّة: قناع حدّة دقيق (نص بكسل) وثاني أعرض شوية، يشتغلوا بس على الحواف الحقيقية (مش حبيبات الكاميرا)
+    for (int y = 0; y < h; y++) { uint8_t* p = im + (size_t)y * st; const uint8_t *a = &L[(size_t)max(y - 1, 0) * w], *b = &L[(size_t)y * w], *cc = &L[(size_t)min(y + 1, h - 1) * w], *a2 = &L[(size_t)max(y - 2, 0) * w], *c2 = &L[(size_t)min(y + 2, h - 1) * w];
+        for (int x = 0; x < w; x++, p += 4) { int l = max(x - 1, 0), r = min(x + 1, w - 1), l2 = max(x - 2, 0), r2 = min(x + 2, w - 1);
+            int b1 = (a[l] + a[r] + cc[l] + cc[r] + 2 * (a[x] + cc[x] + b[l] + b[r]) + 4 * b[x]) >> 4;
+            int b2 = (a2[x] + c2[x] + b[l2] + b[r2] + a[l] + a[r] + cc[l] + cc[r] + 2 * (a[x] + cc[x] + b[l] + b[r]) + 4 * b[x] + 10) / 20;
+            int d1 = b[x] - b1, d2 = b[x] - b2; d1 = abs(d1) < 3 ? 0 : d1; d2 = abs(d2) < 4 ? 0 : d2; int d = d1 + d2 * 2 / 5;
+            int y0 = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8;
+            for (int k = 0; k < 3; k++) { int ch = p[k] - y0; int o = lut[clampi(y0 + d + 128, 0, 511)] + ch * 11 / 10; p[k] = (uint8_t)clampi(o, 0, 255); } } } // الألوان أحيى شوية (الكاميرا تبهّتها)
+}
 void sc_enhance(uint8_t* im, int w, int h, int st, int mode) {
-    if (mode == RAW) return; F bg[3]; int gw, gh; background(im, w, h, st, bg, gw, gh); int s = max(8, max(w, h) / 115);
+    if (mode == RAW) return; if (mode == SCAN) { enhanceScan(im, w, h, st); return; } F bg[3]; int gw, gh; background(im, w, h, st, bg, gw, gh); int s = max(8, max(w, h) / 115);
     // حافة ظل حادة (ظل التلفون أو اليد): الخلفية الخشنة تنعّمها فيطلع خط على الورقة.
     // نلقوا الخلايا اللي الخلفية فيها تتغيّر بقوة، وفيها بس نستعملوا خلفية دقيقة تحافظ على حافة الظل (إغلاق مورفولوجي بنصف الدقة).
     F E((size_t)gw * gh, 0); bool edgy = false;
@@ -387,6 +467,7 @@ bool sc_pdf(const vector<Page>& pg, const char* out, const std::u16string& title
     off[3] = ftell(f); fputs("3 0 obj\n<</Producer(Nasikh)/Title<FEFF", f); for (auto c : title) fprintf(f, "%04X", (unsigned)c); fputs(">>>\nendobj\n", f); off.resize(4 + pg.size() * S, 0);
     for (size_t i = 0; i < pg.size() && ok; i++) { const Page& p = pg[i]; int o = 4 + i * S; double L = 841.89, W = p.w >= p.h ? L : L * p.w / p.h, H = p.w >= p.h ? L * p.h / p.w : L;
         if (p.w < p.h ? fabs(p.h / (double)p.w - 1.4142) < .005 : fabs(p.w / (double)p.h - 1.4142) < .005) { W = p.w < p.h ? 595.28 : 841.89; H = p.w < p.h ? 841.89 : 595.28; }
+        if (p.mmw > 0 && p.mmh > 0) { double a = max(p.mmw, p.mmh) * 72 / 25.4, b = min(p.mmw, p.mmh) * 72 / 25.4; W = p.w >= p.h ? a : b; H = p.w >= p.h ? b : a; } // مقاس الوثيقة الحقيقي
         bool M = p.kind == 'M'; std::string mpath = M ? p.path + ".m.g4" : p.path, bpath = p.path + ".bg.jpg"; int bw = 0, bh = 0;
         if (M && !jpgSize(bpath, bw, bh)) { ok = false; break; }
         off[o] = ftell(f);

@@ -66,7 +66,9 @@ object Engine {
         scope.launch {
             try {
                 withContext(work) {
-                    val W = 2480; val H = 3508; val cw = 1011; val ch = 638 // 300 نقطة في البوصة
+                    // وثيقة شخصية: 400 نقطة في البوصة وكل وجه بـ«ممسوح ضوئيًا». غير هذا: 300 نقطة، بلا تعديل
+                    val hi = d.personal; val k = if (hi) 4f / 3 else 1f
+                    val W = (2480 * k).roundToInt(); val H = (3508 * k).roundToInt(); val cw = (1011 * k).roundToInt(); val ch = (638 * k).roundToInt()
                     val page = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888); page.eraseColor(android.graphics.Color.WHITE)
                     val cv = android.graphics.Canvas(page); val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
                     listOf(front, back).forEachIndexed { i, f ->
@@ -77,8 +79,8 @@ object Engine {
                         val s = Native.outSize(q, src.width, src.height, 1200, true)
                         if (s[1] > s[0]) q = FloatArray(8) { q[(it + 6) % 8] } // البطاقة عرضية دايما
                         val card = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888)
-                        check(Native.render(src, q, card, Mode.RAW.native, false, null)); src.recycle()
-                        val top = if (i == 0) 700 else 700 + ch + 380; val left = (W - cw) / 2
+                        check(Native.render(src, q, card, if (hi) Mode.SCAN.native else Mode.RAW.native, false, null)); src.recycle()
+                        val top = ((if (i == 0) 700 else 700 + 638 + 380) * k).roundToInt(); val left = (W - cw) / 2
                         cv.drawBitmap(card, null, android.graphics.Rect(left, top, left + cw, top + ch), paint); card.recycle(); f.delete()
                     }
                     write(p.src, page, 92); page.recycle(); p.raw.delete()
@@ -102,10 +104,10 @@ object Engine {
             val size = withContext(work) {
                 if (p.token != t) return@withContext null
                 if (p.raw.exists()) {
-                    val b = upright(p.raw, 3700)
-                    write(p.src, b, 88); b.recycle(); p.raw.delete()
+                    val b = upright(p.raw, 4096)
+                    write(p.src, b, 95); b.recycle(); p.raw.delete() // الأصل بجودة عالية: كل تفصيلة في الصورة تقعد للمعالجة
                 }
-                val src = upright(p.src, 3700)
+                val src = upright(p.src, if (p.card) 4700 else 4096)
                 if (!p.plain && brightness(src) < 26) { src.recycle(); throw Dark() }
                 if (q == null) {
                     val r = Native.detect(src)
@@ -117,9 +119,10 @@ object Engine {
                 }
                 val px = pixels(q!!, rot, src.width, src.height)
                 val s = if (p.plain) { val o = if (rot % 2 == 0) intArrayOf(src.width, src.height) else intArrayOf(src.height, src.width); val k = minOf(1f, mode.long.toFloat() / max(o[0], o[1])); intArrayOf(maxOf(16, (o[0] * k).roundToInt()), maxOf(16, (o[1] * k).roundToInt())) }
-                    else Native.outSize(px, src.width, src.height, mode.long, mode == Mode.BW)
+                    else Native.outSize(px, src.width, src.height, if (p.card && mode == Mode.SCAN) 4700 else mode.long, mode == Mode.BW)
                 val dst = Bitmap.createBitmap(s[0], s[1], Bitmap.Config.ARGB_8888)
-                check(Native.render(src, px, dst, mode.native, !p.card && !p.plain, mask(p.strokes, rot, s[0], s[1])))
+                // صفحة بطاقة بـ«ممسوح ضوئيًا»: كل وجه تعالج لوحده وقت التجميع، فالصفحة ما تتعالجش مرة ثانية
+                check(Native.render(src, px, dst, if (p.card && mode == Mode.SCAN) Mode.RAW.native else mode.native, !p.card && !p.plain, mask(p.strokes, rot, s[0], s[1])))
                 val bw = mode == Mode.BW
                 p.mrcMask.delete(); p.mrcBg.delete()
                 // ورقة كتابة ملونة ولا رمادي: نسخة بدقة عالية للـPDF «طبقتين» (أخف وأوضح)
@@ -128,7 +131,7 @@ object Engine {
                     if (max(o[0], o[1]) <= max(s[0], s[1])) null else Bitmap.createBitmap(o[0], o[1], Bitmap.Config.ARGB_8888).also { check(Native.render(src, px, it, mode.native, true, mask(p.strokes, rot, o[0], o[1]))) }
                 }.getOrNull() else null
                 src.recycle()
-                if (bw) { val tmp = File(d.dir, p.id + ".tmp"); check(Native.g4(dst, tmp.path)); check(tmp.renameTo(p.out(true))) } else write(p.out(false), dst, 64)
+                if (bw) { val tmp = File(d.dir, p.id + ".tmp"); check(Native.g4(dst, tmp.path)); check(tmp.renameTo(p.out(true))) } else write(p.out(false), dst, if (mode == Mode.SCAN) 92 else 64)
                 val k = 1500f / max(s[0], s[1])
                 val v = if (k < 1f) halfThen(dst, (s[0] * k).roundToInt(), (s[1] * k).roundToInt()) else dst
                 write(p.view, v, 84); if (v !== dst) v.recycle(); dst.recycle()
@@ -507,7 +510,8 @@ object Engine {
         return withContext(work) {
             val f = File(shareDir(), Namer.clean(title).ifEmpty { "مستند" } + ".pdf")
             // صفحة «طبقتين» لو موجودة (أخف وأوضح)، وإلا الصورة العادية
-            val paths = Array(ps.size) { val p = ps[it]; if (p.hasMrc) p.mrc.path else p.out().path }
+            // صفحة جواز: صفحة الـPDF بمقاسها الحقيقي (125×88 ملم)، فالدقة المكتوبة حقيقية والطباعة بنفس الحجم
+            val paths = Array(ps.size) { val p = ps[it]; (if (p.hasMrc) p.mrc.path else p.out().path) + if (p.doc.paper == "passport" && !p.card) "#mm=125x88" else "" }
             val wh = IntArray(ps.size * 2) { val p = ps[it / 2]; if (p.hasMrc) (if (it % 2 == 0) p.mw else p.mh) else if (it % 2 == 0) p.w else p.h }
             val ok = if (marks.isEmpty()) Native.pdf(paths, wh, f.path, title) else Native.pdfMarked(paths, wh, f.path, title, marks.toIntArray(), names.toTypedArray())
             check(ok) { if (lowSpace()) FULL else "ما قدرناش نكتبوا الملف، عاود المحاولة" }
@@ -542,16 +546,32 @@ object Engine {
     /** الملفات حسب اختيار المستخدم: PDF واحد، ولا صورة لكل صفحة. */
     suspend fun export(ds: List<Doc>, asImages: Boolean): List<File> = if (asImages) images(ds) else listOf(pdfOf(ds))
 
-    /** يحفظ الملفات في التنزيلات، مجلد «ناسخ» (أندرويد 10 فما فوق). */
-    suspend fun saveFiles(files: List<File>) = withContext(Dispatchers.IO) {
-        check(Build.VERSION.SDK_INT >= 29)
+    /** مجلد ناسخ الخاص: Documents/ناسخ في ذاكرة الهاتف (من 2.5؛ قبلها كان Download/ناسخ). */
+    val FOLDER = Environment.DIRECTORY_DOCUMENTS + "/ناسخ"
+    const val FOLDER_SHOWN = "مجلد «ناسخ» داخل مجلد Documents في الذاكرة الداخلية"
+    private val files get() = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+
+    /** يحفظ الملفات في مجلد ناسخ (أندرويد 10 فما فوق)، ويتأكد إن كل ملف موجود بحجمه الكامل. */
+    suspend fun saveFiles(files: List<File>): List<Saved> = withContext(Dispatchers.IO) {
+        check(Build.VERSION.SDK_INT >= 29); val out = mutableListOf<Saved>()
         for (f in files) {
             val mime = if (f.name.endsWith(".pdf")) "application/pdf" else "image/jpeg"
-            val v = ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, f.name); put(MediaStore.Downloads.MIME_TYPE, mime); put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/ناسخ"); put(MediaStore.Downloads.IS_PENDING, 1) }
-            val r = app.contentResolver; val u = checkNotNull(r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)) { "ما قدرناش نفتح مجلد التنزيلات" }
-            try { checkNotNull(r.openOutputStream(u)).use { o -> f.inputStream().use { it.copyTo(o) } }; r.update(u, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null) } catch (e: Throwable) { r.delete(u, null, null); throw if (lowSpace()) IllegalStateException(FULL) else e }
+            val v = ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, f.name); put(MediaStore.MediaColumns.MIME_TYPE, mime); put(MediaStore.MediaColumns.RELATIVE_PATH, FOLDER); put(MediaStore.MediaColumns.IS_PENDING, 1) }
+            val r = app.contentResolver; val u = checkNotNull(r.insert(this@Engine.files, v)) { "تعذّر فتح مجلد ناسخ" }
+            try { checkNotNull(r.openOutputStream(u)).use { o -> f.inputStream().use { it.copyTo(o) } }; r.update(u, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null) } catch (e: Throwable) { r.delete(u, null, null); throw if (lowSpace()) IllegalStateException(FULL) else e }
+            // نتأكدوا إن الملف فعلا موجود بحجمه، وناخذوا اسمه الحقيقي (لو فيه ملف بنفس الاسم، أندرويد يزيد «(1)»)
+            val (name, len) = r.query(u, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) to c.getLong(1) else null } ?: (null to 0L)
+            if (name == null || len != f.length()) { r.delete(u, null, null); error("لم يكتمل حفظ الملف، أعد المحاولة") }
+            out.add(Saved(name, u, mime))
         }
+        out
     }
+
+    /** الملفات اللي حفظتها نسخ قبل 2.5 في Download/ناسخ (وما زالت ملك التطبيق). */
+    fun oldSaved(): List<Uri> = runCatching { app.contentResolver.query(files, arrayOf(MediaStore.MediaColumns._ID), "${MediaStore.MediaColumns.RELATIVE_PATH} = ? OR ${MediaStore.MediaColumns.RELATIVE_PATH} = ?", arrayOf(Environment.DIRECTORY_DOWNLOADS + "/ناسخ/", Environment.DIRECTORY_DOWNLOADS + "/ناسخ"), null)?.use { c -> buildList { while (c.moveToNext()) add(android.content.ContentUris.withAppendedId(files, c.getLong(0))) } } }.getOrNull() ?: listOf()
+
+    /** ينقل الملفات القديمة لمجلد ناسخ الجديد (نقل بس، ما يمسح شي). يرجع عدد اللي انتقلوا. */
+    suspend fun moveOld(): Int = withContext(Dispatchers.IO) { var n = 0; for (u in oldSaved()) runCatching { if (app.contentResolver.update(u, ContentValues().apply { put(MediaStore.MediaColumns.RELATIVE_PATH, FOLDER) }, null, null) > 0) n++ }; n }
 
     /** يحفظ الملفات في مجلد اختاره المستخدم. */
     suspend fun saveFilesTo(tree: Uri, files: List<File>) = withContext(Dispatchers.IO) {

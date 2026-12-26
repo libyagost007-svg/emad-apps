@@ -85,8 +85,8 @@ object Share {
         Engine.scope.launchSafe({ busy = null }) {
             val files = Engine.export(ds, images)
             when (what) {
-                "save" -> { if (tree != null) Engine.saveFilesTo(tree, files) else Engine.saveFiles(files); close()
-                    Nav.say(when { tree != null -> "انحفظ في المجلد اللي اخترته"; images -> "انحفظت ${files.size} ${if (files.size == 1) "صورة" else "صور"} في التنزيلات، مجلد «ناسخ»"; else -> "انحفظ في التنزيلات، مجلد «ناسخ»" }) }
+                "save" -> { if (tree != null) Engine.saveFilesTo(tree, files) else Nav.saved = Engine.saveFiles(files); close()
+                    if (tree != null) Nav.say("تم الحفظ في المجلد الذي اخترته") }
                 "more", "wa2" -> { close(); c.startActivity(Intent.createChooser(Engine.sendIntent(files, title), if (what == "wa2") "اختار واتساب الثاني" else title).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
                 else -> { close(); val i = Engine.sendIntent(files, title); i.component = comp; runCatching { c.startActivity(i) }.onFailure { c.startActivity(Intent.createChooser(Engine.sendIntent(files, title), title)) } }
             }
