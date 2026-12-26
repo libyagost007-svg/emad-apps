@@ -1,0 +1,7 @@
+# label=web api=34
+activeRoot pkg=ly.emad.qabas.test null=false
+activeWindow:
+windowCount=2
+window id=10 type=3 active=false pkg=com.android.systemui
+window id=12 type=1 active=true pkg=ly.emad.qabas.test
+takeScreenshot OK 1080x2400 black=0.013

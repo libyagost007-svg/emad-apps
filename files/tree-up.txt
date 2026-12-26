@@ -1,0 +1,1 @@
+connected api=34 out=/storage/emulated/0/Android/data/ly.emad.qabas/files

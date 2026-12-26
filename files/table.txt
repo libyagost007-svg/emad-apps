@@ -1,0 +1,9 @@
+label | tree_textNodes | tree_takeScreenshot | priv_textNodes | priv_shot_black
+plain | 11 | OK 1080x2400 black=0.000 | 11 | 0.000
+secure | 11 | OK 1080x2400 black=0.999 | 11 | 0.999
+senssec | 0 | OK 1080x2400 black=0.999 | 11 | 0.999
+sensonly | 0 | OK 1080x2400 black=0.000 | 11 | 0.000
+canvas | 0 | OK 1080x2400 black=0.000 | 0 | 0.000
+scanvas | 0 | OK 1080x2400 black=0.999 | 0 | 0.999
+web | 0 | OK 1080x2400 black=0.013 | 11 | 0.013
+sweb | 11 | OK 1080x2400 black=0.999 | 11 | 0.999
