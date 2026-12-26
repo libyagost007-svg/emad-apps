@@ -1,0 +1,71 @@
+Performing Streamed Install
+Success
+ Performing Streamed Install
+Success
+
+PASS settings open
+PASS the assistant was chosen by pressing alone
+   switches: nullnull
+PASS first time: frozen and read
+   not on the screen: ('نسخ الرقم',) ['تحويل الأموال', 'المستفيدون المحفوظون', 'متجر الزيتونة', '099123456780012', 'ورشة الساحل للصيانة', '088200417735006', 'هاتف الدعم', '0910000123', 'الآيبان', 'LY38 0210 0100 0000 1234 5678 9', 'التسليم يوم الأحد بعد الساعة العاشرة صباحًا. للاستفسار اتصل على 0920000456 أو أرسل إلى hello@example.com وسنرد عليك في اليوم نفسه.']
+   not on the screen: ('نسخ الرقم',) ['تحويل الأموال', 'المستفيدون المحفوظون', 'متجر الزيتونة', '099123456780012', 'ورشة الساحل للصيانة', '088200417735006', 'هاتف الدعم', '0910000123', 'الآيبان', 'LY38 0210 0100 0000 1234 5678 9', 'التسليم يوم الأحد بعد الساعة العاشرة صباحًا. للاستفسار اتصل على 0920000456 أو أرسل إلى hello@example.com وسنرد عليك في اليوم نفسه.']
+PASS first time: the number is on the clipboard, digit for digit
+   pasted: ['099123456780012']
+['versionCode=6', 'targetSdk=36', 'versionName=1.0.5']
+   switches: nullnull
+PASS opened in half a screen: frozen and read
+   not on the screen: ('نسخ الرقم',) ['تحويل الأموال', 'المستفيدون المحفوظون', 'متجر الزيتونة', '099123456780012', 'ورشة الساحل للصيانة', '088200417735006', 'هاتف الدعم', '0910000123', 'الآيبان', 'LY38 0210 0100 0000 1234 5678 9', 'التسليم يوم الأحد بعد الساعة العاشرة صباحًا. للاستفسار اتصل على 0920000456 أو أرسل إلى hello@example.com وسنرد عليك في اليوم نفسه.']
+   not on the screen: ('نسخ الرقم',) ['تحويل الأموال', 'المستفيدون المحفوظون', 'متجر الزيتونة', '099123456780012', 'ورشة الساحل للصيانة', '088200417735006', 'هاتف الدعم', '0910000123', 'الآيبان', 'LY38 0210 0100 0000 1234 5678 9', 'التسليم يوم الأحد بعد الساعة العاشرة صباحًا. للاستفسار اتصل على 0920000456 أو أرسل إلى hello@example.com وسنرد عليك في اليوم نفسه.']
+PASS opened in half a screen: the number is on the clipboard, digit for digit
+   pasted: ['099123456780012']
+   switches: nullnull
+PASS after a restart: frozen and read
+   not on the screen: ('نسخ الرقم',) ['تحويل الأموال', 'المستفيدون المحفوظون', 'متجر الزيتونة', '099123456780012', 'ورشة الساحل للصيانة', '088200417735006', 'هاتف الدعم', '0910000123', 'الآيبان', 'LY38 0210 0100 0000 1234 5678 9', 'التسليم يوم الأحد بعد الساعة العاشرة صباحًا. للاستفسار اتصل على 0920000456 أو أرسل إلى hello@example.com وسنرد عليك في اليوم نفسه.']
+   not on the screen: ('نسخ الرقم',) ['تحويل الأموال', 'المستفيدون المحفوظون', 'متجر الزيتونة', '099123456780012', 'ورشة الساحل للصيانة', '088200417735006', 'هاتف الدعم', '0910000123', 'الآيبان', 'LY38 0210 0100 0000 1234 5678 9', 'التسليم يوم الأحد بعد الساعة العاشرة صباحًا. للاستفسار اتصل على 0920000456 أو أرسل إلى hello@example.com وسنرد عليك في اليوم نفسه.']
+PASS after a restart: the number is on the clipboard, digit for digit
+   pasted: ['099123456780012']
+   switches: nullnull
+PASS after being killed: frozen and read
+   not on the screen: ('نسخ الرقم',) ['تحويل الأموال', 'المستفيدون المحفوظون', 'متجر الزيتونة', '099123456780012', 'ورشة الساحل للصيانة', '088200417735006', 'هاتف الدعم', '0910000123', 'الآيبان', 'LY38 0210 0100 0000 1234 5678 9', 'التسليم يوم الأحد بعد الساعة العاشرة صباحًا. للاستفسار اتصل على 0920000456 أو أرسل إلى hello@example.com وسنرد عليك في اليوم نفسه.']
+   not on the screen: ('نسخ الرقم',) ['تحويل الأموال', 'المستفيدون المحفوظون', 'متجر الزيتونة', '099123456780012', 'ورشة الساحل للصيانة', '088200417735006', 'هاتف الدعم', '0910000123', 'الآيبان', 'LY38 0210 0100 0000 1234 5678 9', 'التسليم يوم الأحد بعد الساعة العاشرة صباحًا. للاستفسار اتصل على 0920000456 أو أرسل إلى hello@example.com وسنرد عليك في اليوم نفسه.']
+PASS after being killed: the number is on the clipboard, digit for digit
+   pasted: ['099123456780012']
+Performing Streamed Install
+Success
+
+PASS still the phone's assistant after an update
+   switches: nullnull
+PASS after an update: frozen and read
+   not on the screen: ('نسخ الرقم',) ['تحويل الأموال', 'المستفيدون المحفوظون', 'متجر الزيتونة', '099123456780012', 'ورشة الساحل للصيانة', '088200417735006', 'هاتف الدعم', '0910000123', 'الآيبان', 'LY38 0210 0100 0000 1234 5678 9', 'التسليم يوم الأحد بعد الساعة العاشرة صباحًا. للاستفسار اتصل على 0920000456 أو أرسل إلى hello@example.com وسنرد عليك في اليوم نفسه.']
+   not on the screen: ('نسخ الرقم',) ['تحويل الأموال', 'المستفيدون المحفوظون', 'متجر الزيتونة', '099123456780012', 'ورشة الساحل للصيانة', '088200417735006', 'هاتف الدعم', '0910000123', 'الآيبان', 'LY38 0210 0100 0000 1234 5678 9', 'التسليم يوم الأحد بعد الساعة العاشرة صباحًا. للاستفسار اتصل على 0920000456 أو أرسل إلى hello@example.com وسنرد عليك في اليوم نفسه.']
+PASS after an update: the number is on the clipboard, digit for digit
+   pasted: ['099123456780012']
+PASS update 0: the assistant runs again by itself
+   seconds after the update: [1, 1, 1, 1, 1, 1, 1, 1] started again by the app: False
+PASS update 1: pressed at once
+   seconds after the update: [] started again by the app: False
+PASS update 2: the assistant runs again by itself
+   seconds after the update: [1, 1, 1, 1, 1, 1, 1, 1] started again by the app: False
+PASS update 3: pressed at once
+   seconds after the update: [] started again by the app: False
+PASS update 4: the assistant runs again by itself
+   seconds after the update: [1, 1, 1, 1, 1, 1, 1, 1] started again by the app: False
+PASS update 5: pressed at once
+   seconds after the update: [] started again by the app: False
+PASS update 6: the assistant runs again by itself
+   seconds after the update: [1, 1, 1, 1, 1, 1, 1, 1] started again by the app: False
+PASS update 7: pressed at once
+   seconds after the update: [] started again by the app: False
+PASS update 8: the assistant runs again by itself
+   seconds after the update: [1, 1, 1, 1, 1, 1, 1, 1] started again by the app: False
+PASS update 9: pressed at once
+   seconds after the update: [] started again by the app: False
+PASS update 10: the assistant runs again by itself
+   seconds after the update: [1, 1, 1, 1, 1, 1, 1, 1] started again by the app: False
+PASS update 11: pressed at once
+   seconds after the update: [] started again by the app: False
+   started again by the app: 0
+   left off by the phone after an update: 0 of 12
+PASS the phone's speech service was left alone
+PASS no crash
+
