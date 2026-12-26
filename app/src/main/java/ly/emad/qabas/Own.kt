@@ -98,7 +98,9 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
         /** After half a screen: a picture counts only when the screen stands still and no half of it is empty. */
         @Volatile var careful = false
         /** Called from the quick settings: their panel is asked to close before the picture that counts. */
-        @Volatile var shade = false; private var half = false; private var kept: Bitmap? = null; private val ui = android.os.Handler(android.os.Looper.getMainLooper()); private val net = Runnable { if (live?.shown != true) Keep.me?.last() }
+        @Volatile var shade = false
+        /** Their panel stands as still as a page does, and this page can get the screen's attention before it has gone: so long after the first picture two alike prove nothing. */
+        @Volatile var panel = 0L; private var half = false; private var kept: Bitmap? = null; private val ui = android.os.Handler(android.os.Looper.getMainLooper()); private val net = Runnable { if (live?.shown != true) Keep.me?.last() }
         private var before: IntArray? = null; private var tries = 0
         /** For the tests: how many pictures were put aside the last time. */
         @Volatile var aside = 0; private set
@@ -110,7 +112,8 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
             val p = before; val same = p != null && (w * h / 16 until w * h).count { kotlin.math.abs(p[it] - q[it]) > 10 } < w * h / 500
             fun dark(a: Int, e: Int) = (a * w until e * w).all { q[it] < 7 }
             val empty = dark(h * 62 / 100, h * 96 / 100) || dark(h * 6 / 100, h * 40 / 100)
-            if (!empty && (same || t - since > 1800) || same && tries >= 4 || tries >= 8) { careful = false; before = null; aside = tries; tries = 0; return false }; before = q; tries++; half = empty; return true }
+            val soon = t - since < panel
+            if (!soon && !empty && (same || t - since > 1800) || !soon && same && tries >= 4 || tries >= 8) { careful = false; panel = 0L; before = null; aside = tries; tries = 0; return false }; before = q; tries++; half = empty; return true }
         /** How often the frozen screen has come up. */
         @Volatile var shows = 0; private set }
 }

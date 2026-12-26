@@ -38,13 +38,13 @@ class Go : Activity() {
         // two quick presses are one: the second would only throw away the screen that was just frozen
         if (b == null && n == 0 && now() - last < 1300 || Sess.live?.let { it.shown && !it.empty } == true) { finish(); return }; last = now(); live = this; val held = Keep.held(app); val asks = P.way(app) == "ask"
         Track.add(app, (if (n == 0) "press" else "again $n") + (if (tile) " tile" else "") + (if (cut()) " half" else "") + " role=" + (if (held) 1 else 0) + " service=" + (if (Keep.me != null) 1 else 0) + (if (asks) " way=ask" else ""))
-        if (n > 0) { seen = n; if (intent.getBooleanExtra("brought", false)) Sess.live?.hide() else P.back(app, true) }; if (held && !asks) Keep.wake(app); if (n == 0) { Sess.careful = tile && held && !asks; Sess.shade = tile }
+        if (n > 0) { seen = n; if (intent.getBooleanExtra("brought", false)) Sess.live?.hide() else P.back(app, true) }; if (held && !asks) Keep.wake(app); if (n == 0) { Sess.careful = tile && held && !asks; Sess.shade = tile; Sess.panel = if (!tile) 0L else if (Build.VERSION.SDK_INT < 37) 1200L else 500L }
         if (intent.getBooleanExtra("other", false)) { other("no picture"); return }
         // opened in half a screen all the same: the half is given back first, and only when the app under it has the whole screen again is it frozen
         if (cut() && split()) return
         // from the quick settings: this page gets the screen's attention only when their panel has gone, however slow the phone is
         val wait = P.wait(app) + if (tile) 150 else 0
-        if (tile && n == 0 && !hasWindowFocus()) { setContentView(View(this)); free = { free = null; h.removeCallbacksAndMessages(null); go(200L, held, asks) }; h.postDelayed({ free?.invoke() }, 3000) } else go(wait.toLong(), held, asks) }
+        if (tile && n == 0 && !hasWindowFocus()) { setContentView(View(this)); free = { free = null; h.removeCallbacksAndMessages(null); go(if (Build.VERSION.SDK_INT < 37) 450L else 200L, held, asks) }; h.postDelayed({ if (free != null) { Sess.panel = 2600L; Track.add(app, "panel still open") }; free?.invoke() }, 3000) } else go(wait.toLong(), held, asks) }
     override fun onWindowFocusChanged(y: Boolean) { super.onWindowFocusChanged(y); if (y) free?.invoke() }
     private fun go(wait: Long, held: Boolean, asks: Boolean) { val app = applicationContext
         if (asks || !held) { if (n == 0) open(if (asks) Ask::class.java else Main::class.java) else { setContentView(View(this)); h.postDelayed({ if (!isFinishing) open(if (asks) Ask::class.java else Main::class.java) }, 500) }; return }
