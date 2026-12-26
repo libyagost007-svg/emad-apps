@@ -1,0 +1,67 @@
+CASE found only after a fresh look: BySelector [DESC='\Qصورة الورقة وزواياها\E']
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+SPEED paper screens: camera to corners 7082 ms, reading 14671 ms
+time a_from_camera_to_a_marked_pdf_and_back_after_closing 55.8 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+time b_undo_redo_original_tune_and_reset 36.7 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+time c_no_room_keeps_the_paper_as_it_is 28.5 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+CASE review: 7 doubtful of 54
+CASE clean text: إعلان إلى زبائننا الكرام/افتتاح الفرع الجديد لمتجر النسيم/يسرّنا دعوتكم إلى افتتاح فرعنا الثاني كلمةمصححة السبت/الموافق 2027/01/16 في شارع الزيتون كلمةمصححة رقم 27 يبدأ الحفل عند الساعة 5:30 مساءً ويستمر ثلاث ساعات تشمل عروض الافتتاح خصمًا قدره 15% على كل الأصناف وهدية لأول خمسين زائرًا من أصحاب البطاقات الذهبية/إدارة متجر النسيم
+time d_clean_document_with_review 29.5 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+time e_dark_paper_warns_first 23.7 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+time f_identity_papers_are_not_edited_on_the_photo 25.8 s
+time g_corners_turn_whole_and_stop 18.0 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+CASE found only after a fresh look: BySelector [TEXT='\Qصفحة 2 من 3\E']
+CASE found only after a fresh look: BySelector [TEXT='^.*\Qصفحة 2 من 2\E.*$']
+time h_several_pages 42.7 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+time i_full_phone_keeps_the_work_open 26.2 s
+time j_bad_files_and_no_camera 22.0 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+time k_copy_search_trash_and_erase 21.2 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+time l_share_is_marked_too 20.8 s
+CASE found only after a fresh look: BySelector [TEXT='\QChoose how\E']
+time m_english_dark 23.9 s
+LOOK small paper home: 5 touchable, problems []
+LOOK small start: 5 touchable, problems []
+LOOK small corners: 4 touchable, problems []
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+LOOK small way: 4 touchable, problems []
+LOOK small edit: 7 touchable, problems []
+LOOK small word: 11 touchable, problems []
+LOOK small tune: 18 touchable, problems []
+LOOK small export: 5 touchable, problems []
+LOOK small options: 6 touchable, problems []
+LOOK small review: 5 touchable, problems []
+time n_small_phone 29.5 s
+LOOK big paper home: 5 touchable, problems []
+LOOK big start: 5 touchable, problems []
+LOOK big corners: 4 touchable, problems []
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+LOOK big way: 4 touchable, problems []
+LOOK big edit: 7 touchable, problems []
+LOOK big word: 11 touchable, problems []
+LOOK big tune: 18 touchable, problems []
+LOOK big export: 5 touchable, problems []
+LOOK big options: 6 touchable, problems []
+LOOK big review: 5 touchable, problems []
+time o_double_text 31.8 s
+LOOK land corners: 4 touchable, problems []
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+LOOK land way: 4 touchable, problems []
+time p_sideways 22.7 s
+time q_home_screen_untouched_by_papers 10.4 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+time r_the_reported_word_in_a_small_photo 18.0 s
+time s_the_reported_word_in_a_cut_heading 13.3 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+time t_the_reason_can_be_copied_and_says_nothing_of_the_paper 21.2 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+time u_a_paper_opened_before_the_lock_is_locked_now 20.3 s
