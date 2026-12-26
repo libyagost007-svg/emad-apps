@@ -1,0 +1,58 @@
+name: Capture study
+on:
+  push: { branches: [capstudy] }
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: "capstudy-${{ github.ref_name }}", cancel-in-progress: true }
+env: { GH_TOKEN: "${{ github.token }}" }
+
+# Engineering study only — no signing, no release. It builds the debug + androidTest APKs,
+# then on Android 14/16/17 runs MechStudyTest: a third-party AccessibilityService (Tree)
+# reads the node tree and calls takeScreenshot() on self-made plain / FLAG_SECURE /
+# data-sensitive screens, with a privileged-shell and system-screenshot contrast.
+# Evidence is pushed to capstudy-out-<part>.
+jobs:
+  emu:
+    name: بناء نسخة المحاكي
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: |
+          chmod +x gradlew; mkdir -p a dev
+          ./gradlew --no-daemon -q -Pemu assembleDebug assembleDebugAndroidTest 2>&1 | grep -vE "^w: |^warning" | tee dev/build.txt | head -200; C=${PIPESTATUS[0]}
+          bash lab/pushout.sh emu dev; test $C = 0
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk a/; ls -la a
+      - uses: actions/upload-artifact@v4
+        with: { name: emu, retention-days: 3, path: a/ }
+
+  device:
+    name: دراسة · أندرويد ${{ matrix.rel }}
+    needs: emu
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: study34, api: 34,   rel: 14, gpu: swangle_indirect }
+          - { part: study36, api: 36,   rel: 16, gpu: swangle_indirect }
+          - { part: study37, api: 37.2, rel: 17 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: emu, path: a }
+      - name: Emulator (API ${{ matrix.api }})
+        env: { GPU: "${{ matrix.gpu }}" }
+        run: bash lab/emu.sh ${{ matrix.api }}
+      - name: Study (Android ${{ matrix.rel }})
+        run: bash lab/study.sh 1500
+      - if: always()
+        name: What it saw
+        run: |
+          cat dev/files/log.txt || true; head -60 dev/crash.txt || true
+          gzip -f dev/logcat.txt || true; [ $(stat -c %s dev/logcat.txt.gz) -lt 9000000 ] || rm -f dev/logcat.txt.gz
+          bash lab/pushout.sh ${{ matrix.part }} dev
+          test "$(cat dev/code)" = 0
