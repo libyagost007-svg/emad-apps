@@ -1,0 +1,2 @@
+MIDAD typed «نابتل»
+time a_tapsBecomeLetters 19.3 s
