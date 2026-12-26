@@ -52,4 +52,8 @@ public class CaseTest {
     /** The phone gives one picture and then no more: the good one is shown, or a word is said. */
     @Test public void x_noSecondPicture() { Go.Companion.setOnce(true); try { other("text"); sh("cmd statusbar add-tile " + ME + "/.Quick"); nap(1200); sh("cmd statusbar expand-settings"); nap(1500); sh("cmd statusbar click-tile " + ME + "/.Quick"); must("frozen all the same", 12000, () -> board() != null); shot("once-tile"); log("one picture only: " + line("picture")); shut();
         sh("settings put global force_resizable_activities 1"); nap(800); other("text"); half("Go"); must("something to see", 12000, () -> board() != null || !Kit.notice().isEmpty()); nap(800); shot("once-half"); log("one picture only, half: board=" + (board() != null) + " notice=" + Kit.notice()); } finally { Go.Companion.setOnce(false); sh("settings put global force_resizable_activities 0"); } }
+    /** A slow phone answers the first call late, when a second one is already on its way: the first answer stays, and this window is never its own picture. */
+    @Test public void y_twoCallsAtOnce() { other("text"); freeze(); Held b = new Held(ui(() -> board0())); ui(() -> { Keep.Companion.getMe().call(); return 0; }); nap(3500); assertTrue("the same board stays", ui(() -> board0() == b.v)); assertEquals("second answer", true, line("second answer").length() > 0); stroke("a1"); assertEquals("099123456780012", target()); shut();
+        other("text,secure"); icon(); notice("SHUT"); ui(() -> { Keep.Companion.getMe().call(); return 0; }); nap(3500); assertEquals("SHUT", Kit.notice()); assertNull(board()); press("إغلاق"); must("gone", 5000, () -> Kit.notice().isEmpty()); }
+    static class Held { final Board v; Held(Board b) { v = b; } }
 }

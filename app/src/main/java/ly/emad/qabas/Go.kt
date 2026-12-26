@@ -57,7 +57,7 @@ class Go : Activity() {
         if (Keep.me == null) { if (now() - since > PATIENCE) other("service off") else { if (now() - since > 700) wait(true); ask(100, since) } }
         else if (sign != null) { wait(false); ask(120, since) }
         else if (Build.VERSION.SDK_INT < 37) { called = true; finish(); call(0, app) }
-        else { val s = Sess.shows; if (showAssist(Bundle())) { called = true; h.postDelayed({ if (Sess.shows != s) finish() else if (now() - since > PATIENCE) other("nothing shown") else { called = false; ask(0, since) } }, 1500) } else if (now() - since > PATIENCE) other("call refused") else ask(150, since) } } }, ms) }
+        else { val s = Sess.shows; if (showAssist(Bundle().apply { putBoolean("icon", true) })) { called = true; h.postDelayed({ if (Sess.shows != s) finish() else if (now() - since > PATIENCE) other("nothing shown") else { called = false; ask(0, since) } }, 2500) } else if (now() - since > PATIENCE) other("call refused") else ask(150, since) } } }, ms) }
     /** A small sign while the phone is still starting the assistant. It is taken away before the picture. */
     private fun wait(y: Boolean) { if (y == (sign != null)) return; if (!y) { sign = null; setContentView(View(this)); return }; Look.init(this)
         val v = Look.text(this, "يبدأ «قَبَس»…", 15f, Look.med, Look.PEARL).apply { background = Look.round(Look.DEEP or (0xFF shl 24), resources.displayMetrics.density * 22, Look.HAIR, 2); val p = (resources.displayMetrics.density * 18).toInt(); setPadding(p, p * 2 / 3, p, p * 2 / 3) }
@@ -101,7 +101,7 @@ class Go : Activity() {
         private var word: android.widget.Toast? = null
         private fun page(app: Context, i: Intent) { if (!shut) runCatching { app.startActivity(i.setClass(app, Go::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) } }
         /** Up to Android 16: the assistant is called with no page in front. */
-        private fun call(ms: Long, app: Context, tries: Int = 0) { ui.postDelayed({ val s = Sess.shows; Keep.me?.call(); ui.postDelayed({ if (Sess.shows == s) { if (tries == 0) call(0, app, 1) else { Track.add(app, "call without an answer"); page(app, Intent().putExtra("other", true)) } } }, 1500) }, ms) }
+        private fun call(ms: Long, app: Context, tries: Int = 0) { ui.postDelayed({ val s = Sess.shows; Keep.me?.call(); ui.postDelayed({ if (Sess.shows == s) { if (tries == 0) call(0, app, 1) else { Track.add(app, "call without an answer"); page(app, Intent().putExtra("other", true)) } } }, 2500) }, ms) }
         /** Once more from the start, on its own and without the half. Up to Android 16 no page is needed at all. From Android 17, should the phone not let a page come back, the assistant itself comes to the front and brings it. */
         private fun again(app: Context, n: Int, direct: Boolean) { seen = 0; if (direct && Build.VERSION.SDK_INT < 37 && Keep.me != null) { call(CLOSING, app); return }
             ui.postDelayed({ page(app, Intent().putExtra("again", n)); ui.postDelayed({ if (seen < n) { Track.add(app, "return refused"); P.back(app, false); val k = Keep.me; if (direct && k != null) k.bring(n) else page(app, Intent().putExtra("again", n)) } }, 900) }, CLOSING) }

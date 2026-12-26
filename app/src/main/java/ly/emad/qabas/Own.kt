@@ -63,7 +63,10 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     override fun onCreateContentView(): View = FrameLayout(context).also { root = it; it.layoutDirection = View.LAYOUT_DIRECTION_RTL }
     override fun onComputeInsets(o: Insets) { super.onComputeInsets(o); o.contentInsets.set(0, 0, 0, 0); o.touchableInsets = Insets.TOUCHABLE_INSETS_FRAME }
     override fun onShow(a: Bundle?, f: Int) {
-        super.onShow(a, f); ui.removeCallbacks(net); clear(); shown = true; setKeepAwake(false)
+        super.onShow(a, f)
+        // a second call, made while a slow phone was still answering the first: what is already there stays, or the picture would be of this very window
+        if (shown && !empty && a?.getBoolean("icon") == true) { shows++; Track.add(context, "second answer ignored"); return }
+        ui.removeCallbacks(net); clear(); shown = true; setKeepAwake(false)
         if (a?.getBoolean("last") == true) { val k = kept; kept = null; calm(); Go.leave(); if (k != null) { Track.add(context, "no better picture"); frozen(k) } else say(Words.LATE); return }
         a?.getString("tell")?.let { Track.add(context, "says $it"); say(Words.valueOf(it)); return }
         val n = a?.getInt("bring", 0) ?: 0; brought = n > 0; if (n > 0) { Track.add(context, "assistant brings the page"); runCatching { startAssistantActivity(Intent(context, Go::class.java).putExtra("again", n).putExtra("brought", true)) }.onFailure { Track.add(context, "refused too") }; root.postDelayed(late, 3500); return }
