@@ -1,0 +1,15 @@
+name: arm lab
+on: { push: { branches: [matn-lab06] } }
+permissions: { contents: read }
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { t: ["t10.py", "t9.py chat 8 arm 4", "t9.py photo 8 arm 4", "t9.py near 6 arm 4"] } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -q >/dev/null; sudo apt-get install -y -q clang libc++-dev libc++abi-dev fonts-freefont-ttf fonts-dejavu libraqm0 >/dev/null; pip install -q --break-system-packages opencv-python-headless numpy pillow onnxruntime fonttools
+          cp -r armlab /tmp/lab; cp paper/src/main/assets/m/*.onnx app/src/androidTest/assets/*.jpg /tmp/lab/; cd paper/src/main/cpp; F="-std=c++17 -O3 -ffast-math -fPIC -stdlib=libc++ -march=armv8-a"
+          for f in read edit doc page; do clang++ $F -c $f.cpp -o /tmp/$f.o & done; wait; clang++ $F -I. -c /tmp/lab/c2.cpp -o /tmp/c.o; clang++ -shared -stdlib=libc++ /tmp/{read,edit,doc,page,c}.o -o /tmp/lab/new.so -lpthread
+          clang++ $F -shared -I. /tmp/lab/wrap.cpp page.cpp -o /tmp/lab/page.so; cd /tmp/lab; uname -m; python3 ${{ matrix.t }} 2>&1 | grep -viE "warn|broadcast"
