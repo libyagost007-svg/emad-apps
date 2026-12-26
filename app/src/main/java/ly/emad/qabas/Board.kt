@@ -43,7 +43,7 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
         setOnApplyWindowInsetsListener { _, i -> val s = i.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout()); if (i.getInsets(android.view.WindowInsets.Type.tappableElement()).bottom == 0) edges(); val k = i.getInsets(android.view.WindowInsets.Type.ime()).bottom
             inTop = s.top; inLow = maxOf(s.bottom, k); (cross.layoutParams as LayoutParams).topMargin = s.top - c.dp(4); (bubble.layoutParams as LayoutParams).bottomMargin = maxOf(s.bottom, k) + c.dp(64); cross.requestLayout(); bubble.requestLayout(); if (!whole) { val tall = if (height > 0) height else (c as? android.app.Activity)?.windowManager?.currentWindowMetrics?.bounds?.height() ?: 9999; val low = tall < c.dp(560); ice.room(inTop + c.dp(if (low) 40 else 104), s.bottom + c.dp(if (low) 14 else 72)) }; post { place(false) }; i }
         idle(); scene.fail = { busy = false; if (!gone) { frame = frame ?: pendingBox(); mark(); pending = null; empty("تعذّرت قراءة النص") } }
-        scene.find { pending?.let { pending = null; take(it) } }
+        scene.find { pending?.let { pending = null; take(it) }; hunt() }
     }
     fun start() = ice.rise()
     override fun onAttachedToWindow() { super.onAttachedToWindow(); requestApplyInsets() }
@@ -51,7 +51,9 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     private var edged = false
     /** With the phone's swipe navigation, a stroke that starts at the edge would count as "back" and close everything. The phone honours a whole-height exclusion only while its bar is hidden. */
     private fun edges() { if (edged) return; edged = true; windowInsetsController?.let { it.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; it.hide(android.view.WindowInsets.Type.navigationBars()) } }
-    fun say(n: List<Node>) { if (n.isNotEmpty()) scene.say(n) { if (!busy && !moved && fixed == null && scene.rows != null) goal?.let { take(it, quiet = true) } } }
+    /** Every phone number on the screen gets its line by itself. */
+    private fun hunt() { scene.hunt(c.dp(9f)) { if (!gone) ice.links(scene.phones()) } }
+    fun say(n: List<Node>) { if (n.isNotEmpty()) scene.say(n) { if (!gone) ice.links(scene.phones()); if (!busy && !moved && fixed == null && scene.rows != null) goal?.let { take(it, quiet = true) } } }
     fun end() { gone = true; ice.stop(); scene.end(); Scene.pool.execute { } }
 
     // ---- choosing
@@ -83,6 +85,8 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
         scene.read(order(g.rows, rows)) { lines -> busy = false; if (me != turn || gone) return@read
             val all = ArrayList<Ref>(); val yes = ArrayList<Int>()
             for ((k, ws) in lines) { val at = all.size; for (w in ws) all += Ref(k, w); val b = ws.map { Box(it.x0, rows[k].t, it.x1, rows[k].b) }; for (i in Aim.words(g, b, { n -> ws[n].text.count { it.isDigit() } >= 2 }, dp)) yes += at + i }
+            // a touch on a number written in groups means all of it
+            if (g.how == Aim.How.TOUCH && yes.size == 1) all.getOrNull(yes[0])?.let { x -> scene.phone(x.row, yes[0])?.let { yes.clear(); yes += it.from; yes += it.to } }
             flat = all; if (yes.isEmpty()) { from = 0; till = -1; frame = clip(g.box); mark(); empty("لم يُعثر على نص هنا"); return@read }
             from = yes.min(); till = yes.max(); val pad = 7 * dp; val u = union().grow(pad, pad * .6f); frame = clip(if (keep) g.box else if (g.how == Aim.How.AREA) u.join(g.box) else u); mark(); if (!quiet) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); tell(g, !quiet)
             if (!quiet && !keep && g.how != Aim.How.AREA && P.quick(c) && sure && offers.isNotEmpty()) copy() }

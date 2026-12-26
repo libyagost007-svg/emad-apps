@@ -8,6 +8,9 @@ object Match {
     class Word(var text: String, val x0: Float, val x1: Float, val p: Float, var bad: Set<Int> = emptySet(), var alt: String? = null, var own: Boolean = false)
     class Fit(val from: Int, val to: Int, val like: Float, val spot: IntArray)
 
+    /** ".0910000123" as a line of Arabic means it: "0910000123.", or null when nothing is to be moved. */
+    fun tail(s: String, arabic: Boolean): String? { if (s.length < 3 || s[0] !in ".,:") return null; val n = s.substring(1); return if (n.any { it !in '0'..'9' && it !in "+-" } || !arabic && n.count { it in '0'..'9' } < 7) null else n + s[0] }
+
     /** Finds [seen] inside [full]; gaps at both ends of [full] cost nothing. */
     fun find(seen: String, full: String): Fit? {
         val a = StringBuilder(); val ai = ArrayList<Int>(); seen.forEachIndexed { i, c -> val p = Order.plain(c); if (p != '\u0000' && !(p == ' ' && (a.isEmpty() || a.last() == ' '))) { a.append(p); ai += i } }

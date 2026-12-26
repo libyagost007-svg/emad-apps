@@ -13,7 +13,8 @@ object Kind {
     private val libyan = Regex("(?<![A-Za-z0-9])LY(?:[ ]?\\d){23}(?![A-Za-z0-9])")
     /** The two check digits of a bank number prove the other ones. */
     fun proven(v: String): Boolean = v.length in 15..34 && v.all { it in '0'..'9' || it in 'A'..'Z' } && (v.drop(4) + v.take(4)).fold(0) { a, ch -> if (ch.isDigit()) (a * 10 + (ch - '0')) % 97 else (a * 100 + (ch - 'A' + 10)) % 97 } == 1
-    private val run = Regex("(?<![0-9A-Za-z.,:])(?:\\+|00)?\\(?\\d(?:$G{0,2}\\d)*\\)?(?![0-9A-Za-z])")
+    // a full stop or a colon before a number only belongs to it when digits stand before that too: "هاتف:091…" and a stop that is seen on its left side are plain numbers
+    private val run = Regex("(?<![0-9A-Za-z])(?<![0-9][.,:])(?:\\+|00)?\\(?\\d(?:$G{0,2}\\d)*\\)?(?![0-9A-Za-z])")
     private val date = Regex("(?<!\\d)(?:\\d{4}[/.\\-]\\d{1,2}[/.\\-]\\d{1,2}|\\d{1,2}[/.\\-]\\d{1,2}[/.\\-]\\d{4})(?!\\d)")
     private val money = Regex("(?<![0-9A-Za-z.,/])\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,3})?(?![0-9])|(?<![0-9A-Za-z.,/:])\\d+\\.\\d{1,3}(?![0-9.])")
     private val western = { c: Char -> when (c) { in '٠'..'٩' -> '0' + (c - '٠'); in '۰'..'۹' -> '0' + (c - '۰'); '٫' -> '.'; '٬' -> ','; else -> c } }
@@ -49,6 +50,12 @@ object Kind {
         for (m in money.findAll(s)) add(K.AMOUNT, m.range, m.value.replace(",", ""))
         return o.sortedBy { it.at.first }
     }
+    /** The phone numbers in one line of words: the first and the last word of each, and where it stands. */
+    class Spot(val from: Int, val to: Int, val x0: Float, val x1: Float, val clean: String)
+    fun spots(ws: List<Match.Word>): List<Spot> { val at = IntArray(ws.size); var n = 0; ws.forEachIndexed { i, w -> at[i] = n; n += w.text.length + 1 }
+        return all(ws.joinToString(" ") { it.text }).filter { it.k == K.PHONE }.mapNotNull { f -> val k = ws.indices.filter { at[it] <= f.at.last && at[it] + ws[it].text.length > f.at.first }; if (k.isEmpty()) return@mapNotNull null
+            val b = k.map { val w = ws[it]; val l = w.text.length.toFloat(); val p = maxOf(0, f.at.first - at[it]) / l; val q = minOf(w.text.length, f.at.last + 1 - at[it]) / l; val d = w.x1 - w.x0; if (w.text.any(Order::rtl)) w.x1 - q * d to w.x1 - p * d else w.x0 + p * d to w.x0 + q * d }
+            Spot(k.first(), k.last(), b.minOf { it.first }, b.maxOf { it.second }, f.clean) } }
     /** Two phone numbers written beside each other, with a space or a dash. */
     private fun split(t: String, at: Int, add: (K, IntRange, String) -> Unit): Unit? {
         val p = Regex("[^ \\-–]+").findAll(t).toList(); if (p.size < 2) return null; val q = p.map { phone(it.value.filter { c -> c in '0'..'9' || c == '+' }) }; if (q.count { it != null } < 2 || q.any { it == null }) return null

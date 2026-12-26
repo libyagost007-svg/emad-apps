@@ -24,9 +24,11 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
     private val runs = ArrayList<ValueAnimator>()
     init { contentDescription = "الشاشة المجمّدة" }
 
-    private fun run(ms: Long, a: Float, b: Float, end: () -> Unit = {}, f: (Float) -> Unit) { val v = ValueAnimator.ofFloat(a, b); v.duration = ms; v.interpolator = DecelerateInterpolator(1.6f); v.addUpdateListener { f(it.animatedValue as Float); invalidate() }; v.addListener(object : android.animation.AnimatorListenerAdapter() { override fun onAnimationEnd(x: android.animation.Animator) { f(b); runs -= v; end(); invalidate() } }); runs += v; v.start() }
-    fun rise() { run(300, 0f, DIM) { dim = it }; run(760, 0f, 1f) { light = it }; run(1500, 0f, 1f, { stars = 0f }) { stars = it } }
-    fun calm() { if (light > 0f) run(180, light, 0f) { light = it }; stars = 0f }
+    private fun run(ms: Long, a: Float, b: Float, end: () -> Unit = {}, f: (Float) -> Unit): ValueAnimator { val v = ValueAnimator.ofFloat(a, b); v.duration = ms; v.interpolator = DecelerateInterpolator(1.6f); v.addUpdateListener { f(it.animatedValue as Float); invalidate() }; v.addListener(object : android.animation.AnimatorListenerAdapter() { override fun onAnimationEnd(x: android.animation.Animator) { f(b); runs -= v; end(); invalidate() } }); runs += v; v.start(); return v }
+    fun rise() { run(300, 0f, DIM) { dim = it }; dawn = listOf(run(760, 0f, 1f) { light = it }, run(1500, 0f, 1f, { stars = 0f }) { stars = it }) }
+    /** The opening colours leave at the first touch, also when they are still coming: left running they would come up again over what he chose and stay there. */
+    private var dawn: List<ValueAnimator> = emptyList(); val glow get() = light
+    fun calm() { for (v in dawn) { v.removeAllUpdateListeners(); v.removeAllListeners(); v.cancel(); runs -= v }; dawn = emptyList(); if (light > 0f) run(180, light, 0f) { light = it }; stars = 0f; invalidate() }
     fun stop() { runs.toList().forEach { it.cancel() }; runs.clear() }
     override fun onDetachedFromWindow() { stop(); super.onDetachedFromWindow() }
     override fun onSizeChanged(w: Int, h: Int, a: Int, b: Int) { fit() }
@@ -48,6 +50,12 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
     fun home() { dry(); slide(0f) }
     private fun dry() { if (trail.isEmpty || wet < 1f || down) return; run(200, 1f, 0f, { if (!down) trail.reset() }) { if (!down) wet = it } }
 
+    /** Phone numbers on the screen, each with a thin line under it that grows from the left; seen while nothing is chosen. */
+    private class Line(val b: Box) { var q = 0f }
+    private var links: List<Line> = emptyList(); val lined get() = links.map { it.b }
+    fun links(l: List<Box>) { val was = links; links = l.map { b -> was.firstOrNull { it.b.cy == b.cy && kotlin.math.abs(it.b.l - b.l) + kotlin.math.abs(it.b.r - b.r) < b.h } ?: Line(b).also { x -> run(320, 0f, 1f) { x.q = it } } }; invalidate() }
+    private fun lines(c: Canvas) { p.style = Paint.Style.FILL; for (x in links) { val f = box(x.b); val h = 1.45f * d; val y = f.bottom - f.height() * .135f; p.color = -1; p.shader = LinearGradient(f.left, 0f, f.right, 0f, intArrayOf(0xFF35B0F6.toInt(), 0xFF3BCBD9.toInt(), 0xFF45F0AC.toInt()), null, Shader.TileMode.CLAMP); c.drawRect(f.left, y - h / 2, f.left + f.width() * x.q, y + h / 2, p) }; p.shader = null }
+
     private fun box(b: Box): RectF { val r = RectF(b.l, b.t, b.r, b.b); m.mapRect(r); return r }
     override fun onDraw(c: Canvas) {
         p.alpha = 255; p.shader = null; p.style = Paint.Style.FILL; c.drawColor(if (whole) Color.BLACK else 0xFFE9ECF3.toInt()); c.drawBitmap(pic, m, p)
@@ -58,7 +66,7 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
             halo(c, u, r, q); if (textual) { for (w in doubts) { val a = RectF(w); m.mapRect(a); p.style = Paint.Style.FILL; p.color = Skin.RED; c.drawRoundRect(a.left, a.bottom - 1.6f * d, a.right, a.bottom + .4f * d, d, d, p) }
                 ends?.let { (a, b) -> val h = endH * (k); val s = onScreen(a.x, a.y); val e = onScreen(b.x, b.y); knob(c, s.x, s.y + h, rtl); knob(c, e.x, e.y + h, !rtl) } } else corners(c, u, r, q)
         } else if (dim > 0) c.drawColor(alpha(0xFF000000.toInt(), dim))
-        if (light > 0) { wash(c); rim(c) }; if (stars > 0f) twinkle(c)
+        if (light > 0) { wash(c); rim(c) }; if (f == null && links.isNotEmpty()) lines(c); if (stars > 0f) twinkle(c)
         if (!trail.isEmpty && wet > 0f) ink(c)
     }
     private fun alpha(col: Int, a: Float) = (col and 0xffffff) or ((a.coerceIn(0f, 1f) * 255).toInt() shl 24)
