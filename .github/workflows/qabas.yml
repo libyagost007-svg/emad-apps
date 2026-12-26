@@ -3,7 +3,8 @@ on:
   push: { branches: [qabas] }
   workflow_dispatch:
 permissions: { contents: write }
-concurrency: { group: "qabas-${{ github.ref_name }}", cancel-in-progress: true }
+# rounds of single parts may run beside each other; only a full round takes the place of an older one
+concurrency: { group: "qabas-${{ contains(github.event.head_commit.message, '[part:') && github.run_id || github.ref_name }}", cancel-in-progress: true }
 env: { GH_TOKEN: "${{ github.token }}" }
 
 # «قَبَس» — freezes the screen, a stroke selects and copies (ly.emad.qabas), with its own signing key.

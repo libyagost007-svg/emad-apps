@@ -17,19 +17,23 @@ import android.widget.FrameLayout
 
 /** The way that needs no question each time: the app is the phone's digital assistant, and the phone itself hands it the picture and the words of the screen when he calls it. Nothing runs in between. */
 class Keep : VoiceInteractionService() {
-    override fun onReady() { super.onReady(); me = this
+    override fun onReady() { super.onReady(); me = this; Track.add(this, "service started"); Main.live?.let { m -> m.runOnUiThread { m.again() } }
         // he has just chosen it on the phone's own page: back to the page that says what is next
         val t = P.sent(this); if (t > 0) { P.sent(this, 0); if (System.currentTimeMillis() - t in 0..180_000) runCatching { startActivity(Intent(this, Main::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } }
-    override fun onShutdown() { me = null; super.onShutdown() }
+    override fun onShutdown() { me = null; Track.add(this, "service stopped by the phone"); super.onShutdown() }
     override fun onDestroy() { me = null; super.onDestroy() }
     fun call() { showSession(Bundle().apply { putBoolean("icon", true) }, VoiceInteractionSession.SHOW_WITH_ASSIST or VoiceInteractionSession.SHOW_WITH_SCREENSHOT) }
+    /** Comes to the front with nothing on it, and opens the page that calls: an assistant that is showing may always do that. */
+    fun bring(n: Int) { showSession(Bundle().apply { putInt("bring", n) }, 0) }
     companion object {
         @Volatile var me: Keep? = null; private set
         private var woken = -99_999L; private val ui = android.os.Handler(android.os.Looper.getMainLooper())
         /** After an update of the app Android 17 now and then leaves the assistant switched off, though it is still the chosen one, until a restart. A word that this very part of the app has changed makes the phone start it again. Nothing is done while it runs. */
-        fun wake(c: Context) { val app = c.applicationContext; if (me == null) ui.postDelayed({ val t = android.os.SystemClock.uptimeMillis(); if (me == null && t - woken > 6000 && runCatching { held(app) }.getOrDefault(false)) { woken = t; val n = android.content.ComponentName(app, Keep::class.java); val p = app.packageManager
+        fun wake(c: Context) { val app = c.applicationContext; if (me == null) ui.postDelayed({ val t = android.os.SystemClock.uptimeMillis(); if (me == null && t - woken > 6000 && runCatching { held(app) }.getOrDefault(false)) { woken = t; Track.add(app, "service woken"); val n = android.content.ComponentName(app, Keep::class.java); val p = app.packageManager
             runCatching { p.setComponentEnabledSetting(n, if (p.getComponentEnabledSetting(n) == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP) } } }, 2500) }
         fun held(c: Context) = c.getSystemService(RoleManager::class.java).let { it.isRoleAvailable(RoleManager.ROLE_ASSISTANT) && it.isRoleHeld(RoleManager.ROLE_ASSISTANT) }
+        /** Whether the phone's own setting names this app as the assistant that runs. */
+        fun active(c: Context) = runCatching { isActiveService(c, android.content.ComponentName(c, Keep::class.java)) }.getOrNull()
         /** From Android 17 the phone asks once whether the assistant may see the screen. true / false, or null where there is no such question. */
         fun sees(c: Context): Boolean? = if (Build.VERSION.SDK_INT < 37) null else runCatching { val k = Class.forName("android.app.voiceinteraction.VoiceInteractionManager"); k.getMethod("canReadScreenContext").invoke(c.getSystemService(k)) as Boolean || listOf("assist_screenshot_enabled", "assist_structure_enabled").all { android.provider.Settings.Secure.getInt(c.contentResolver, it, 0) == 1 } }.getOrNull()
         /** The phone's own switch for giving the assistant a picture. */
@@ -46,21 +50,31 @@ class Sessions : VoiceInteractionSessionService() { override fun onNewSession(a:
 /** The frozen screen, laid over whatever app he is in. */
 class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     private lateinit var root: FrameLayout; var board: Board? = null; private set; var shown = false; private set
-    private var nodes: List<Node> = emptyList(); private var blocked = false; private val late = Runnable { if (board == null && shown) say(if (Keep.sees(context) == false) Words.SEES else if (Keep.off(context)) Words.OFF else Words.LATE) }
+    private var nodes: List<Node> = emptyList(); private var blocked = false
+    /** Nothing on it yet: neither a picture nor a word. */
+    val empty get() = board == null && (!::root.isInitialized || root.childCount == 0)
+    /** The last picture that was put aside. Should no better one come, it is better than nothing. */
+    private var kept: Bitmap? = null
+    private val late: Runnable = Runnable { if (empty && shown) { val k = kept; if (k != null) { kept = null; calm(); Track.add(context, "no better picture"); frozen(k) } else { Track.add(context, "no picture"); say(if (Keep.sees(context) == false) Words.SEES else if (Keep.off(context)) Words.OFF else Words.LATE) } } }
     init { setTheme(R.style.Clear) }
     override fun onCreate() { super.onCreate(); live = this; Look.init(context); window.window?.let { w -> w.setDecorFitsSystemWindows(false); w.setBackgroundDrawable(null); w.attributes = w.attributes.also { it.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS; it.title = "qabas-board" }; w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING); w.statusBarColor = 0; w.navigationBarColor = 0; w.isNavigationBarContrastEnforced = false } }
     override fun onCreateContentView(): View = FrameLayout(context).also { root = it; it.layoutDirection = View.LAYOUT_DIRECTION_RTL }
     override fun onComputeInsets(o: Insets) { super.onComputeInsets(o); o.contentInsets.set(0, 0, 0, 0); o.touchableInsets = Insets.TOUCHABLE_INSETS_FRAME }
     override fun onShow(a: Bundle?, f: Int) {
-        super.onShow(a, f); shows++; clear(); shown = true; setKeepAwake(false)
+        super.onShow(a, f); val k = kept; kept = null; clear(); kept = k; shown = true; setKeepAwake(false)
+        val n = a?.getInt("bring", 0) ?: 0; if (n > 0) { Track.add(context, "assistant brings the page"); runCatching { startAssistantActivity(Intent(context, Go::class.java).putExtra("again", n)) }.onFailure { Track.add(context, "refused too") }; root.postDelayed(late, 3500); return }
+        shows++; Track.add(context, "shown flags=$f")
         // over the lock screen nothing is taken
         if (context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) { say(Words.LOCKED); return }
         if (f and SHOW_WITH_SCREENSHOT == 0) { say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }
         // with the phone's switch off no picture will come: that is said soon, otherwise the picture gets its time
         root.postDelayed(late, if (Keep.off(context) || Keep.sees(context) == false) 900 else 4000)
     }
-    override fun onHandleScreenshot(b: Bitmap?) { if (!careful || b == null) Go.leave(); root.removeCallbacks(late); if (!shown || root.childCount > 0) return; if (b == null) { careful = false; say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }; // the phone's own copy lives on the graphics chip: one plain copy is taken and that one is given back at once
-        val s = Reader.soft(b); if (s !== b) b.recycle(); if (careful) { if (moving(s)) { if (shade) runCatching { closeSystemDialogs() }; hide(); Go.more(); return }; Go.leave() }; if (blocked || Scene.dark(s)) { say(Words.SHUT); return }
+    override fun onHandleScreenshot(b: Bitmap?) { if (!careful || b == null) Go.leave(); root.removeCallbacks(late); if (!shown || root.childCount > 0) return; if (b == null) { calm(); Track.add(context, "empty picture"); say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }; // the phone's own copy lives on the graphics chip: one plain copy is taken and that one is given back at once
+        val s = Reader.soft(b); if (s !== b) b.recycle()
+        // this window stays, with nothing on it, until the picture that counts is here: it is the thing that can always say a word
+        if (careful) { if (moving(s)) { if (!half) { kept?.recycle(); kept = s }; root.postDelayed(late, 1600); Go.more(); return }; Go.leave() }; kept?.recycle(); kept = null; frozen(s) }
+    private fun frozen(s: Bitmap) { Go.leave(); if (blocked || Scene.dark(s)) { Track.add(context, "protected screen"); say(Words.SHUT); return }; Track.add(context, "frozen after $aside")
         val v = Board(context, s, this); board = v; root.addView(v, FrameLayout.LayoutParams(-1, -1)); v.start(); if (nodes.isNotEmpty()) v.say(nodes) }
     override fun onHandleAssist(s: AssistState) { val t = s.assistStructure ?: return; if (t.activityComponent?.packageName == context.packageName && t.activityComponent.className.endsWith(".Go")) return; val o = ArrayList<Node>(); var shut = false
         fun walk(n: AssistStructure.ViewNode, x: Float, y: Float, d: Int) { if (n.isAssistBlocked) { shut = true; return }; if (n.visibility != View.VISIBLE || d > 200 || o.size > 3000) return; val l = x + n.left; val u = y + n.top; val q = n.text; if (!q.isNullOrBlank() && n.width > 0 && n.height > 0) o += Node(q.toString().take(6000), l, u, l + n.width, u + n.height); for (i in 0 until n.childCount) walk(n.getChildAt(i), l - n.scrollX, u - n.scrollY, d + 1) }
@@ -68,7 +82,7 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
         if (shut && o.isEmpty()) blocked = true; if (!shown) return
         nodes = nodes + o; if (blocked && nodes.isEmpty() && board == null && root.childCount == 0) return; board?.say(nodes) }
     private fun say(w: Words) { Go.leave(); root.removeAllViews(); root.addView(Notice(context, w, this), FrameLayout.LayoutParams(-1, -1)) }
-    private fun clear() { root.removeCallbacks(late); board?.end(); board = null; nodes = emptyList(); blocked = false; root.removeAllViews() }
+    private fun clear() { root.removeCallbacks(late); kept?.recycle(); kept = null; board?.end(); board = null; nodes = emptyList(); blocked = false; root.removeAllViews() }
     override fun onHide() { shown = false; clear(); Scene.pool.execute { if (!shown) Reader.close() }; super.onHide() }
     override fun onDestroy() { if (live === this) live = null; board?.end(); super.onDestroy() }
     override fun onBackPressed() = hide()
@@ -79,18 +93,18 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     companion object { @Volatile var live: Sess? = null; private set
         /** After half a screen: a picture counts only when the screen stands still and no half of it is empty. */
         @Volatile var careful = false
-        /** Called from the quick settings: their panel is asked to close before the picture that counts. */
-        @Volatile var shade = false; private var before: IntArray? = null; private var tries = 0
+        private var half = false; private var before: IntArray? = null; private var tries = 0
         /** For the tests: how many pictures were put aside the last time. */
         @Volatile var aside = 0; private set
         private var since = 0L
+        private fun calm() { careful = false; before = null; tries = 0 }
         /** Two pictures exactly alike, or a video going on in a screen that has long come to rest. A half that is still black is waited for a little longer. */
         private fun moving(s: Bitmap): Boolean { val w = 270; val h = 600; val q = IntArray(w * h); Bitmap.createScaledBitmap(s, w, h, true).getPixels(q, 0, w, 0, 0, w, h); for (i in q.indices) q[i] = ((q[i] shr 16 and 255) + (q[i] shr 8 and 255) + (q[i] and 255)) / 3
             val t = android.os.SystemClock.uptimeMillis(); if (tries == 0) since = t
             val p = before; val same = p != null && (w * h / 16 until w * h).count { kotlin.math.abs(p[it] - q[it]) > 10 } < w * h / 500
             fun dark(a: Int, e: Int) = (a * w until e * w).all { q[it] < 7 }
             val empty = dark(h * 62 / 100, h * 96 / 100) || dark(h * 6 / 100, h * 40 / 100)
-            if (!empty && (same || t - since > 1800) || same && tries >= 4 || tries >= 8) { careful = false; before = null; aside = tries; tries = 0; return false }; before = q; tries++; return true }
+            if (!empty && (same || t - since > 1800) || same && tries >= 4 || tries >= 8) { careful = false; before = null; aside = tries; tries = 0; return false }; before = q; tries++; half = empty; return true }
         /** How often the frozen screen has come up. */
         @Volatile var shows = 0; private set }
 }

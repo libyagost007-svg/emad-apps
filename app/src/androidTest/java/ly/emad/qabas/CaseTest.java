@@ -2,6 +2,7 @@ package ly.emad.qabas;
 
 import static ly.emad.qabas.Kit.*;
 import static org.junit.Assert.*;
+import android.os.SystemClock;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import org.junit.*;
 import org.junit.runner.RunWith;
@@ -35,4 +36,17 @@ public class CaseTest {
     @Test public void r_blackPage() { other("black"); icon(); notice("SHUT"); }
     @Test public void s_bigLetters() { other("text"); sh("settings put system font_scale 1.3"); try { nap(5000); other("text"); freeze(); stroke("p3"); assertEquals("0910000123", target()); fits("board-big"); nap(900); shot("case-big-letters"); int[] p = at("para"); loop(p[0] - 8 * D, p[1] - 5 * D, p[0] + p[2] + 8 * D, p[1] + p[3] + 5 * D); fits("block-big"); shot("case-big-block"); } finally { shut(); sh("settings put system font_scale 1.0"); nap(1500); } }
     @Test public void t_manyTimes() { other("text"); for (int i = 0; i < 12; i++) { freeze(); stroke(i % 2 == 0 ? "a1" : "a2"); assertEquals(i % 2 == 0 ? "099123456780012" : "088200417735006", target()); sh("input keyevent 4"); closed(); } android.os.Debug.MemoryInfo m = new android.os.Debug.MemoryInfo(); nap(2500); Runtime.getRuntime().gc(); android.os.Debug.getMemoryInfo(m); log("memory after 12 rounds: " + m.getTotalPss() / 1024 + " MB"); assertTrue("" + m.getTotalPss(), m.getTotalPss() < 420_000); }
+    /** Chosen, but the phone does not run it: what his phone showed. No press may end on nothing. */
+    static void off() { sh("settings put secure voice_interaction_service none"); must("the assistant is off", 8000, () -> Keep.Companion.getMe() == null); }
+    static void on() { role(false); role(true); shut(); }
+    static String line(String w) { String r = ""; for (String l : Track.INSTANCE.read(C)) if (l.contains(w)) r = l; return r; }
+    /** The phone's own question for a picture, or our page behind it. */
+    static boolean asks() { return sh("dumpsys window windows").contains(ME + "/" + ME + ".Ask") || top().contains("ediaProjection"); }
+    @Test public void v_chosenButNotRunning() { other("text"); off(); try {
+            long t0 = SystemClock.uptimeMillis(); icon(); must("the other way", 9000, CaseTest::asks); log("icon with the assistant off: asks after " + (SystemClock.uptimeMillis() - t0) + " ms"); nap(2500); shot("off-icon"); assertTrue("still there: " + top(), asks()); sh("input keyevent 4"); nap(1200); shut();
+            other("text"); sh("cmd statusbar add-tile " + ME + "/.Quick"); nap(1200); sh("cmd statusbar expand-settings"); nap(1500); sh("cmd statusbar click-tile " + ME + "/.Quick"); must("the other way from the tile", 12000, CaseTest::asks); nap(1500); shot("off-tile"); sh("input keyevent 4"); nap(1200); shut();
+            sh("settings put global force_resizable_activities 1"); nap(800); other("text"); half("Go"); must("the page that says why", 12000, () -> top().contains(".Main")); nap(2500); shot("off-half"); assertEquals(Main.State.ASLEEP, ui(() -> Main.Companion.getLive().state())); whole("إعادة اختيار المساعد"); press("فحص التشغيل"); nap(1500); shot("off-check"); whole("نسخ النتيجة");
+            String r = ui(() -> Check.Companion.report(C)); log(r); assertTrue(r, r.contains("role=true service=false")); assertFalse("no word of the screen", r.contains("099123")); } finally { sh("settings put global force_resizable_activities 0"); sh("input keyevent 3"); on(); } }
+    /** A phone that lets no page come back from behind: the assistant itself brings it. */
+    @Test public void w_noReturnFromBehind() { sh("settings put global force_resizable_activities 1"); nap(800); Go.Companion.setShut(true); try { for (int i = 0; i < 3; i++) { other("text"); long t0 = SystemClock.uptimeMillis(); half("Go"); must("frozen", 15000, () -> board() != null); log("return refused, frozen after " + (SystemClock.uptimeMillis() - t0) + " ms: " + line("refused")); frozen(); stroke("a1"); assertEquals("099123456780012", target()); shot("refused-" + i); shut(); } } finally { Go.Companion.setShut(false); sh("settings put global force_resizable_activities 0"); } }
 }

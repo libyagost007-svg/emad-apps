@@ -29,55 +29,75 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 
-/** The icon. It shows no page of its own: the screen under it freezes. Up to Android 16 it steps aside and calls the assistant. From Android 17 the phone gives the picture only to a call from a page in front, so a page that shows nothing makes that call and leaves. */
+/** The icon. It shows no page of its own: the screen under it freezes. The phone's assistant takes the picture; from Android 17 only a call from a page in front gets one, so a page that shows nothing makes that call and leaves. It never leaves without something to see: the frozen screen, the phone's own question for a picture, or the page that says what is missing. */
 class Go : Activity() {
-    private val h = Handler(Looper.getMainLooper()); private var called = false; private var half: (() -> Unit)? = null
+    private val h = Handler(Looper.getMainLooper()); private var called = false; private var half: (() -> Unit)? = null; private var free: (() -> Unit)? = null; private var sign: View? = null
+    private val n get() = intent.getIntExtra("again", 0)
     override fun onEnterAnimationComplete() { super.onEnterAnimationComplete(); if (half != null) h.postDelayed({ half?.invoke() }, 80) }
-    override fun onCreate(b: Bundle?) { super.onCreate(b); val app = applicationContext
+    override fun onCreate(b: Bundle?) { super.onCreate(b); val app = applicationContext; val tile = intent.getBooleanExtra("tile", false)
         // two quick presses are one: the second would only throw away the screen that was just frozen
-        val n = intent.getIntExtra("again", 0); if (b == null && n == 0 && now() - last < 1300 || Sess.live?.shown == true) { finish(); return }; last = now(); live = this; val wait = P.wait(app) + if (intent.getBooleanExtra("tile", false)) 150 else 0; val held = Keep.held(app); val asks = P.way(app) == "ask"
-        if (n > 0) seen = n; if (held && !asks) Keep.wake(app)
+        if (b == null && n == 0 && now() - last < 1300 || Sess.live?.let { it.shown && !it.empty } == true) { finish(); return }; last = now(); live = this; val held = Keep.held(app); val asks = P.way(app) == "ask"
+        Track.add(app, (if (n == 0) "press" else "again $n") + (if (tile) " tile" else "") + (if (cut()) " half" else "") + " role=" + (if (held) 1 else 0) + " service=" + (if (Keep.me != null) 1 else 0) + (if (asks) " way=ask" else ""))
+        if (n > 0) seen = n; if (held && !asks) Keep.wake(app); if (n == 0) Sess.careful = tile && held && !asks
+        if (intent.getBooleanExtra("other", false)) { other("no picture"); return }
         // opened in half a screen all the same: the half is given back first, and only when the app under it has the whole screen again is it frozen
-        val tile = intent.getBooleanExtra("tile", false); if (n == 0) { Sess.careful = tile && held && !asks; Sess.shade = tile }; if (cut() && aside(n)) return
+        if (cut() && split()) return
         // from the quick settings: this page gets the screen's attention only when their panel has gone, however slow the phone is
-        if (tile && n == 0 && !hasWindowFocus()) { setContentView(View(this)); free = { free = null; h.removeCallbacksAndMessages(null); go(n, 200L, held, asks) }; h.postDelayed({ free?.invoke() }, 4000) } else go(n, wait.toLong(), held, asks) }
-    private var free: (() -> Unit)? = null
+        val wait = P.wait(app) + if (tile) 150 else 0
+        if (tile && n == 0 && !hasWindowFocus()) { setContentView(View(this)); free = { free = null; h.removeCallbacksAndMessages(null); go(200L, held, asks) }; h.postDelayed({ free?.invoke() }, 3000) } else go(wait.toLong(), held, asks) }
     override fun onWindowFocusChanged(y: Boolean) { super.onWindowFocusChanged(y); if (y) free?.invoke() }
-    private fun go(n: Int, wait: Long, held: Boolean, asks: Boolean) { val app = applicationContext
-        if (asks || !held) { val go = { called = true; finish(); startActivity(Intent(app, if (asks) Ask::class.java else Main::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) }; if (n == 0) go() else { setContentView(View(this)); h.postDelayed({ if (!isFinishing) go() }, 500) }; return }
-        if (Build.VERSION.SDK_INT < 37) { finish(); call(if (n > 0) 120 else wait, now(), app); return }
-        window.setDecorFitsSystemWindows(false); window.statusBarColor = 0; window.navigationBarColor = 0; window.isNavigationBarContrastEnforced = false; setContentView(View(this)); ask(if (n > 0) 120 else wait, now()) }
-    /** Asks until the frozen screen is really there: right after an update the phone can say yes and then show nothing. */
-    private fun ask(ms: Long, since: Long) { h.postDelayed({ if (!isFinishing && !called) { val n = Sess.shows; if (Keep.me != null && showAssist(Bundle())) { called = true; h.postDelayed({ if (Sess.shows != n || now() - since > PATIENCE) finish() else { called = false; ask(0, since) } }, 2500) } else if (now() - since < PATIENCE) ask(100, since) else { sorry(applicationContext); finish() } } }, ms) }
+    private fun go(wait: Long, held: Boolean, asks: Boolean) { val app = applicationContext
+        if (asks || !held) { if (n == 0) open(if (asks) Ask::class.java else Main::class.java) else { setContentView(View(this)); h.postDelayed({ if (!isFinishing) open(if (asks) Ask::class.java else Main::class.java) }, 500) }; return }
+        if (Build.VERSION.SDK_INT < 37 && Keep.me != null) { finish(); call(if (n > 0) 120 else wait, app); return }
+        window.setDecorFitsSystemWindows(false); window.statusBarColor = 0; window.navigationBarColor = 0; window.isNavigationBarContrastEnforced = false; if (sign == null) setContentView(View(this)); ask(if (n > 0) 120 else wait, now()) }
+    /** The next page is opened while this one is still in front, where no phone refuses it. */
+    private fun open(k: Class<*>) { called = true; half = null; h.removeCallbacksAndMessages(null); runCatching { startActivity(Intent(this, k).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) }.onFailure { Track.add(applicationContext, "page refused") }; finish() }
+    /** Asks until the frozen screen is really there: right after an update the phone can say yes and then show nothing. When it doesn't come, the other way takes the picture. */
+    private fun ask(ms: Long, since: Long) { h.postDelayed({ if (!isFinishing && !called) { val app = applicationContext
+        if (Keep.me == null) { if (now() - since > PATIENCE) other("service off") else { if (now() - since > 700) wait(true); ask(100, since) } }
+        else if (sign != null) { wait(false); ask(120, since) }
+        else if (Build.VERSION.SDK_INT < 37) { called = true; finish(); call(0, app) }
+        else { val s = Sess.shows; if (showAssist(Bundle())) { called = true; h.postDelayed({ if (Sess.shows != s) finish() else if (now() - since > PATIENCE) other("nothing shown") else { called = false; ask(0, since) } }, 1500) } else if (now() - since > PATIENCE) other("call refused") else ask(150, since) } } }, ms) }
+    /** A small sign while the phone is still starting the assistant. It is taken away before the picture. */
+    private fun wait(y: Boolean) { if (y == (sign != null)) return; if (!y) { sign = null; setContentView(View(this)); return }; Look.init(this)
+        val v = Look.text(this, "يبدأ «قَبَس»…", 15f, Look.med, Look.PEARL).apply { background = Look.round(Look.DEEP or (0xFF shl 24), resources.displayMetrics.density * 22, Look.HAIR, 2); val p = (resources.displayMetrics.density * 18).toInt(); setPadding(p, p * 2 / 3, p, p * 2 / 3) }
+        sign = v; setContentView(FrameLayout(this).apply { addView(v, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply { bottomMargin = (resources.displayMetrics.density * 96).toInt() }) }) }
+    /** The assistant gives nothing: the phone's own question for one picture works without it, and the settings page says what is wrong. */
+    private fun other(why: String) { val app = applicationContext; Track.add(app, "other way: $why"); android.widget.Toast.makeText(app, "لم يبدأ الهاتف تشغيل المساعد، فالالتقاط هذه المرة بسؤال.", android.widget.Toast.LENGTH_LONG).show(); open(Ask::class.java) }
     private fun cut() = isInMultiWindowMode || windowManager.let { val c = it.currentWindowMetrics.bounds; val m = it.maximumWindowMetrics.bounds; c.height() < m.height() * .92f || c.width() < m.width() * .92f }
+    /** In half a screen. Leaving it means coming back from behind, which only the running assistant may do on every phone. So whatever ends on the settings page opens it right here, in front. */
+    private fun split(): Boolean { val app = applicationContext; if (P.way(app) == "ask") return aside(false); if (!Keep.held(app)) { open(Main::class.java); return true }; if (Keep.me != null) return aside(true)
+        h.removeCallbacksAndMessages(null); free = null; called = true; halves++; val t = now(); wait(true); fun look() { h.postDelayed({ if (!isFinishing) { if (Keep.me != null) { called = false; if (!aside(true)) go(0, true, false) } else if (now() - t > PATIENCE) { Track.add(app, "service off, in half"); open(Main::class.java) } else look() } }, 100) }; look(); return true }
     /** Gives the half back and comes again alone. Leaving before the split has finished opening makes the phone complain in a message over the screen, so it opens and is closed at once. */
-    private fun aside(n: Int): Boolean { halves++; val app = applicationContext; val direct = Keep.held(app) && P.way(app) != "ask"; Sess.careful = direct; if (n >= 3) return false
-        h.removeCallbacksAndMessages(null); free = null; setContentView(View(this)); half = { half = null; finishAndRemoveTask(); again(app, n + 1, direct) }; h.postDelayed({ half?.invoke() }, 900); return true }
+    private fun aside(direct: Boolean): Boolean { halves++; val app = applicationContext; Sess.careful = direct; if (n >= 3) return false
+        h.removeCallbacksAndMessages(null); free = null; sign = null; setContentView(View(this)); val k = n + 1; half = { half = null; finishAndRemoveTask(); again(app, k, direct) }; h.postDelayed({ half?.invoke() }, 900); return true }
     /** Put into half a screen a moment after it opened. */
-    override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); if (half == null && !called && !isFinishing && cut()) aside(intent.getIntExtra("again", 0)) }
+    override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); if (half == null && !called && !isFinishing && cut()) split() }
     /** The split was still closing and put his app back in front of this page before it could ask: it comes again. */
-    private fun lost(): Boolean { val n = intent.getIntExtra("again", 0); if (n == 0 || n > 4 || called || half != null || isFinishing) return false; called = true; val app = applicationContext; finishAndRemoveTask(); again(app, n + 1, Keep.held(app) && P.way(app) != "ask"); return true }
+    private fun lost(): Boolean { if (n == 0 || n > 4 || called || half != null || isFinishing) return false; called = true; val app = applicationContext; val k = n + 1; Track.add(app, "put behind"); finishAndRemoveTask(); again(app, k, Keep.held(app) && P.way(app) != "ask"); return true }
     override fun onPause() { super.onPause(); lost() }
-    override fun onStop() { super.onStop(); val f = half; if (f != null) f() else if (!lost()) { if (!called && !isFinishing && intent.getIntExtra("again", 0) > 0) sorry(applicationContext); finish() } }
+    override fun onStop() { super.onStop(); val f = half; if (f != null) f() else if (!lost()) finish() }
     override fun onDestroy() { if (live === this) live = null; h.removeCallbacksAndMessages(null); super.onDestroy() }
     override fun finish() { super.finish(); @Suppress("DEPRECATION") overridePendingTransition(0, 0) }
-    companion object { @Volatile private var live: Go? = null; private var last = -9999L; private fun now() = android.os.SystemClock.uptimeMillis()
+    companion object { @Volatile private var live: Go? = null; private var last = -9999L; private fun now() = android.os.SystemClock.uptimeMillis(); private val ui = Handler(Looper.getMainLooper())
+        /** How long the assistant is waited for before the other way is taken. */
+        private const val PATIENCE = 4500L
+        /** Not before the split has finished closing: a page opened in the middle of that is put behind his app, and Android 14's own screen stumbled over it. */
+        private const val CLOSING = 600L
+        private var seen = 0
+        /** For the tests: how often it was put into half a screen, and a phone that lets no page come back from behind. */
+        @Volatile var halves = 0; private set
+        @Volatile var shut = false
         /** The picture is here: the empty page has done its work. */
         fun leave() { live?.finish() }
-        /** Right after an update or a restart the phone may still be starting the assistant: it is waited for, not missed. */
-        private fun call(ms: Long, since: Long, app: android.content.Context) { val h = Handler(Looper.getMainLooper()); h.postDelayed({ val k = Keep.me; if (k != null) { val n = Sess.shows; k.call(); h.postDelayed({ if (Sess.shows == n && now() - since < PATIENCE) Keep.me?.call() }, 2500) } else if (now() - since < PATIENCE) call(80, since, app) else sorry(app) }, ms) }
-        private const val PATIENCE = 14_000L
-        private var seen = 0
-        /** For the tests: how often it was put into half a screen. */
-        @Volatile var halves = 0; private set
-        /** Once more from the start, on its own and without the half. Should the phone not let it, the assistant is called directly. */
-        /** Not before the split has finished closing: a page opened in the middle of that is put behind his app, and Android 14's own screen stumbled over it. Up to Android 16 no page is needed at all. */
-        private const val CLOSING = 600L
-        private fun again(app: android.content.Context, n: Int, direct: Boolean) { val h = Handler(Looper.getMainLooper()); seen = 0; if (direct && Build.VERSION.SDK_INT < 37) { call(CLOSING, now(), app); return }
-            h.postDelayed({ runCatching { app.startActivity(Intent(app, Go::class.java).putExtra("again", n).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) }; if (direct) h.postDelayed({ if (seen < n) call(0, now(), app) }, 1200) }, CLOSING) }
+        private fun page(app: Context, i: Intent) { if (!shut) runCatching { app.startActivity(i.setClass(app, Go::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) } }
+        /** Up to Android 16: the assistant is called with no page in front. */
+        private fun call(ms: Long, app: Context, tries: Int = 0) { ui.postDelayed({ val s = Sess.shows; Keep.me?.call(); ui.postDelayed({ if (Sess.shows == s) { if (tries == 0) call(0, app, 1) else { Track.add(app, "call without an answer"); page(app, Intent().putExtra("other", true)) } } }, 1500) }, ms) }
+        /** Once more from the start, on its own and without the half. Up to Android 16 no page is needed at all. From Android 17, should the phone not let a page come back, the assistant itself comes to the front and brings it. */
+        private fun again(app: Context, n: Int, direct: Boolean) { seen = 0; if (direct && Build.VERSION.SDK_INT < 37 && Keep.me != null) { call(CLOSING, app); return }
+            ui.postDelayed({ page(app, Intent().putExtra("again", n)); ui.postDelayed({ if (seen < n) { Track.add(app, "return refused"); val k = Keep.me; if (direct && k != null) k.bring(n) else page(app, Intent().putExtra("again", n)) } }, 900) }, CLOSING) }
         /** The picture was taken while the screen was still moving: another one. */
-        fun more() { val g = live; if (g != null && !g.isFinishing) { g.called = false; g.h.removeCallbacksAndMessages(null); g.ask(340, now()) } else Handler(Looper.getMainLooper()).postDelayed({ Keep.me?.call() }, 340) }
-        private fun sorry(c: android.content.Context) { runCatching { android.widget.Toast.makeText(c, "لم يجهز «قَبَس» بعد. أعد المحاولة بعد لحظات.", android.widget.Toast.LENGTH_LONG).show() } } }
+        fun more() { val g = live; if (Build.VERSION.SDK_INT >= 37 && g != null && !g.isFinishing) { g.called = false; g.h.removeCallbacksAndMessages(null); g.ask(340, now()) } else ui.postDelayed({ Keep.me?.call() }, 340) } }
 }
 
 class Quick : TileService() {
