@@ -179,6 +179,7 @@ jobs:
         run: |
           rm -rf out; mkdir -p out; [ -d parts/out-phone ] && cp -r parts/out-phone/. out/; [ -d parts/out-build ] && cp -r parts/out-build/. out/
           [ -d parts/out-0 ] && cp -r parts/out-0/. out/
+          for a in 36 37; do [ -d parts/out-api$a ] && { mkdir -p out/api$a; cp -r parts/out-api$a/. out/api$a/; }; done
           for s in 1 2; do d=parts/out-$s; [ -d $d ] || continue; for f in $d/*; do b=$(basename "$f"); if [ -d "$f" ]; then mkdir -p "out/$b"; cp -r "$f"/. "out/$b/"; else cp "$f" "out/part$s-$b"; fi; done; done
           : > out/test-all.txt; for s in 0 1 2; do echo "=== part $s ===" >> out/test-all.txt; cat parts/out-$s/test.txt >> out/test-all.txt 2>/dev/null || echo "(missing)" >> out/test-all.txt; done
           V=$(cat /tmp/version.txt 2>/dev/null); echo "V=$V" >> "$GITHUB_ENV"
@@ -192,19 +193,20 @@ jobs:
             n=$(grep -oE "^OK \(([0-9]+) tests?\)" $t 2>/dev/null | grep -oE "[0-9]+"); GOT=$((GOT+${n:-0})); done
           cat parts/out-0/edge.txt 2>/dev/null | grep -E "^OK|FAIL|Error" || true
           if [ "$PARTIAL" != true ] || [ -d parts/out-0 ]; then [ "$(grep -c '^OK (' parts/out-0/edge.txt 2>/dev/null)" = 4 ] || { echo "::error::edge tests failed"; F=1; }; fi
+          for a in 36 37; do t=parts/out-api$a/test.txt; echo "--- Android api $a: $(cat parts/out-api$a/sdk.txt 2>/dev/null | tr '\n' ' ')"; tail -3 $t 2>/dev/null; grep -q "^OK (" $t 2>/dev/null && ! grep -q "FAILURES" $t || { echo "::error::tests failed on api $a"; F=1; }; done
           if [ ! -s ci_only.txt ] && [ "$PARTIAL" != true ]; then
             WANT=$(cat $(ls app/src/androidTest/java/ly/emad/nasikh/*.kt | grep -v EdgeTest) | grep -cE "@Test\b")
             echo "tests run in the 3 parts: $GOT of $WANT"; [ "$GOT" = "$WANT" ] || { echo "::error::the parts did not run every test"; F=1; }
           fi
           [ $F = 0 ]
       - name: Release guard (نفس المفتاح، رقم أعلى، arm64 بمحاذاة 16KB)
-        if: needs.phone.result == 'success' && needs.build.result == 'success' && needs.test.result == 'success' && needs.battery.result == 'success' && contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'nasikh' && !contains(github.event.head_commit.message, '[part:')
+        if: needs.phone.result == 'success' && needs.build.result == 'success' && needs.test.result == 'success' && needs.battery.result == 'success' && needs.newer.result == 'success' && contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'nasikh' && !contains(github.event.head_commit.message, '[part:')
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           python3 .github/tools/release-guard.py nasikh-v "/tmp/Nasikh-$V.apk"
           python3 .github/tools/abicheck.py "/tmp/Nasikh-$V.apk" | tee out/abi.txt; tail -1 out/abi.txt | grep -qx OK
       - name: Publish release (بس لو الاختبارات نجحت)
-        if: needs.phone.result == 'success' && needs.build.result == 'success' && needs.test.result == 'success' && needs.battery.result == 'success' && contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'nasikh' && !contains(github.event.head_commit.message, '[part:')
+        if: needs.phone.result == 'success' && needs.build.result == 'success' && needs.test.result == 'success' && needs.battery.result == 'success' && needs.newer.result == 'success' && contains(github.event.head_commit.message, '[apk]') && github.ref_name == 'nasikh' && !contains(github.event.head_commit.message, '[part:')
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release delete "nasikh-v$V" -y --cleanup-tag || true
