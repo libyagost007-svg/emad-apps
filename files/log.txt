@@ -1,0 +1,24 @@
+CASE found only after a fresh look: BySelector [TEXT='\Qمحفوظ\E']
+time a_storageFullWhileWriting 27.9 s
+CASE faults in a_storageFullWhileWriting: [SQLException 13, SQLException 13, SQLException 13, SQLException 13]
+time b_storageFullRetryButtonAndLeaving 17.0 s
+CASE faults in b_storageFullRetryButtonAndLeaving: [SQLException 13, SQLException 13, SQLException 13, SQLException 13, SQLException 13, SQLException 13, SQLException 13]
+time c_rotationAndRecreationKeepEverything 23.4 s
+CASE after leaving, saved within 574 ms
+time d_leavingTheAppSavesAtOnce 6.5 s
+time e_untouchedNewDocumentIsNotKept 26.2 s
+time f_oddTitles 3.8 s
+time g_clipboardEmptyOrPicture 9.2 s
+CASE cut of 1072499 letters: refused=true left=1072499
+time h_hugeCopySaysSoAndCutLosesNothing 10.0 s
+CASE a 3M document took a paste in 54 ms
+CASE found only after a fresh look: BySelector [TEXT='^.*\Qبلغ المستند حدّه: 3 ملايين حرف. لم يُضف ما زاد عنه.\E.*$']
+time i_documentLimit 10.2 s
+time j_nothingPrivateLeaks 10.5 s
+time k_shareOpensTheChooser 7.7 s
+time l_quickSwitchingBetweenDocuments 34.2 s
+time m_twoFingersAndKeysDoNotBreak 22.0 s
+CASE the list showed 24 new documents, slowest 125 ms
+time n_openingNeverFails 71.4 s
+time z_damagedDatabaseSaysSo 7.2 s
+CASE faults in z_damagedDatabaseSaysSo: [SQLException 26, SQLException 26, SQLException 26, SQLException 26, SQLException 26, SQLException 26]
