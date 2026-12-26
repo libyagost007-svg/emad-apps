@@ -29,6 +29,16 @@ class LogicTest {
         assertEquals(2, q(w("0910000123", 0f, 100f), w("-", 105f, 110f), w("0920000456", 120f, 220f)).size); assertEquals("099123456780012", q(w("099123456780012", 0f, 100f)).single().clean); assertTrue(q(w("48213", 0f, 100f), w("1,275.500", 110f, 200f), w("2027/03/14", 210f, 300f)).isEmpty()); assertTrue(q().isEmpty())
         val i = q(w("الآيبان", 500f, 600f), w("LY38", 0f, 40f), w("0210", 50f, 90f), w("0100", 100f, 140f), w("0000", 150f, 190f), w("1234", 200f, 240f), w("5678", 250f, 290f), w("9", 300f, 310f)).single(); assertEquals(1, i.from); assertEquals(7, i.to); assertEquals(0f, i.x0, .1f); assertEquals(310f, i.x1, .1f)
     }
+    /** Several numbers: which of them get their own copy, and the words that are left. */
+    @Test fun numbersAndWords() {
+        fun n(t: String) = Kind.numbers(Kind.all(t)).map { it.clean }
+        fun w(t: String) = Kind.words(t, Kind.numbers(Kind.all(t)).map { it.at })
+        val a = "شقة للبيع 3 غرف\nصور على واتساب\n0910000123\n0920000456واتس اب"; assertEquals(listOf("0910000123", "0920000456"), n(a)); assertEquals("شقة للبيع 3 غرف\nصور على واتساب\nواتس اب", w(a))
+        assertEquals("المبيعات\nالدعم", w("المبيعات 0910000123\nالدعم 094-0000456")); assertEquals("هاتف:", w("هاتف: 0910000123/0920000456")); assertEquals("", w("0910000123\n.0920000456")); assertEquals("اتصل على أو على", w("اتصل على 0910000123 أو على 0920000456"))
+        assertEquals(listOf("099123456780012", "48213"), n("الحساب 099123456780012 الزبون 48213 سنة 2027")); assertEquals("الحساب الزبون سنة 2027", w("الحساب 099123456780012 الزبون 48213 سنة 2027"))
+        assertEquals(listOf("48213", "48214"), n("الطلب 48213\nالطلب 48214")); assertEquals(listOf("1275.500", "80.250"), n("1,275.500 ثم 80.250")); assertEquals(listOf("0910000123"), n("0910000123 السعر 1,275.500")); assertEquals(listOf("LY38021001000000123456789", "0910000123"), n("LY38 0210 0100 0000 1234 5678 9\n0910000123"))
+        assertTrue(n("hello@example.com كلام").isEmpty()); assertEquals("راسلنا hello@example.com", w("راسلنا hello@example.com 0910000123"))
+    }
     @Test fun notPhones() {
         for (t in listOf("099123456780012", "0960000123", "091000012", "09100001234", "2027/03/14", "14-03-2027", "12:45", "10.0.0.138")) assertTrue(t + kinds(t), kinds(t).none { it.startsWith("PHONE") })
         assertEquals(listOf("ACCOUNT:099123456780012"), kinds("099123456780012")); assertEquals(listOf("ACCOUNT:099123456780012"), kinds("رقم الحساب 0991 2345 6780 012"))

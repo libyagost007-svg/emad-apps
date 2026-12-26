@@ -31,7 +31,7 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     private val edge = c.dp(13.5f); private val halo = c.dp(Skin.HALO).toInt(); private var inTop = 0; private var inLow = 0; private var textual = false; private var none = false
     private var goal: Aim.Goal? = null; private var frame: Box? = null; private var flat: List<Ref> = emptyList(); private var from = 0; private var till = -1
     private var offers: List<Offer> = emptyList(); private var active = 0; private var busy = false; private var pending: Aim.Goal? = null; private var gone = false; private var turn = 0
-    private var fixed: String? = null; private var moved = false
+    private var fixed: String? = null; private var moved = false; private var many: List<Offer> = emptyList(); private var words = ""; private val copied = HashSet<String>()
     /** For the tests: what is chosen now, and what would be copied. */
     val chosen get() = if (till < from) "" else join(); val target get() = offers.getOrNull(active)?.let { fixed ?: it.text } ?: ""; val sure get() = offers.getOrNull(active)?.bad?.isEmpty() ?: false; val own get() = till >= from && flat.subList(from, till + 1).all { it.w.own }; val ready get() = scene.rows != null && !busy; val said get() = offers.map { it.label }; var last = ""; private set; var trace = ""; private set
 
@@ -70,7 +70,7 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     @Suppress("ClickableViewAccessibility") override fun onTouchEvent(e: android.view.MotionEvent): Boolean { if (eat) { if (e.actionMasked != 2 || field != null || shut || kotlin.math.hypot(e.x - sx, e.y - sy) < c.dp(9f)) return true; eat = false; val q = android.view.MotionEvent.obtain(e.downTime, e.eventTime, 0, sx, sy, 0); ice.onTouchEvent(q); q.recycle() }; return ice.onTouchEvent(e) }
     private var shut = false
     private val waiting get() = busy || pending != null
-    override fun began() { turn++; moved = false; goal = null; pending = null; fixed = null; frame = null; from = 0; till = -1; offers = emptyList(); textual = false; ice.text(false); ice.select(null, emptyList(), emptyList(), null, true, 0f); hideKeys(); clear() }
+    override fun began() { turn++; moved = false; goal = null; pending = null; fixed = null; many = emptyList(); copied.clear(); frame = null; from = 0; till = -1; offers = emptyList(); textual = false; ice.text(false); ice.select(null, emptyList(), emptyList(), null, true, 0f); hideKeys(); clear() }
     /** Takes everything he could press off the screen. */
     private fun clear() { bar?.let { removeView(it) }; bar = null; card?.let { removeView(it) }; card = null; unmenu(); pills.removeAllViews(); pills.visibility = GONE }
     private fun unmenu() { menu?.let { removeView(it) }; menu = null }
@@ -89,7 +89,7 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
             if (g.how == Aim.How.TOUCH && yes.size == 1) all.getOrNull(yes[0])?.let { x -> scene.phone(x.row, yes[0])?.let { yes.clear(); yes += it.from; yes += it.to } }
             flat = all; if (yes.isEmpty()) { from = 0; till = -1; frame = clip(g.box); mark(); empty("لم يُعثر على نص هنا"); return@read }
             from = yes.min(); till = yes.max(); val pad = 7 * dp; val u = union().grow(pad, pad * .6f); frame = clip(if (keep) g.box else if (g.how == Aim.How.AREA) u.join(g.box) else u); mark(); if (!quiet) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); tell(g, !quiet)
-            if (!quiet && !keep && g.how != Aim.How.AREA && P.quick(c) && sure && offers.isNotEmpty()) copy() }
+            if (!quiet && !keep && g.how != Aim.How.AREA && many.size < 2 && P.quick(c) && sure && offers.isNotEmpty()) copy() }
     }
     private fun clip(b: Box) = Box(b.l.coerceAtLeast(0f), b.t.coerceAtLeast(0f), b.r.coerceAtMost(scene.shown.width.toFloat()), b.b.coerceAtMost(scene.shown.height.toFloat()))
     /** Top to bottom, and on one height from the right. */
@@ -113,10 +113,10 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     private fun tell(g: Aim.Goal, fresh: Boolean = true) {
         val t = join(); val bad = HashSet<Int>(); var at = 0; for (x in flat.subList(from, till + 1)) { for (i in x.w.bad) bad += at + i; at += x.w.text.length + 1 }
         // a bank number carries its own proof: read from a picture, it must pass it
-        val mine = flat.subList(from, till + 1).all { it.w.own }; val f = Kind.all(t); val o = ArrayList<Offer>()
-        for (x in f) { if (x.k == Kind.K.NUMBER && f.size > 1 || x.k == Kind.K.AMOUNT && f.any { it.k != Kind.K.AMOUNT }) continue; val q = if (x.k != Kind.K.IBAN || mine) bad.filter { it in x.at } else if (Kind.proven(x.clean)) emptyList() else x.at.toList(); val pos = if (q.isEmpty()) emptySet() else if (x.text.length == x.clean.length) q.map { it - x.at.first }.toSet() else places(x, q); if (o.none { it.text == x.clean }) o += Offer(name(x.k), sign(x.k), x.clean, x.k, pos) }
+        val mine = flat.subList(from, till + 1).all { it.w.own }; val f = Kind.all(t); val o = ArrayList<Offer>(); val nums = Kind.numbers(f).takeIf { l -> l.distinctBy { it.clean }.size > 1 } ?: emptyList()
+        for (x in f) { if (x !in nums && (x.k == Kind.K.NUMBER && f.size > 1 || x.k == Kind.K.AMOUNT && f.any { it.k != Kind.K.AMOUNT })) continue; val q = if (x.k != Kind.K.IBAN || mine) bad.filter { it in x.at } else if (Kind.proven(x.clean)) emptyList() else x.at.toList(); val pos = if (q.isEmpty()) emptySet() else if (x.text.length == x.clean.length) q.map { it - x.at.first }.toSet() else places(x, q); if (o.none { it.text == x.clean }) o += Offer(name(x.k), sign(x.k), x.clean, x.k, pos) }
         val only = f.size == 1 && t.trim().length - f[0].text.length <= 2; if (!only) o += Offer(if (o.isEmpty()) "النص المحدّد" else "النص كله", R.drawable.s_text, t, null, bad)
-        val main = o.indexOfFirst { it.k == Kind.K.PHONE }.takeIf { it >= 0 } ?: o.indexOfFirst { it.k != null }; offers = o; active = if (only) 0 else if (g.how != Aim.How.AREA && main >= 0) main else o.size - 1; fixed = null; draw(fresh)
+        val main = o.indexOfFirst { it.k == Kind.K.PHONE }.takeIf { it >= 0 } ?: o.indexOfFirst { it.k != null }; many = o.filter { x -> nums.any { it.clean == x.text } }; words = if (many.isEmpty()) "" else Kind.words(t, nums.map { it.at }); offers = o; active = if (only) 0 else if (many.isNotEmpty()) o.size - 1 else if (g.how != Aim.How.AREA && main >= 0) main else o.size - 1; fixed = null; draw(fresh)
     }
     /** The digits in doubt, counted inside the cleaned number. */
     private fun places(x: Kind.Found, q: List<Int>): Set<Int> { val raw = Kind.west(x.text); val o = HashSet<Int>(); val lead = x.clean.count { it.isDigit() } - raw.count { it.isDigit() }; var n = 0; val pos = x.clean.indices.filter { x.clean[it].isDigit() }; for (i in raw.indices) { if (raw[i].isDigit()) { if (i + x.at.first in q) pos.getOrNull(n + lead)?.let { o += it }; n++ } }; return o.ifEmpty { x.clean.indices.toSet() } }
@@ -140,9 +140,11 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     private fun draw(fresh: Boolean = true) {
         val o = offers[active]; val bad = if (fixed == null) o.bad else emptySet(); clear(); none = false; cross.visibility = GONE
         // several things in one block: each has its pill, and the one in use is filled
-        if (offers.size > 1) { val l = line(); offers.forEachIndexed { i, x -> l.pill(Skin.pill(c, if (x.k == null || x.text.length > 18) x.label else "\u2066${x.text}\u2069", x.icon, "اختيار " + (if (x.k == null) x.label else x.text), i == active) { active = i; fixed = null; draw(false) }) }; slide(l, active, true) }
+        val each = many.isNotEmpty() && o.k == null && fixed == null
+        if (each) each() else if (offers.size > 1) { val l = line(); offers.forEachIndexed { i, x -> l.pill(Skin.pill(c, if (x.k == null || x.text.length > 18) x.label else "\u2066${x.text}\u2069", x.icon, "اختيار " + (if (x.k == null) x.label else x.text), i == active) { active = i; fixed = null; draw(false) }) }; slide(l, active, true) }
         val a = line(); a.pill(Skin.pill(c, "", R.drawable.s_text, "تحديد النص", textual) { textual = !textual; ice.text(textual); draw(false) })
         when (o.k) { Kind.K.PHONE -> a.pill(Skin.pill(c, "اتصال", R.drawable.s_call) { val x = target; if (host.go(Out.call(c, x, bad.isEmpty()))) last = "call:$x" else flash("لا يوجد تطبيق للاتصال") }); Kind.K.LINK -> a.pill(Skin.pill(c, "فتح الرابط", R.drawable.s_link) { if (host.go(Out.open(target))) last = "open:$target" else flash("لا يوجد تطبيق يفتح الرابط") }); Kind.K.EMAIL -> a.pill(Skin.pill(c, "كتابة رسالة", R.drawable.s_mail) { if (host.go(Out.mail(target))) last = "mail:$target" else flash("لا يوجد تطبيق بريد") }); else -> {} }
+        if (each && words.isNotEmpty()) a.pill(Skin.pill(c, "نسخ الكلمات", R.drawable.s_copy) { copy(words) })
         // words with one number among them: what can be done with the number stands ready beside the text itself
         if (o.k == null && fixed == null) offers.filter { it.k != null }.singleOrNull()?.takeIf { it.k == Kind.K.PHONE || it.k == Kind.K.ACCOUNT || it.k == Kind.K.IBAN }?.let { x ->
             if (x.k == Kind.K.PHONE) a.pill(Skin.pill(c, "اتصال", R.drawable.s_call) { if (host.go(Out.call(c, x.text, x.bad.isEmpty()))) last = "call:${x.text}" else flash("لا يوجد تطبيق للاتصال") }); a.pill(Skin.pill(c, copyName(x), R.drawable.s_copy) { copy(x.text) }) }
@@ -150,6 +152,14 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
         if (bad.isNotEmpty() || fixed != null) doubt(o, bad)
         tools(); place(fresh)
     }
+    /** Several numbers: each has its own copy, a phone its call beside it, and the board stays open so that the next one can be taken too. A number read without certainty is shown on its card first. They stand in up to three rows; more of them slide. */
+    private fun each() { val room = (width - 2 * (edge - halo)).toInt(); val any = MeasureSpec.UNSPECIFIED; val sets = offers.filter { it.k != null }.map { x -> val g = line(); val short = if (x.text.length > 18) "${x.text.take(4)}…${x.text.takeLast(4)}" else x.text
+            if (x !in many) { g.pill(Skin.pill(c, if (x.text.length > 18) x.label else "\u2066${x.text}\u2069", x.icon, "اختيار " + x.text) { active = offers.indexOf(x); fixed = null; draw(false) }); return@map g }
+            val done = x.text in copied; g.pill(if (x.bad.isNotEmpty()) Skin.pill(c, "\u2066$short\u2069", R.drawable.s_warn, "مراجعة " + x.text, tint = Skin.RED) { active = offers.indexOf(x); fixed = null; draw(false) } else Skin.pill(c, "\u2066$short\u2069", if (done) R.drawable.i_check else R.drawable.s_copy, "نسخ " + x.text, done) { one(x.text) })
+            if (x.k == Kind.K.PHONE) g.addView(Skin.pill(c, "", R.drawable.s_call, "اتصال " + x.text) { if (host.go(Out.call(c, x.text, x.bad.isEmpty()))) last = "call:${x.text}" else flash("لا يوجد تطبيق للاتصال") }, LinearLayout.LayoutParams(Look.WRAP, Skin.pillHeight(c)).apply { marginStart = -c.dp(12) }); g }
+        val rows = ArrayList<ArrayList<LinearLayout>>(); var wide = 0; for (g in sets) { g.measure(any, any); val w = g.measuredWidth - c.dp(4); if (rows.isEmpty() || wide + w > room) { rows += arrayListOf(g); wide = w + c.dp(4) } else { rows.last() += g; wide += w } }
+        for (r in if (rows.size > 3) sets.chunked((sets.size + 2) / 3) else rows) { val l = line(); for (g in r) l.addView(g, LinearLayout.LayoutParams(Look.WRAP, Skin.pillHeight(c)).apply { if (l.childCount > 0) marginStart = -c.dp(4) }); slide(l, 0, true) } }
+    private fun one(t: String) { if (Out.words(c, t)) { last = "copy:$t"; copied += t; performHapticFeedback(HapticFeedbackConstants.CONFIRM); draw(false); flash("تم نسخ الرقم") } else flash("تعذّر النسخ") }
     /** What was read without certainty stands on a card with the same place in the picture enlarged; nothing hides that it needs his eye. */
     private fun doubt(o: Offer, bad: Set<Int>) { val t = fixed ?: o.text; val number = o.k != null && o.k != Kind.K.EMAIL && o.k != Kind.K.LINK; val r = scene.rows!!; val s = flat.subList(from, till + 1); val w = s.filter { it.w.bad.isNotEmpty() }; val k = Skin.card(c); k.setPadding(c.dp(16), c.dp(10), c.dp(8), c.dp(13))
         k.addView(Look.row(c).apply { layoutDirection = LAYOUT_DIRECTION_RTL; addView(Skin.icon(c, if (bad.isEmpty()) R.drawable.i_check else R.drawable.s_warn, if (bad.isEmpty()) 0xFF1E9E77.toInt() else Skin.RED), lp(c.dp(17), c.dp(17))); addView(Skin.text(c, if (bad.isEmpty()) "صحّحته بنفسك" else "قارن الأرقام المعلّمة بالصورة", 13f, Skin.strong, if (bad.isEmpty()) Skin.INK else Skin.RED).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, lp(0, Look.WRAP, 1f).apply { marginStart = c.dp(7) }); addView(Skin.pill(c, "تصحيح", R.drawable.s_edit) { correct(t) }, LinearLayout.LayoutParams(Look.WRAP, Skin.pillHeight(c))) }, lp(Look.FULL, Look.WRAP))

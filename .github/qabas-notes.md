@@ -8,3 +8,4 @@
 - Phone, account and IBAN numbers get a thin line by themselves, one line of writing read at a time so that a stroke never waits. A touch takes the whole number, also in groups; words with one number among them offer its call and copy beside the text.
 - The opening colours are stopped at the first touch. Left running they came back over the choice.
 - The phone's own opening picture of Go, seen in half a screen from cold, is plain black: with the icon on it that half passed for something on his screen and was frozen with it.
+- Several numbers in one choice: each has its own copy (and call, for a phone) and the board stays open for the next one. The words come without those numbers. A short number, a year or a price only counts where no phone, account or IBAN stands beside it. A number read without certainty is shown on its card before it can be copied.
