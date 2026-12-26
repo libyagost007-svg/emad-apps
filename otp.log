@@ -1,0 +1,77 @@
+install Midad-3.1.13.apk: Performing Streamed Install
+Success
+PASS: install Midad-3.1.13.apk
+install Rasaili.apk: Performing Streamed Install
+Success
+PASS: install Rasaili.apk
+install OtpHost.apk: Performing Streamed Install
+Success
+PASS: install OtpHost.apk
+   comparison run: late_start
+   device: 0dpi-finger-keysexposed-qwerty-navhidden-nonav-2209x1080-v34 | Android 14
+PASS: رسائلي is the SMS app on the emulator
+PASS: boxes 1: the code shows
+FAIL: boxes 1: the six one-digit boxes get one digit each ('59', otp_next '423ms')
+   state: panel keyboard | otp_field 2 | lang ar | page numpad | shift 0 | lens 0 | touch_root 1 600 1470 1 | touch_bar 1 | touch_keys 0 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:988 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:305 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:230 Handler/android.database.ContentObserver$$ExternalSyntheticLambda0:_0:99 | timing suggest:81/7 startInputView:49/2 | otp_next 423ms | otp_auto kind 2 o
+   state file age: 1798266801 1798266816 
+   top: topResumedActivity=ActivityRecord{2b4f6c1 u0 ly.emad.otphost/.CodeActivity t9}
+   ime shown: True | active keyboard: com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME
+   window: Window #0 Window{adf1c28 u0 ScreenDecorOverlayBottom}:
+   window: Window #1 Window{2526c7b u0 ScreenDecorOverlay}:
+   window: Window #2 Window{e86fb54 u0 SecondaryHomeHandle0}:
+   window: Window #3 Window{f0f859c u0 EdgeBackGestureHandler0}:
+   window: Window #4 Window{ef556c5 u0 NavigationBar0}:
+   window: Window #5 Window{e8e8b3d u0 NotificationShade}:
+   window: Window #6 Window{f70e4f5 u0 StatusBar}:
+   window: Window #7 Window{551542 u0 ShellDropTarget}:
+   window: Window #8 Window{dc5fc3b u0 InputMethod}:
+   window: Window #9 Window{e9938 u0 ly.emad.otphost/ly.emad.otphost.CodeActivity}:
+   probe: keyboard finger-downs 1 → 1 after one tap on the keys
+   probe2: key 7 at (143, 1987) from keys.tsv (17 s old): finger-downs 1 → 1; screen (1080, 2400)
+   input: frame=[0,128][1080,2400], globalScale=1. touchableRegion=[0,1633][1080,2400], ownerPid=1564, ownerUid
+   input:  
+   touch: FocusedWindows:
+   touch: displayId=0, name='e9938 ly.emad.otphost/ly.emad.otphost.CodeActivity'
+   touch: FocusRequests:
+   ims: mCurClient=ClientState{bbe9a86 mUid=10194 mPid=4852 mSelfReportedDisplayId=0} mCurSeq=11
+   ims: mInputShown=true
+   ims: mDecorViewVisible=true mDecorViewWasVisible=true mWindowVisible=true mInShowWindow=false
+   ims: mInputStarted=true mInputViewStarted=true mCandidatesViewStarted=false
+   ims: mInputEditorInfo:
+   ims: mShowInputRequested=true mLastShowInputRequested=true mShowInputFlags=0x1
+   ims: mCandidatesVisibility=4 mFullscreenApplied=true mIsFullscreen=false mExtractViewHidden=false
+   ims: mIsInputViewShown=true mStatusIcon=0
+   ims: contentTopInsets=1505 visibleTopInsets=1505 touchableInsets=3 touchableRegion=SkRegion((0,1505,1080,2146))
+   cfg: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h842dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2209x1080-v34
+   cfg: abi: x86_64,arm64-v8a
+   cfg: show_ime_with_hard_keyboard=1
+   cfg: release=14
+   ilog: I/AutofillManagerService(  520): Ignoring change on multiline_filter_enabled
+   ilog: I/AutofillManagerService(  520): Ignoring change on augmented_autofill_mode
+   ilog: I/AutofillManagerService(  520): Ignoring change on autofill_dialog_hints
+   ilog: I/AutofillManagerService(  520): Ignoring change on include_all_views_in_assist_structure
+   ilog: I/AutofillManagerService(  520): Ignoring change on should_enable_autofill_on_all_view_types
+   ilog: I/AutofillManagerService(  520): Ignoring change on autofill_save_dialog_landscape_body_height_max_percent
+   ilog: I/AutofillManagerService(  520): Ignoring change on non_autofillable_ime_action_ids
+   ilog: I/AutofillManagerService(  520): Ignoring change on autofill_save_dialog_portrait_body_height_max_percent
+   ilog: I/AutofillManagerService(  520): Ignoring change on include_all_autofill_type_not_none_views_in_assist_structure
+   ilog: I/AutofillManagerService(  520): Ignoring change on trigger_fill_request_on_unimportant_view
+   ilog: I/AutofillManagerService(  520): Ignoring change on autofill_dialog_enabled
+   ilog: D/AutofillUI(  520): destroySaveUiUiThread(): already destroyed
+   ilog: I/AiAiAutofill( 1641): Disconnected AiAiAugmentedAutofillService.
+   ilog: D/AugmentedAutofillService( 1641): handleOnConnected(): debug=true, verbose=false
+   ilog: I/AiAiAutofill( 1641): Connected AiAiAugmentedAutofillService.
+   trace:60363:I0 64976:I0 68666:I-1 68681:V-1 69852:N k2 L0 s4 76744:T k2 L5 s4 76745:Ff 76752:I-1 76752:V-1 76988:C bail s5 77152:N k2 L5 s6 77153:T k2 L4 s6
+   the active keyboard was 'com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME' at boxes 2; setting مِداد again
+PASS: boxes 2: the code shows
+PASS: boxes 2: the six one-digit boxes get one digit each ('618204', otp_next '453ms')
+PASS: boxes 3: the code shows
+PASS: boxes 3: the six one-digit boxes get one digit each ('730591', otp_next '409ms')
+PASS: boxes 4: the code shows
+PASS: boxes 4: the six one-digit boxes get one digit each ('842617', otp_next '414ms')
+PASS: boxes 5: the code shows
+PASS: boxes 5: the six one-digit boxes get one digit each ('951378', otp_next '408ms')
+PASS: boxes 6: the code shows
+PASS: boxes 6: the six one-digit boxes get one digit each ('164829', otp_next '409ms')
+
+1 failed
