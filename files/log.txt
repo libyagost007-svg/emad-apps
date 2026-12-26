@@ -1,0 +1,9 @@
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+SPEED paper screens: camera to corners 9661 ms, reading 14035 ms
+time a_from_camera_to_a_marked_pdf_and_back_after_closing 62.0 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+CASE review: 2 doubtful of 54
+CASE clean text: إعلان إلى زبائننا الكرام/افتتاح الفرع الجديد لمتجر النسيم/يسرّنا دعوتكم إلى افتتاح فرعنا الثاني يوم السبت/الموافق 2027/01/16 في شارع الزيتون عمارة رقم 27 يبدأ الحفل عند الساعة 5:30 مساءً ويستمر ثلاث ساعات تشمل عروض الافتتاح خصمًا قدره 15% على كل الأصناف وهدية لأول خمسين زائرًا من أصحاب البطاقات الذهبية/إدارة كلمةمصححة النسيم
+time d_clean_document_with_review 31.9 s
+CASE found only after a fresh look: BySelector [TEXT='\QChoose how\E']
+time m_english_dark 29.9 s
