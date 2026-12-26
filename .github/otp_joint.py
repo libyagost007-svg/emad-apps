@@ -168,7 +168,9 @@ IME_SWITCHES = []
 def active_ime():
     """The keyboard Android has actually bound (dumpsys «mCurMethodId»), else the setting. 3.1.11 round: the setting said
     مِداد while Android 14 had bound Gboard after مِداد was stopped to write its settings, and the check let it pass."""
-    bound = ui.sh("dumpsys input_method | grep -m1 -o 'mCurMethodId=[^ ]*'").strip()
+    # read the whole dump (grep -m1 closed the pipe early and dumpsys wrote «Broken pipe» into the answer: 3.1.12 round)
+    out = ui.sh("dumpsys input_method 2>/dev/null | grep -o 'mCurMethodId=[^ ]*' | head -1") or ""
+    bound = out.strip().splitlines()[0].strip() if out.strip() else ""
     if bound.startswith("mCurMethodId=") and len(bound) > len("mCurMethodId="):
         return bound[len("mCurMethodId="):]
     return ui.sh("settings get secure default_input_method").strip()
