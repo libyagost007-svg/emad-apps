@@ -70,14 +70,15 @@ class Go : Activity() {
         h.removeCallbacksAndMessages(null); free = null; called = true; halves++; val t = now(); wait(true); fun look() { h.postDelayed({ if (!isFinishing) { if (Keep.me != null) { called = false; if (!aside(true)) go(0, true, false) } else if (now() - t > PATIENCE) { Track.add(app, "service off, in half"); Main.late = true; open(Main::class.java) } else look() } }, 100) }; look(); return true }
     /** Gives the half back and comes again alone. Leaving before the split has finished opening makes the phone complain in a message over the screen, so it opens and is closed at once. */
     private fun aside(direct: Boolean): Boolean { halves++; val app = applicationContext; Sess.careful = direct; if (n >= 3) return false
-        h.removeCallbacksAndMessages(null); free = null; sign = null; setContentView(View(this)); val k = n + 1; half = { half = null; finishAndRemoveTask(); again(app, k, direct) }; h.postDelayed({ half?.invoke() }, 900); return true }
+        h.removeCallbacksAndMessages(null); free = null; sign = null; setContentView(View(this)); val k = n + 1; half = { half = null; closing = true; closed { again(app, k, direct) }; finishAndRemoveTask() }; h.postDelayed({ half?.invoke() }, 900); return true }
     /** Put into half a screen a moment after it opened. */
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); if (half == null && !called && !isFinishing && cut()) split() }
     /** The split was still closing and put his app back in front of this page before it could ask: it comes again. */
     private fun lost(): Boolean { if (n == 0 || called || half != null || isFinishing) return false; called = true; val app = applicationContext; val k = n + 1; Track.add(app, "put behind"); finishAndRemoveTask(); if (n > 4) { P.back(app, false); Keep.me?.tell(Words.HALF); return true }; again(app, k, Keep.held(app) && P.way(app) != "ask"); return true }
     override fun onPause() { super.onPause(); lost() }
     override fun onStop() { super.onStop(); val f = half; if (f != null) f() else if (!lost()) finish() }
-    override fun onDestroy() { if (live === this) live = null; h.removeCallbacksAndMessages(null); super.onDestroy() }
+    private var closing = false
+    override fun onDestroy() { if (live === this) live = null; h.removeCallbacksAndMessages(null); super.onDestroy(); if (closing) then?.run() }
     override fun finish() { super.finish(); @Suppress("DEPRECATION") overridePendingTransition(0, 0) }
     companion object { @Volatile private var live: Go? = null; private var last = -9999L; private fun now() = android.os.SystemClock.uptimeMillis(); private val ui = Handler(Looper.getMainLooper())
         /** How long the assistant is waited for before the other way is taken. */
@@ -85,6 +86,9 @@ class Go : Activity() {
         /** Not before the split has finished closing: a page opened in the middle of that is put behind his app, and Android 14's own screen stumbled over it. */
         private const val CLOSING = 600L
         private var seen = 0
+        /** What comes when the half is really gone: the phone tells that by taking the page away, a slow one late. */
+        private var then: Runnable? = null
+        private fun closed(f: () -> Unit) { then?.let { ui.removeCallbacks(it) }; val r = object : Runnable { override fun run() { if (then === this) { then = null; ui.removeCallbacks(this); f() } } }; then = r; ui.postDelayed(r, 2500) }
         /** For the tests: how often it was put into half a screen, and a phone that lets no page come back from behind. */
         @Volatile var halves = 0; private set
         @Volatile var shut = false

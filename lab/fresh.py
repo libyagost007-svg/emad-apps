@@ -32,7 +32,9 @@ def face():
     w,h=struct.unpack("<II",r[:8]); o=len(r)-w*h*4; n=0
     for y in range(int(h*.055),int(h*.095),6):
         for x in range(int(w*.06),int(w*.17),6): p=o+(y*w+x)*4; n+=min(r[p:p+3])>238
-    return n>=30
+    # the whole page of the other app, light down to its foot, and no divider or black half in it
+    foot=[sum(r[o+(int(h*y)*w+int(w*x))*4:][:3])/3 for y in (.72,.8,.88) for x in (.06,.94)]
+    print("     picture: button",n,"foot",[round(v) for v in foot]); return n>=30 and min(foot)>110
 def use(n,how):
     global bad
     sh("am start -a android.settings.SETTINGS"); time.sleep(3); sh("logcat -c")
