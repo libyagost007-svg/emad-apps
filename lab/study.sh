@@ -12,7 +12,7 @@ adb logcat -G 8M; adb logcat -c; (adb logcat -v threadtime > dev/logcat.txt &)
 # a phone that has just started is busy with itself: wait until it is calm
 for i in $(seq 1 25); do l=$(adb shell cat /proc/loadavg | cut -d. -f1); [ "${l:-9}" -lt 4 ] && break; sleep 4; done; echo "load $l after $((i*4)) s"
 timeout ${1:-1500} adb shell am instrument -w -r -e class $A.MechStudyTest $A.test/androidx.test.runner.AndroidJUnitRunner > dev/inst.txt 2>&1 || echo "TIME UP" >> dev/inst.txt
-grep -E "AndroidRuntime|QABASTEST|F DEBUG|F libc|ANR in|OTHERAPP" dev/logcat.txt | head -500 > dev/crash.txt
+grep -E "AndroidRuntime|QABASTEST|TREE|F DEBUG|F libc|ANR in|OTHERAPP" dev/logcat.txt | head -500 > dev/crash.txt
 # pull every file the Tree service and the test wrote (node dumps, screenshots, tables)
 timeout 150 adb pull /sdcard/Android/data/$A/files dev/ | tail -1
 echo "=== study.txt ==="; cat dev/files/study.txt 2>/dev/null || true
