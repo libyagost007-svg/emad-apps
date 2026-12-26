@@ -83,7 +83,7 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
         root.postDelayed(late, if (Keep.off(context) || Keep.sees(context) == false) 900 else if (first) 4000 else patience)
     }
     override fun onHandleScreenshot(b: Bitmap?) { if (b == null) Go.leave(); root.removeCallbacks(late); if (!shown || root.childCount > 0) return; if (b == null) { calm(); Track.add(context, "empty picture"); say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }; // the phone's own copy lives on the graphics chip: one plain copy is taken and that one is given back at once
-        val s = Reader.soft(b); if (s !== b) b.recycle(); if (blind > 0) { blind--; s.eraseColor(0xFF000000.toInt()) }
+        var s = Reader.soft(b); if (s !== b) b.recycle(); if (blind > 0) { blind--; s = Bitmap.createBitmap(s.width, s.height, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF000000.toInt()) } }
         lag = (android.os.SystemClock.uptimeMillis() - asked).coerceIn(0, 4000); val none = nothing(s)
         // not even the clock on it: that is no picture of a screen, so another one is taken
         if (none) careful = true else if (!careful) Go.leave()
