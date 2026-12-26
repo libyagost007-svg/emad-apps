@@ -1,9 +1,9 @@
 
 ly.emad.nasikh.FlowTest:.
-ly.emad.nasikh.ScenarioTest:...............
+ly.emad.nasikh.ScenarioTest:................
 
-Time: 642.838
+Time: 1,013.069
 
-OK (16 tests)
+OK (17 tests)
 
 

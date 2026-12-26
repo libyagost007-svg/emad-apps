@@ -1,8 +1,33 @@
 
-ly.emad.nasikh.ScenarioTest:................
+ly.emad.nasikh.ScenarioTest:.........
+Error in s27_cameraMultiDocs(ly.emad.nasikh.ScenarioTest):
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at org.junit.Assert.assertNotNull(Assert.java:723)
+	at ly.emad.nasikh.ScenarioTest.s27_cameraMultiDocs$lambda$158(ScenarioTest.kt:375)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$PnQATyf0U2BlT3gvadzZ-G4XHtI(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda43.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
+	at ly.emad.nasikh.ScenarioTest.s27_cameraMultiDocs(ScenarioTest.kt:371)
+.......
 
-Time: 392.335
+Time: 434.244
+There was 1 failure:
+1) s27_cameraMultiDocs(ly.emad.nasikh.ScenarioTest)
+java.lang.AssertionError
+	at org.junit.Assert.fail(Assert.java:87)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at org.junit.Assert.assertNotNull(Assert.java:723)
+	at ly.emad.nasikh.ScenarioTest.s27_cameraMultiDocs$lambda$158(ScenarioTest.kt:375)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$PnQATyf0U2BlT3gvadzZ-G4XHtI(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda43.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
+	at ly.emad.nasikh.ScenarioTest.s27_cameraMultiDocs(ScenarioTest.kt:371)
 
-OK (16 tests)
+FAILURES!!!
+Tests run: 17,  Failures: 1
 
 

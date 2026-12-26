@@ -1,11 +1,8 @@
 /sdcard/Download:
 total 8
-drwxrws--- 2 u0_a190 media_rw 4096 2026-12-23 16:43 ناسخ
+drwxrws--- 2 u0_a189 media_rw 4096 2026-12-26 13:08 ناسخ
 
 /sdcard/Download/ناسخ:
-total 420
--rwxrwx--- 1 u0_a190 media_rw  58408 2026-12-23 16:32 طلب إجازة سنوية (1).pdf
--rwxrwx--- 1 u0_a190 media_rw 158872 2026-12-23 16:32 طلب إجازة سنوية.pdf
--rwxrwx--- 1 u0_a190 media_rw  87791 2026-12-23 16:37 طلب إجازة عماد؟ 2026 (1).pdf
--rwxrwx--- 1 u0_a190 media_rw  87791 2026-12-23 16:37 طلب إجازة عماد؟ 2026.pdf
--rwxrwx--- 1 u0_a190 media_rw   8119 2026-12-23 16:43 مستند 2026-12-23 16.42.pdf
+total 184
+-rwxrwx--- 1 u0_a189 media_rw 86708 2026-12-26 13:08 طلب إجازة عماد؟ 2026 (1).pdf
+-rwxrwx--- 1 u0_a189 media_rw 86708 2026-12-26 13:08 طلب إجازة عماد؟ 2026.pdf

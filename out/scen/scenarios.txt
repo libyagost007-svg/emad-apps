@@ -1,15 +1,4 @@
 
-== s33 | التنبيهات: قبل شهر وأسبوع ويوم الانتهاء، وحدة بس لكل وقت، وما تتكررش
-s33: n1=4 [تنتهي اليوم (23-12-2026), تنتهي بعد 30 يوم، يوم 22-01-2027, تنتهي بعد 7 أيام، يوم 30-12-2026, انتهت يوم 20-12-2026. جددها في أقرب وقت, null]
-s33: PASS
-
-== s34 | يصوّر كرت محاسب عربي، يصلّح الاسم، ويحفظه في الأسماء
-s34: lines=[أحمد علي المصراتي - محاسب قانوني, +218 91 234 5678, +218 91 234 8, info@example.ly, بنغازي - شارع جمال عبدالناصر]
-s34: ocr=92:أحمد علي المصراتي - محاسب قانوني | 96:+218 91 234 5678 | 92:+218 91 234 8 | 85:info@example.ly | 88:بنغازي - شارع جمال عبدالناصر
-s34: name shown: أحمد علي المصراتي
-s34: opened com.google.android.contacts
-s34: PASS
-
 == s35 | كرت إنجليزي: الاسم والوظيفة والشركة ورقمين والإيميل والموقع
 s35: lines=[AL NOOR TRADING CO., www.example.ly, Sales Manager, Mob: +218 92 765 4321, E-mail: sara@example.ly, Sara Ben Ali]
 s35: ocr=95:AL NOOR TRADING CO. | 91:www.example.ly | 95:Sales Manager | 96:Mob: +218 92 765 4321 | 91:E-mail: sara@example.ly | 96:Sara Ben Ali
@@ -29,7 +18,7 @@ s38: PASS
 == s39 | يشغّل النسخة المشفرة (يختار مكانها من نافذة الملفات)، تتحدث لحالها، ويرجّعها في «تلفون جديد» بكلمة السر
 s39: picker pkg com.google.android.documentsui
 s39: uri content://com.android.providers.downloads.documents/document/14
-s39: size 1377053
+s39: size 1695216
 s39: auto sync ok
 s39: PASS
 
@@ -37,16 +26,16 @@ s39: PASS
 s40: PASS
 
 == s41 | يحفظ مستند ملوّن PDF: الملف أخف بواضح من الصورة العادية، والصفحة نفسها والكتابة أوضح، والختم الأزرق بلونه
-s41: page 1626x2300 jpg=131KB mrc=true 2050x2899 mask=14KB bg=43KB
-s41: page 1201x1699 jpg=84KB mrc=false 0x0 mask=0KB bg=0KB
-s41: page 1626x2300 jpg=129KB mrc=true 2050x2899 mask=16KB bg=34KB
-s41: pdf=144KB vs pages jpg=216KB gray pdf=52KB vs 129KB
-s41: mean diff=3.2711671966784857 ink=8309 kept=100%
+s41: page 1626x2300 jpg=186KB mrc=true 2219x3138 mask=17KB bg=84KB
+s41: page 1202x1700 jpg=83KB mrc=false 0x0 mask=0KB bg=0KB
+s41: page 1626x2300 jpg=182KB mrc=true 2219x3138 mask=19KB bg=74KB
+s41: pdf=187KB vs pages jpg=270KB gray pdf=95KB vs 182KB
+s41: mean diff=3.821052454331584 ink=8410 kept=100%
 s41: photo-like mrc=true
 s41: PASS
 
 == s42 | «نسخ النص» من صورة شهادة ميلاد فيها جدول (صورة تلفون على واتساب، وممسوحة مستقيمة): الخانات وقيمها تنقرا، بلا كلام إنجليزي غلط
-s42: f1.jpg ms=1618 recall=89% missing=[المولود, خالد, حسن, الأم, فاطمة, مكان]
+s42: f1.jpg ms=2346 recall=89% missing=[المولود, خالد, حسن, الأم, فاطمة, مكان]
 STATE OF LIBYA ‏دولة ليبيا‎
 CIVIL REGISTRY AUTHORITY ‏وزا زة الداخلية‎
 مصلحة الأحوال المدنية
@@ -64,7 +53,7 @@ CIVIL REGISTRY AUTHORITY ‏وزا زة الداخلية‎
 رقم ورقة العائلة 52614 1
 السنة 2005
 حرر بتاريخ: 20/12/2026 أمين السجل المدني
-s42: f2.jpg ms=1446 recall=96% missing=[خالد, الأم]
+s42: f2.jpg ms=2085 recall=96% missing=[خالد, الأم]
 STATE OF LIBYA   دولة ليبيا
 CIVIL REGISTRY AUTHORITY   وزارة الداخلية
 مصلحة الأحوال المدنية
@@ -100,3 +89,18 @@ s46: PASS
 
 == s47 | يطفي الخيارين من الإعدادات: زر تلقائي/يدوي يختفي، والكاميرا تكمّل تصوّر بلا ما تسأل. ولو سكّر التطبيق والسؤال مفتوح الصفحة تقعد
 s47: PASS
+
+== s48 | يصوّر صفحة شبه جواز (خلفية صفراء ووردية، صورة شخصية، علم، حروف صغيرة) ويختار «ممسوح ضوئيًا»: الألوان والوجه يقعدوا، والظل يروح، والدقة من الصورة نفسها
+s48: size 2481x1755 881KB (old 2300x1626 113KB) paper=[245, 219, 195] pink=[244, 209, 209] photoBg=[218, 220, 221] skin=[224, 177, 152] shadow=[244, 209, 207] | old skin=[243, 225, 229] paper=[255, 255, 255]
+s48: tiny text ink scan=0.06745834 color=0.021135626
+s48: PASS
+
+== s49 | يختار «جواز» في الكاميرا ويصوّر: يبدأ على «ممسوح ضوئيًا». من داخل الصفحة يبدّل الخيار ويشوفه على طول، ويرجع للمستند بلا شاشة «نجهّز ملف PDF». والمستند العادي ما فيهش «ممسوح ضوئيًا»
+s49: pdf page 354x249 pt, image 2481x1755
+s49: PASS
+
+== s50 | يضغط «حفظ»: الملف في مجلد ناسخ (Documents)، يتفتح وفيه صفحاته، ونفس الاسم مرتين يحفظ الاثنين، و«فتح الملف»، ونقل الملفات القديمة من التنزيلات
+s50: saved تجربة الحفظ.pdf 169KB
+s50: second تجربة الحفظ (1).pdf
+s50: opened in com.google.android.apps.docs
+s50: PASS

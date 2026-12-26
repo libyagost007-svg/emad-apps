@@ -1,8 +1,8 @@
 
-ly.emad.nasikh.ScenarioTest:...............
+ly.emad.nasikh.ScenarioTest:................
 
-Time: 472.487
+Time: 718.982
 
-OK (15 tests)
+OK (16 tests)
 
 
