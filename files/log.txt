@@ -1,0 +1,9 @@
+SPEED fling Total frames rendered: 36; Janky frames: 36 (100.00%); 50th percentile: 113ms; 90th percentile: 150ms
+time c_flingStaysSmooth 19.0 s
+SPEED a scroll step median 0.10 p90 0.40 max 67.7 ms
+time d_scrollStepOnTheProcessor 0.7 s
+SPEED صفحة واحدة: opened 740 ms, a letter median 2.7 p90 12.3 max 49.8 ms, until the screen shows it 75 ms (software drawing)
+SPEED مئة صفحة: opened 636 ms, a letter median 2.0 p90 10.8 max 38.9 ms, until the screen shows it 42 ms (software drawing)
+time a_typingInAHundredPages 39.2 s
+SPEED save one paragraph median 13.0 max 28.4 ms, search 19.4 ms, load 100 pages 16 ms
+time b_savingTouchesOnlyWhatChanged 2.3 s
