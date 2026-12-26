@@ -137,7 +137,7 @@ jobs:
           case ${{ matrix.cls }} in
             smoke) python3 lab/smoke.py a/app-release.apk a/app-debug-androidTest.apk 2>&1 | tee dev/smoke.txt || true; adb logcat -d > dev/logcat.txt;;
             half) python3 lab/half.py a/app-debug.apk a/app-debug-androidTest.apk a/app-release.apk 2>&1 | tee dev/smoke.txt || true; adb logcat -d > dev/logcat.txt;;
-            fresh) python3 lab/fresh.py 2>&1 | tee dev/smoke.txt || true; adb logcat -d > dev/logcat.txt;;
+            fresh) python3 lab/fresh.py a/app-debug-androidTest.apk 2>&1 | tee dev/smoke.txt || true; adb logcat -d > dev/logcat.txt;;
             install) python3 lab/install.py 2>&1 | tee dev/smoke.txt || true; adb logcat -d > dev/logcat.txt;;
             battery) python3 .github/tools/battery-check.py measure a/app-release.apk battery.json 180; adb shell input keyevent 224; adb shell dumpsys activity services ly.emad.qabas | grep -c Keep | tee dev/strip.txt; cat battery-raw.txt | head -60 || true; cat battery.json; cp battery* dev/; python3 .github/tools/battery-check.py compare qabas-v battery.json && grep -qv '^0' dev/strip.txt && echo 0 > dev/code || true;;
             *) [ -z "${{ matrix.lang }}" ] || bash lab/lang.sh "${{ matrix.lang }}"; bash lab/dev.sh "${{ matrix.cls }}";;

@@ -24,22 +24,32 @@ def choose():
     if f"{P}/" in sh("dumpsys window | grep mCurrentFocus"): sh("am start -a android.settings.VOICE_INPUT_SETTINGS"); time.sleep(4) # the button of 1.0 opens nothing on its own
     press("Default digital assistant app","Digital assistant app","Digital assistant"); time.sleep(2.5); press("قَبَس"); time.sleep(2); press("OK","Change"); time.sleep(3); print("  chosen:",state())
 def allow(): sh(f"am start -n {P}/.Main"); time.sleep(3); press("السماح بمحتوى الشاشة"); time.sleep(3); press("Allow","Turn on","Yes","OK"); time.sleep(2); print("  allowed:",state()); sh("input keyevent 3")
+def face():
+    """The frozen screen itself, not only its empty window: its white closing button stands where his app has none."""
+    import struct
+    r=subprocess.run("adb exec-out screencap",shell=True,capture_output=True).stdout
+    if len(r)<20: return False
+    w,h=struct.unpack("<II",r[:8]); o=len(r)-w*h*4; n=0
+    for y in range(int(h*.055),int(h*.095),6):
+        for x in range(int(w*.06),int(w*.17),6): p=o+(y*w+x)*4; n+=min(r[p:p+3])>238
+    return n>=30
 def use(n,how):
     global bad
     sh("am start -a android.settings.SETTINGS"); time.sleep(3); sh("logcat -c")
     if how=="icon": sh(f"am start -n {P}/.Go")
+    elif how=="half": sh("settings put global force_resizable_activities 1"); time.sleep(.8); sh(f"am start -n {P}.test/{P}.other.Other --es k text"); time.sleep(3.5); sh(f"am start -n {P}.test/{P}.other.Other --es beside {P}/{P}.Go")
     elif how=="tile": sh(f"cmd statusbar add-tile {P}/.Quick"); sh("cmd statusbar expand-settings"); time.sleep(1.5); sh(f"cmd statusbar click-tile {P}/.Quick")
     t=time.time(); at=None; words=""
     while time.time()-t<9:
         if "qabas-board" in sh("dumpsys window windows"): at=round(time.time()-t,1); break
         time.sleep(.3)
-    time.sleep(2.5); shot(n+"-"+how); still="qabas-board" in sh("dumpsys window windows"); good=at is not None and still; bad+=not good; print(("PASS " if good else "FAIL ")+n+" "+how,"shown after",at,"still there",still,"|",state(),flush=True)
+    time.sleep(4); p=face(); shot(n+"-"+how); still="qabas-board" in sh("dumpsys window windows"); good=at is not None and still and p; how=="half" and sh("settings put global force_resizable_activities 0"); bad+=not good; print(("PASS " if good else "FAIL ")+n+" "+how,"shown after",at,"still there",still,"frozen picture",p,"|",state(),flush=True)
     if not good: open(f"dev/why-{n}-{how}.txt","w").write(sh("dumpsys voiceinteraction")[:8000]+"\n====\n"+sh("logcat -d")[-600000:])
     sh("input keyevent 4"); time.sleep(1); sh("input keyevent 3"); time.sleep(1)
 for v in ("1.0","1.0.1"): subprocess.run(f"curl -sSfL -o q-{v}.apk "+U.format(v),shell=True,check=True)
-sh("svc power stayon true"); print(adb("install q-1.0.apk")[-40:]); choose(); use("1.0-before-the-permission","icon"); API>=37 and allow(); use("1.0","icon"); use("1.0","tile")
+sh("svc power stayon true"); print(adb(f"install -r {sys.argv[1]}")[-40:]); print(adb("install q-1.0.apk")[-40:]); choose(); use("1.0-before-the-permission","icon"); API>=37 and allow(); use("1.0","icon"); use("1.0","tile")
 print("UPDATE",adb("install -r q-1.0.1.apk")[-40:]); time.sleep(6); print("  after the update:",state()); use("1.0.1-over-1.0","tile")
-print("REMOVE",adb(f"uninstall {P}")[-40:]); time.sleep(3); print("  removed:",state()); print("FRESH",adb("install q-1.0.1.apk")[-40:]); choose(); use("1.0.1-fresh-before-the-permission","tile"); use("1.0.1-fresh-before-the-permission","icon"); API>=37 and allow(); use("1.0.1-fresh","tile"); use("1.0.1-fresh","icon")
+print("REMOVE",adb(f"uninstall {P}")[-40:]); time.sleep(3); print("  removed:",state()); print("FRESH",adb("install q-1.0.1.apk")[-40:]); choose(); use("1.0.1-fresh-before-the-permission","tile"); use("1.0.1-fresh-before-the-permission","icon"); API>=37 and allow(); use("1.0.1-fresh","tile"); use("1.0.1-fresh","icon"); use("1.0.1-fresh","half"); use("1.0.1-fresh-2","half")
 # removed and put on again without choosing: what the phone still believes
 print("REMOVE, THEN AN UPDATE STRAIGHT AFTER A FRESH 1.0"); adb(f"uninstall {P}"); adb("install q-1.0.apk"); print("  1.0 put on, nothing chosen:",state()); choose(); adb("install -r q-1.0.1.apk"); time.sleep(5); print("  updated:",state()); use("1.0-fresh-then-1.0.1","tile"); API>=37 and allow(); use("1.0-fresh-then-1.0.1-allowed","tile")
 # chosen the other way round: another assistant, then this one again
