@@ -86,6 +86,9 @@ bool Sheet::read() {
         Line L; for (int c = 0; c < 4; c++) L.q[c] = q[c]; L.inv = inv;
         for (size_t i = 0; i < R.size(); i++) { int a = (int)cut[i], b = (int)cut[i + 1], f = -1, e = -1; for (int x = a; x <= b && x < ow; x++) if (col[x] > .5f) { if (f < 0) f = x; e = x; } if (f < 0) continue; Word W_; W_.text = R[i].text; W_.sure = R[i].p; W_.a = P(cut[i], oh / 2.); W_.b = P(cut[i + 1], oh / 2.); W_.i = P(f, oh / 2.); W_.j = P(e + 1, oh / 2.); L.words.push_back(W_); }
         if (!L.words.empty()) { L.set(); lines.push_back(L); } }
+    /* the page is kept with two decimals, so it is used with two decimals from the start: a page opened again then gives the very same picture */
+    auto keep = [](auto& v, const char* f) { char b[48]; snprintf(b, 48, f, (double)v); v = strtof(b, nullptr); };
+    for (Line& L : lines) { for (Pt& p : L.q) { keep(p.x, "%.2f"); keep(p.y, "%.2f"); } for (Word& w : L.words) { for (Pt* p : {&w.a, &w.b, &w.i, &w.j}) { keep(p->x, "%.2f"); keep(p->y, "%.2f"); } keep(w.sure, "%.3f"); } L.set(); }
     return true;
 }
 std::string Sheet::wordsJson() const {
