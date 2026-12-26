@@ -36,7 +36,7 @@ if PAPER: # a photographed page read in 0.3 and opened for editing on the photo
 v=lambda: re.search(r'versionCode=(\d+)',sh(f'shell dumpsys package {P}'))[1]
 a=v(); r=sp.run('adb install -r new.apk',shell=True,capture_output=True,text=True); print('new over old',r.stdout,r.stderr); assert 'Success' in r.stdout,'the new build does not install over the old one'; b=v(); print('versionCode',a,'->',b); assert int(b)>int(a)
 sh('logcat -c'); start(); find(MARK); shot('u2_new'); tap('Favourites'); find(MARK); tap(MARK); time.sleep(2); t=' '.join(n for n,_ in nodes()); assert 'secondsline' in t,t; shot('u3_open')
-tap('Font'); find('Typeface'); shot('u4_panel'); tap('Bold'); sh('shell input keyevent 4'); time.sleep(1); at(find('secondsline')); time.sleep(1); sh('shell input keyevent 123'); sh('shell input text NEW'); time.sleep(2); find('Saved'); sh(f'shell am force-stop {P}'); start(); tap(MARK); time.sleep(1.5); assert 'NEW' in ' '.join(n for n,_ in nodes()); shot('u5_written')
+tap('Font'); find('Arabic font'); shot('u4_panel'); tap('Bold'); sh('shell input keyevent 4'); time.sleep(1); at(find('secondsline')); time.sleep(1); sh('shell input keyevent 123'); sh('shell input text NEW'); time.sleep(2); find('Saved'); sh(f'shell am force-stop {P}'); start(); tap(MARK); time.sleep(1.5); assert 'NEW' in ' '.join(n for n,_ in nodes()); shot('u5_written')
 if PAPER:
     sh('shell input keyevent 4'); time.sleep(1); sh(f'shell am force-stop {P}'); start(); time.sleep(1); tap('متجر النسيم'); find('Tap the word you want to change',60); shot('u6_paper'); print('the paper of 0.3 opens in the new version, ready to edit')
 c=sh('logcat -d -b crash'); assert P not in c, c[:3000]

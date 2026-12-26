@@ -13,6 +13,7 @@ import ly.emad.matn.model.Fmt
 import ly.emad.matn.model.Look
 import ly.emad.matn.model.ParaStyle
 import ly.emad.matn.model.Runs
+import ly.emad.matn.model.Scripts
 
 /** خطوط المستند. [key] يتغيّر إذا تغيّرت الخطوط، فيُعاد التخطيط. الملفات تُفتح عند أول استعمال. */
 class EditorFonts(val key: Any?, val get: (Face?, Boolean) -> Typeface?) {
@@ -48,11 +49,13 @@ private fun Fmt.metric() = copy(underline = false, ink = null, mark = null)
  * لذلك تأخذ حروف تلك الكلمة وحدها أشكالها المتصلة صراحة.
  */
 internal fun dress(own: SpannableString, runs: Runs, e: EditorEngine, look: Look) {
-    val n = own.length; var last: Fmt? = null
+    val n = own.length; var last: Fmt? = null; var scripts: Scripts? = null
     runs.forEach { a, b, f ->
         val z = minOf(b, n); val m = f.metric()
         if (z > a) {
-            if (!m.plain) own.setSpan(RunSpan(e, m, look), a, z, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (m.latin == null || m.latin == m.face) { if (!m.copy(latin = null).plain) own.setSpan(RunSpan(e, m, look), a, z, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+            else { val s = scripts ?: Scripts.of(own).also { scripts = it }; val l = m.copy(face = m.latin, latin = null); val r = m.copy(latin = null)
+                s.forEach(a, z) { u, v, latin -> val x = if (latin) l else r; if (!x.plain) own.setSpan(RunSpan(e, x, look), u, v, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) } }
             if (f.ink != null || f.underline) own.setSpan(InkSpan(e, f), a, z, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             val shown = f.copy(mark = null); if (last != null && last != shown && a > 0 && joins(own, a)) join(own, a)
             last = shown
@@ -92,5 +95,5 @@ data class Current(
     val size: Int,
     val style: ParaStyle, val sameLook: Boolean, val sameAlign: Boolean, val sameList: Boolean, val sameDirection: Boolean,
     /** التحديد كله عناوين، والعنوان غامق دائمًا. */
-    val headings: Boolean, val rtl: Boolean, val canIndent: Boolean, val canOutdent: Boolean,
+    val headings: Boolean, val rtl: Boolean, val canIndent: Boolean, val canOutdent: Boolean, val sameLatin: Boolean = true,
 )

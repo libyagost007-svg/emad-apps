@@ -53,7 +53,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import ly.emad.matn.FontFiles
+import ly.emad.matn.fonts.OwnFontFiles
+import ly.emad.matn.model.Face
 import ly.emad.matn.Format
 import ly.emad.matn.R
 import ly.emad.matn.WritingSize
@@ -83,7 +86,7 @@ import ly.emad.matn.ui.tones
 @Composable fun EditorScreen(vm: EditorViewModel, size: WritingSize, wide: Boolean, back: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle(); val doc by vm.document.collectAsStateWithLifecycle(); val saving by vm.saving.collectAsStateWithLifecycle(); val counts by vm.counts.collectAsStateWithLifecycle()
     val context = LocalContext.current; var naming by rememberSaveable { mutableStateOf(false) }; var leaving by rememberSaveable { mutableStateOf(false) }; var gone by remember { mutableStateOf(false) }
-    var panel by rememberSaveable { mutableStateOf<Panel?>(null) }; var fromKeys by rememberSaveable { mutableStateOf(false) }; var options by rememberSaveable { mutableStateOf(false) }; val find by vm.find.collectAsStateWithLifecycle()
+    var panel by rememberSaveable { mutableStateOf<Panel?>(null) }; var fromKeys by rememberSaveable { mutableStateOf(false) }; var options by rememberSaveable { mutableStateOf(false) }; val find by vm.find.collectAsStateWithLifecycle(); var fontList by rememberSaveable { mutableStateOf<FontTab?>(null) }
     val keys = WindowInsets.isImeVisible; val keyboard = LocalSoftwareKeyboardController.current; val screen = LocalConfiguration.current; val slim = screen.screenHeightDp < 480 && (keys || panel != null || find != null)
     val touch = remember(vm) { EditorTouch() }; val untitled = stringResource(R.string.untitled); val title = doc?.title?.ifBlank { untitled } ?: untitled
     fun exit() { if (!gone) { gone = true; back() } }
@@ -97,7 +100,7 @@ import ly.emad.matn.ui.tones
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.hidden() }; LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { (state as? EditState.Ready)?.engine?.paused(panel == null && find == null); vm.leaving() }; LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.visible() }
     LaunchedEffect(doc?.trashedAt) { if (doc?.trashedAt != null) exit() }
 
-    Column(Modifier.fillMaxSize().background(tones.surface)) {
+    Box(Modifier.fillMaxSize()) { Column(Modifier.fillMaxSize().background(tones.surface).then(if (fontList != null) Modifier.clearAndSetSemantics { } else Modifier)) {
         // الهاتف بالعرض ومعه لوحة المفاتيح: السطور القليلة الباقية للكتابة، وحالة الحفظ تنتقل إلى الشريط
         if (!slim || state !is EditState.Ready) Column(Modifier.fillMaxWidth().padding(start = 6.dp, end = 14.dp, top = 4.dp, bottom = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -113,7 +116,8 @@ import ly.emad.matn.ui.tones
             EditState.Missing -> Empty(stringResource(R.string.missing_title), stringResource(R.string.missing_text), Modifier.weight(1f))
             is EditState.Broken -> { Empty(stringResource(R.string.broken_title), stringResource(R.string.action_failed) + "\n" + s.code, Modifier.weight(1f)); MainButton(stringResource(R.string.retry), Modifier.fillMaxWidth().padding(16.dp)) { vm.open() } }
             is EditState.Ready -> {
-                val fonts = remember { FontFiles.forDocument(context) }
+                val own = remember { OwnFontFiles.of(context) }; val revision by own.revision.collectAsStateWithLifecycle(); val fonts = remember(revision) { FontFiles.forDocument(context, revision) }
+                var lost by remember(s.engine, revision) { mutableStateOf(s.engine.ownFaces().filter { own.file(it) == null }) }; val addFont = rememberFontAdder(vm::say) { }
                 (saving as? SaveState.Failed)?.let { Failure(it.reason, { vm.retry() }, { share() }) }
                 Box(Modifier.weight(1f).fillMaxWidth().background(if (wide) tones.back else tones.surface), Alignment.TopCenter) {
                     EditorView(s.engine, fonts, size.sp.sp, EditorColors(tones.ink, tones.mute, tones.primary, tones.selection, tones.ink, tones.back, tones.found, tones.foundNow, tones.dark),
@@ -123,18 +127,28 @@ import ly.emad.matn.ui.tones
                             r == ClipResult.EMPTY && id == android.R.id.paste -> vm.say(R.string.clip_empty)
                         } })
                 }
+                // خط حُذف ملفه: النص باقٍ بخط المستند، واسم الخط محفوظ حتى يعود ملفه
+                if (lost.isNotEmpty() && !keys && panel == null && find == null) LostFont(lost.joinToString("، ") { own.of(it)?.name ?: it.code }, { lost = emptyList() }, addFont)
                 val f = find; val width = LocalWindowInfo.current.containerDpSize.width
                 if (f != null) FindBar(f, { vm.search(it) }, { vm.step(it) }, { vm.closeFind() })
                 else EditorBar(s.engine, panel, wide || width >= 600.dp, slim, ::openPanel, { vm.openFind() }, { options = true }) { if (slim) Box(Modifier.padding(horizontal = 4.dp)) { SaveChip(saving) } }
-                panel?.let { PanelView(s.engine, it, wide || width >= 560.dp, (screen.screenHeightDp * .55f).dp) }
+                panel?.let { PanelView(s.engine, it, wide || width >= 560.dp, (screen.screenHeightDp * .55f).dp, vm.prefs) { t -> fontList = t } }
             }
         }
+    }
+    val e = (state as? EditState.Ready)?.engine; val tab = fontList
+    if (e != null && tab != null) { val now = remember(tab) { e.current() }
+        FontsScreen(tab, now.fmt.face, now.fmt.latin, vm.prefs, vm::countWithFont, vm::say, { f, latin -> e.format { if (latin) it.copy(latin = f) else it.copy(face = f.takeIf { x -> x !== Face.AMIRI }) } }) { fontList = null } }
     }
     if (options) OptionsSheet(doc, { options = false }, { naming = true }, { vm.favorite(it) }, { share() }, context.getString(R.string.copy_of, title).let { t -> { vm.duplicate(t) } }, { vm.trash() })
     if (naming) RenameSheet(doc?.takeIf { !it.autoTitle }?.title ?: "", doc?.title.orEmpty(), { naming = false }) { vm.rename(it); naming = false }
     if (leaving) Confirm(stringResource(R.string.leave_title), stringResource(R.string.leave_text), stringResource(R.string.leave_stay), stringResource(R.string.leave_go), { leaving = false }) { leaving = false; exit() }
 }
 
+@Composable private fun LostFont(names: String, stay: () -> Unit, add: () -> Unit) = Column(Modifier.fillMaxWidth().background(tones.soft).padding(horizontal = 16.dp, vertical = 10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Icon(Icons.warn, null, Modifier.size(22.dp), tones.gold); Column { Text(stringResource(R.string.font_lost, names), color = tones.ink, style = Type.item); Text(stringResource(R.string.font_lost_text), color = tones.mute, style = Type.small) } }
+    Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) { QuietButton(stringResource(R.string.font_lost_stay), Modifier.weight(1f), click = stay); MainButton(stringResource(R.string.font_lost_add), Modifier.weight(1f), click = add) }
+}
 /** حالة الحفظ بكلمة وأيقونة، لا بلون فقط. */
 @Composable private fun SaveChip(s: SaveState) {
     val (text, ink, back) = when (s) { SaveState.Saved -> Triple(R.string.saved, tones.ok, tones.okSoft); SaveState.Saving -> Triple(R.string.saving, tones.mute, tones.soft); is SaveState.Failed -> Triple(R.string.not_saved, tones.error, tones.errorSoft) }

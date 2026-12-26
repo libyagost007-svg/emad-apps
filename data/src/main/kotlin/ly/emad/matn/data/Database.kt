@@ -89,6 +89,8 @@ interface DocumentDao {
     @Query("UPDATE document SET cursor = :at WHERE id = :id AND cursor <> :at") suspend fun cursor(id: Long, at: Int)
     @Query("DELETE FROM document WHERE id = :id") suspend fun drop(id: Long)
     @Query("SELECT id FROM document WHERE trashedAt IS NOT NULL AND trashedAt < :before") suspend fun expired(before: Long): List<Long>
+    /** [like] رمز الخط بين علامتي تنصيص، كما يُكتب في عمود التنسيق. */
+    @Query("SELECT COUNT(DISTINCT docId) FROM block WHERE spans LIKE :like") suspend fun withFont(like: String): Int
     @Query("SELECT id FROM document") suspend fun ids(): List<Long>
     @Query("DELETE FROM block") suspend fun dropAllBlocks()
     @Query("DELETE FROM find") suspend fun unindexAll()

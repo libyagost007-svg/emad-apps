@@ -104,6 +104,8 @@ class DocumentRepository(private val context: Context, private val name: String 
         if (!title.isNullOrBlank()) rename(id, title); id
     }
     suspend fun ready() = seedBlocks()
+    /** عدد المستندات التي تستعمل هذا الخط. الرمز حروف وأرقام فقط، فلا يحتاج إلى معالجة. */
+    suspend fun countWithFont(f: Face): Int = dao.withFont("%\"${f.code}\"%")
     suspend fun ids(): List<Long> = dao.ids()
 
     fun sharedDir() = File(context.cacheDir, "share")

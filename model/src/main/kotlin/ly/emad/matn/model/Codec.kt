@@ -32,13 +32,13 @@ object Codec {
         if (t.isEmpty()) return ParaStyle.PLAIN; val m = MiniJson.parse(t) as? Map<*, *> ?: return ParaStyle.PLAIN
         return ParaStyle(Look.of(m["k"] as? String), Align.of(m["a"] as? String), ListKind.of(m["l"] as? String), (m["n"] as? Int ?: 0).coerceIn(0, ParaStyle.MAX_LEVEL), Direction.of(m["d"] as? String))
     }
-    /** [[من، إلى، علامات، لون، تمييز، خط، حجم]]، والأخيرة تُحذف إن كانت فارغة. */
+    /** [[من، إلى، علامات، لون، تمييز، خط، حجم، خط لاتيني]]، والأخيرة تُحذف إن كانت فارغة. */
     fun runs(r: Runs): String {
         if (r.plain) return ""
         val b = StringBuilder("[")
         r.forEach { a, z, f -> if (!f.plain) {
             if (b.length > 1) b.append(','); b.append('[').append(a).append(',').append(z).append(",\"").append(if (f.bold) "b" else "").append(if (f.italic) "i" else "").append(if (f.underline) "u" else "").append('"')
-            val tail = arrayOf("\"${f.ink?.code ?: ""}\"", "\"${f.mark?.code ?: ""}\"", "\"${f.face?.code ?: ""}\"", "${f.size}"); val last = tail.indexOfLast { it != "\"\"" && it != "0" }
+            val tail = arrayOf("\"${f.ink?.code ?: ""}\"", "\"${f.mark?.code ?: ""}\"", "\"${f.face?.code ?: ""}\"", "${f.size}", "\"${f.latin?.code ?: ""}\""); val last = tail.indexOfLast { it != "\"\"" && it != "0" }
             for (k in 0..last) b.append(',').append(tail[k]); b.append(']')
         } }
         return b.append(']').toString()
@@ -50,7 +50,7 @@ object Codec {
         for (x in l) {
             val q = x as? List<*> ?: continue; val a = q.getOrNull(0) as? Int ?: continue; val z = minOf(length, q.getOrNull(1) as? Int ?: continue); if (a < at || z <= a) continue
             val m = q.getOrNull(2) as? String ?: ""; val size = (q.getOrNull(6) as? Int ?: 0).let { if (it in 1..400) it else 0 }
-            b.add(a - at, Fmt.PLAIN); b.add(z - a, Fmt('b' in m, 'i' in m, 'u' in m, Ink.of(q.getOrNull(3) as? String), Mark.of(q.getOrNull(4) as? String), Face.of(q.getOrNull(5) as? String), size)); at = z
+            b.add(a - at, Fmt.PLAIN); b.add(z - a, Fmt('b' in m, 'i' in m, 'u' in m, Ink.of(q.getOrNull(3) as? String), Mark.of(q.getOrNull(4) as? String), Face.of(q.getOrNull(5) as? String), size, Face.of(q.getOrNull(7) as? String))); at = z
         }
         return b.add(length - at, Fmt.PLAIN).build()
     }

@@ -46,7 +46,7 @@ sealed interface EditState {
 /** البحث داخل المستند: [at] رقم النتيجة الحالية من صفر، أو -1. */
 data class FindState(val query: String, val count: Int = 0, val at: Int = -1, val more: Boolean = false, val searched: Boolean = false)
 
-@HiltViewModel class EditorViewModel @Inject constructor(saved: SavedStateHandle, private val repo: DocumentRepository, private val closing: Closing, private val messages: Messages, private val prefs: Prefs, @AppScope private val app: CoroutineScope) : ViewModel() {
+@HiltViewModel class EditorViewModel @Inject constructor(saved: SavedStateHandle, private val repo: DocumentRepository, private val closing: Closing, private val messages: Messages, val prefs: Prefs, @AppScope private val app: CoroutineScope) : ViewModel() {
     private val route = saved.toRoute<EditRoute>(); val id = route.id
     private val _state = MutableStateFlow<EditState>(EditState.Loading); val state: StateFlow<EditState> = _state
     val document: StateFlow<Document?> = repo.watch(id).catch { emit(null) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -96,6 +96,8 @@ data class FindState(val query: String, val count: Int = 0, val at: Int = -1, va
     fun step(by: Int) { val e = engine ?: return; val f = e.found ?: return; if (f.size == 0) return; val at = ((e.foundAt + by) % f.size + f.size) % f.size; from = f.at[at]; e.showFound(f, at); _find.value = _find.value?.copy(at = at) }
     /** النتيجة الحالية تبقى محددة بعد إغلاق البحث، فتُنسّق أو يُكتب فوقها مباشرة. */
     fun closeFind() { finding?.cancel(); _find.value = null; val e = engine ?: return; val f = e.found; val at = e.foundAt; e.showFound(null); if (f != null && at in 0 until f.size) e.select(f.at[at], f.end[at]) }
+    /** كم مستندًا يستعمل هذا الخط، بعد حفظ ما كُتب الآن. */
+    suspend fun countWithFont(f: ly.emad.matn.model.Face): Int { flush(); return try { repo.countWithFont(f) } catch (x: CancellationException) { throw x } catch (x: Exception) { repo.note(x); 1 } }
     fun retry() = saver.retry()
     suspend fun flush(): Boolean = saver.flush()
     /** أول لحظة من الخروج: يُحفظ ما كُتب قبل أن تختفي الشاشة، فقد يتأخر اختفاؤها على جهاز مشغول. */

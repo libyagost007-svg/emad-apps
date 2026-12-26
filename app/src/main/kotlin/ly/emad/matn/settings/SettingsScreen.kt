@@ -71,10 +71,11 @@ import ly.emad.matn.ui.Type
 import ly.emad.matn.ui.tones
 import javax.inject.Inject
 
-@HiltViewModel class SettingsViewModel @Inject constructor(private val repo: DocumentRepository, val prefs: Prefs, private val messages: Messages, private val closing: Closing, @AppScope private val app: CoroutineScope) : ViewModel() {
+@HiltViewModel class SettingsViewModel @Inject constructor(private val repo: DocumentRepository, val prefs: Prefs, private val messages: Messages, private val closing: Closing, @AppScope private val app: CoroutineScope, @dagger.hilt.android.qualifiers.ApplicationContext c: android.content.Context) : ViewModel() {
+    private val fonts = ly.emad.matn.fonts.OwnFontFiles.of(c)
     val usage = repo.usage.catch { }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(3000), null)
-    suspend fun bytes() = withContext(Dispatchers.IO) { repo.bytes() }
-    fun eraseAll(done: () -> Unit) { app.launch { try { closing.waitAll(); repo.eraseAll(); messages.show(R.string.all_erased); done() } catch (e: CancellationException) { throw e } catch (_: Exception) { messages.show(R.string.action_failed) } } }
+    suspend fun bytes() = withContext(Dispatchers.IO) { repo.bytes() + fonts.bytes() }
+    fun eraseAll(done: () -> Unit) { app.launch { try { closing.waitAll(); repo.eraseAll(); fonts.clear(); messages.show(R.string.all_erased); done() } catch (e: CancellationException) { throw e } catch (_: Exception) { messages.show(R.string.action_failed) } } }
 }
 
 @Composable fun SettingsScreen(vm: SettingsViewModel, language: (Language) -> Unit, data: () -> Unit) {
@@ -90,7 +91,7 @@ import javax.inject.Inject
                 Icon(Icons.phone, null, Modifier.size(24.dp), tones.primary); Column(Modifier.weight(1f)) { Text(stringResource(R.string.data), color = tones.ink, style = Type.item); Text(stringResource(R.string.data_text), color = tones.mute, style = Type.small) }; Icon(Icons.forward, null, Modifier.size(20.dp), tones.mute) } }
             var notices by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
             Text(stringResource(R.string.version, BuildConfig.VERSION_NAME) + " · " + stringResource(R.string.licences), Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { notices = true }.heightIn(min = 48.dp).padding(vertical = 14.dp, horizontal = 4.dp), color = tones.mute, style = Type.tiny)
-            if (notices) { val a = LocalContext.current.assets; val t = remember { listOf("Waraqa-NOTICE", "OFL", "Apache-2.0").joinToString("\n\n") { n -> a.open("licenses/$n.txt").use { it.readBytes().decodeToString() } } }; ly.emad.matn.ui.Sheet({ notices = false }) { ly.emad.matn.ui.SheetTitle(stringResource(R.string.licences)); androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) { Text(t, color = tones.mute, style = Type.tiny) } } }
+            if (notices) { val a = LocalContext.current.assets; val t = remember { listOf("Waraqa-NOTICE", "fonts", "OFL", "Apache-2.0").joinToString("\n\n") { n -> a.open("licenses/$n.txt").use { it.readBytes().decodeToString() } } }; ly.emad.matn.ui.Sheet({ notices = false }) { ly.emad.matn.ui.SheetTitle(stringResource(R.string.licences)); androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) { Text(t, color = tones.mute, style = Type.tiny) } } }
         }
     }
 }

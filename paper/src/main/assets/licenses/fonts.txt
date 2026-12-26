@@ -1,0 +1,449 @@
+Fonts
+
+Amiri
+Copyright 2010-2022 The Amiri Project Authors (https://github.com/aliftype/amiri).
+Licence: SIL Open Font License 1.1
+
+Noto Naskh Arabic
+Copyright 2019-2020 Google LLC. All Rights Reserved.
+Licence: SIL Open Font License 1.1
+
+Scheherazade New
+Copyright (c) 1994-2026, SIL Global (https://www.sil.org/), with Reserved Font Names "Scheherazade" and "SIL". This Font Software is licensed under the SIL Open Font License, Version 1.1.
+Licence: SIL Open Font License 1.1
+
+Markazi Text
+Copyright 2017 The Markazi Text Project Authors (https://github.com/BornaIz/markazitext)
+Licence: SIL Open Font License 1.1
+
+Mirza
+Copyright 2015, 2016 KB-Studio (www.k-b-studio.com|tarobish@gmail.com). Copyright 2015, 2016 Lasse Fister (lasse@graphicore.de). Copyright 2015, 2016 Eduardo Tunni(edu@tipo.net.ar).
+Licence: SIL Open Font License 1.1
+
+Harmattan
+Copyright (c) 2007-2008, The C&MA Guinea Fulbe Team; Copyright renewed 2011-2012, George W. Nuss (http://www.fulbefouta.com), with the Reserved Font Name "Fouta". Copyright (c) 2004-2025, SIL Global (https://www.sil.org), with Reserved Font Names 'Andika' and 'SIL'. Copyright (c) 2014-2025, SIL Global (https://www.sil.org/). with Reserved Font Names "Harmattan" and "SIL".
+Licence: SIL Open Font License 1.1
+
+Lateef
+Copyright (c) 1994-2025 SIL Global.
+Licence: SIL Open Font License 1.1
+
+Alkalami
+Copyright (c) SIL International, 2015-2023
+Licence: SIL Open Font License 1.1
+
+Ruwudu
+Copyright (c) SIL International, 2015-2023
+Licence: SIL Open Font License 1.1
+
+Parastoo
+Copyright 2016 The Parastoo Project Authors (https://github.com/googlefonts/parastoo-font)
+Licence: SIL Open Font License 1.1
+
+Katibeh
+Copyright 2015, 2016 KB-Studio (www.k-b-studio.com|tarobish@gmail.com). Copyright 2015, 2016 Lasse Fister (lasse@graphicore.de). Copyright 2015, 2016 Eduardo Tunni(edu@tipo.net.ar).
+Licence: SIL Open Font License 1.1
+
+Amiri Quran
+Copyright 2010-2022 The Amiri Project Authors (https://github.com/aliftype/amiri).
+Licence: SIL Open Font License 1.1
+
+IBM Plex Sans Arabic
+Copyright 2019 IBM Corp. All rights reserved.
+Licence: SIL Open Font License 1.1
+
+Cairo
+Copyright 2009 The Cairo Project Authors (https://github.com/Gue3bara/Cairo)
+Licence: SIL Open Font License 1.1
+
+Almarai
+Copyright (c) 2019 by Almarai. All rights reserved.
+Licence: SIL Open Font License 1.1
+
+Tajawal
+(c) 2017 by Boutros International. All rights reserved.
+Licence: SIL Open Font License 1.1
+
+Noto Sans Arabic
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)
+Licence: SIL Open Font License 1.1
+
+Readex Pro
+Copyright 2019 The Readex Pro Project Authors (https://github.com/ThomasJockin/readexpro)
+Licence: SIL Open Font License 1.1
+
+Vazirmatn
+Copyright 2015 The Vazirmatn Project Authors (https://github.com/rastikerdar/vazirmatn)
+Licence: SIL Open Font License 1.1
+
+Mada
+Copyright 2015-2022 The Mada Project Authors (https://github.com/aliftype/mada), with Reserved Font Name "Source".
+Licence: SIL Open Font License 1.1
+
+Zain
+Copyright 2024 The Zain Project Authors (https://github.com/googlefonts/zain)
+Licence: SIL Open Font License 1.1
+
+Fustat
+Copyright 2022 The Fustat Project Authors (https://github.com/Kief-Type-Foundry/Fustat)
+Licence: SIL Open Font License 1.1
+
+Beiruti
+Copyright 2024 The Beiruti Project Authors (https://github.com/googlefonts/beiruti)
+Licence: SIL Open Font License 1.1
+
+Rubik
+Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik)
+Licence: SIL Open Font License 1.1
+
+Estedad
+Copyright 2026 The Estedad Project Authors (https://github.com/aminabedi68/Estedad)
+Licence: SIL Open Font License 1.1
+
+Alexandria
+Copyright 2022 The Alexandria Project Authors (https://github.com/Gue3bara/Alexandria)
+Licence: SIL Open Font License 1.1
+
+Noto Kufi Arabic
+Copyright 2019 Google LLC. All Rights Reserved.
+Licence: SIL Open Font License 1.1
+
+Reem Kufi
+Copyright 2015-2022 The Reem Kufi Project Authors (https://github.com/aliftype/reem-kufi).
+Licence: SIL Open Font License 1.1
+
+Kufam
+Copyright 2019 The Kufam Project Authors (https://github.com/originaltype/kufam)
+Licence: SIL Open Font License 1.1
+
+Changa
+Copyright 2018 The Changa Project Authors (https://github.com/eliheuer/changa-vf)
+Licence: SIL Open Font License 1.1
+
+El Messiri
+Copyright 2015 The El Messiri Project Authors (https://github.com/Gue3bara/El-Messiri)
+Licence: SIL Open Font License 1.1
+
+Qahiri
+Copyright 2021 The Qahiri Project Authors (github.com/aliftype/qahiri).
+Licence: SIL Open Font License 1.1
+
+Handjet
+Copyright 2018 The Handjet Project Authors (https://github.com/rosettatype/Handjet/)
+Licence: SIL Open Font License 1.1
+
+Aref Ruqaa
+Copyright 2015-2021 The Aref Ruqaa Project Authors (https://github.com/alif-type/aref-ruqaa), with Reserved Font Name EURM10.
+Licence: SIL Open Font License 1.1
+
+Gulzar
+Copyright 2021 The Gulzar Project Authors (http://github.com/googlefonts/gulzar/)
+Licence: SIL Open Font License 1.1
+
+Noto Nastaliq Urdu
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/nastaliq)
+Licence: SIL Open Font License 1.1
+
+Playpen Sans Arabic
+Copyright 2023 The Playpen Sans Project Authors (https://github.com/TypeTogether/Playpen-Sans)
+Licence: SIL Open Font License 1.1
+
+Vibes
+Copyright 2019 The Vibes Project Authors (https://github.com/bluemix/vibes-typeface)
+Licence: SIL Open Font License 1.1
+
+Lalezar
+Copyright 2015 The Lalezar Project Authors (https://github.com/BornaIz/Lalezar)
+Licence: SIL Open Font License 1.1
+
+Rakkas
+Copyright 2017 The Rakkas Project Authors (https://github.com/zeynepakay/Rakkas)
+Licence: SIL Open Font License 1.1
+
+Lemonada
+Copyright 2011 The Lemonada Project Authors (https://github.com/Gue3bara/Lemonada)
+Licence: SIL Open Font License 1.1
+
+Baloo Bhaijaan 2
+Copyright 2019 The Baloo 2 Project Authors (https://github.com/EkType/Baloo2)
+Licence: SIL Open Font License 1.1
+
+Marhey
+Copyright 2022 The Marhey Project Authors (https://github.com/namelatype/Marhey)
+Licence: SIL Open Font License 1.1
+
+Badeen Display
+Copyright 2024 The Badeen Project Authors (https://github.com/haniadnansd/Badeen-Display)
+Licence: SIL Open Font License 1.1
+
+Oi
+Copyright 2019 The Oi Project Authors (github.com/kosbarts/Oi)
+Licence: SIL Open Font License 1.1
+
+Blaka
+Copyright 2019 The Blaka Project Authors (https://github.com/Gue3bara/Blaka)
+Licence: SIL Open Font License 1.1
+
+Blaka Hollow
+Copyright 2019 The Blaka Project Authors (https://github.com/Gue3bara/Blaka)
+Licence: SIL Open Font License 1.1
+
+Cascadia Code
+© 2021 Microsoft Corporation. All Rights Reserved.
+Licence: SIL Open Font License 1.1
+
+Cascadia Mono
+© 2021 Microsoft Corporation. All Rights Reserved.
+Licence: SIL Open Font License 1.1
+
+Tinos
+Copyright 2026 The Tinos Project Authors (https://github.com/googlefonts/tinos)
+Licence: SIL Open Font License 1.1
+
+Caladea
+Copyright 2012 The Caladea Project Authors (https://github.com/huertatipografica/Caladea)
+Licence: SIL Open Font License 1.1
+
+Gelasio
+Copyright 2022 The Gelasio Project Authors (https://github.com/SorkinType/Gelasio)
+Licence: SIL Open Font License 1.1
+
+EB Garamond
+Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12)
+Licence: SIL Open Font License 1.1
+
+Libre Baskerville
+Copyright 2012 The Libre Baskerville Project Authors (https://github.com/impallari/Libre-Baskerville)
+Licence: SIL Open Font License 1.1
+
+Libre Caslon Text
+Copyright 2012 The Libre Caslon Text Project Authors (https://github.com/impallari/Libre-Caslon-Text)
+Licence: SIL Open Font License 1.1
+
+Playfair Display
+Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name "Playfair Display".
+Licence: SIL Open Font License 1.1
+
+Lora
+Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora".
+Licence: SIL Open Font License 1.1
+
+Crimson Pro
+Copyright 2018 The Crimson Pro Project Authors (https://github.com/Fonthausen/CrimsonPro)
+Licence: SIL Open Font License 1.1
+
+Source Serif 4
+© 2014 - 2021 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name ‘Source’.
+Licence: SIL Open Font License 1.1
+
+Bitter
+Copyright 2011 The Bitter Project Authors (https://github.com/solmatas/BitterPro)
+Licence: SIL Open Font License 1.1
+
+Cormorant Garamond
+Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+Licence: SIL Open Font License 1.1
+
+Spectral
+Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral)
+Licence: SIL Open Font License 1.1
+
+Roboto Slab
+Copyright 2018 The Roboto Slab Project Authors (https://github.com/googlefonts/robotoslab)
+Licence: Apache License 2.0
+
+Alegreya
+Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya)
+Licence: SIL Open Font License 1.1
+
+Old Standard TT
+Copyright 2011 The Old Standard Project Authors (amkryukov@gmail.com)
+Licence: SIL Open Font License 1.1
+
+PT Serif
+Copyright © 2010 ParaType Ltd. All rights reserved.
+Licence: SIL Open Font License 1.1
+
+Zilla Slab
+Copyright 2017, The Mozilla Foundation
+Licence: SIL Open Font License 1.1
+
+Bodoni Moda
+Copyright 2020 The Bodoni Moda Project Authors (https://github.com/indestructible-type/Bodoni)
+Licence: SIL Open Font License 1.1
+
+Arimo
+Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo)
+Licence: SIL Open Font License 1.1
+
+Carlito
+Copyright 2013 The Carlito Project Authors (https://github.com/googlefonts/carlito)
+Licence: SIL Open Font License 1.1
+
+Roboto
+Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)
+Licence: SIL Open Font License 1.1
+
+Open Sans
+Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/opensans)
+Licence: SIL Open Font License 1.1
+
+Inter
+Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+Licence: SIL Open Font License 1.1
+
+Lato
+Copyright (c) 2010-2011 by tyPoland Lukasz Dziedzic with Reserved Font Name "Lato". Licensed under the SIL Open Font License, Version 1.1.
+Licence: SIL Open Font License 1.1
+
+Montserrat
+Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat)
+Licence: SIL Open Font License 1.1
+
+Poppins
+Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)
+Licence: SIL Open Font License 1.1
+
+Raleway
+Copyright 2010 The Raleway Project Authors (impallari@gmail.com), with Reserved Font Name "Raleway".
+Licence: SIL Open Font License 1.1
+
+Nunito
+Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+Licence: SIL Open Font License 1.1
+
+Work Sans
+Copyright 2019 The Work Sans Project Authors (https://github.com/weiweihuanghuang/Work-Sans)
+Licence: SIL Open Font License 1.1
+
+Source Sans 3
+© 2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’
+Licence: SIL Open Font License 1.1
+
+PT Sans
+Copyright © 2009 ParaType Ltd. All rights reserved.
+Licence: SIL Open Font License 1.1
+
+Fira Sans
+Digitized data copyright 2012-2016, The Mozilla Foundation and Telefonica S.A.
+Licence: SIL Open Font License 1.1
+
+DM Sans
+Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
+Licence: SIL Open Font License 1.1
+
+Manrope
+Copyright 2019 The Manrope Project Authors (https://github.com/googlefonts/manrope)
+Licence: SIL Open Font License 1.1
+
+Barlow
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+Licence: SIL Open Font License 1.1
+
+Josefin Sans
+Copyright 2010 The Josefin Sans Project Authors (https://github.com/ThomasJockin/JosefinSansFont-master), with Reserved Font Name "Josefin Sans".
+Licence: SIL Open Font License 1.1
+
+Quicksand
+Copyright 2019 The Quicksand Project Authors (https://github.com/andrew-paglinawan/QuicksandFamily.git), with Reserved Font Name "Quicksand"
+Licence: SIL Open Font License 1.1
+
+League Spartan
+Copyright 2020 The League Spartan Project Authors (https://github.com/theleagueof/league-spartan)
+Licence: SIL Open Font License 1.1
+
+Oswald
+Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)
+Licence: SIL Open Font License 1.1
+
+Bebas Neue
+Copyright 2019 The Bebas Neue Project Authors (https://github.com/dharmatype/Bebas-Neue)
+Licence: SIL Open Font License 1.1
+
+Anton
+Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
+Licence: SIL Open Font License 1.1
+
+Archivo Black
+Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack)
+Licence: SIL Open Font License 1.1
+
+Abril Fatface
+Copyright (c) 2011, Copyright (c) 2011, TypeTogether (www.type-together.com), with Reserved Font Names "Abril" and "Abril Fatface"
+Licence: SIL Open Font License 1.1
+
+Alfa Slab One
+Copyright 2016 The Alfa Slab One Project Authors (http://www.jmsole.cl | info@jmsole.cl), with Reserved Font Name "Alfa Slab".
+Licence: SIL Open Font License 1.1
+
+Cinzel
+Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
+Licence: SIL Open Font License 1.1
+
+UnifrakturCook
+Copyright (c) 2010 j. 'mach' wust with Reserved Font Name UnifrakturCook. Copyright (c) 2009 Peter Wiegel. This Font Software is licensed under the SIL Open Font License, Version 1.1.
+Licence: SIL Open Font License 1.1
+
+Dancing Script
+Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Name "Dancing Script".
+Licence: SIL Open Font License 1.1
+
+Great Vibes
+Copyright 2010 The Great Vibes Pro Project Authors (https://github.com/googlefonts/great-vibes)
+Licence: SIL Open Font License 1.1
+
+Pacifico
+Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)
+Licence: SIL Open Font License 1.1
+
+Caveat
+Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
+Licence: SIL Open Font License 1.1
+
+Sacramento
+Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name "Sacramento"
+Licence: SIL Open Font License 1.1
+
+Allura
+Copyright 2010 The Allura Project Authors (https://github.com/googlefonts/allura)
+Licence: SIL Open Font License 1.1
+
+Parisienne
+Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name "Parisienne"
+Licence: SIL Open Font License 1.1
+
+Satisfy
+Copyright (c) 2011 by Font Diner, Inc. All rights reserved.
+Licence: Apache License 2.0
+
+Kalam
+Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com)
+Licence: SIL Open Font License 1.1
+
+Patrick Hand
+Copyright (c) 2012 Patrick Wagesreiter (mail@patrickwagesreiter.at)
+Licence: SIL Open Font License 1.1
+
+Shadows Into Light
+Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Licence: SIL Open Font License 1.1
+
+Cousine
+Copyright 2026 The Cousine Project Authors (https://github.com/googlefonts/cousine)
+Licence: SIL Open Font License 1.1
+
+Courier Prime
+Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime).
+Licence: SIL Open Font License 1.1
+
+Roboto Mono
+Copyright 2015 The Roboto Mono Project Authors (https://github.com/googlefonts/robotomono)
+Licence: SIL Open Font License 1.1
+
+JetBrains Mono
+Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+Licence: SIL Open Font License 1.1
+
+Special Elite
+Copyright (c) 2010 by Brian J. Bonislawsky DBA Astigmatic (AOETI). All rights reserved. Available under the Apache 2.0 licence. http://www.apache.org/licenses/LICENSE-2.0.html
+Licence: Apache License 2.0

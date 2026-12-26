@@ -10,11 +10,26 @@ enum class Mark(val code: String, val light: Int, val dark: Int) {
     YELLOW("yellow", 0xFFFFE9A6.toInt(), 0xFF54460C.toInt()), GREEN("green", 0xFFCDEFD8.toInt(), 0xFF1C4A2D.toInt()), BLUE("blue", 0xFFCFE8F9.toInt(), 0xFF173F54.toInt()), PINK("pink", 0xFFFBD9E6.toInt(), 0xFF55203A.toInt()), PURPLE("purple", 0xFFE9DDF9.toInt(), 0xFF3D2A58.toInt());
     companion object { fun of(code: String?) = entries.firstOrNull { it.code == code } }
 }
-/** الخطوط داخل التطبيق. الاسم المحفوظ لا يتغيّر ولو تغيّر الاسم المعروض. */
-enum class Face(val code: String) { AMIRI("amiri"), PLEX("plex"), CAIRO("cairo"), ALMARAI("almarai"), MARKAZI("markazi"), RUQAA("ruqaa"); companion object { fun of(code: String?) = entries.firstOrNull { it.code == code } } }
+/**
+ * خط من خطوط التطبيق أو ملف أضافه المستخدم (رمزه يبدأ بـ u-). الرمز وحده يُحفظ مع النص، فلا يضيع اسم خط حُذف ملفه أو جاء من إصدار أحدث.
+ * لكل رمز كائن واحد، فالمقارنة سريعة.
+ */
+class Face private constructor(val code: String) {
+    val own get() = code.startsWith(OWN)
+    override fun toString() = code
+    companion object {
+        const val OWN = "u-"; const val MAX = 40
+        private val pool = java.util.concurrent.ConcurrentHashMap<String, Face>()
+        /** null إن كان الرمز فارغًا أو فيه ما لا نكتبه نحن، فلا يدخل شيء غريب من ملف أو حافظة. */
+        fun of(code: String?): Face? = if (code.isNullOrEmpty() || code.length > MAX || !code.all { it in 'a'..'z' || it in '0'..'9' || it == '-' }) null else pool.getOrPut(code) { Face(code) }
+        val AMIRI = of("amiri")!!; val PLEX = of("plex")!!; val CAIRO = of("cairo")!!; val ALMARAI = of("almarai")!!; val MARKAZI = of("markazi")!!; val RUQAA = of("ruqaa")!!
+        /** الخطوط الستة الأولى، بترتيبها القديم. */
+        val entries = listOf(AMIRI, PLEX, CAIRO, ALMARAI, MARKAZI, RUQAA)
+    }
+}
 
-/** تنسيق الحرف. القيم الفارغة تتبع نمط الفقرة. */
-data class Fmt(val bold: Boolean = false, val italic: Boolean = false, val underline: Boolean = false, val ink: Ink? = null, val mark: Mark? = null, val face: Face? = null, val size: Int = 0) {
+/** تنسيق الحرف. القيم الفارغة تتبع نمط الفقرة. [latin] خط الحروف اللاتينية وأرقامها، وإن كان فارغًا أخذت خط [face]. */
+data class Fmt(val bold: Boolean = false, val italic: Boolean = false, val underline: Boolean = false, val ink: Ink? = null, val mark: Mark? = null, val face: Face? = null, val size: Int = 0, val latin: Face? = null) {
     val plain get() = this == PLAIN
     companion object { val PLAIN = Fmt() }
 }

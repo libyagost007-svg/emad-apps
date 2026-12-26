@@ -73,7 +73,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ly.emad.matn.FontFiles
+import ly.emad.matn.Prefs
+import ly.emad.matn.fonts.Catalog
+import ly.emad.matn.fonts.OwnFontFiles
 import ly.emad.matn.Format
 import ly.emad.matn.R
 import ly.emad.matn.editor.Current
@@ -135,12 +139,12 @@ enum class Panel { FONT, COLOUR, PARA }
 }
 
 /** اللوحة تحل محل لوحة المفاتيح ولا تغطي المستند، فيُرى التغيير فيه مباشرة. [max] أعلى ارتفاع، وما زاد يُمرَّر داخلها. */
-@Composable fun PanelView(e: EditorEngine, panel: Panel, two: Boolean, max: Dp) {
+@Composable fun PanelView(e: EditorEngine, panel: Panel, two: Boolean, max: Dp, prefs: Prefs, fonts: (FontTab) -> Unit) {
     val now by remember(e) { derivedStateOf { e.version.intValue; e.current() } }; val name = stringResource(when (panel) { Panel.FONT -> R.string.font; Panel.COLOUR -> R.string.colour; Panel.PARA -> R.string.para })
     Column(Modifier.fillMaxWidth().heightIn(max = max).background(tones.back).semantics { paneTitle = name }) { Rule()
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 10.dp), Arrangement.spacedBy(8.dp)) {
             when (panel) {
-                Panel.FONT -> { Pair(two, { Faces(e, now) }, { Sizes(e, now) }); Pair(two, { Letters(e, now) }, { Clear(e) }, true) }
+                Panel.FONT -> { Pair(two, { Faces(e, now, prefs, fonts) }, { Sizes(e, now) }); Pair(two, { Letters(e, now) }, { Clear(e) }, true) }
                 Panel.COLOUR -> Pair(two, { Inks(e, now) }, { Marks(e, now) })
                 Panel.PARA -> { Pair(two, { Looks(e, now) }, { Aligns(e, now) }); Pair(two, { Pair(true, { Lists(e, now) }, { Indents(e, now) }) }, { Directions(e, now) }) }
             }
@@ -160,11 +164,20 @@ private class Pick(val on: Boolean, val label: String, val icon: ImageVector? = 
         } }
 }
 
-@Composable private fun Faces(e: EditorEngine, now: Current) = Group(R.string.font_kind) {
-    val c = LocalContext.current; val names = mapOf(Face.AMIRI to R.string.font_amiri, Face.PLEX to R.string.font_plex, Face.CAIRO to R.string.font_cairo, Face.ALMARAI to R.string.font_almarai, Face.MARKAZI to R.string.font_markazi, Face.RUQAA to R.string.font_ruqaa)
-    // «أميري» خط المستند نفسه، فاختياره يزيل ما غيّره
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { for (row in Face.entries.chunked(3)) Picks(row.map { f -> Pick(now.sameFace && (now.fmt.face ?: Face.AMIRI) == f, stringResource(names[f]!!), font = remember(f) { FontFamily(FontFiles.face(c, f, false)) }) { e.format { it.copy(face = f.takeIf { x -> x != Face.AMIRI }) } } }) }
+/** خط للعربي وخط للإنجليزي. في كل صف آخر ما استُعمل، وزر يفتح القائمة كلها. خط الكلام المحدد ظاهر دائمًا في صفه. */
+@Composable private fun Faces(e: EditorEngine, now: Current, prefs: Prefs, all: (FontTab) -> Unit) {
+    val c = LocalContext.current; val files = remember { OwnFontFiles.of(c) }; val own by files.all.collectAsStateWithLifecycle(); val recent by prefs.recent.collectAsStateWithLifecycle(); val ui = c.resources.configuration.locales[0].language == "ar"
+    fun known(f: Face) = f in Face.entries || Catalog.of(f) != null || own.any { it.face === f && !it.gone }
+    fun quick(used: List<Face>, first: List<Face>, n: Int, current: Face?): List<Face> { val l = (used + first).distinct().filter(::known).take(n); return if (current == null || current in l) l else l.dropLast(1) + current }
+    @Composable fun pick(f: Face, on: Boolean, click: () -> Unit): Pick { val t = remember(f, own) { FontFamily(FontFiles.face(c, f, false)) }; return Pick(on, files.label(f, ui), font = t, click = click) }
+    val arabic = now.fmt.face ?: Face.AMIRI; val latin = now.fmt.latin
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // «أميري» خط المستند نفسه، فاختياره يزيل ما غيّره
+        Group(R.string.font_arabic) { Picks(quick(recent.first, listOf(Face.AMIRI, Face.PLEX, Face.CAIRO), 3, arabic.takeIf { now.sameFace }).map { f -> pick(f, now.sameFace && arabic === f) { prefs.used(f, false); e.format { it.copy(face = f.takeIf { x -> x !== Face.AMIRI }) } } } + Pick(false, stringResource(R.string.fonts_all)) { all(FontTab.ARABIC) }) }
+        Group(R.string.font_latin) { Picks(listOf(Pick(now.sameLatin && latin == null, stringResource(R.string.font_auto)) { e.format { it.copy(latin = null) } }) + quick(recent.second, LATIN, 2, latin.takeIf { now.sameLatin }).map { f -> pick(f, now.sameLatin && latin === f) { prefs.used(f, true); e.format { it.copy(latin = f) } } } + Pick(false, stringResource(R.string.fonts_all)) { all(FontTab.LATIN) }) }
+    }
 }
+private val LATIN = listOf("tinos", "arimo").map { Face.of(it)!! }
 private val SIZES = listOf(10, 12, 14, 16, 18, 22, 28, 36)
 @Composable private fun Sizes(e: EditorEngine, now: Current) = Group(R.string.font_size, if (now.sameSize && now.size !in SIZES) " · ${Format.number(now.size)}" else "") {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { for (row in SIZES.chunked(4)) Picks(row.map { n -> Pick(now.sameSize && now.size == n, Format.number(n)) { e.format { it.copy(size = n) } } }) }

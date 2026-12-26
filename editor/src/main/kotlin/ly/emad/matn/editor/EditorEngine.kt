@@ -445,11 +445,13 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
         val p = if (pendingAt == caret) pending else null; seen?.let { if (seenAt[0] == revision && seenAt[1] == anchor.toLong() && seenAt[2] == caret.toLong() && seenFmt == p) return it }
         return count().also { seen = it; seenAt = longArrayOf(revision, anchor.toLong(), caret.toLong()); seenFmt = p }
     }
+    /** خطوط الملفات المضافة التي يستعملها المستند، لنعرف ما غاب ملفه. */
+    fun ownFaces(): Set<ly.emad.matn.model.Face> { val out = LinkedHashSet<ly.emad.matn.model.Face>(); for (p in paragraphs) if (!p.runs.plain) for (i in 0 until p.runs.count) { val f = p.runs.fmtOf(i); f.face?.let { if (it.own) out += it }; f.latin?.let { if (it.own) out += it } }; return out }
     private fun count(): Current {
         val a = selectionStart; val b = selectionEnd
         if (a == b) { val i = indexAt(a); val f = typingFmt(); val y = paragraphs[i].style
             return Current(f, f.bold || y.look != Look.BODY, f.italic, f.underline, true, true, true, true, if (f.size > 0) f.size else y.look.size, y, true, true, true, true, y.look != Look.BODY, isRtl(i), canIndent = ParaStyle.MAX_LEVEL > y.level, canOutdent = y.level > 0) }
-        var f: Fmt? = null; var y: ParaStyle? = null; var size = 0; var bold = true; var italic = true; var under = true; var ink = true; var mark = true; var face = true; var sameSize = true
+        var f: Fmt? = null; var y: ParaStyle? = null; var size = 0; var bold = true; var italic = true; var under = true; var ink = true; var mark = true; var face = true; var latin = true; var sameSize = true
         var look = true; var align = true; var list = true; var dir = true; var heads = true; var more = false; var less = false
         val from = indexAt(a); var i = from; var s = startOf(i)
         while (i < paragraphs.size && s < b) {
@@ -458,12 +460,12 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
             val lo = max(a, s) - s; val end = if (s + p.len > 0 && p.len > 0 && text[s + p.len - 1] == '\n') p.len - 1 else p.len; val hi = min(b - s, end)
             if (hi > lo) p.runs.forEach { u, v, x -> if (min(v, hi) > max(u, lo)) {
                 val z = if (x.size > 0) x.size else q.look.size; val f0 = f ?: x.also { f = it; size = z }
-                bold = bold && (x.bold || q.look != Look.BODY); italic = italic && x.italic; under = under && x.underline; ink = ink && x.ink == f0.ink; mark = mark && x.mark == f0.mark; face = face && x.face == f0.face; sameSize = sameSize && z == size
+                bold = bold && (x.bold || q.look != Look.BODY); italic = italic && x.italic; under = under && x.underline; ink = ink && x.ink == f0.ink; mark = mark && x.mark == f0.mark; face = face && x.face == f0.face; latin = latin && x.latin == f0.latin; sameSize = sameSize && z == size
             } }
             s += p.len; i++
         }
         val g = f ?: Fmt.PLAIN; val any = f != null
-        return Current(g, bold && any, italic && any, under && any, ink, mark, face, sameSize, if (size > 0) size else y!!.look.size, y!!, look, align, list, dir, heads, isRtl(from), more, less)
+        return Current(g, bold && any, italic && any, under && any, ink, mark, face, sameSize, if (size > 0) size else y!!.look.size, y!!, look, align, list, dir, heads, isRtl(from), more, less, latin)
     }
     /** يغيّر تنسيق المحدد، أو تنسيق ما سيُكتب عند المؤشر. */
     fun format(f: (Fmt) -> Fmt) {

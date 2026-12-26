@@ -40,7 +40,7 @@ class FormatTest {
             val x = Codec.runs(hurt(good), 12); assertEquals(12, x.length); Codec.style(hurt(st)).let { assertTrue(it.level in 0..ParaStyle.MAX_LEVEL) } }
         assertTrue(Codec.runs("[".repeat(5000), 4).plain); assertEquals(4, Codec.runs("[[0,900,\"b\"]]", 4).length); assertTrue(Codec.runs("[[-5,-1,\"b\"],[3,2,\"b\"]]", 4).plain)
         // حقل من إصدار أحدث لا يمنع قراءة الباقي
-        assertEquals(Look.TITLE, Codec.style("{\"k\":\"title\",\"zz\":[1,{\"q\":true}]}").look); assertEquals(b, Codec.runs("[[0,2,\"bz\",\"neon\",\"\",\"\",0,\"later\"]]", 2).at(0))
+        assertEquals(Look.TITLE, Codec.style("{\"k\":\"title\",\"zz\":[1,{\"q\":true}]}").look); assertEquals(b, Codec.runs("[[0,2,\"bz\",\"neon\",\"\",\"\",0,\"\",\"later\"]]", 2).at(0))
     }
 
     /** مستند صغير يطبّق الخطوات كما يطبّقها المحرك. */

@@ -91,7 +91,9 @@ jobs:
           # version 0.2 the same way: taken once from its own release run, then kept in a branch
           if git fetch -q --depth 1 origin matn-out-old02; then git show FETCH_HEAD:matn02-emu.apk > a/old02.apk; else gh run download 51765811893 -n emu -D /tmp/old02 && mkdir -p k && cp /tmp/old02/app-shrunk.apk k/matn02-emu.apk && cp k/matn02-emu.apk a/old02.apk && bash lab/push.sh old02 k; fi
           # and version 0.3
-          if git fetch -q --depth 1 origin matn-out-old03; then git show FETCH_HEAD:matn03-emu.apk > a/old03.apk; else gh run download 51801362492 -n emu -D /tmp/old03 && mkdir -p k3 && cp /tmp/old03/app-shrunk.apk k3/matn03-emu.apk && cp k3/matn03-emu.apk a/old03.apk && bash lab/push.sh old03 k3; fi; ls -la a
+          if git fetch -q --depth 1 origin matn-out-old03; then git show FETCH_HEAD:matn03-emu.apk > a/old03.apk; else gh run download 51801362492 -n emu -D /tmp/old03 && mkdir -p k3 && cp /tmp/old03/app-shrunk.apk k3/matn03-emu.apk && cp k3/matn03-emu.apk a/old03.apk && bash lab/push.sh old03 k3; fi
+          # and version 0.3.1, the one on his phone
+          if git fetch -q --depth 1 origin matn-out-old031; then git show FETCH_HEAD:matn031-emu.apk > a/old031.apk; else gh run download 51876054409 -n emu -D /tmp/old031 && mkdir -p k31 && cp /tmp/old031/app-shrunk.apk k31/matn031-emu.apk && cp k31/matn031-emu.apk a/old031.apk && bash lab/push.sh old031 k31; fi; ls -la a
       - uses: actions/upload-artifact@v4
         with: { name: emu, retention-days: 3, path: a/ }
 
@@ -110,6 +112,9 @@ jobs:
           - { part: flow, cls: ly.emad.matn.FlowTest, api: 35 }
           - { part: format, cls: ly.emad.matn.FormatFlowTest, api: 35 }
           - { part: format36, cls: ly.emad.matn.FormatFlowTest, api: 36 }
+          - { part: fonts, cls: "ly.emad.matn.FontTest,ly.emad.matn.FontFlowTest", api: 35 }
+          - { part: fonts29, cls: "ly.emad.matn.FontTest,ly.emad.matn.FontFlowTest", api: 29 }
+          - { part: fonts36, cls: "ly.emad.matn.FontTest,ly.emad.matn.FontFlowTest", api: 36 }
           - { part: look, cls: ly.emad.matn.LookTest, api: 35 }
           - { part: tablet, cls: ly.emad.matn.TabletTest, api: 34, profile: pixel_tablet }
           - { part: cases, cls: ly.emad.matn.CaseTest, api: 34 }
@@ -130,6 +135,7 @@ jobs:
           - { part: upgrade, cls: smoke, api: 35 }
           - { part: upgrade, cls: smoke, api: 34, name: upgrade02, old: old02 }
           - { part: upgrade, cls: smoke, api: 34, name: upgrade03, old: old03 }
+          - { part: upgrade, cls: smoke, api: 35, name: upgrade031, old: old031 }
     steps:
       - id: sel
         env: { MSG: "${{ github.event.head_commit.message }}", PART: "${{ matrix.name || matrix.part }}" }
@@ -182,6 +188,7 @@ jobs:
         include:
           - { part: a17-keys, cls: "ly.emad.matn.MidadTest,ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.DataTest" }
           - { part: a17-paper, cls: "ly.emad.matn.PaperEngineTest,ly.emad.matn.PaperFlowTest" }
+          - { part: a17-fonts, cls: "ly.emad.matn.FontTest,ly.emad.matn.FontFlowTest" }
           - { part: a17-flow, cls: "ly.emad.matn.FlowTest,ly.emad.matn.FormatFlowTest,ly.emad.matn.LookTest" }
     steps:
       - uses: actions/checkout@v4

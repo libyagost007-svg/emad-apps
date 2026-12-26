@@ -28,7 +28,7 @@ object Html {
             append('<').append(t).append(" dir=\"").append(if (rtl(i)) "rtl" else "ltr").append('"'); val a = when (y.align) { Align.START -> ""; Align.RIGHT -> "right"; Align.CENTER -> "center"; Align.LEFT -> "left"; Align.JUSTIFY -> "justify" }
             if (a.isNotEmpty()) append(" style=\"text-align:").append(a).append('"'); append('>')
             if (line.isEmpty()) append("<br>") else r.runs.slice(at, at + line.length).forEach { s, e, f ->
-                val css = ArrayList<String>(); f.ink?.let { css += "color:${hex(it.light)}" }; f.mark?.let { css += "background-color:${hex(it.light)}" }; if (f.size > 0) css += "font-size:${f.size}pt"; f.face?.let { css += "font-family:matn-${it.code}" }
+                val css = ArrayList<String>(); f.ink?.let { css += "color:${hex(it.light)}" }; f.mark?.let { css += "background-color:${hex(it.light)}" }; if (f.size > 0) css += "font-size:${f.size}pt"; f.face?.let { css += "font-family:matn-${it.code}" }; f.latin?.let { css += "-matn-latin:${it.code}" }
                 if (f.bold) append("<b>"); if (f.italic) append("<i>"); if (f.underline) append("<u>"); if (css.isNotEmpty()) append("<span style=\"").append(css.joinToString(";")).append("\">")
                 append(esc(line.substring(s, e)))
                 if (css.isNotEmpty()) append("</span>"); if (f.underline) append("</u>"); if (f.italic) append("</i>"); if (f.bold) append("</b>")
@@ -92,7 +92,7 @@ object Html {
         (c["text-decoration"] ?: c["text-decoration-line"])?.let { if ("underline" in it) f = f.copy(underline = true) else if (it.startsWith("none") && tag != "a") f = f.copy(underline = false) }
         if (own) {
             c["color"]?.let { v -> f = f.copy(ink = Ink.entries.firstOrNull { hex(it.light) == v }) }; c["background-color"]?.let { v -> f = f.copy(mark = Mark.entries.firstOrNull { hex(it.light) == v }) }
-            c["font-size"]?.removeSuffix("pt")?.toIntOrNull()?.let { if (it in 1..400) f = f.copy(size = it) }; c["font-family"]?.removePrefix("matn-")?.let { f = f.copy(face = Face.of(it)) }
+            c["font-size"]?.removeSuffix("pt")?.toIntOrNull()?.let { if (it in 1..400) f = f.copy(size = it) }; c["font-family"]?.removePrefix("matn-")?.let { f = f.copy(face = Face.of(it)) }; c["-matn-latin"]?.let { f = f.copy(latin = Face.of(it)) }
         }
         return f
     }
