@@ -1,0 +1,99 @@
+PAPER prices corners [0.08, 0.08, 0.95, 0.09, 0.95, 0.95, 0.04, 0.93] sure 1.15
+SPEED paper prices 1966×2508: flat 272 ms, read 3455 ms, structure 2672 ms, 79 words, tables [[9, 3]], family 3, flaws []
+SPEED paper change prices «زيتون» → «سمسم» 906 ms, face 7, fit 0.071, own false
+SPEED paper change prices «22.75» → «19.50» 393 ms, face 2, fit 0.057, own false
+SPEED paper change prices «40» → «65» 90 ms, face 65, fit 0.032, own false
+SPEED paper change prices «الخميس» → «الأربعاء» 416 ms, face 7, fit 0.073, own false
+SPEED paper change prices «10%» → «15%» 217 ms, face 7, fit 0.059, own false
+SPEED paper marks 516 ms
+time a_reads_and_changes_a_price_list 16.4 s
+PAPER notice corners [0.08, 0.20, 0.93, 0.23, 0.90, 0.90, 0.09, 0.92] sure 1.10
+SPEED paper notice 1862×2634: flat 205 ms, read 1763 ms, structure 2305 ms, 54 words, tables [], family 2, flaws []
+SPEED paper change notice «السبت» → «الاثنين» 1298 ms, face 4, fit 0.059, own false
+SPEED paper change notice «2027/01/16» → «2027/01/25» 835 ms, face 4, fit 0.135, own true
+SPEED paper change notice «5:30» → «6:15» 197 ms, face 4, fit 0.011, own false
+SPEED paper change notice «15%» → «30%» 314 ms, face 4, fit 0.031, own false
+CASE clean notice: TITLE:إعلان إلى زبائننا الكرام / BODY:افتتاح الفرع الجديد لمتجر النسيم / BODY:يسرِّنا دعوتكم إلى افتتاح فرعنا الثاني يوم السبت / BODY:الموافق 2027/01/16 في شارع الزيتون عمارة رقم 27 يبدأ الحفل عند الساعة 5:30 مساءً ويستمر ثلاث ساعات تشمل عروض الافتتاح خصمًا قدره 15% على كل الأصناف وهدية لأول خمسين زائرًا من أصحاب البطاقات الذهبية / BODY:إدارة متجر النسيم
+time b_reads_and_changes_a_bent_notice 11.3 s
+PAPER letter corners [0.06, 0.05, 0.94, 0.05, 0.93, 0.92, 0.04, 0.93] sure 1.16
+SPEED paper letter 1928×2540: flat 273 ms, read 2120 ms, structure 2271 ms, 51 words, tables [], family 24, flaws [DARK]
+SPEED paper change letter «48213» → «48321» 1488 ms, face 48, fit 0.04, own false
+SPEED paper change letter «الأول» → «الثاني» 377 ms, face 48, fit 0.034, own false
+time c_dark_paper_is_known_and_still_changes 10.3 s
+PAPER prices corners [0.08, 0.08, 0.95, 0.09, 0.95, 0.95, 0.04, 0.93] sure 1.15
+SPEED paper prices 1966×2508: flat 275 ms, read 2407 ms, structure 2608 ms, 79 words, tables [[9, 3]], family 3, flaws []
+CASE reopened: at most 0 grey levels apart
+time d_reopened_page_gives_the_same_change 9.1 s
+PAPER prices corners [0.08, 0.08, 0.95, 0.09, 0.95, 0.95, 0.04, 0.93] sure 1.15
+SPEED paper prices 1966×2508: flat 212 ms, read 2056 ms, structure 2499 ms, 79 words, tables [[9, 3]], family 3, flaws []
+time e_refuses_what_cannot_be_done 7.4 s
+PAPER prices corners [0.08, 0.08, 0.95, 0.09, 0.95, 0.95, 0.04, 0.93] sure 1.15
+SPEED paper prices 1966×2508: flat 229 ms, read 2047 ms, structure 2536 ms, 79 words, tables [[9, 3]], family 3, flaws []
+time f_tuning_and_deleting 9.0 s
+time g_stops_when_asked 4.1 s
+time h_pdf_pages_come_one_by_one 4.6 s
+time i_bad_files_leave_nothing_behind 0.6 s
+time j_copy_erase_and_no_room_on_the_phone 0.7 s
+PAPER prices corners [0.08, 0.08, 0.95, 0.09, 0.95, 0.95, 0.04, 0.93] sure 1.15
+SPEED paper prices 1966×2508: flat 222 ms, read 2032 ms, structure 2488 ms, 79 words, tables [[9, 3]], family 3, flaws []
+PAPER prices corners [0.08, 0.08, 0.95, 0.09, 0.95, 0.95, 0.04, 0.93] sure 1.15
+SPEED paper prices 1966×2508: flat 214 ms, read 2057 ms, structure 2474 ms, 79 words, tables [[9, 3]], family 3, flaws []
+PAPER prices corners [0.08, 0.08, 0.95, 0.09, 0.95, 0.95, 0.04, 0.93] sure 1.15
+SPEED paper prices 1966×2508: flat 208 ms, read 2054 ms, structure 2485 ms, 79 words, tables [[9, 3]], family 3, flaws []
+PAPER prices corners [0.08, 0.08, 0.95, 0.09, 0.95, 0.95, 0.04, 0.93] sure 1.15
+SPEED paper prices 1966×2508: flat 211 ms, read 2133 ms, structure 2545 ms, 79 words, tables [[9, 3]], family 3, flaws []
+SPEED paper native memory after closing 16 MB, after three more 16 MB, whole app 102 MB
+time k_memory_comes_back 25.6 s
+time l_blank_page_reads_nothing 1.7 s
+PAPER chat corners [0.05, 0.09, 0.90, 0.08, 0.90, 0.92, 0.10, 0.91] sure 1.13
+SPEED paper chat 1697×2400: flat 135 ms, read 1991 ms, structure 1871 ms, 91 words, tables [], family 19, flaws []
+CASE every word of chat: 78 tried, 0 without room [], 234 ms each
+time m_every_word_of_a_small_photo_changes 23.1 s
+PAPER ruled corners [0.05, 0.05, 0.92, 0.05, 0.90, 0.92, 0.10, 0.95] sure 1.15
+SPEED paper ruled 1696×2400: flat 159 ms, read 1980 ms, structure 1923 ms, 91 words, tables [], family 10, flaws []
+CASE every word of ruled: 78 tried, 0 without room [], 241 ms each
+time n_every_word_between_ruled_lines_changes 23.7 s
+PAPER chat corners [0.05, 0.09, 0.90, 0.08, 0.90, 0.92, 0.10, 0.91] sure 1.13
+SPEED paper chat 1697×2400: flat 147 ms, read 1994 ms, structure 1867 ms, 91 words, tables [], family 19, flaws []
+CASE chat after the change: fit [0.017], «طرابلس» read again: true
+PAPER ruled corners [0.05, 0.05, 0.92, 0.05, 0.90, 0.92, 0.10, 0.95] sure 1.15
+SPEED paper ruled 1696×2400: flat 158 ms, read 2004 ms, structure 1848 ms, 91 words, tables [], family 10, flaws []
+CASE ruled after the change: fit [0.028], «طرابلس» read again: true
+PAPER heading corners [0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00] sure 0.00
+SPEED paper heading 1132×327: flat 6 ms, read 462 ms, structure 280 ms, 2 words, tables [], family 1, flaws []
+CASE heading after the change: fit [0.013], «طرابلس» read again: true
+time o_benghazi_is_changed_and_read_again 18.9 s
+PAPER chat corners [0.05, 0.09, 0.90, 0.08, 0.90, 0.92, 0.10, 0.91] sure 1.13
+SPEED paper chat 1697×2400: flat 150 ms, read 1964 ms, structure 1849 ms, 91 words, tables [], family 19, flaws []
+time p_the_lock_holds_inside_the_engine 4.8 s
+PAPER toner corners [0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00] sure 0.00
+SPEED paper toner 1737×1575: flat 42 ms, read 1761 ms, structure 2303 ms, 56 words, tables [], family 0, flaws []
+INK toner 1737×1575, 19 words: level -0.4% (worst 6.9), unevenness ×1.09
+SPEED paper change toner «النسيم» → «بنغازي» 592 ms, face 1, fit 0.024, own false
+time q_the_new_ink_looks_like_its_neighbour 15.1 s
+FONT amiri: 29 words read, first 1801 ms, next up to 450 ms
+FONT noto-naskh-arabic: 30 words read, first 2111 ms, next up to 584 ms
+FONT cairo: 29 words read, first 2344 ms, next up to 797 ms
+FONT tajawal: 30 words read, first 2341 ms, next up to 741 ms
+FONT parastoo: 30 words read, first 1836 ms, next up to 449 ms
+FONT beiruti: 30 words read, first 1871 ms, next up to 537 ms
+FONT fustat: 30 words read, first 2162 ms, next up to 656 ms
+FONT noto-sans-arabic: 30 words read, first 2340 ms, next up to 721 ms
+FONT playpen-sans-arabic: 30 words read, first 2342 ms, next up to 675 ms
+FONT lalezar: 30 words read, first 2096 ms, next up to 584 ms
+FONT marhey: 30 words read, first 2474 ms, next up to 828 ms
+FONT ruqaa: 30 words read, first 2195 ms, next up to 560 ms
+CASE arabic fonts named: 60 of 60, wrong []
+time r_names_the_arabic_font_of_the_paper 70.5 s
+FONT tinos: 29 words read, first 3315 ms, next up to 642 ms
+FONT arimo: 29 words read, first 3595 ms, next up to 666 ms
+FONT carlito: 29 words read, first 3392 ms, next up to 549 ms
+FONT roboto: 29 words read, first 3587 ms, next up to 742 ms
+FONT lora: 29 words read, first 3743 ms, next up to 752 ms
+FONT montserrat: 29 words read, first 3757 ms, next up to 809 ms
+FONT oswald: 29 words read, first 3325 ms, next up to 547 ms
+FONT roboto-mono: 29 words read, first 3953 ms, next up to 788 ms
+CASE english fonts named: 40 of 40, wrong []
+time s_names_the_english_font_of_the_paper 61.2 s
+FONT own file: [katibeh, u-d3f3c6b82d9a32fb, mirza, scheherazade-new]
+time t_own_files_locked_papers_and_no_ink 4.2 s
