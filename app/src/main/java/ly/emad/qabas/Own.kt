@@ -25,6 +25,7 @@ class Keep : VoiceInteractionService() {
     fun call() { showSession(Bundle().apply { putBoolean("icon", true) }, VoiceInteractionSession.SHOW_WITH_ASSIST or VoiceInteractionSession.SHOW_WITH_SCREENSHOT) }
     /** Comes to the front with nothing on it, and opens the page that calls: an assistant that is showing may always do that. */
     fun bring(n: Int) { showSession(Bundle().apply { putInt("bring", n) }, 0) }
+    fun tell(w: Words) { showSession(Bundle().apply { putString("tell", w.name) }, 0) }
     companion object {
         @Volatile var me: Keep? = null; private set
         private var woken = -99_999L; private val ui = android.os.Handler(android.os.Looper.getMainLooper())
@@ -55,14 +56,16 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     val empty get() = board == null && (!::root.isInitialized || root.childCount == 0)
     /** The last picture that was put aside. Should no better one come, it is better than nothing. */
     private var kept: Bitmap? = null
-    private val late: Runnable = Runnable { if (empty && shown) { val k = kept; if (k != null) { kept = null; calm(); Track.add(context, "no better picture"); frozen(k) } else { Track.add(context, "no picture"); say(if (Keep.sees(context) == false) Words.SEES else if (Keep.off(context)) Words.OFF else Words.LATE) } } }
+    private val late: Runnable = Runnable { if (empty && shown) { val k = kept; if (k != null) { kept = null; calm(); Track.add(context, "no better picture"); frozen(k) } else { Track.add(context, "no picture"); say(if (Keep.sees(context) == false) Words.SEES else if (Keep.off(context)) Words.OFF else if (brought) Words.HALF else Words.LATE) } } }
+    private var brought = false
     init { setTheme(R.style.Clear) }
     override fun onCreate() { super.onCreate(); live = this; Look.init(context); window.window?.let { w -> w.setDecorFitsSystemWindows(false); w.setBackgroundDrawable(null); w.attributes = w.attributes.also { it.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS; it.title = "qabas-board" }; w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING); w.statusBarColor = 0; w.navigationBarColor = 0; w.isNavigationBarContrastEnforced = false } }
     override fun onCreateContentView(): View = FrameLayout(context).also { root = it; it.layoutDirection = View.LAYOUT_DIRECTION_RTL }
     override fun onComputeInsets(o: Insets) { super.onComputeInsets(o); o.contentInsets.set(0, 0, 0, 0); o.touchableInsets = Insets.TOUCHABLE_INSETS_FRAME }
     override fun onShow(a: Bundle?, f: Int) {
         super.onShow(a, f); val k = kept; kept = null; clear(); kept = k; shown = true; setKeepAwake(false)
-        val n = a?.getInt("bring", 0) ?: 0; if (n > 0) { Track.add(context, "assistant brings the page"); runCatching { startAssistantActivity(Intent(context, Go::class.java).putExtra("again", n)) }.onFailure { Track.add(context, "refused too") }; root.postDelayed(late, 3500); return }
+        a?.getString("tell")?.let { Track.add(context, "says $it"); say(Words.valueOf(it)); return }
+        val n = a?.getInt("bring", 0) ?: 0; brought = n > 0; if (n > 0) { Track.add(context, "assistant brings the page"); runCatching { startAssistantActivity(Intent(context, Go::class.java).putExtra("again", n).putExtra("brought", true)) }.onFailure { Track.add(context, "refused too") }; root.postDelayed(late, 3500); return }
         shows++; Track.add(context, "shown flags=$f")
         // over the lock screen nothing is taken
         if (context.getSystemService(KeyguardManager::class.java).isKeyguardLocked) { say(Words.LOCKED); return }

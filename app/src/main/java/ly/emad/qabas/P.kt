@@ -18,4 +18,7 @@ object P {
     /** When he was sent to the phone's page to choose the assistant; 0 = not on the way there. */
     fun sent(c: Context) = sp(c).getLong("sent", 0)
     fun sent(c: Context, v: Long) = sp(c).edit().putLong("sent", v).commit()
+    /** Whether this phone has let a page come back by itself after half a screen: only seen by doing. */
+    fun back(c: Context) = sp(c).getBoolean("back", false)
+    fun back(c: Context, v: Boolean) { if (back(c) != v) sp(c).edit().putBoolean("back", v).apply() }
 }

@@ -38,7 +38,7 @@ class Go : Activity() {
         // two quick presses are one: the second would only throw away the screen that was just frozen
         if (b == null && n == 0 && now() - last < 1300 || Sess.live?.let { it.shown && !it.empty } == true) { finish(); return }; last = now(); live = this; val held = Keep.held(app); val asks = P.way(app) == "ask"
         Track.add(app, (if (n == 0) "press" else "again $n") + (if (tile) " tile" else "") + (if (cut()) " half" else "") + " role=" + (if (held) 1 else 0) + " service=" + (if (Keep.me != null) 1 else 0) + (if (asks) " way=ask" else ""))
-        if (n > 0) seen = n; if (held && !asks) Keep.wake(app); if (n == 0) Sess.careful = tile && held && !asks
+        if (n > 0) { seen = n; if (!intent.getBooleanExtra("brought", false)) P.back(app, true) }; if (held && !asks) Keep.wake(app); if (n == 0) Sess.careful = tile && held && !asks
         if (intent.getBooleanExtra("other", false)) { other("no picture"); return }
         // opened in half a screen all the same: the half is given back first, and only when the app under it has the whole screen again is it frozen
         if (cut() && split()) return
@@ -66,7 +66,7 @@ class Go : Activity() {
     private fun other(why: String) { val app = applicationContext; Track.add(app, "other way: $why"); android.widget.Toast.makeText(app, "لم يبدأ الهاتف تشغيل المساعد، فالالتقاط هذه المرة بسؤال.", android.widget.Toast.LENGTH_LONG).show(); open(Ask::class.java) }
     private fun cut() = isInMultiWindowMode || windowManager.let { val c = it.currentWindowMetrics.bounds; val m = it.maximumWindowMetrics.bounds; c.height() < m.height() * .92f || c.width() < m.width() * .92f }
     /** In half a screen. Leaving it means coming back from behind, which only the running assistant may do on every phone. So whatever ends on the settings page opens it right here, in front. */
-    private fun split(): Boolean { val app = applicationContext; if (P.way(app) == "ask") return aside(false); if (!Keep.held(app)) { open(Main::class.java); return true }; if (Keep.me != null) return aside(true)
+    private fun split(): Boolean { val app = applicationContext; if (P.way(app) == "ask") { if (P.back(app)) return aside(false); open(Ask::class.java); return true }; if (!Keep.held(app)) { open(Main::class.java); return true }; if (Keep.me != null) return aside(true)
         h.removeCallbacksAndMessages(null); free = null; called = true; halves++; val t = now(); wait(true); fun look() { h.postDelayed({ if (!isFinishing) { if (Keep.me != null) { called = false; if (!aside(true)) go(0, true, false) } else if (now() - t > PATIENCE) { Track.add(app, "service off, in half"); open(Main::class.java) } else look() } }, 100) }; look(); return true }
     /** Gives the half back and comes again alone. Leaving before the split has finished opening makes the phone complain in a message over the screen, so it opens and is closed at once. */
     private fun aside(direct: Boolean): Boolean { halves++; val app = applicationContext; Sess.careful = direct; if (n >= 3) return false
@@ -74,7 +74,7 @@ class Go : Activity() {
     /** Put into half a screen a moment after it opened. */
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); if (half == null && !called && !isFinishing && cut()) split() }
     /** The split was still closing and put his app back in front of this page before it could ask: it comes again. */
-    private fun lost(): Boolean { if (n == 0 || n > 4 || called || half != null || isFinishing) return false; called = true; val app = applicationContext; val k = n + 1; Track.add(app, "put behind"); finishAndRemoveTask(); again(app, k, Keep.held(app) && P.way(app) != "ask"); return true }
+    private fun lost(): Boolean { if (n == 0 || called || half != null || isFinishing) return false; called = true; val app = applicationContext; val k = n + 1; Track.add(app, "put behind"); finishAndRemoveTask(); if (n > 4) { P.back(app, false); Keep.me?.tell(Words.HALF); return true }; again(app, k, Keep.held(app) && P.way(app) != "ask"); return true }
     override fun onPause() { super.onPause(); lost() }
     override fun onStop() { super.onStop(); val f = half; if (f != null) f() else if (!lost()) finish() }
     override fun onDestroy() { if (live === this) live = null; h.removeCallbacksAndMessages(null); super.onDestroy() }
@@ -95,7 +95,7 @@ class Go : Activity() {
         private fun call(ms: Long, app: Context, tries: Int = 0) { ui.postDelayed({ val s = Sess.shows; Keep.me?.call(); ui.postDelayed({ if (Sess.shows == s) { if (tries == 0) call(0, app, 1) else { Track.add(app, "call without an answer"); page(app, Intent().putExtra("other", true)) } } }, 1500) }, ms) }
         /** Once more from the start, on its own and without the half. Up to Android 16 no page is needed at all. From Android 17, should the phone not let a page come back, the assistant itself comes to the front and brings it. */
         private fun again(app: Context, n: Int, direct: Boolean) { seen = 0; if (direct && Build.VERSION.SDK_INT < 37 && Keep.me != null) { call(CLOSING, app); return }
-            ui.postDelayed({ page(app, Intent().putExtra("again", n)); ui.postDelayed({ if (seen < n) { Track.add(app, "return refused"); val k = Keep.me; if (direct && k != null) k.bring(n) else page(app, Intent().putExtra("again", n)) } }, 900) }, CLOSING) }
+            ui.postDelayed({ page(app, Intent().putExtra("again", n)); ui.postDelayed({ if (seen < n) { Track.add(app, "return refused"); P.back(app, false); val k = Keep.me; if (direct && k != null) k.bring(n) else page(app, Intent().putExtra("again", n)) } }, 900) }, CLOSING) }
         /** The picture was taken while the screen was still moving: another one. */
         fun more() { val g = live; if (Build.VERSION.SDK_INT >= 37 && g != null && !g.isFinishing) { g.called = false; g.h.removeCallbacksAndMessages(null); g.ask(340, now()) } else ui.postDelayed({ Keep.me?.call() }, 340) } }
 }
@@ -118,7 +118,11 @@ class Ask : Activity(), Board.Host {
         if (intent.action == Intent.ACTION_SEND) { root.setBackgroundColor(Look.NIGHT); if (u == null) note(Words.LATE) else Scene.pool.execute { val p = runCatching { ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, u)) { d, i, _ -> d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE; val m = maxOf(i.size.width, i.size.height); if (m > 3200) d.setTargetSize(maxOf(1, i.size.width * 3200 / m), maxOf(1, i.size.height * 3200 / m)) } }.getOrNull(); runOnUiThread { if (!isDestroyed) { if (p == null) { android.widget.Toast.makeText(this, "تعذّر فتح الصورة", android.widget.Toast.LENGTH_LONG).show(); finish() } else show(p, false) } } }; return }
         root.postDelayed({ if (!asked) { asked = true; val m = getSystemService(MediaProjectionManager::class.java); try { startActivityForResult(if (Build.VERSION.SDK_INT >= 34) m.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay()) else m.createScreenCaptureIntent(), 1) } catch (e: Exception) { finish() } } }, 30)
     }
-    @Deprecated("") override fun onActivityResult(q: Int, r: Int, d: Intent?) { if (r != RESULT_OK || d == null) { close(); return }; Shoot.done = { p -> if (!isDestroyed) { if (p == null) note(Words.LATE) else if (Scene.dark(p)) note(Words.SHUT) else show(p, true) } }; startForegroundService(Intent(this, Shoot::class.java).putExtra("d", d)) }
+    @Deprecated("") override fun onActivityResult(q: Int, r: Int, d: Intent?) { if (r != RESULT_OK || d == null) { close(); return }; Shoot.done = { p -> if (!isDestroyed) { if (p == null) note(Words.LATE) else if (Scene.dark(p)) note(Words.SHUT) else half(p).let { show(it, it === p) } } }; startForegroundService(Intent(this, Shoot::class.java).putExtra("d", d)) }
+    /** Opened in half a screen on a phone that may not let a page come back: the half is kept, and the other half, with his app in it, is what is frozen here. */
+    private fun half(p: Bitmap): Bitmap { val w = windowManager.currentWindowMetrics.bounds; if (!isInMultiWindowMode || w.height() > p.height * .92f && w.width() > p.width * .92f) return p; Track.add(applicationContext, "frozen in half")
+        val up = w.top; val low = p.height - w.bottom; val r = if (w.width() > p.width * .92f) { if (up >= low) android.graphics.Rect(0, 0, p.width, up) else android.graphics.Rect(0, w.bottom, p.width, p.height) } else { if (w.left >= p.width - w.right) android.graphics.Rect(0, 0, w.left, p.height) else android.graphics.Rect(w.right, 0, p.width, p.height) }
+        return if (r.width() < 100 || r.height() < 100) p else Bitmap.createBitmap(p, r.left, r.top, r.width(), r.height()) }
     private fun show(p: Bitmap, whole: Boolean) { root.removeAllViews(); val v = Board(this, p, this, whole); board = v; root.addView(v, FrameLayout.LayoutParams(-1, -1)); if (whole) v.start() }
     private fun note(w: Words) { root.removeAllViews(); root.addView(Notice(this, w, this), FrameLayout.LayoutParams(-1, -1)) }
     override fun onConfigurationChanged(n: android.content.res.Configuration) { super.onConfigurationChanged(n); if (board != null && intent.action != Intent.ACTION_SEND) { val p = board!!.scene.shown; if ((root.width > root.height) == (p.width > p.height) && n.orientation == (if (p.width > p.height) 1 else 2)) close() } }
