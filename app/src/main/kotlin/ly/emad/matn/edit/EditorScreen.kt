@@ -24,6 +24,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -95,7 +96,7 @@ import ly.emad.matn.ui.tones
     fun openPanel(p: Panel) { touch.close(); if (panel == null) fromKeys = keys; if (panel != p) { panel = p; keyboard?.hide() } else { panel = null; if (fromKeys) (state as? EditState.Ready)?.engine?.keyboard() } }
     // الرجوع من الهاتف يغلق أقرب شيء مفتوح: القائمة العائمة، ثم اللوحة، ثم البحث، ثم المستند
     BackHandler { if (touch.close()) Unit else if (panel != null) panel = null else if (find != null) vm.closeFind() else leave() }
-    LaunchedEffect(keys) { if (keys) panel = null }   // لمس النص يعيد لوحة المفاتيح مكان اللوحة
+    LaunchedEffect(keys) { if (keys && fontList == null) panel = null }   // لمس النص يعيد لوحة المفاتيح مكان اللوحة
     LaunchedEffect(find != null) { if (find != null) { panel = null; touch.close() } }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.hidden() }; LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { (state as? EditState.Ready)?.engine?.paused(panel == null && find == null); vm.leaving() }; LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.visible() }
     LaunchedEffect(doc?.trashedAt) { if (doc?.trashedAt != null) exit() }
@@ -137,8 +138,8 @@ import ly.emad.matn.ui.tones
         }
     }
     val e = (state as? EditState.Ready)?.engine; val tab = fontList
-    if (e != null && tab != null) { val now = remember(tab) { e.current() }
-        FontsScreen(tab, now.fmt.face, now.fmt.latin, vm.prefs, vm::countWithFont, vm::say, { f, latin -> e.format { if (latin) it.copy(latin = f) else it.copy(face = f.takeIf { x -> x !== Face.AMIRI }) } }) { fontList = null } }
+    if (e != null && tab != null) { val now by remember(e) { derivedStateOf { e.version.intValue; e.current() } }
+        FontsScreen(tab, now.fmt.face, now.fmt.latin, vm.prefs, vm::countWithFont, vm::say, { f, latin -> e.format { if (latin) it.copy(latin = f) else it.copy(face = f.takeIf { x -> x !== Face.AMIRI }) } }) { keyboard?.hide(); fontList = null } }
     }
     if (options) OptionsSheet(doc, { options = false }, { naming = true }, { vm.favorite(it) }, { share() }, context.getString(R.string.copy_of, title).let { t -> { vm.duplicate(t) } }, { vm.trash() })
     if (naming) RenameSheet(doc?.takeIf { !it.autoTitle }?.title ?: "", doc?.title.orEmpty(), { naming = false }) { vm.rename(it); naming = false }
