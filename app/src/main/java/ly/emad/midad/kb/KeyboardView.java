@@ -63,6 +63,7 @@ public final class KeyboardView extends View {
     private String page = "ar";
     private String letterPage = "ar";
     private boolean numrow = true, hints = true, previewOn = true, lensOn = true, swipeOn = true;
+    private String lensSpeed = "calm";
     private int longMs = 350;
     private String lang = "ar";
     private int shift;
@@ -146,6 +147,7 @@ public final class KeyboardView extends View {
         press.setSpeed(src.i(Prefs.PRESS_SPEED, 100));
         previewOn = src.b(Prefs.PREVIEW, true);
         lensOn = src.b(Prefs.LENS, true);
+        lensSpeed = src.s(Prefs.LENS_SPEED, "calm");
         String ls = src.s(Prefs.LANG_SWITCH, "both");
         swipeOn = !"key".equals(ls);
         longMs = clamp(src.i(Prefs.LONG_MS, 350), 150, 900);
@@ -943,6 +945,7 @@ public final class KeyboardView extends View {
         gestures.unitW = unitW;
         gestures.width = getWidth();
         gestures.lensOn = lensOn;
+        gestures.lensSpeed = lensSpeed;
         gestures.swipeOn = swipeOn;
         gestures.evTime = e.getEventTime();
         if (gestures.clock == null) gestures.clock = android.os.SystemClock::uptimeMillis;

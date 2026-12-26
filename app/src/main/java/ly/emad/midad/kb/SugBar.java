@@ -8,6 +8,7 @@ import android.graphics.RectF;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
 
 import java.util.ArrayList;
@@ -22,7 +23,11 @@ import ly.emad.midad.text.Suggester;
  *  at most about half the bar («ايقونة الخط المنسوخ نبيها هك»).
  *  3.1.9 his words «ليش بعد نكتب نس منسوخ يعقد يختفي نبي مساحة ظهوره اقل للنصف» and «نسخ منسوخ يكون يمين وكل شي يمين ف لغة
  *  انجليزية»: the pill (a copied text or picture) is its own part of the bar, at most a quarter of its width, at the right
- *  in both languages, and it stays beside the words while he types until it is used, closed or replaced. */
+ *  in both languages, and it stays beside the words while he types until it is used, closed or replaced.
+ *  3.1.12 his words «مقترحات مش كاملات الكلمات في العرض»: with 6 equal cells the words were cut («التجار…» three times). Now
+ *  each word takes its own width, whole, the best first at the reading start; what doesn't fit is reached by sliding the
+ *  words (only the words: the pill and the emoji button stay), the slide starts again at the start with each new letter,
+ *  and the same word twice shows once. */
 public final class SugBar extends View {
     public interface Listener {
         void onPick(Suggester.Sug s);
@@ -72,12 +77,23 @@ public final class SugBar extends View {
     private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF tmp = new RectF(), t2 = new RectF();
+    /** 3.1.12: the words' own widths along the row (from the reading start), the visible part of the row, and the slide. */
+    private final List<float[]> rowCells = new ArrayList<>();
+    private final RectF wordsArea = new RectF();
+    private float wordsFrom, slide, slideMax;
+    private final android.widget.OverScroller scroller;
+    private VelocityTracker vt;
+    private float downX, slideAtDown;
+    private boolean sliding, flingStopped;
+    private final int touchSlop;
     private final Path path = new Path();
 
     public SugBar(Context c, Look look) {
         super(c);
         this.look = look;
         text.setTextAlign(Paint.Align.CENTER);
+        scroller = new android.widget.OverScroller(c);
+        touchSlop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
         setLayoutDirection(LAYOUT_DIRECTION_LTR);
         setForceDarkAllowed(false);
         setHapticFeedbackEnabled(false);
@@ -121,9 +137,13 @@ public final class SugBar extends View {
         // the same item in the same place, as happens when a refresh arrives between the finger's down and up.
         Suggester.Sug held = pressed >= 0 && pressed < items.size() ? items.get(pressed) : null;
         int heldAt = pressed, heldTool = pressedTool;
+        List<Suggester.Sug> old = new ArrayList<>(items);
         items.clear();
+        java.util.HashSet<String> seen = new java.util.HashSet<>();
         if (list != null) for (Suggester.Sug s : list) {
             if (s == null || s.text == null || s.text.isEmpty()) continue;
+            // 3.1.12: the same word twice shows once
+            if (s.kind != Suggester.Sug.EMOJI_X && !seen.add(s.text.trim())) continue;
             // the emoji strip always shows all its counts
             if (items.size() >= max && s.kind != Suggester.Sug.EMOJI_X) break;
             items.add(s);
@@ -138,6 +158,10 @@ public final class SugBar extends View {
             removeCallbacks(longTask);
         }
         if (!sameChip) pressedClose = false;
+        // 3.1.12: new words (a new letter) start again at the start of the row
+        boolean sameRow = old.size() == items.size();
+        for (int i = 0; sameRow && i < old.size(); i++) sameRow = sameSug(old.get(i), items.get(i));
+        if (!sameRow) { slide = 0; scroller.forceFinished(true); sliding = false; }
         layoutCells();
         // a finger on a tool (the emoji button) that is still in the same place keeps it too
         pressedTool = heldTool >= 0 && heldTool < toolCells.length && toolCells[heldTool] != null ? heldTool : -1;
@@ -213,16 +237,84 @@ public final class SugBar extends View {
         // 3.1.6 his words «لما نكتب ونبي نضيف سمايل مانلقىش زر متاعه بسبب ظهور مقترحات»: the emoji button keeps a fixed
         // place at the bar's reading end whenever words (or a code) show, so it is one tap away and the words never move
         float ew = look.dp(EMOJI_DP);
-        float cw = (w - used - pad - ew) / n;
+        float area = w - used - pad - ew;
+        // 3.1.12: each word at its own width (the first drawn bold), whole; a word wider than the whole row (a link, an e-mail)
+        // takes the row and is the one thing cut. When they all fit, the room left is shared out.
+        text.setTextSize(look.dp(17));
+        text.setTypeface(look.font);
+        rowCells.clear();
+        float total = 0;
         for (int i = 0; i < n; i++) {
-            float l = startX(w, used + i * cw, cw);
-            cells.add(new RectF(l, 0, l + cw, h));
+            Suggester.Sug it = items.get(i);
+            float tw = text.measureText(it.text) * (i == 0 && it.kind != Suggester.Sug.EMOJI_X ? 1.06f : 1f);
+            float cw = Math.min(area, Math.max(look.dp(MIN_WORD_DP), tw + look.dp(22)));
+            rowCells.add(new float[]{total, cw});
+            total += cw;
         }
-        float l = startX(w, used + n * cw, ew);
+        if (total < area && n > 0) {
+            float extra = (area - total) / n, x = 0;
+            for (float[] rc : rowCells) { rc[0] = x; rc[1] += extra; x += rc[1]; }
+            total = area;
+        }
+        wordsFrom = used;
+        slideMax = Math.max(0, total - area);
+        slide = Math.max(0, Math.min(slide, slideMax));
+        float al = startX(w, used, area);
+        wordsArea.set(al, 0, al + area, h);
+        placeWords(w, h);
+        float l = startX(w, used + area, ew);
         toolCells[0] = new RectF(l, 0, l + ew, h);
     }
 
     static final float EMOJI_DP = 46;
+    static final float MIN_WORD_DP = 52;
+
+    /** The words' cells on screen for the current slide (a cell outside the visible part keeps its place off it). */
+    private void placeWords(float w, float h) {
+        cells.clear();
+        for (float[] rc : rowCells) {
+            float l = startX(w, wordsFrom + rc[0] - slide, rc[1]);
+            cells.add(new RectF(l, 0, l + rc[1], h));
+        }
+    }
+
+    /** Test hook: how many words don't fit whole in their cells (3.1.12: 0 unless one word is wider than the whole row). */
+    int cutCount() {
+        if (toolsShown() || emojiShown()) return 0;
+        text.setTextSize(look.dp(17));
+        text.setTypeface(look.font);
+        int n = 0;
+        for (int i = 0; i < items.size() && i < cells.size(); i++) {
+            text.setFakeBoldText(i == 0);
+            if (text.measureText(items.get(i).text) > cells.get(i).width() - look.dp(10)) n++;
+        }
+        text.setFakeBoldText(false);
+        return n;
+    }
+
+    /** 3.1.12: how far the words are slid and how far they can go (0 0 when all fit). */
+    float slide() { return slide; }
+    float slideMax() { return slideMax; }
+
+    /** Cell of word i if at least its middle is in view, else null (so nothing out of sight is tapped or reported). */
+    RectF visibleCell(int i) {
+        RectF r = cell(i);
+        if (r == null || wordsArea.isEmpty() || toolsShown() || emojiShown()) return r;
+        return r.centerX() >= wordsArea.left && r.centerX() <= wordsArea.right ? r : null;
+    }
+
+    private void setSlide(float v) {
+        float nv = Math.max(0, Math.min(slideMax, v));
+        if (nv == slide) return;
+        slide = nv;
+        float w = getWidth(), h = getHeight();
+        if (w > 0) placeWords(w, h);
+        invalidate();
+    }
+
+    @Override public void computeScroll() {
+        if (scroller.computeScrollOffset()) { setSlide(scroller.getCurrX()); postInvalidateOnAnimation(); }
+    }
 
     /** 3.1.6: the emoji button beside the words, or null. */
     RectF emojiKey() { return !toolsShown() && !emojiShown() ? toolCells[0] : null; }
@@ -247,6 +339,8 @@ public final class SugBar extends View {
             return;
         }
         float ts = look.dp(17);
+        boolean clip = !emojiShown() && !wordsArea.isEmpty();
+        if (clip) { c.save(); c.clipRect(wordsArea); }
         for (int i = 0; i < items.size() && i < cells.size(); i++) {
             Suggester.Sug s = items.get(i);
             RectF r = cells.get(i);
@@ -270,6 +364,11 @@ public final class SugBar extends View {
                 c.drawRect(x - look.dp(0.5f), r.top + look.dp(12), x + look.dp(0.5f), r.bottom - look.dp(12), fill);
             }
         }
+        if (clip) {
+            c.restore();
+            // a soft fade where more words wait, so he knows to slide
+            if (slideMax > 0) drawFade(c, slide < slideMax - 1, slide > 1);
+        }
         if (emojiKey() != null) drawTools(c);
         if (emojiShown() && !closeCell.isEmpty()) {
             if (pressedClose) {
@@ -279,6 +378,28 @@ public final class SugBar extends View {
             }
             drawX(c, closeCell.centerX(), closeCell.centerY(), look.dp(5.5f), look.barText);
         }
+    }
+
+    private final Paint fade = new Paint();
+
+    /** Fades at the row's ends: «more» on the reading end while words wait there, «back» on the start once slid. */
+    private void drawFade(Canvas c, boolean more, boolean back) {
+        int bg = look.themed() ? 0x00000000 : look.bg;
+        int solid = (bg & 0x00FFFFFF) | 0xE6000000, clear = bg & 0x00FFFFFF;
+        float fw = look.dp(18);
+        RectF a = wordsArea;
+        // reading end: the left in Arabic
+        float endX = rtl ? a.left : a.right, startEdge = rtl ? a.right : a.left;
+        if (look.themed()) return;   // over a picture theme a fade would show as a band
+        if (more) {
+            fade.setShader(new android.graphics.LinearGradient(endX, 0, rtl ? endX + fw : endX - fw, 0, solid, clear, android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(Math.min(endX, rtl ? endX + fw : endX - fw), a.top, Math.max(endX, rtl ? endX + fw : endX - fw), a.bottom, fade);
+        }
+        if (back) {
+            fade.setShader(new android.graphics.LinearGradient(startEdge, 0, rtl ? startEdge - fw : startEdge + fw, 0, solid, clear, android.graphics.Shader.TileMode.CLAMP));
+            c.drawRect(Math.min(startEdge, rtl ? startEdge - fw : startEdge + fw), a.top, Math.max(startEdge, rtl ? startEdge - fw : startEdge + fw), a.bottom, fade);
+        }
+        fade.setShader(null);
     }
 
     private void drawX(Canvas c, float cx, float cy, float d, int color) {
@@ -444,8 +565,13 @@ public final class SugBar extends View {
     }
 
     private int at(float x) {
+        if (!toolsShown() && !emojiShown() && !wordsArea.isEmpty() && (x < wordsArea.left || x >= wordsArea.right)) return -1;
         for (int i = 0; i < cells.size(); i++) { RectF r = cells.get(i); if (x >= r.left && x < r.right) return i; }
         return -1;
+    }
+
+    private boolean inWords(float x) {
+        return !toolsShown() && !emojiShown() && slideMax > 0 && x >= wordsArea.left && x < wordsArea.right;
     }
 
     private boolean onClose(float x) { RectF cc = closeCell(); return cc != null && x >= cc.left && x <= cc.right; }
@@ -453,12 +579,22 @@ public final class SugBar extends View {
     private boolean onChip(float x) { return clipShown() && x >= chipCell.left && x < chipCell.right && !onClose(x); }
 
     int downs;
+    /** Test hook: the last slide. */
+    String slideLine = "-";
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) downs++;
         float x = e.getX();
+        if (vt == null) vt = VelocityTracker.obtain();
+        vt.addMovement(e);
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
+                // 3.1.12: a finger on moving words stops them; that touch picks nothing
+                flingStopped = !scroller.isFinished();
+                scroller.forceFinished(true);
+                downX = x;
+                slideAtDown = slide;
+                sliding = false;
                 pressedClose = onClose(x);
                 if (pressedClose) { pressed = -1; pressedTool = -1; invalidate(); return true; }
                 pressedChip = onChip(x);
@@ -471,12 +607,37 @@ public final class SugBar extends View {
                 invalidate();
                 return true;
             case MotionEvent.ACTION_MOVE:
+                if (!sliding && inWords(downX) && Math.abs(x - downX) > touchSlop && !pressedClose && !pressedChip && pressedTool < 0) {
+                    sliding = true;
+                    pressed = -1;
+                    removeCallbacks(longTask);
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                }
+                if (sliding) {
+                    // in Arabic the row goes on to the left: the finger moving right brings the next words in
+                    setSlide(slideAtDown + (rtl ? x - downX : downX - x));
+                    return true;
+                }
                 if (pressed >= 0 && at(x) != pressed) { pressed = -1; removeCallbacks(longTask); invalidate(); }
                 if (pressedTool >= 0 && toolAt(x) != pressedTool) { pressedTool = -1; invalidate(); }
                 if (pressedClose && !onClose(x)) { pressedClose = false; invalidate(); }
                 if (pressedChip && !onChip(x)) { pressedChip = false; invalidate(); }
                 return true;
             case MotionEvent.ACTION_UP: {
+                if (sliding) {
+                    sliding = false;
+                    vt.computeCurrentVelocity(1000);
+                    float v = vt.getXVelocity() * (rtl ? 1 : -1);
+                    if (Math.abs(v) > android.view.ViewConfiguration.get(getContext()).getScaledMinimumFlingVelocity()) {
+                        scroller.fling(Math.round(slide), 0, Math.round(-v * -1), 0, 0, Math.round(slideMax), 0, 0);
+                        postInvalidateOnAnimation();
+                    }
+                    slideLine = "slid " + Math.round(slide) + " of " + Math.round(slideMax);
+                    vt.recycle(); vt = null;
+                    return true;
+                }
+                vt.recycle(); vt = null;
+                if (flingStopped && pressed >= 0) { pressed = -1; flingStopped = false; invalidate(); return true; }
                 if (pressedClose) {
                     pressedClose = false;
                     invalidate();
@@ -504,6 +665,8 @@ public final class SugBar extends View {
                 return true;
             }
             case MotionEvent.ACTION_CANCEL:
+                sliding = false;
+                if (vt != null) { vt.recycle(); vt = null; }
                 removeCallbacks(longTask);
                 pressed = -1;
                 pressedTool = -1;

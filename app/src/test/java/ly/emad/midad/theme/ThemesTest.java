@@ -54,7 +54,7 @@ public class ThemesTest {
     }
 
     @Test public void allThemesParse() {
-        assertEquals("built-in records", 132, all.size());
+        assertEquals("built-in records", 135, all.size());   // 3.1.12: + آيفون 7 (تلقائي، نهاري، ليلي)
         Set<String> ids = new HashSet<>();
         int listed = 0;
         for (JSONObject o : all) {
@@ -80,7 +80,7 @@ public class ThemesTest {
             // auto themes point at members that exist
             if (o.has("autoDay")) { assertTrue(id, byId.containsKey(o.optString("autoDay"))); assertTrue(id, byId.containsKey(o.optString("autoNight"))); }
         }
-        assertEquals("themes in the gallery", 131, listed);
+        assertEquals("themes in the gallery", 134, listed);
     }
 
     @Test public void autoThemesFollowDayAndNight() {

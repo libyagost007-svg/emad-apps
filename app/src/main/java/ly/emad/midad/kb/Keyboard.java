@@ -1544,8 +1544,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         List<Suggester.Sug> items = bar.items();
         if ((!items.isEmpty() || bar.chipCell() != null) && bar.getWidth() > 0) {
             bar.getLocationOnScreen(loc);
+            s.append("sug_scroll ").append(Math.round(bar.slide())).append(' ').append(Math.round(bar.slideMax())).append('\n');
+            s.append("sug_cut ").append(bar.cutCount()).append(' ').append(items.size()).append('\n');
+            s.append("sug_slide ").append(bar.slideLine).append('\n');
             for (int i = 0; i < items.size(); i++) {
-                RectF r = bar.cell(i);
+                RectF r = bar.visibleCell(i);   // 3.1.12: a word slid out of sight isn't listed (nothing taps it)
                 if (r == null) continue;
                 Suggester.Sug it = items.get(i);
                 if (it.kind == Suggester.Sug.OTP) {   // the test file names the chip, never the code

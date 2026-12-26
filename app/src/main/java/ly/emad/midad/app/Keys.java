@@ -31,6 +31,7 @@ public final class Keys {
         b(Prefs.NUMBER_ROW, true);
         b(Prefs.SYMBOL_HINTS, true);
         s(Prefs.LANG_SWITCH, "both");
+        s(Prefs.LENS_SPEED, "calm");
         s(Prefs.LANGS, "ar,en");
         i(Prefs.SUG_COUNT, 3);
         b(Prefs.LY_EAST, true);

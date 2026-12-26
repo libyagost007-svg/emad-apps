@@ -80,6 +80,7 @@ public final class Prefs {
     public static final String LANG_EFFECT = "lang_effect";       // "slide" (default) | "fade" | "flip" | "zoom" | "cube" | "none"
     public static final String LANG_SPEED = "lang_speed";         // int % 25..300, default 100
     public static final String LENS = "lens";                     // bool true: space long-press magnifier
+    public static final String LENS_SPEED = "lens_speed";         // 3.1.12 calm|normal|fast, default calm («هي سريعة تسبب ف لخبطة»)
     public static final String FLOAT_TRANSLATE = "float_translate"; // bool false: floating translate button after copying
     /** 3.1.3: "auto" (default: Arabic → English, any other language → Arabic) | "en" | "ar" | "fr" | "it" | "tr".
      *  Read it with clip.Translate.target(src): an older translate_to of "en" (3.1's default) becomes "auto". */

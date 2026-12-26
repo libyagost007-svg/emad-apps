@@ -285,6 +285,42 @@ public class GesturesTest {
         assertEquals(Arrays.asList("lens", "move 1", "move 1", "move -3", "move 1 w", "move -2 w", "lensEnd"), only(null));
     }
 
+    /** 3.1.12 his words «هي سريعة تسبب ف لخبطة»: calm = three quarters of a key per letter, whatever the text's length;
+     *  a quick flick moves one word per move; resting at the bar's end goes letter by letter, then word by word. */
+    @Test public void calmLensStepsSlowlyAndFlicksByWords() {
+        Gestures sg = lensOnSpaceBar(120, 80);
+        sg.lensSpeed = "calm";
+        sg.firstDown();
+        sg.down(0, 200, 150);
+        advance(350);
+        sg.move(0, 274, 150);     // +74: less than three quarters of a key, nothing yet (fast would have moved ~74 letters)
+        assertEquals(0, moved(only(null)));
+        sg.move(0, 276, 150);     // +76: one letter
+        assertEquals(1, moved(only(null)));
+        // a quick flick: 152 px in 4 ms is one word, not a run of letters (both points inside the bar's ends)
+        sg.evTime = 1000;
+        sg.move(0, 276, 150);
+        sg.evTime = 1004;
+        sg.move(0, 124, 150);
+        List<String> l = only(null);
+        assertEquals("move -1 w", l.get(l.size() - 1));
+        sg.up(0, 160, 150);
+    }
+
+    @Test public void calmLensAtTheEdgeGoesOnToWords() {
+        Gestures sg = lensOnSpaceBar(120, 80);
+        sg.lensSpeed = "calm";
+        sg.firstDown();
+        sg.down(0, 200, 150);
+        advance(350);
+        sg.move(0, 295, 150);     // the bar's right end
+        advance(Gestures.CALM_EDGE_MS * (Gestures.EDGE_WORDS_AFTER + 3) + 5);
+        List<String> l = only(null);
+        long letters = l.stream().filter("move 1"::equals).count(), words = l.stream().filter("move 1 w"::equals).count();
+        assertTrue("letters first, then words: " + l, letters >= Gestures.EDGE_WORDS_AFTER && words >= 2);
+        sg.up(0, 295, 150);
+    }
+
     @Test public void lensKeepsMovingWhileTheFingerRestsAtAnEdge() {
         g.width = 1000;
         g.firstDown();

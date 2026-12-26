@@ -71,6 +71,14 @@ final class Gestures {
     float width;
     static final int EDGE_MS = 110;
     boolean lensOn = true, swipeOn = true;
+    /** 3.1.12 his words «هي سريعة تسبب ف لخبطة»: the lens's speed. «fast» = 3.1.11 (the rest of the space bar holds all the
+     *  text on that side, so a long text moves several letters per pixel); «normal» = half a key per letter; «calm» (his
+     *  default) = three quarters of a key per letter. In both of these a quick flick of the finger moves one word per move
+     *  instead of racing through letters, and a finger resting at the bar's end goes letter by letter, then word by word. */
+    String lensSpeed = "fast";
+    static final int CALM_EDGE_MS = 160, EDGE_WORDS_AFTER = 8;
+    /** Finger speed (key widths per second) above which the calm and normal lens step by words. */
+    static final float FLICK_KEYS_PER_S = 9f;
 
     final class Ptr {
         final int id;
@@ -83,7 +91,9 @@ final class Gestures {
         float lensX0, rateL, rateR;   // where the lens opened; letters per px to the left / right of lensBase
         float[] lensSpan;             // the space bar's {left, right} (null: the keyboard's edges, as before)
         Object longT, repeatT, edgeT;
-        int edgeDir;
+        int edgeDir, edgeCount;
+        float lastX = Float.NaN;
+        long lastT = -1;
         long downAt = -1;   // event time of the down (-1: not known, as in the unit tests)
         int defers;
         boolean held;       // the hold (long_ms) was handled
@@ -206,7 +216,9 @@ final class Gestures {
     }
 
     /** One letter per this many key widths of finger travel. */
-    static final float LETTER_STEP = 0.5f;
+    static final float LETTER_STEP = 0.5f, CALM_STEP = 0.75f;
+
+    private float letterStep() { return "calm".equals(lensSpeed) ? CALM_STEP : LETTER_STEP; }
 
     /** The space bar's own ends: a fifth of a key inside it. */
     static final float SPACE_EDGE = 0.2f;
@@ -215,9 +227,9 @@ final class Gestures {
      *  space bar on each side holds all the text on that side (never coarser than half a key per letter, so short texts
      *  keep the same fine steps); at the bar's ends it keeps stepping until the finger lifts. */
     private void lensRates(Ptr p) {
-        float fine = 1f / (unitW * LETTER_STEP);
+        float fine = 1f / (unitW * letterStep());
         p.rateL = p.rateR = fine;
-        if (p.lensSpan == null) return;
+        if (p.lensSpan == null || !"fast".equals(lensSpeed)) return;
         float e = unitW * SPACE_EDGE;
         int right = out.lensRoom(1), left = out.lensRoom(-1);
         if (right > 0) p.rateR = Math.max(fine, right / Math.max(unitW * 0.5f, p.lensSpan[1] - e - p.lensBase));
@@ -241,12 +253,16 @@ final class Gestures {
 
     /** While the finger rests at an edge the lens keeps moving, one step at a time. */
     private void edgeTick(Ptr p) {
+        boolean calm = "calm".equals(lensSpeed);
         p.edgeT = timer.post(() -> {
             p.edgeT = null;
             if (p.mode != LENS || p.edgeDir == 0) return;
-            out.lensMove(p.edgeDir, p.lensWords);
+            p.edgeCount++;
+            // calm and normal: letter by letter first, then word by word, so a long text is still crossed
+            boolean words = p.lensWords || (!"fast".equals(lensSpeed) && p.edgeCount > EDGE_WORDS_AFTER);
+            out.lensMove(p.edgeDir, words);
             edgeTick(p);
-        }, EDGE_MS);
+        }, calm ? CALM_EDGE_MS : EDGE_MS);
     }
 
     private void cancelTimers(Ptr p) {
@@ -299,12 +315,13 @@ final class Gestures {
                 boolean words = y < keys.rowTop(p.key);
                 if (words != p.lensWords) { p.lensWords = words; p.lensBase = x; p.lensSteps = 0; if (!words) lensRates(p); }
                 // half a key = one letter at least (his words: «نبي عملها دقيق»), more when the text is longer than the bar
-                float step = words ? unitW : unitW * LETTER_STEP;
+                float step = words ? unitW : unitW * letterStep();
                 int edge = words ? edgeOf(x) : lensEdge(p, x);
                 if (edge != p.edgeDir) {
                     if (p.edgeT != null) { timer.cancel(p.edgeT); p.edgeT = null; }
                     if (p.edgeDir != 0) { p.lensBase = x; p.lensSteps = 0; if (!words) lensRates(p); }   // back from the edge
                     p.edgeDir = edge;
+                    p.edgeCount = 0;
                     if (edge != 0) edgeTick(p);
                 }
                 float dx = x - p.lensBase;
@@ -312,11 +329,21 @@ final class Gestures {
                 lensDbg = Math.round(p.lensBase) + " " + Math.round(x) + " " + (words ? 1 : 0) + " " + p.edgeDir + " "
                         + String.format(java.util.Locale.ROOT, "%.3f %.3f", p.rateL, p.rateR) + " " + n + " " + p.lensSteps
                         + " " + (p.lensSpan == null ? "-" : Math.round(p.lensSpan[0]) + "," + Math.round(p.lensSpan[1]));
+                // finger speed from this move and the one before (event times; unknown in the unit tests)
+                float speed = 0;
+                if (evTime >= 0 && p.lastT >= 0 && evTime > p.lastT && !Float.isNaN(p.lastX))
+                    speed = Math.abs(x - p.lastX) / unitW * 1000f / (evTime - p.lastT);
+                p.lastX = x;
+                p.lastT = evTime;
                 if (p.edgeDir != 0) return;
                 if (n != p.lensSteps) {
                     int d = n - p.lensSteps;
                     p.lensSteps = n;
-                    out.lensMove(d, words);
+                    if (!words && !"fast".equals(lensSpeed) && speed > FLICK_KEYS_PER_S && Math.abs(d) >= 1) {
+                        // a quick flick: one word this move, never a run of letters past where he meant
+                        out.lensMove(d > 0 ? 1 : -1, true);
+                        lensDbg += " flick";
+                    } else out.lensMove(d, words);
                 }
                 return;
             }

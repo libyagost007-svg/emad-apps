@@ -1101,7 +1101,7 @@ LENS_SLOW = [False]
 APK_NAME = [""]
 
 
-def lens_slide(dx_units, up=False, hold_extra=0.45):
+def lens_slide(dx_units, up=False, hold_extra=0.45, end_hold=1.2):
     """Space: hold past long_ms, (optionally move up above the row), slide dx_units key widths, read the state while held, lift.
     Returns (state while the finger was down, output of the gesture)."""
     # the state of a lens just lifted can still read lens 1 for a moment: start from a closed lens, or the wait below takes
@@ -1120,7 +1120,7 @@ def lens_slide(dx_units, up=False, hold_extra=0.45):
     n = max(3, int(abs(dx_units) * 4))
     for i in range(1, n + 1):
         steps.append(("MOVE", x + dx_units * uw * i / n, y, 0.07))
-    steps.append(("MOVE", x + dx_units * uw, y, 1.2))
+    steps.append(("MOVE", x + dx_units * uw, y, end_hold))
     if LENS_SLOW[0]:   # the slow drag: four times the time on each move
         steps = [steps[0]] + [(a, b, c, d * 4 if a == "MOVE" and d < 1 else d) for a, b, c, d in steps[1:]]
     steps.append(("UP", x + dx_units * uw, y, 0))
@@ -1246,8 +1246,8 @@ def s_space():
         check(t0[:held.cursor].endswith(b3) or not b3,
               "the cursor is on the letter the lens shows (%r before %d in %r)" % (b3, held.cursor, t0))
     shot("lens-chars")
-    # 3.1.2 his words «مؤشر مايمشيش لنهاية العبارة» / «نبيه يعتمد علي زر مسافة ويمشي يمين ويسار من بداية لنهاية»: a long
-    # text is crossed from end to start and back within the space bar's own width
+    # 3.1.2 his words «مؤشر مايمشيش لنهاية العبارة»: a long text is crossed from end to start and back. 3.1.12 («هي سريعة
+    # تسبب ف لخبطة»): by resting the finger at the space bar's end, letter by letter, then word by word
     clear_field()
     kb.type_text("سلام عليكم يا جماعة الخير كيف الحال اليوم في بنغازي")
     t0 = field_text()
@@ -1256,15 +1256,15 @@ def s_space():
     if sp and uw and t0:
         to_end = (sp.w / 2.0 - 0.1 * uw) / uw          # to the bar's own end (not past it)
         c0 = kb.state().cursor
-        held, out = lens_slide(to_end)                 # right = towards the start of Arabic text
+        held, out = lens_slide(to_end, end_hold=5.0)   # right = towards the start of Arabic text
         after = kb.wait_state(lambda s: s.lens == 0, 2)
         c1 = after.cursor if after else None
-        check(c0 == len(t0) and c1 == 0, "within the space bar, sliding right takes the cursor from the end of %d letters "
+        check(c0 == len(t0) and c1 == 0, "resting at the space bar's right end takes the cursor from the end of %d letters "
               "to the start (%s → %s)" % (len(t0), c0, c1))
-        held, out = lens_slide(-to_end)
+        held, out = lens_slide(-to_end, end_hold=5.0)
         after = kb.wait_state(lambda s: s.lens == 0, 2)
         c2 = after.cursor if after else None
-        check(c2 == len(t0), "and sliding left within the bar takes it back to the end (%s → %s of %d)" % (c1, c2, len(t0)))
+        check(c2 == len(t0), "and resting at its left end takes it back to the end (%s → %s of %d)" % (c1, c2, len(t0)))
         check(field_text() == t0, "the long slides typed nothing", repr(field_text()))
     # above the row: by words
     clear_field()
@@ -3513,6 +3513,123 @@ def word_ops_checks(er):
     clear_field()
 
 
+def s_whole_words():
+    """3.1.12 his words «مقترحات مش كاملات الكلمات في العرض»: with 6 suggestions each word shows whole at its own width, the
+    best first at the right; the rest is reached by sliding the words; a tap after a slide types the word under the finger;
+    a new letter starts the row again; the same word never shows twice; the pill keeps its place."""
+    if not set_prefs({"sug_count": 6}, "six suggestions") or not ensure_kb():
+        bad("keyboard with six suggestions")
+        return
+    switch_lang("ar")
+    for typed in ("ال", "سعر الت"):
+        clear_field()
+        kb.type_text(typed)
+        st = kb.wait_state(lambda s: s.sugs and s.get("sug_cut"), 4)
+        if not check(st, "whole words: suggestions for «%s»" % typed, repr(kb.state().sugs)):
+            continue
+        cut = [int(x) for x in st.get("sug_cut").split()]
+        check(cut[0] == 0, "whole words: no suggestion is cut for «%s» (%d of %d cut)" % (typed, cut[0], cut[1]))
+        texts = [t for t, _, _ in st.sugs]
+        check(len(texts) == len(set(texts)), "whole words: no word shows twice (%r)" % texts)
+        xs = [x for _, x, _ in st.sugs]
+        check(xs == sorted(xs, reverse=True), "whole words: the best first, at the right (%r)" % xs)
+    shot("whole-words")
+    st = kb.state()
+    sc = [int(x) for x in (st.get("sug_scroll") or "0 0").split()]
+    if sc[1] > 0:
+        bb = [int(x) for x in (st.get("bar_box") or "0 0 0 0").split()]
+        ycen = (bb[1] + bb[3]) // 2
+        first = st.sugs[0][0] if st.sugs else None
+        # slide the words: in Arabic the finger moves right to bring in the words waiting on the left
+        x1 = bb[0] + (bb[2] - bb[0]) * 0.25
+        ui.swipe(int(x1), ycen, int(x1 + (bb[2] - bb[0]) * 0.35), ycen, 500)
+        time.sleep(0.8)
+        s2 = kb.state()
+        sc2 = [int(x) for x in (s2.get("sug_scroll") or "0 0").split()]
+        check(sc2[0] > 0, "whole words: sliding the words shows the ones that didn't fit (%r → %r)" % (sc, sc2))
+        check(field_text().endswith("الت"), "whole words: the slide typed nothing (%r)" % field_text())
+        if s2.sugs:
+            w, x, y = s2.sugs[-1]
+            before = field_text()
+            kb.tap(x, y)
+            time.sleep(0.7)
+            check(field_text().strip().endswith(w), "whole words: after the slide a tap types the word under the finger (%r → %r)"
+                  % (w, field_text()))
+        kb.type_text("م")
+        s3 = kb.wait_state(lambda s: s.get("sug_scroll"), 3) or kb.state()
+        check((s3.get("sug_scroll") or "0").split()[0] == "0", "whole words: a new letter starts the row again (%r)" % s3.get("sug_scroll"))
+    else:
+        say("   (every word fits here: no slide to check; sug_scroll %r)" % st.get("sug_scroll"))
+    # the copied text's pill keeps its place beside the whole words
+    copy_ascii("oscar5pill")
+    clear_field()
+    kb.type_text("ال")
+    st = kb.wait_state(lambda s: s.all("clip_chip") and s.sugs and s.get("chip_box"), 4)
+    if check(st, "whole words: the copied text's pill stays beside them", repr(kb.state().all("clip_chip"))):
+        w, l, r, bw = [int(x) for x in st.get("chip_box").split()]
+        check(r >= bw - ui.dp(12) and w <= bw * 0.27 + 2, "whole words: the pill keeps its place and width (%d..%d of %d)" % (l, r, bw))
+        cx = int(st.all("clip_chip")[0].rsplit(" ", 3)[1])
+        check(all(x < cx for _, x, _ in st.sugs), "whole words: the words sit to its left (%r)" % (st.sugs,))
+    clear_field()
+    # English too
+    if switch_lang("en"):
+        kb.type_text("th")
+        st = kb.wait_state(lambda s: s.sugs and s.get("sug_cut"), 4)
+        check(st and st.get("sug_cut").split()[0] == "0", "whole words: English suggestions whole too (%r)"
+              % (st and (st.sugs, st.get("sug_cut"))))
+        clear_field()
+        switch_lang("ar")
+    set_prefs({"sug_count": None}, "suggestions back to 3")
+    no_crash("whole words")
+
+
+def s_lens_calm():
+    """3.1.12 his words «هي سريعة تسبب ف لخبطة»: by default the lens goes a letter per three quarters of a key, whatever the
+    text's length (3.1.11 crossed the whole text within the space bar); «سريعة» in settings brings that back."""
+    if not ensure_kb():
+        bad("keyboard for the calm lens")
+        return
+    switch_lang("ar")
+    clear_field()
+    kb.type_text("سلام عليكم يا جماعة الخير كيف الحال اليوم في بنغازي")
+    t0 = field_text()
+    c0 = kb.state().cursor
+    held, out = lens_slide(1.6, end_hold=0.6)
+    after = kb.wait_state(lambda s: s.lens == 0, 2)
+    c1 = after.cursor if after else None
+    check(c0 is not None and c1 is not None and 1 <= c0 - c1 <= 3,
+          "calm lens: a slide of 1.6 keys moves 2 letters or so, not half the text (%s → %s of %d)" % (c0, c1, len(t0 or "")))
+    check(field_text() == t0, "calm lens: nothing typed", repr(field_text()))
+    if set_prefs({"lens_speed": "fast"}, "lens speed fast") and ensure_kb():
+        kb.wait_state(lambda s: s.lens != 1, 2)
+        kb.type_text("سلام عليكم يا جماعة الخير كيف الحال اليوم في بنغازي")
+        c0 = kb.state().cursor
+        held, out = lens_slide(1.6, end_hold=0.6)
+        after = kb.wait_state(lambda s: s.lens == 0, 2)
+        c2 = after.cursor if after else None
+        check(c0 is not None and c2 is not None and c0 - c2 >= 8,
+              "«سريعة»: the same slide crosses much more of a long text, as in 3.1.11 (%s → %s)" % (c0, c2))
+    set_prefs({"lens_speed": None}, "lens speed back to calm")
+    clear_field()
+    no_crash("calm lens")
+
+
+def s_ios7():
+    """3.1.12 his words «حط معاه ثيم ايفون 7»: «آيفون 7» light and dark (our own drawing in the colours of that keyboard)."""
+    for tid, letter, fn in (("ios7_light", 0xFFFFFF, 0xACB3BC), ("ios7_dark", 0x585858, 0x3A3A3A)):
+        if not set_prefs({"theme": tid}, "theme " + tid) or not ensure_kb():
+            bad("keyboard with the theme " + tid)
+            continue
+        st = kb.wait_state(lambda s: s.get("look") == "theme", 3)
+        check(st, "«%s»: the keyboard draws with the theme" % tid, repr(kb.state().get("look")))
+        ks = kb.keys()
+        s_, dl = kb.by_name(ks, "س"), kb.by_name(ks, "حذف")
+        check(s_ and (s_.bg & 0xFFFFFF) == letter, "«%s»: letter keys in its colour (%s)" % (tid, s_ and "%06X" % (s_.bg & 0xFFFFFF)))
+        check(dl and (dl.bg & 0xFFFFFF) == fn, "«%s»: the delete key in its darker colour (%s)" % (tid, dl and "%06X" % (dl.bg & 0xFFFFFF)))
+        shot("theme-" + tid)
+    set_prefs({"theme": None}, "theme back")
+
+
 def s_tamam():
     """3.1.4 his words «ديره ليا نظام ثيم نضغط يتعدل حجم الازرار وكل شي سميه ثيم تمام»: the Tamam keyboard's sizes, measured
     on his screenshot (1080 px wide: rows 150 px apart, keys 96 px with 11 between, delete key grey); his own keys stay."""
@@ -4749,6 +4866,8 @@ def main():
                 section("symbols and the number pad", s_symbols)
                 section("long-press lists, tashkeel, long-press delay, speeds, effects, number row", s_popups)
                 section("suggestions, phrases, Libyan, autocorrect, prefix learning", s_suggestions)
+                section("3.1.12 whole words in the bar", s_whole_words)
+                section("3.1.12 the calm lens", s_lens_calm)
         heavy = False
         if B and not A:
             learn_ids()
@@ -4765,6 +4884,7 @@ def main():
             section("3.1.9 the pill: right in English, a quarter wide, stays while typing", s_pill_319)
             section("3.1.1 the blue and the font", s_style)
             section("3.1.4 the theme «تمام»", s_tamam)
+            section("3.1.12 the theme «آيفون 7»", s_ios7)
         if B1:  # with the heavy design: its language-key check needs the heavy design's «تبديل اللغة» key
             section("sliders and choices of the settings pages + «تجاهل»", s_settings_ui)
         if A:
