@@ -16,7 +16,7 @@ struct Host { virtual ~Host() {} virtual bool lines(const std::vector<float>& ch
 static const int CORE = 26;   // خطوط المستند النظيف. رقم الخط = ترتيبه × 2، ويُزاد 1 للغامق
 struct Edit { U text; int weight = 0, ink = 0, size = 0, up = 0; bool operator==(const Edit& o) const { return text == o.text && weight == o.weight && ink == o.ink && size == o.size && up == o.up; } };
 struct Word { U text; float sure = 0; Pt a, b, i, j, mid; double w = 0; };
-struct Try { float score; int face; float size; };
+struct Try { float score; int face; float size; float wide = 1; };   // wide: مطّ الحروف عرضًا، وهو من التصوير لا من الخط
 struct Region; struct Fit;
 struct Line { Pt q[4]; bool inv = false; double h = 0; Pt u; std::vector<Word> words; void set(); };
 enum Why { OK = 0, UNCLEAR = 1, NO_ROOM = 2, NO_LETTER = 3 };

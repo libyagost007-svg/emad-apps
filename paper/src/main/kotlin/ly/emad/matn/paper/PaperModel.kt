@@ -16,7 +16,7 @@ import kotlin.math.abs
 @Serializable data class Change(@SerialName("t") val text: String, val weight: Int = 0, val ink: Int = 0, val size: Int = 0, val up: Int = 0) { val tuned get() = weight != 0 || ink != 0 || size != 0 || up != 0 }
 @Serializable data class DoneWord(val word: Int, val box: List<Int>, val face: Int, val fit: Float, val own: Boolean, /** رمز الخط. فارغ في ورقة عُدّلت قبل 0.4.2، فيُعرف من [face]. */ val font: String = "")
 /** خط كلمة كما عُرف من الورقة. [font] رمز عائلته، و[fit] فرقه عن حروفها: الأصغر أقرب. */
-data class PaperFont(val font: String, val bold: Boolean, val fit: Float) { val matched get() = fit < MATCH; companion object { const val MATCH = .125f } }
+data class PaperFont(val font: String, val bold: Boolean, val fit: Float) { val matched get() = fit < MATCH; companion object { const val MATCH = .1f } }
 /** سطر بعد التغيير: صورة صغيرة توضع فوق الورقة. [shift] كم تحركت كل كلمة نحو نهاية السطر. */
 @Serializable data class LinePatch(val x: Int, val y: Int, val w: Int, val h: Int, val shift: List<Float>, val done: List<DoneWord>, val rev: Int = 0)
 /** وصف سطر للمستند النظيف. */
