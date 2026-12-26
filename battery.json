@@ -1,0 +1,15 @@
+{
+ "mah": 0.0,
+ "cpu_ms": 6,
+ "wl_ms": 121,
+ "wakeups": 0,
+ "jobs": 0,
+ "alarms": 0,
+ "sched_jobs": 0,
+ "period_s": 0,
+ "fg": 0,
+ "pkg": "ly.emad.matn",
+ "seconds": 180,
+ "apk": "app-shrunk.apk",
+ "api": "34"
+}
