@@ -1,0 +1,18 @@
+# label=secure api=36
+activeRoot pkg=ly.emad.qabas.test null=false
+activeWindow:
+        android.widget.TextView text=«تحويل الأموال» pw=false vis=true sens=false b=717 152 1001 223
+        android.widget.TextView text=«المستفيدون المحفوظون» pw=false vis=true sens=false b=520 336 1001 403
+        android.widget.TextView text=«متجر الزيتونة» pw=false vis=true sens=false b=755 467 1001 534
+        android.widget.TextView text=«099123456780012» pw=false vis=true sens=false b=708 541 1001 596
+        android.widget.TextView text=«ورشة الساحل للصيانة» pw=false vis=true sens=false b=571 688 1001 755
+        android.widget.TextView text=«088200417735006» pw=false vis=true sens=false b=699 761 1001 816
+        android.widget.TextView text=«هاتف الدعم» pw=false vis=true sens=false b=781 908 1001 975
+        android.widget.TextView text=«0910000123» pw=false vis=true sens=false b=803 982 1001 1037
+        android.widget.TextView text=«الآيبان» pw=false vis=true sens=false b=880 1129 1001 1196
+        android.widget.TextView text=«LY38 0210 0100 0000 1234 5678 9» pw=false vis=true sens=false b=490 1202 1001 1253
+        android.widget.TextView text=«التسليم يوم الأحد بعد الساعة العاشرة صباحًا. للاستفسار اتصل على 0920000456 أو أرسل إلى hello@example.com وسنرد عليك في اليوم نفسه.» pw=false vis=true sens=false b=79 1344 1001 1491
+windowCount=2
+window id=5 type=3 active=false pkg=com.android.systemui
+window id=10 type=1 active=true pkg=ly.emad.qabas.test
+takeScreenshot OK 1080x2400 black=0.999

@@ -1,0 +1,8 @@
+36-plain textNodes=11 textChars=283 rootNull=false windows=2
+36-secure textNodes=11 textChars=283 rootNull=false windows=2
+36-senssec textNodes=0 textChars=0 rootNull=false windows=2
+36-sensonly textNodes=0 textChars=0 rootNull=false windows=2
+36-canvas textNodes=0 textChars=0 rootNull=false windows=2
+36-scanvas textNodes=0 textChars=0 rootNull=false windows=2
+36-web textNodes=0 textChars=0 rootNull=false windows=2
+36-sweb textNodes=11 textChars=283 rootNull=false windows=2
