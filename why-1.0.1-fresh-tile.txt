@@ -1,0 +1,726 @@
+VOICE INTERACTION MANAGER (dumpsys voiceinteraction)
+  mEnableService: true
+  mTemporarilyDisabled: false
+  mCurUser: 0
+  mCurUserSupported: true
+  mIsHdsRequired: false
+  1 supported user: [0]
+  Enrolled KeyphraseSoundModels:
+  mUser=0
+  mComponent=ly.emad.qabas/.Keep
+  Session service=ly.emad.qabas.Sessions
+  Service info:
+    name=ly.emad.qabas.Keep
+    packageName=ly.emad.qabas
+    enabled=true exported=true directBootAware=false
+    permission=android.permission.BIND_VOICE_INTERACTION
+    flags=0x0
+    ApplicationInfo:
+      packageName=ly.emad.qabas
+      labelRes=0x7f050000 nonLocalizedLabel=null icon=0x7f040001 banner=0x0
+      processName=ly.emad.qabas
+      taskAffinity=ly.emad.qabas
+      uid=10218 flags=0x30c83e44 privateFlags=0x8c001000 theme=0x7f060000
+      requiresSmallestWidthDp=0 compatibleWidthLimitDp=0 largestWidthLimitDp=0
+      sourceDir=/data/app/~~iG64OSSyY_E7_y7pSUV1Zw==/ly.emad.qabas-33hFqE3O5y0WDfQQaEnaug==/base.apk
+      resourceDirs=[/product/overlay/EmulationPixel6/EmulationPixel6Overlay.apk, /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk]
+      overlayPaths=[/product/overlay/EmulationPixel6/EmulationPixel6Overlay.apk, /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk]
+      seinfo=default:targetSdkVersion=36
+      seinfoUser=:complete
+      dataDir=/data/user/0/ly.emad.qabas
+      deviceProtectedDataDir=/data/user_de/0/ly.emad.qabas
+      credentialProtectedDataDir=/data/user/0/ly.emad.qabas
+      enabled=true minSdkVersion=30 targetSdkVersion=36 versionCode=2 targetSandboxVersion=1
+      supportsRtl=true
+      fullBackupContent=true
+      dataExtractionRules=@xml/2131165185
+      crossProfile=false
+      HiddenApiEnforcementPolicy=2
+      usesNonSdkApi=false
+      allowsPlaybackCapture=true
+      nativeHeapZeroInitialized=0
+      enableOnBackInvokedCallback=true
+      allowCrossUidActivitySwitchFromBelow=true
+      mPageSizeAppCompatFlags=0
+      createTimestamp=234496
+  Recognition service=ly.emad.qabas.Deaf
+  Hotword detection service=null
+  Settings activity=ly.emad.qabas.Main
+  Supports assist=true
+  Supports launch from keyguard=false
+  mBound=true mService=android.service.voice.IVoiceInteractionService$Stub$Proxy@3d7458f
+  No Hotword detection connection
+  Active session:
+    mToken=android.os.Binder@51de5ed
+    mShown=true
+    mShowArgs=null
+    mShowFlags=0x0
+    mBound=true
+    mService=android.service.voice.IVoiceInteractionSessionService$Stub$Proxy@9f028cb
+    mSession=android.service.voice.IVoiceInteractionSession$Stub$Proxy@fb168a8
+    mInteractor=com.android.internal.app.IVoiceInteractor$Stub$Proxy@65cefc1
+    mPendingDataCount=0
+    mAssistData=[]
+    mPendingScreenshotCount=0
+    mAssistScreenshot=[]
+
+====
+--------- beginning of main
+12-26 00:40:23.302   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=10
+12-26 00:40:23.302   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:23.303  1097  1269 I HWUI    : Davey! duration=858ms; Flags=0, FrameTimelineVsyncId=48055, IntendedVsync=273446501170, Vsync=273496501168, InputEventId=0, HandleInputStart=273510904638, AnimationStart=273510905478, PerformTraversalsStart=273510905780, DrawStart=273510947950, FrameDeadline=273946501150, FrameStartTime=273510898043, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=273512495153, SyncStart=274060175020, IssueDrawCommandsStart=274060296673, SwapBuffers=274744477567, FrameCompleted=274852711171, DequeueBufferDuration=5018, QueueBufferDuration=393297, GpuCompleted=274852711171, SwapBuffersCompleted=274834643196, DisplayPresentTime=0, CommandSubmissionCompleted=274744477567, 
+--------- beginning of system
+12-26 00:40:23.343   683   788 D ActivityManager: freezing 2481 com.google.android.gms.unstable
+12-26 00:40:23.363   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=11
+12-26 00:40:23.363   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:23.628   550   738 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-26 00:40:23.633   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=12
+12-26 00:40:23.633   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:23.635  1097  2834 I HWUI    : Davey! duration=830ms; Flags=0, FrameTimelineVsyncId=48201, IntendedVsync=274146501142, Vsync=274829834448, InputEventId=0, HandleInputStart=274846852820, AnimationStart=274846853389, PerformTraversalsStart=274847476628, DrawStart=274847520824, FrameDeadline=274979834442, FrameStartTime=274845395545, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=274847994881, SyncStart=274963752230, IssueDrawCommandsStart=274963913286, SwapBuffers=274965369101, FrameCompleted=275092484720, DequeueBufferDuration=57193844, QueueBufferDuration=135080, GpuCompleted=275092484720, SwapBuffersCompleted=275026993877, DisplayPresentTime=0, CommandSubmissionCompleted=274965369101, 
+12-26 00:40:23.775   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=13
+12-26 00:40:23.775   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:23.866   683  1199 D CoreBackPreview: Window{bd0cbb4 u0 NotificationShade}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@391cd7d, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-26 00:40:23.923   474   506 I netd    : tetherGetStats() -> {[]} <0.44ms>
+12-26 00:40:24.138   683   707 W IPCThreadState: Sending oneway calls to frozen process.
+12-26 00:40:24.184   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=14
+12-26 00:40:24.185   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:24.233   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=15
+12-26 00:40:24.234   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:24.331  1097  1097 D DeviceEntryIconViewBinder: Initializing device entry fgIconView
+12-26 00:40:24.374   683  2169 D BiometricService: canAuthenticate: User=0, Caller=0, Authenticators=255
+12-26 00:40:24.374  1097  2834 D RingtonePlayer: stopAsync()
+12-26 00:40:24.374  1097  2834 D RingtonePlayer: stop
+12-26 00:40:24.377   683  2169 D BiometricService/PreAuthInfo: Package: com.android.systemui Sensor ID: 0 Modality: 2 User id: 0 Status: 7
+12-26 00:40:24.377   683  2169 D BiometricService/PreAuthInfo: getCanAuthenticateInternal Modality: 2 AuthenticatorStatus: 7
+12-26 00:40:24.377   683  2169 D AuthService: canAuthenticate, userId: 0, callingUserId: 0, authenticators: 255, result: 11
+12-26 00:40:24.485   683   714 W IPCThreadState: Sending oneway calls to frozen process.
+12-26 00:40:24.664  1097  1242 D StatusBar##isHomeStatusBarAllowed: newValue: false
+12-26 00:40:24.665  1097  1243 I QuickAccessWalletTile: QAW service is unavailable, recreating the wallet client.
+12-26 00:40:24.672   683   725 I WifiService: isFeatureSupported uid=1000 returns [WIFI_FEATURE_INFRA, WIFI_FEATURE_P2P, WIFI_FEATURE_MOBILE_HOTSPOT, WIFI_FEATURE_WPA3_SAE, WIFI_FEATURE_WPA3_SUITE_B, WIFI_FEATURE_OWE, WIFI_FEATURE_DPP, WIFI_FEATURE_AP_RAND_MAC, WIFI_FEATURE_MBO, WIFI_FEATURE_FILS_SHA256, WIFI_FEATURE_FILS_SHA384, WIFI_FEATURE_SAE_PK, WIFI_FEATURE_DPP_ENROLLEE_RESPONDER, WIFI_FEATURE_PASSPOINT_TERMS_AND_CONDITIONS, WIFI_FEATURE_WFD_R2, WIFI_FEATURE_DECORATED_IDENTITY, WIFI_FEATURE_TRUST_ON_FIRST_USE, WIFI_FEATURE_SET_TLS_MINIMUM_VERSION, WIFI_FEATURE_TLS_V1_3, WIFI_FEATURE_WEP, WIFI_FEATURE_WPA_PERSONAL]
+12-26 00:40:25.253   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=16
+12-26 00:40:25.253   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:25.474   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=17
+12-26 00:40:25.474   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:25.493  1851  5562 I IPCThreadState: oneway function results for code 2 on binder at 0x7ce58e6672b0 will be dropped but finished with status UNKNOWN_TRANSACTION
+12-26 00:40:25.495   683  2169 D OomAdjuster: Not killing cached processes
+12-26 00:40:25.520   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=18
+12-26 00:40:25.520   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:25.524   474   506 I netd    : tetherGetStats() -> {[]} <0.40ms>
+12-26 00:40:25.531  6635  6635 W dumpsys : Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: window
+12-26 00:40:25.720   683  1005 D WifiClientModeImpl[36763:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=9 freq=2437 RxLinkSpeed=2
+12-26 00:40:25.721   683  1005 D WifiDataStall: tx tput in kbps: 37000
+12-26 00:40:25.721   683  1005 D WifiDataStall: rx tput in kbps: 37000
+12-26 00:40:25.721   683  1005 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-26 00:40:25.721   683  1005 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-26 00:40:25.721   683  1005 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-26 00:40:25.721   683  1005 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-26 00:40:25.721   683  1005 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-26 00:40:25.721   683  1005 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-26 00:40:25.721   683  1005 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-26 00:40:25.721   683  1005 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-26 00:40:25.721   683  1005 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-26 00:40:25.724   683  1005 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 145056000 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 9Mbps, Tx Link speed: 9Mbps, Max Supported Tx Link speed: 54Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 60, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-26 00:40:25.724   683  1005 D WifiScoreCard: txRate: 1 txSpeed: 9
+12-26 00:40:25.724   683  1005 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 1839133430 RSSI -50 txSpeed -1
+12-26 00:40:25.724   683  1005 D WifiClientModeImpl[36763:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=60 link=9 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3003] from screen [on:0 period:-1345671300] score=60
+12-26 00:40:25.967  1097  1097 I Choreographer: Skipped 89 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:25.967   683  1075 D SystemServerTiming: getUserSwitchability-0
+12-26 00:40:25.967   683  1075 D SystemServerTiming: TM.isInCall
+12-26 00:40:25.967   683  2169 D SystemServerTiming: getUserSwitchability-0
+12-26 00:40:25.967   683  2169 D SystemServerTiming: TM.isInCall
+12-26 00:40:25.968   683  1075 V SystemServerTiming: TM.isInCall took to complete: 1ms
+12-26 00:40:25.968   683  1075 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
+12-26 00:40:25.968   683  1075 V SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH took to complete: 0ms
+12-26 00:40:25.968   683  1075 D SystemServerTiming: getInt-ALLOW_USER_SWITCHING_WHEN_SYSTEM_USER_LOCKED
+12-26 00:40:25.968   683  1075 V SystemServerTiming: getInt-ALLOW_USER_SWITCHING_WHEN_SYSTEM_USER_LOCKED took to complete: 0ms
+12-26 00:40:25.968   683  1075 D SystemServerTiming: isUserUnlocked-USER_SYSTEM
+12-26 00:40:25.968   683  1075 V SystemServerTiming: isUserUnlocked-USER_SYSTEM took to complete: 0ms
+12-26 00:40:25.968   683  1075 V SystemServerTiming: getUserSwitchability-0 took to complete: 1ms
+12-26 00:40:25.970   683  2169 V SystemServerTiming: TM.isInCall took to complete: 2ms
+12-26 00:40:25.970   683  2169 D SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH
+12-26 00:40:25.970   683  2169 V SystemServerTiming: hasUserRestriction-DISALLOW_USER_SWITCH took to complete: 0ms
+12-26 00:40:25.970   683  2169 D SystemServerTiming: getInt-ALLOW_USER_SWITCHING_WHEN_SYSTEM_USER_LOCKED
+12-26 00:40:25.970   683  2169 V SystemServerTiming: getInt-ALLOW_USER_SWITCHING_WHEN_SYSTEM_USER_LOCKED took to complete: 0ms
+12-26 00:40:25.970   683  2169 D SystemServerTiming: isUserUnlocked-USER_SYSTEM
+12-26 00:40:25.970   683  2169 V SystemServerTiming: isUserUnlocked-USER_SYSTEM took to complete: 0ms
+12-26 00:40:25.970   683  2169 V SystemServerTiming: getUserSwitchability-0 took to complete: 3ms
+12-26 00:40:26.103   550   550 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-26 00:40:26.108  1097  1243 D ControlsListingControllerImpl: Subscribing callback, service count: 0
+12-26 00:40:26.114  1097  2834 I HWUI    : Davey! duration=1598ms; Flags=0, FrameTimelineVsyncId=49045, IntendedVsync=276046501066, Vsync=276129834396, InputEventId=0, HandleInputStart=276133672970, AnimationStart=276133673405, PerformTraversalsStart=276335969723, DrawStart=276343934765, FrameDeadline=276479834382, FrameStartTime=276133669650, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=276356144592, SyncStart=276466131454, IssueDrawCommandsStart=276750925483, SwapBuffers=277618037521, FrameCompleted=277755043308, DequeueBufferDuration=3580, QueueBufferDuration=184116, GpuCompleted=277755043308, SwapBuffersCompleted=277620046965, DisplayPresentTime=0, CommandSubmissionCompleted=277618037521, 
+12-26 00:40:26.114  1097  2834 I HWUI    : Davey! duration=839ms; Flags=0, FrameTimelineVsyncId=49045, IntendedVsync=276046501066, Vsync=276129834396, InputEventId=0, HandleInputStart=276133672970, AnimationStart=276133673405, PerformTraversalsStart=276335969723, DrawStart=276747595122, FrameDeadline=276063167732, FrameStartTime=276133669650, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=276747696576, SyncStart=277620874657, IssueDrawCommandsStart=277620980625, SwapBuffers=277621051502, FrameCompleted=277759627175, DequeueBufferDuration=14884, QueueBufferDuration=4605823, GpuCompleted=277759466278, SwapBuffersCompleted=277759627175, DisplayPresentTime=0, CommandSubmissionCompleted=277621051502, 
+12-26 00:40:26.287  1097  2834 I Tile.CustomTile: The activity is starting
+12-26 00:40:26.709   683  1011 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-26 00:40:26.709   683  1011 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-26 00:40:26.713   683  1011 D InetDiagMessage: Destroyed live tcp sockets for uids={10197} in 5ms
+12-26 00:40:26.713   683  1011 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-26 00:40:26.714   683  1011 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-26 00:40:26.720   683  1011 D InetDiagMessage: Destroyed live tcp sockets for uids={20197} in 7ms
+12-26 00:40:26.767  1097  1097 D DLObserver: add listener: com.android.systemui.dock.DockManagerExtensionsKt$retrieveIsDocked$1$callback$1@b004c6e
+12-26 00:40:26.767  1097  1097 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:26.815  1283  1529 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+12-26 00:40:26.909   474   506 I netd    : tetherGetStats() -> {[]} <0.37ms>
+12-26 00:40:26.924  1097  2834 I HWUI    : Davey! duration=2322ms; Flags=0, FrameTimelineVsyncId=49082, IntendedVsync=276129834396, Vsync=277613167670, InputEventId=0, HandleInputStart=277627520452, AnimationStart=277627520916, PerformTraversalsStart=277637279916, DrawStart=277638379400, FrameDeadline=277779834330, FrameStartTime=277627270936, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=277640502161, SyncStart=277760102071, IssueDrawCommandsStart=277761326146, SwapBuffers=278416822649, FrameCompleted=278572046404, DequeueBufferDuration=3363, QueueBufferDuration=201832, GpuCompleted=278572046404, SwapBuffersCompleted=278419672454, DisplayPresentTime=0, CommandSubmissionCompleted=278416822649, 
+12-26 00:40:26.996  1097  1097 I LegacyActivityStarterInternalImpl: Invoking dismissKeyguardThenExecute, afterKeyguardGone: false
+12-26 00:40:26.997  1097  1097 D DLObserver: add listener: com.android.systemui.dock.DockManagerExtensionsKt$retrieveIsDocked$1$callback$1@8b47d2a
+12-26 00:40:26.998  1097  1097 D DLObserver: add listener: com.android.systemui.dock.DockManagerExtensionsKt$retrieveIsDocked$1$callback$1@b78471b
+12-26 00:40:26.998  1097  1097 D BiometricsRepositoryImpl: currentUser authFlags changed, new value: AuthenticationFlags(userId=0, flag=0)
+12-26 00:40:27.003  1097  1097 D DLObserver: onDockEvent mDockState = 0
+12-26 00:40:27.004  1097  1097 D DLObserver: add listener: com.android.systemui.dock.DockManagerExtensionsKt$retrieveIsDocked$1$callback$1@1c2b0b8
+12-26 00:40:27.132   683   807 I ImeTracker: com.android.settings:b3d72491: onRequestHide at ORIGIN_SERVER reason HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR fromUser false
+12-26 00:40:27.147  1588  1588 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2043 
+12-26 00:40:27.156  1588  1588 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():100 repeatCheckTimes = 0, locked = false
+12-26 00:40:27.156  1588  1588 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.android.settings, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-26 00:40:27.173  1588  1588 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():100 repeatCheckTimes = 1, locked = false
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: EmojiCompatManager.getEmojiCompatIfLoaded():343 EmojiCompat.init() was never called.
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: java.lang.IllegalStateException: EmojiCompat is not initialized. Please call EmojiCompat.init() first
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at asx.p(PG:6)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at axb.b(PG:13)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at jnr.b(PG:2)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at jnr.c(PG:4)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at jnr.f(PG:3)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at jnx.c(PG:3)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at kif.cz(PG:47)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at lhl.run(PG:1025)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at jaf.execute(PG:12)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at nco.v(PG:13)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at lhn.m(PG:96)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at lhn.k(PG:25)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at kgn.onStartInput(PG:250)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at android.inputmethodservice.InputMethodService.doStartInput(InputMethodService.java:3521)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at android.inputmethodservice.InputMethodService$InputMethodImpl.startInput(InputMethodService.java:879)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at android.inputmethodservice.InputMethodService$InputMethodImpl.dispatchStartInput(InputMethodService.java:908)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at android.inputmethodservice.IInputMethodWrapper.executeMessage(IInputMethodWrapper.java:201)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at com.android.internal.os.HandlerCaller$MyHandler.handleMessage(HandlerCaller.java:44)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at android.os.Handler.dispatchMessage(Handler.java:110)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at android.os.Looper.loopOnce(Looper.java:248)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at android.os.Looper.loop(Looper.java:338)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at android.app.ActivityThread.main(ActivityThread.java:9067)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at java.lang.reflect.Method.invoke(Native Method)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:593)
+12-26 00:40:27.173  1588  1588 I EmojiCompatManager: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:932)
+12-26 00:40:27.174   683  2169 W PackageConfigPersister: App-specific configuration not found for packageName: com.android.settings and userId: 0
+12-26 00:40:27.253  1097  1097 I ActivityTransitionAnimator: Starting intent with no animation
+12-26 00:40:27.255  1365  1365 D InsetsController: hide(ime(), fromIme=false)
+12-26 00:40:27.255  1365  1365 I ImeTracker: com.android.settings:b3d72491: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-26 00:40:27.256   683  1075 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10218, packageName = null, attributionTag = null, token = android.os.Binder@20376c1, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-26 00:40:27.257   683  1075 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_OVERRIDE
+12-26 00:40:27.257   683  1075 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_FULLSCREEN_OVERRIDE
+12-26 00:40:27.257   683  1075 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_RESIZEABLE_ACTIVITY_OVERRIDES
+12-26 00:40:27.257   683  1075 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_MIN_ASPECT_RATIO_OVERRIDE
+12-26 00:40:27.260   683  1075 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE
+12-26 00:40:27.263   683  1075 I ActivityTaskManager: START u0 {flg=0x10000000 xflg=0x4 cmp=ly.emad.qabas/.Go (has extras)} with LAUNCH_MULTIPLE from uid 10218 (realCallingUid=10185) (BAL_ALLOW_NON_APP_VISIBLE_WINDOW [realCaller]) result code=0
+12-26 00:40:27.263  1097  1193 V WindowManagerShell: Transition requested (#39): android.os.BinderProxy@80d7e91 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=17 effectiveUid=10218 displayId=0 isRunning=true baseIntent=Intent { flg=0x10800000 cmp=ly.emad.qabas/.Go } baseActivity=ComponentInfo{ly.emad.qabas/ly.emad.qabas.Go} topActivity=ComponentInfo{ly.emad.qabas/ly.emad.qabas.Go} origActivity=null realActivity=ComponentInfo{ly.emad.qabas/ly.emad.qabas.Go} numActivities=1 lastActiveTime=278922 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@f7541f6} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{94a39f7 ly.emad.qabas.Go} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=true isActivityStackTransparent=true lastNonFullscreenBounds=Rect(276, 692 - 804, 1772) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 39 }
+12-26 00:40:27.263  1097  1193 D ShellSplitScreen: logExit: no-op, mLoggerSessionId is null
+12-26 00:40:27.263  1097  1097 D BiometricsRepositoryImpl: currentUser authFlags changed, new value: AuthenticationFlags(userId=0, flag=0)
+12-26 00:40:27.264  1097  1097 D DLObserver: onDockEvent mDockState = 0
+12-26 00:40:27.264  1097  1097 D BiometricsRepositoryImpl: currentUser authFlags changed, new value: AuthenticationFlags(userId=0, flag=0)
+12-26 00:40:27.264  1097  1097 D DLObserver: onDockEvent mDockState = 0
+12-26 00:40:27.264  1097  1097 D BiometricsRepositoryImpl: currentUser authFlags changed, new value: AuthenticationFlags(userId=0, flag=0)
+12-26 00:40:27.264  1097  1097 D DLObserver: onDockEvent mDockState = 0
+12-26 00:40:27.271   550   550 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-26 00:40:27.417   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=19
+12-26 00:40:27.418   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:27.426  1097  1269 I HWUI    : Davey! duration=999ms; Flags=0, FrameTimelineVsyncId=49884, IntendedVsync=277863167660, Vsync=278413167638, InputEventId=0, HandleInputStart=278437218764, AnimationStart=278437219277, PerformTraversalsStart=278438054212, DrawStart=278438674115, FrameDeadline=278729834292, FrameStartTime=278427695789, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=278439062965, SyncStart=278585080712, IssueDrawCommandsStart=278585787176, SwapBuffers=278841861735, FrameCompleted=279008298686, DequeueBufferDuration=5568, QueueBufferDuration=2219289, GpuCompleted=279008298686, SwapBuffersCompleted=278911228905, DisplayPresentTime=0, CommandSubmissionCompleted=278841861735, 
+12-26 00:40:27.432  1097  1097 D DLObserver: add listener: com.android.systemui.dock.DockManagerExtensionsKt$retrieveIsDocked$1$callback$1@598cb54
+12-26 00:40:27.432  1097  1097 D DLObserver: add listener: com.android.systemui.dock.DockManagerExtensionsKt$retrieveIsDocked$1$callback$1@6fa5afd
+12-26 00:40:27.470   683  1058 D BackgroundInstallControlService: Package event received: 0
+12-26 00:40:27.471   683  1075 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ENABLE_FAKE_FOCUS
+12-26 00:40:27.505  5749  5749 D AutofillManager: Fill dialog is enabled:false, hints=[]
+12-26 00:40:27.506   683  1058 D BackgroundInstallControlService: Package event received: 0
+12-26 00:40:27.506   683  1058 D BackgroundInstallControlService: Package event received: 0
+12-26 00:40:27.587   550   738 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-26 00:40:27.592   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=20
+12-26 00:40:27.592   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:27.603   683  1075 D CoreBackPreview: Window{84b6c15 u0 ly.emad.qabas/ly.emad.qabas.Go}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c83b491, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-26 00:40:27.816   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=21
+12-26 00:40:27.816   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:27.854  1097  1097 D BiometricsRepositoryImpl: currentUser authFlags changed, new value: AuthenticationFlags(userId=0, flag=0)
+12-26 00:40:27.854  1097  1097 D DLObserver: onDockEvent mDockState = 0
+12-26 00:40:27.854  1097  1097 D BiometricsRepositoryImpl: currentUser authFlags changed, new value: AuthenticationFlags(userId=0, flag=0)
+12-26 00:40:27.855  1097  1097 D DLObserver: onDockEvent mDockState = 0
+12-26 00:40:27.879  1097  1243 D ControlsListingControllerImpl: Subscribing callback, service count: 0
+12-26 00:40:27.898  1097  1244 D StatusBar##isHomeStatusBarAllowed: newValue: true
+12-26 00:40:27.997   683   704 W system_server: Failed to determine oat file name for dex location /data/app/~~iG64OSSyY_E7_y7pSUV1Zw==/ly.emad.qabas-33hFqE3O5y0WDfQQaEnaug==/base.apk: Dalvik cache directory does not exist
+12-26 00:40:28.003  1097  2835 V WindowManagerShell: onTransitionReady(transaction=2933462664923)
+12-26 00:40:28.003  1097  1193 V WindowManagerShell: onTransitionReady (#39) android.os.BinderProxy@80d7e91: {id=39 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[
+12-26 00:40:28.003  1097  1193 V WindowManagerShell:         {m=OPEN f=TRANSLUCENT leash=Surface(name=Task=17)/@0xf602720 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1}
+12-26 00:40:28.003  1097  1193 V WindowManagerShell:     ]}
+12-26 00:40:28.006  1097  1193 V WindowManagerShell: Playing animation for (#39) android.os.BinderProxy@80d7e91@0
+12-26 00:40:28.006  1097  1193 V ShellRecents: RecentsTransitionHandler.startAnimation: no controller found
+12-26 00:40:28.006  1097  1193 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=39 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=OPEN f=TRANSLUCENT leash=Surface(name=Task=17)/@0xf602720 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1}]}
+12-26 00:40:28.006  1097  1193 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=null launchCookie=null taskFragmentToken=android.os.BinderProxy@517b966 windowingMode=undefined}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@7b34a7, appThread = android.app.IApplicationThread$Stub$Proxy@eaa7d54, debugName = overlayBackTransition }}
+12-26 00:40:28.006  1097  1193 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@3bf24fd, appThread = android.app.IApplicationThread$Stub$Proxy@e5605f2, debugName = LauncherToDream }}
+12-26 00:40:28.006  1097  1193 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null windowingMode=undefined},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined},{NOT atype=undefined independent=true modes=[] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null customAnim=true windowingMode=undefined}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@b9c7443, appThread = android.app.IApplicationThread$Stub$Proxy@bdc1ac0, debugName = QuickstepLaunchHome }}
+12-26 00:40:28.006  1097  1193 V WindowManagerShell:  Delegate animation for (#39) to null
+12-26 00:40:28.006  1097  1193 V WindowManagerShell: start default transition animation, info = {id=39 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=OPEN f=TRANSLUCENT leash=Surface(name=Task=17)/@0xf602720 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1}]}
+12-26 00:40:28.007  1097  1193 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@d5b517f animAttr=0x4 type=OPEN isEntrance=true
+12-26 00:40:28.012   683   704 I ActivityTaskManager: Displayed ly.emad.qabas/.Go for user 0: +740ms
+12-26 00:40:28.013  1097  1193 V WindowManagerShell:  animated by com.android.wm.shell.transition.DefaultTransitionHandler@baaba9c
+12-26 00:40:28.014   683   704 V WindowManager: Sent Transition (#39) createdAt=12-26 00:40:27.257 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=17 effectiveUid=10218 displayId=0 isRunning=true baseIntent=Intent { flg=0x10800000 cmp=ly.emad.qabas/.Go } baseActivity=ComponentInfo{ly.emad.qabas/ly.emad.qabas.Go} topActivity=ComponentInfo{ly.emad.qabas/ly.emad.qabas.Go} origActivity=null realActivity=ComponentInfo{ly.emad.qabas/ly.emad.qabas.Go} numActivities=1 lastActiveTime=278922 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{b1e08cd Task{21e5ba0 #17 type=standard A=10218:ly.emad.qabas.go}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{e066582 ly.emad.qabas.Go} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=true isActivityStackTransparent=true lastNonFullscreenBounds=Rect(276, 692 - 804, 1772) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 1080, 2400) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=inactive}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 39 }
+12-26 00:40:28.014   683   704 V WindowManager:     startWCT=WindowContainerTransaction { changes= {} hops= [] errorCallbackToken=null taskFragmentOrganizer=null }
+12-26 00:40:28.014   683   704 V WindowManager:     info={id=39 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[
+12-26 00:40:28.014   683   704 V WindowManager:         {WCT{RemoteToken{b1e08cd Task{21e5ba0 #17 type=standard A=10218:ly.emad.qabas.go}}} m=OPEN f=TRANSLUCENT leash=Surface(name=Task=17)/@0xe3e3ff6 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1}
+12-26 00:40:28.014   683   704 V WindowManager:     ]}
+12-26 00:40:28.076   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=22
+12-26 00:40:28.076   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:28.133   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=23
+12-26 00:40:28.133   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:28.139  1097  1193 V WindowManagerShell: Transition requested (#40): android.os.BinderProxy@3710aaa TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=17 effectiveUid=10218 displayId=0 isRunning=false baseIntent=Intent { flg=0x10800000 cmp=ly.emad.qabas/.Go } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{ly.emad.qabas/ly.emad.qabas.Go} numActivities=0 lastActiveTime=279131 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@1dd869b} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=true lastNonFullscreenBounds=Rect(276, 692 - 804, 1772) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= false isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 0, 0) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=undefined}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 40 }
+12-26 00:40:28.144   683   807 I ImeTracker: ly.emad.qabas:6596a59e: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-26 00:40:28.149  1588  1588 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2043 
+12-26 00:40:28.150   683  2177 I ImeTracker: system_server:5f7addd0: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
+12-26 00:40:28.155  1588  1588 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():100 repeatCheckTimes = 0, locked = false
+12-26 00:40:28.155  1588  1588 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=ly.emad.qabas, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-26 00:40:28.156  1588  1588 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():100 repeatCheckTimes = 1, locked = false
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: EmojiCompatManager.getEmojiCompatIfLoaded():343 EmojiCompat.init() was never called.
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: java.lang.IllegalStateException: EmojiCompat is not initialized. Please call EmojiCompat.init() first
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at asx.p(PG:6)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at axb.b(PG:13)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at jnr.b(PG:2)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at jnr.c(PG:4)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at jnr.f(PG:3)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at jnx.c(PG:3)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at kif.cz(PG:47)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at lhl.run(PG:1025)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at jaf.execute(PG:12)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at nco.v(PG:13)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at lhn.m(PG:96)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at lhn.k(PG:25)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at kgn.onStartInput(PG:250)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at android.inputmethodservice.InputMethodService.doStartInput(InputMethodService.java:3521)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at android.inputmethodservice.InputMethodService$InputMethodImpl.startInput(InputMethodService.java:879)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at android.inputmethodservice.InputMethodService$InputMethodImpl.dispatchStartInput(InputMethodService.java:908)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at android.inputmethodservice.IInputMethodWrapper.executeMessage(IInputMethodWrapper.java:201)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at com.android.internal.os.HandlerCaller$MyHandler.handleMessage(HandlerCaller.java:44)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at android.os.Handler.dispatchMessage(Handler.java:110)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at android.os.Looper.loopOnce(Looper.java:248)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at android.os.Looper.loop(Looper.java:338)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at android.app.ActivityThread.main(ActivityThread.java:9067)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at java.lang.reflect.Method.invoke(Native Method)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:593)
+12-26 00:40:28.156  1588  1588 I EmojiCompatManager: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:932)
+12-26 00:40:28.156   683  2177 W PackageConfigPersister: App-specific configuration not found for packageName: ly.emad.qabas and userId: 0
+12-26 00:40:28.172   683   707 I ImeTracker: system_server:5f7addd0: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-26 00:40:28.174   683  1058 D BackgroundInstallControlService: Package event received: 0
+12-26 00:40:28.190  1097  2835 V WindowManagerShell: onTransitionReady(transaction=2933462664932)
+12-26 00:40:28.191  1097  1193 V WindowManagerShell: onTransitionReady (#40) android.os.BinderProxy@3710aaa: {id=40 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[
+12-26 00:40:28.191  1097  1193 V WindowManagerShell:         {m=CHANGE f=MOVE_TO_TOP leash=Surface(name=Task=9)/@0x137ba38 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+12-26 00:40:28.191  1097  1193 V WindowManagerShell:         {m=CLOSE f=TRANSLUCENT leash=Surface(name=Task=17)/@0xec78a11 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1}
+12-26 00:40:28.191  1097  1193 V WindowManagerShell:     ]}
+12-26 00:40:28.191  1097  1193 V WindowManagerShell: Transition (#40) android.os.BinderProxy@3710aaa@0 ready while (#39) android.os.BinderProxy@80d7e91@0 is still animating. Notify the animating transition in case they can be merged
+12-26 00:40:28.194  1097  1193 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#39) android.os.BinderProxy@80d7e91@0
+12-26 00:40:28.224   683  1199 D FileUtils: Rounded bytes from 7260499968 to 8000000000
+12-26 00:40:28.228  1365  1365 D TopLvBatteryPrefControl: getDashboardLabel: null batteryStatusUpdate=true
+12-26 00:40:28.251  1365  5516 W TileUtils: Found com.google.intelligence.sense.ambientmusic.DefaultMusicPlayerSettingActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+12-26 00:40:28.252  1365  5516 W TileUtils: Found com.google.android.gms.auth.proximity.multidevice.SettingsMaterialNextActivity for intent Intent { act=com.android.settings.action.IA_SETTINGS } missing metadata 
+12-26 00:40:28.253  1365  1365 D ActivityEmbeddingUtils: isSettingsSplitSupported = false
+12-26 00:40:28.253  1365  1365 D ActivityEmbeddingUtils: isSettingsSplitSupported = false
+12-26 00:40:28.254  1365  1365 D TopLevelSettings: Start waiting observers
+12-26 00:40:28.301   683  1760 D StorageStatsService: getFreeBytes: 4845277184
+12-26 00:40:28.305  1365  1365 D TopLevelSettings: Stop waiting observers
+12-26 00:40:28.336   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=24
+12-26 00:40:28.336   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:28.675  1097  2835 I HWUI    : Davey! duration=941ms; Flags=0, FrameTimelineVsyncId=50433, IntendedVsync=278979834282, Vsync=279079834278, InputEventId=0, HandleInputStart=279096092599, AnimationStart=279096093292, PerformTraversalsStart=279101057771, DrawStart=279102794548, FrameDeadline=279546500926, FrameStartTime=279092668639, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=279103763755, SyncStart=279492168388, IssueDrawCommandsStart=279492823857, SwapBuffers=280192868144, FrameCompleted=280309950094, DequeueBufferDuration=5416, QueueBufferDuration=275610, GpuCompleted=280309950094, SwapBuffersCompleted=280207875234, DisplayPresentTime=0, CommandSubmissionCompleted=280192868144, 
+12-26 00:40:28.685  5749  5749 D InsetsController: hide(ime(), fromIme=false)
+12-26 00:40:28.688  5749  5749 I ImeTracker: ly.emad.qabas:6596a59e: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-26 00:40:28.689   683  2169 W system_server: Long monitor contention with owner binder:683_5 (1075) at void com.android.server.wm.AbsAppSnapshotController.lambda$recordSnapshotInner$0(com.android.server.wm.WindowContainer, java.util.function.Consumer, android.window.TaskSnapshot)(AbsAppSnapshotController.java:208) waiters=3 in void com.android.server.wm.ActivityClientController.activityResumed(android.os.IBinder, boolean) for 444ms
+12-26 00:40:28.690   683   708 W system_server: Long monitor contention with owner binder:683_5 (1075) at void com.android.server.wm.AbsAppSnapshotController.lambda$recordSnapshotInner$0(com.android.server.wm.WindowContainer, java.util.function.Consumer, android.window.TaskSnapshot)(AbsAppSnapshotController.java:208) waiters=1 in void com.android.server.wm.InputMonitor$UpdateInputWindows.run() for 510ms
+12-26 00:40:28.690   683   708 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:28.693   683   704 V WindowManager: Sent Transition (#40) createdAt=12-26 00:40:28.137 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=17 effectiveUid=10218 displayId=0 isRunning=false baseIntent=Intent { flg=0x10800000 cmp=ly.emad.qabas/.Go } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{ly.emad.qabas/ly.emad.qabas.Go} numActivities=0 lastActiveTime=279131 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{b1e08cd Task{21e5ba0 #17 type=standard A=10218:ly.emad.qabas.go}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 0 - 0, 0) topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=true isVisibleRequested=true isTopActivityNoDisplay=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false isActivityStackTransparent=true lastNonFullscreenBounds=Rect(276, 692 - 804, 1772) capturedLink=null capturedLinkTimestamp=0 requestedVisibleTypes=-9 topActivityRequestOpenInBrowserEducationTimestamp=0 appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false eligibleForLetterboxEducation= false isLetterboxEducationEnabled= false isLetterboxDoubleTapEnabled= false eligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 topActivityAppBounds=Rect(0, 0 - 0, 0) isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false hasMinAspectRatioOverride=false topActivityLetterboxBounds=null cameraCompatTaskInfo=CameraCompatTaskInfo { freeformCameraCompatMode=undefined}} topActivityMainWindowFrame=null}, pipChange = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 40 }
+12-26 00:40:28.693   683   704 V WindowManager:     startWCT=WindowContainerTransaction { changes= {} hops= [] errorCallbackToken=null taskFragmentOrganizer=null }
+12-26 00:40:28.693   683   704 V WindowManager:     info={id=40 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[
+12-26 00:40:28.693   683   704 V WindowManager:         {WCT{RemoteToken{f2ec0ef Task{71e1e8b #9 type=standard A=1000:com.android.settings.root}}} m=CHANGE f=MOVE_TO_TOP leash=Surface(name=Task=9)/@0x402cd8a sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+12-26 00:40:28.693   683   704 V WindowManager:         {WCT{RemoteToken{b1e08cd Task{21e5ba0 #17 type=standard A=10218:ly.emad.qabas.go}}} m=CLOSE f=TRANSLUCENT leash=Surface(name=Task=17)/@0xe3e3ff6 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1}
+12-26 00:40:28.693   683   704 V WindowManager:     ]}
+12-26 00:40:28.693   683  2177 W system_server: Long monitor contention with owner binder:683_5 (1075) at void com.android.server.wm.AbsAppSnapshotController.lambda$recordSnapshotInner$0(com.android.server.wm.WindowContainer, java.util.function.Consumer, android.window.TaskSnapshot)(AbsAppSnapshotController.java:208) waiters=2 in void com.android.server.wm.WindowOrganizerController.finishTransition(android.os.IBinder, android.window.WindowContainerTransaction) for 498ms
+12-26 00:40:28.694   683   704 V WindowManager: Finish Transition (#39): created at 12-26 00:40:27.257 collect-started=0.028ms request-sent=4.954ms started=5.798ms ready=225.177ms sent=739.215ms commit=80.943ms finished=1436.233ms
+12-26 00:40:28.695  1097  1193 V WindowManagerShell: Playing animation for (#40) android.os.BinderProxy@3710aaa@0
+12-26 00:40:28.695  1097  1193 V ShellRecents: RecentsTransitionHandler.startAnimation: no controller found
+12-26 00:40:28.695  1097  1193 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=40 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=CHANGE f=MOVE_TO_TOP leash=Surface(name=Task=9)/@0x137ba38 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},{m=CLOSE f=TRANSLUCENT leash=Surface(name=Task=17)/@0xec78a11 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1}]}
+12-26 00:40:28.695  1097  1193 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=null launchCookie=null taskFragmentToken=android.os.BinderProxy@517b966 windowingMode=undefined}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@7b34a7, appThread = android.app.IApplicationThread$Stub$Proxy@eaa7d54, debugName = overlayBackTransition }}
+12-26 00:40:28.695  1097  1193 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@3bf24fd, appThread = android.app.IApplicationThread$Stub$Proxy@e5605f2, debugName = LauncherToDream }}
+12-26 00:40:28.695  1097  1193 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null windowingMode=undefined},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null windowingMode=undefined},{NOT atype=undefined independent=true modes=[] flags=NONE mustBeTask=true order=ANY topActivity=null launchCookie=null customAnim=true windowingMode=undefined}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@b9c7443, appThread = android.app.IApplicationThread$Stub$Proxy@bdc1ac0, debugName = QuickstepLaunchHome }}
+12-26 00:40:28.696  1097  1193 V WindowManagerShell:  Delegate animation for (#40) to null
+12-26 00:40:28.696  1097  1193 V WindowManagerShell: start default transition animation, info = {id=40 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{m=CHANGE f=MOVE_TO_TOP leash=Surface(name=Task=9)/@0x137ba38 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},{m=CLOSE f=TRANSLUCENT leash=Surface(name=Task=17)/@0xec78a11 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1}]}
+12-26 00:40:28.699   683   707 W system_server: Long monitor contention with owner binder:683_5 (1075) at void com.android.server.wm.AbsAppSnapshotController.lambda$recordSnapshotInner$0(com.android.server.wm.WindowContainer, java.util.function.Consumer, android.window.TaskSnapshot)(AbsAppSnapshotController.java:208) waiters=0 in void com.android.server.wm.ActivityTaskSupervisor$ActivityTaskSupervisorHandler.handleMessage(android.os.Message) for 522ms
+12-26 00:40:28.705  1097  1193 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@1bc4502 animAttr=0x7 type=CLOSE isEntrance=false
+12-26 00:40:28.736   683  1005 D WifiClientModeImpl[36763:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=9 freq=2437 RxLinkSpeed=2
+12-26 00:40:28.736   683  1005 D WifiDataStall: tx tput in kbps: 37000
+12-26 00:40:28.736   683  1005 D WifiDataStall: rx tput in kbps: 37000
+12-26 00:40:28.736   683  1005 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-26 00:40:28.737   683  1005 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-26 00:40:28.737   683  1005 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-26 00:40:28.737   683  1005 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-26 00:40:28.737   683  1005 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-26 00:40:28.737   683  1005 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-26 00:40:28.737   683  1005 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-26 00:40:28.737   683  1005 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-26 00:40:28.737   683  1005 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-26 00:40:28.737   683  1005 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 145056000 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 9Mbps, Tx Link speed: 9Mbps, Max Supported Tx Link speed: 54Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 60, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-26 00:40:28.737   683  1005 D WifiScoreCard: txRate: 1 txSpeed: 9
+12-26 00:40:28.737   683  1005 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 1839133430 RSSI -50 txSpeed -1
+12-26 00:40:28.737   683  1005 D WifiClientModeImpl[36763:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=60 link=9 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3013] from screen [on:0 period:-1345668287] score=60
+12-26 00:40:28.744   683  1058 D BackgroundInstallControlService: Package event received: 0
+12-26 00:40:28.744   683  1058 D BackgroundInstallControlService: Package event received: 0
+12-26 00:40:28.762   474   506 I netd    : tetherGetStats() -> {[]} <4.85ms>
+12-26 00:40:28.770  1097  1097 I Choreographer: Skipped 53 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:28.774  1097  1193 V WindowManagerShell:  animated by com.android.wm.shell.transition.DefaultTransitionHandler@baaba9c
+12-26 00:40:28.774  1097  1193 W Looper  : Slow dispatch took 580ms wmshell.main app=com.android.systemui main=false group=TOP_APP h=android.os.Handler c=com.android.wm.shell.transition.DefaultSurfaceAnimator$$ExternalSyntheticLambda0@42daf4e m=0
+12-26 00:40:28.777  1097  1193 W Looper  : Slow delivery took 74ms wmshell.main app=com.android.systemui main=false group=TOP_APP h=android.os.Handler c=null m=1
+12-26 00:40:28.812   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=25
+12-26 00:40:28.812   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:28.877  1398  1406 W System  : A resource failed to call release. 
+12-26 00:40:28.877  1398  1406 W System  : A resource failed to call release. 
+12-26 00:40:28.877  1398  1406 W System  : A resource failed to call release. 
+12-26 00:40:28.924  1097  1243 E QuickAccessWalletKeyguardQuickAffordanceConfig: Wallet card retrieval error, message: "null"
+12-26 00:40:28.924  1097  1243 D ControlsListingControllerImpl: Subscribing callback, service count: 0
+12-26 00:40:28.947   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=26
+12-26 00:40:28.947   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:28.954  1097  2835 I HWUI    : Davey! duration=755ms; Flags=0, FrameTimelineVsyncId=50484, IntendedVsync=279113167610, Vsync=279529834260, InputEventId=0, HandleInputStart=279545912794, AnimationStart=279545913452, PerformTraversalsStart=279633918719, DrawStart=279653620941, FrameDeadline=280329834228, FrameStartTime=279531535470, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=279654930076, SyncStart=280207965726, IssueDrawCommandsStart=280208719083, SwapBuffers=280313370707, FrameCompleted=280422152292, DequeueBufferDuration=7440169, QueueBufferDuration=300719, GpuCompleted=280422152292, SwapBuffersCompleted=280338216659, DisplayPresentTime=0, CommandSubmissionCompleted=280313370707, 
+12-26 00:40:28.963  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.964  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.964  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.964  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.964  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.964  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.964  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.964  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.964  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.964  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.964  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.964  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.965  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.965  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.965  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.965  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.965  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.965  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.965  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.965  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.965  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.965  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.965  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.965  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.965  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.965  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:28.982  1097  1193 W Looper  : Drained
+12-26 00:40:28.991  1097  1243 E QuickAccessWalletKeyguardQuickAffordanceConfig: Wallet card retrieval error, message: "null"
+12-26 00:40:29.004  1097  1193 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#40) android.os.BinderProxy@3710aaa@0
+12-26 00:40:29.009   683   704 V WindowManager: Finish Transition (#40): created at 12-26 00:40:28.137 collect-started=0.028ms request-sent=0.129ms started=5.701ms ready=43.466ms sent=48.367ms commit=529.663ms finished=869.734ms
+12-26 00:40:29.011  1097  1193 V WindowManagerShell: Track 0 became idle
+12-26 00:40:29.011  1097  1193 V WindowManagerShell: All active transition animations finished
+12-26 00:40:29.044  5749  5749 D VRI[Go] : visibilityChanged oldVisibility=true newVisibility=false
+12-26 00:40:29.069   683   807 I ImeTracker: com.android.settings:686e5556: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-26 00:40:29.070  1365  1365 D InsetsController: hide(ime(), fromIme=false)
+12-26 00:40:29.070  1365  1365 I ImeTracker: com.android.settings:686e5556: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-26 00:40:29.085   550   575 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-26 00:40:29.085  1097  1097 D DeviceEntryIconViewBinder: Updating device entry icon image state ForegroundIconViewModel(type=UNLOCK, useAodVariant=false, tint=-2497793, padding=54)
+12-26 00:40:29.086  1588  1588 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2043 
+12-26 00:40:29.086   683  1199 I ImeTracker: system_server:63961fc: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
+12-26 00:40:29.087  1588  1588 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():100 repeatCheckTimes = 0, locked = false
+12-26 00:40:29.090  1588  1588 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.android.settings, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-26 00:40:29.091   683   707 I ImeTracker: system_server:63961fc: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-26 00:40:29.094  1588  1588 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():100 repeatCheckTimes = 1, locked = false
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: EmojiCompatManager.getEmojiCompatIfLoaded():343 EmojiCompat.init() was never called.
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: java.lang.IllegalStateException: EmojiCompat is not initialized. Please call EmojiCompat.init() first
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at asx.p(PG:6)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at axb.b(PG:13)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at jnr.b(PG:2)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at jnr.c(PG:4)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at jnr.f(PG:3)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at jnx.c(PG:3)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at kif.cz(PG:47)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at lhl.run(PG:1025)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at jaf.execute(PG:12)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at nco.v(PG:13)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at lhn.m(PG:96)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at lhn.k(PG:25)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at kgn.onStartInput(PG:250)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at android.inputmethodservice.InputMethodService.doStartInput(InputMethodService.java:3521)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at android.inputmethodservice.InputMethodService$InputMethodImpl.startInput(InputMethodService.java:879)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at android.inputmethodservice.InputMethodService$InputMethodImpl.dispatchStartInput(InputMethodService.java:908)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at android.inputmethodservice.IInputMethodWrapper.executeMessage(IInputMethodWrapper.java:201)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at com.android.internal.os.HandlerCaller$MyHandler.handleMessage(HandlerCaller.java:44)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at android.os.Handler.dispatchMessage(Handler.java:110)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at android.os.Looper.loopOnce(Looper.java:248)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at android.os.Looper.loop(Looper.java:338)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at android.app.ActivityThread.main(ActivityThread.java:9067)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at java.lang.reflect.Method.invoke(Native Method)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:593)
+12-26 00:40:29.094  1588  1588 I EmojiCompatManager: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:932)
+12-26 00:40:29.094   683  2177 W PackageConfigPersister: App-specific configuration not found for packageName: com.android.settings and userId: 0
+12-26 00:40:29.139  1097  1243 D ControlsListingControllerImpl: Unsubscribing callback
+12-26 00:40:29.141  1365  1379 I AssistStructure: Flattened final assist data: 11560 bytes, containing 1 windows, 149 views
+12-26 00:40:29.222   683  2177 W ActivityTaskManager: Finishing task with all activities already finished
+12-26 00:40:29.222   683  2177 W ActivityTaskManager: Duplicate finish request for r=ActivityRecord{120433827 u0 ly.emad.qabas/.Go t17 f}}
+12-26 00:40:29.222  5749  5749 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.app.Activity$$ExternalSyntheticLambda0@890c936
+12-26 00:40:29.223   683  2177 D CoreBackPreview: Window{84b6c15 u0 ly.emad.qabas/ly.emad.qabas.Go}: Setting back callback null
+12-26 00:40:29.291  1097  2835 I HWUI    : Davey! duration=1388ms; Flags=0, FrameTimelineVsyncId=50484, IntendedVsync=279113167610, Vsync=279529834260, InputEventId=0, HandleInputStart=279545912794, AnimationStart=279545913452, PerformTraversalsStart=279633918719, DrawStart=280209575852, FrameDeadline=279129834276, FrameStartTime=279531535470, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=280210182667, SyncStart=280420564062, IssueDrawCommandsStart=280420680467, SwapBuffers=280558607995, FrameCompleted=280712123805, DequeueBufferDuration=4781, QueueBufferDuration=249470, GpuCompleted=280712123805, SwapBuffersCompleted=280613053585, DisplayPresentTime=0, CommandSubmissionCompleted=280558607995, 
+12-26 00:40:29.367   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=27
+12-26 00:40:29.368   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:29.406  5749  5749 D ViewRootImpl: Skipping stats log for color mode
+12-26 00:40:29.422   683  1058 D BackgroundInstallControlService: Package event received: 0
+12-26 00:40:29.500   683   704 W Looper  : Slow dispatch took 454ms android.fg app=system_server main=false group=FOREGROUND h=android.os.Handler c=com.android.server.wm.WindowManagerService$$ExternalSyntheticLambda10@3fd325c m=0
+12-26 00:40:29.501   683   704 W Looper  : Slow delivery took 458ms android.fg app=system_server main=false group=FOREGROUND h=android.os.Handler c=com.android.server.voiceinteraction.VoiceInteractionSessionConnection$PowerBoostSetter@74ea965 m=0
+12-26 00:40:29.502  1398  1398 D RecentsView: onTaskRemoved: 17, not handling task stack changes
+12-26 00:40:29.502  1398  1398 D RecentsView: onTaskRemoved: 17, not handling task stack changes
+12-26 00:40:29.603   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=28
+12-26 00:40:29.603   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:29.644  1097  2834 I HWUI    : Davey! duration=1344ms; Flags=0, FrameTimelineVsyncId=50778, IntendedVsync=279546500926, Vsync=280429834224, InputEventId=0, HandleInputStart=280439113885, AnimationStart=280439114585, PerformTraversalsStart=280452333167, DrawStart=280571869325, FrameDeadline=280446500890, FrameStartTime=280430322216, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=280572048185, SyncStart=280709041712, IssueDrawCommandsStart=280709657772, SwapBuffers=280800307593, FrameCompleted=281027813893, DequeueBufferDuration=16311, QueueBufferDuration=642844, GpuCompleted=281027813893, SwapBuffersCompleted=280938587571, DisplayPresentTime=0, CommandSubmissionCompleted=280800307593, 
+12-26 00:40:29.710   683   704 W Looper  : Drained
+12-26 00:40:29.813  1097  1097 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=com.android.systemui.back.domain.interactor.BackActionInteractor$callback$2@a6a12ce
+12-26 00:40:29.832   683  2177 D CoreBackPreview: Window{bd0cbb4 u0 NotificationShade}: Setting back callback null
+12-26 00:40:29.938   474   506 I netd    : tetherGetStats() -> {[]} <0.40ms>
+12-26 00:40:29.958   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=29
+12-26 00:40:29.958   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:29.964  1097  1193 W Looper  : Slow delivery took 74ms wmshell.main app=com.android.systemui main=false group=FOREGROUND h=android.os.Handler c=com.android.wm.shell.pip.phone.PipController$4$$ExternalSyntheticLambda0@3923a36 m=0
+12-26 00:40:30.058  5749  5749 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:30.067  6642  6642 W screencap: Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: SurfaceFlingerAIDL
+12-26 00:40:30.068   683  1058 D BackgroundInstallControlService: Package event received: 0
+12-26 00:40:30.074   683   704 D AutofillManagerService: Close system dialogs
+12-26 00:40:30.076  6642  6642 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-26 00:40:30.076  6642  6642 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-26 00:40:30.077   683  1005 V WifiDialogManager: Received action: android.intent.action.CLOSE_SYSTEM_DIALOGS
+12-26 00:40:30.077   683  1005 V WifiDialogManager: ACTION_CLOSE_SYSTEM_DIALOGS received, cancelling all legacy dialogs.
+12-26 00:40:30.174  1097  1243 D ControlsListingControllerImpl: Subscribing callback, service count: 0
+12-26 00:40:30.179   683   694 I system_server: NativeAlloc concurrent mark compact GC freed 21MB AllocSpace bytes, 63(1296KB) LOS objects, 44% free, 29MB/53MB, paused 32.240ms,14.675ms total 1.137s
+12-26 00:40:30.192  1097  1097 I Choreographer: Skipped 48 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:30.202   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=30
+12-26 00:40:30.202   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:30.209  1097  1243 E QuickAccessWalletKeyguardQuickAffordanceConfig: Wallet card retrieval error, message: "null"
+12-26 00:40:30.412   550  1267 E HwcComposer: getLuts failed Status(-8, EX_SERVICE_SPECIFIC): '8: '
+12-26 00:40:30.412   550  1267 E HWComposer: getLuts: getLuts failed for display 4619827259835644672: UNSUPPORTED (8)
+12-26 00:40:30.414  1097  1193 W Looper  : Drained
+12-26 00:40:30.466   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=31
+12-26 00:40:30.466   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:30.477  1365  3567 I HWUI    : Davey! duration=768ms; Flags=0, FrameTimelineVsyncId=51776, IntendedVsync=280913167538, Vsync=281263167524, InputEventId=0, HandleInputStart=281265035704, AnimationStart=281265036107, PerformTraversalsStart=281265288860, DrawStart=281265395536, FrameDeadline=281646500842, FrameStartTime=281264916425, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=281265711191, SyncStart=281433724255, IssueDrawCommandsStart=281434746327, SwapBuffers=281621649830, FrameCompleted=281849453315, DequeueBufferDuration=3597458, QueueBufferDuration=3596945, GpuCompleted=281849453315, SwapBuffersCompleted=281808104612, DisplayPresentTime=0, CommandSubmissionCompleted=281621649830, 
+--------- beginning of kernel
+12-26 00:40:30.638     0     0 I servicemanager: Caller(pid=6642,uid=2000,sid=u:r:shell:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+12-26 00:40:30.549   683  1011 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-26 00:40:30.725     0     0 I servicemanager: Caller(pid=6642,uid=2000,sid=u:r:shell:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+12-26 00:40:30.734     0     0 I servicemanager: Caller(pid=6642,uid=2000,sid=u:r:shell:s0) Found mapper/ranchu in device VINTF manifest.
+12-26 00:40:30.621   683  1011 D InetDiagMessage: Destroyed 1 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-26 00:40:30.621   683  1011 D InetDiagMessage: Destroyed live tcp sockets for uids={10142} in 73ms
+12-26 00:40:30.653   683  1011 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-26 00:40:30.654   683  1011 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-26 00:40:30.654   683  1011 D InetDiagMessage: Destroyed live tcp sockets for uids={20142} in 33ms
+12-26 00:40:30.654   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=32
+12-26 00:40:30.654   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:30.719  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.719  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.720  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.720  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.720  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.720  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.720  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.720  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.720  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.720  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.720  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.720  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.720  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.720  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.720  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.720  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.720  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.720  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.720  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.728  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.728  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.728  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.728  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.729  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.729  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.729  1365  1365 E ndroid.settings: Invalid resource ID 0x00000000.
+12-26 00:40:30.837   550   550 E SurfaceFlinger: Out of order buffers detected for RequestedLayerState{com.android.settings/com.android.settings.homepage.SettingsHomepageActivity#437 parentId=175} producedId=7 frameNumber=34 -> producedId=7 frameNumber=33
+12-26 00:40:30.837   550   550 D SurfaceFlinger: TransactionTraceWriter: file=/data/misc/wmtrace/out_of_order_buffers_transactions_trace.winscope already exists
+12-26 00:40:30.912  1097  2835 I HWUI    : Davey! duration=1393ms; Flags=1, FrameTimelineVsyncId=51839, IntendedVsync=281046500866, Vsync=281846500834, InputEventId=0, HandleInputStart=281856419278, AnimationStart=281856419744, PerformTraversalsStart=281856543536, DrawStart=282123267113, FrameDeadline=281063167532, FrameStartTime=281852866004, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=282123357749, SyncStart=282130695950, IssueDrawCommandsStart=282130747831, SwapBuffers=282344056443, FrameCompleted=282447482090, DequeueBufferDuration=10443, QueueBufferDuration=1402768, GpuCompleted=282447482090, SwapBuffersCompleted=282421871869, DisplayPresentTime=0, CommandSubmissionCompleted=282344056443, 
+12-26 00:40:30.926  1097  1097 I vol.VolumeDialogImpl: mDialog.dismiss() reason: volume_controller from: com.android.systemui.volume.VolumeDialogImpl$7.onDismissRequested:3
+12-26 00:40:30.929  1097  1097 I Choreographer: Skipped 43 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:30.949  1097  1243 D ControlsListingControllerImpl: Unsubscribing callback
+12-26 00:40:30.950  1097  1097 D DLObserver: remove listener: com.android.systemui.dock.DockManagerExtensionsKt$retrieveIsDocked$1$callback$1@6fa5afd
+12-26 00:40:30.950  1097  1097 D DLObserver: remove listener: com.android.systemui.dock.DockManagerExtensionsKt$retrieveIsDocked$1$callback$1@598cb54
+12-26 00:40:30.951  1097  1243 D ControlsListingControllerImpl: Unsubscribing callback
+12-26 00:40:30.982  1097  1097 D DLObserver: remove listener: com.android.systemui.dock.DockManagerExtensionsKt$retrieveIsDocked$1$callback$1@1c2b0b8
+12-26 00:40:30.983  1097  1097 D DLObserver: remove listener: com.android.systemui.dock.DockManagerExtensionsKt$retrieveIsDocked$1$callback$1@b004c6e
+12-26 00:40:30.988  1097  1243 D ControlsListingControllerImpl: Unsubscribing callback
+12-26 00:40:30.993  1097  1097 D DLObserver: remove listener: com.android.systemui.dock.DockManagerExtensionsKt$retrieveIsDocked$1$callback$1@b78471b
+12-26 00:40:31.001  1097  1097 D DLObserver: remove listener: com.android.systemui.dock.DockManagerExtensionsKt$retrieveIsDocked$1$callback$1@8b47d2a
+12-26 00:40:31.203   683  3226 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-26 00:40:31.280  1398  2250 D SharedPreferencesImpl: Time required to fsync /data/user/0/com.google.android.apps.nexuslauncher/shared_prefs/com.android.launcher3.prefs.xml: [<1: 1, <2: 0, <4: 3, <8: 5, <16: 4, <32: 11, <64: 4, <128: 3, <256: 11, <512: 2, <1024: 0, <2048: 1, <4096: 0, <8192: 0, <16384: 0, >=16384: 0]
+12-26 00:40:31.464   683  1311 W system_server: Long monitor contention with owner android.fg (704) at void com.android.server.am.AssistDataRequester.onHandleAssistScreenshot(android.graphics.Bitmap)(AssistDataRequester.java:394) waiters=0 in void com.android.server.am.AssistDataRequester.onHandleAssistData(android.os.Bundle) for 734ms
+12-26 00:40:31.468   683  1187 W system_server: Long monitor contention with owner android.fg (704) at void com.android.server.am.AssistDataRequester.onHandleAssistScreenshot(android.graphics.Bitmap)(AssistDataRequester.java:394) waiters=1 in void com.android.server.voiceinteraction.VoiceInteractionManagerService$VoiceInteractionManagerServiceStub.setKeepAwake(android.os.IBinder, boolean) for 716ms
+12-26 00:40:31.477  1365  1365 I Choreographer: Skipped 57 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:31.491   683   807 I ImeTracker: com.android.settings:f925d9e2: onRequestHide at ORIGIN_SERVER reason HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR fromUser false
+12-26 00:40:31.492  5749  5749 I Choreographer: Skipped 44 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:31.498   683   704 W Looper  : Slow dispatch took 806ms android.fg app=system_server main=false group=FOREGROUND h=android.os.Handler c=com.android.server.wm.WindowManagerService$$ExternalSyntheticLambda10@2f9a2cb m=0
+12-26 00:40:31.516   683   704 W Looper  : Slow delivery took 803ms android.fg app=system_server main=false group=FOREGROUND h=android.os.Handler c=com.android.server.voiceinteraction.VoiceInteractionSessionConnection$PowerBoostSetter@7e65aa8 m=0
+12-26 00:40:31.601  1588  1588 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2043 
+12-26 00:40:31.606  1097  1269 I HWUI    : Davey! duration=1161ms; Flags=0, FrameTimelineVsyncId=52182, IntendedVsync=281863167500, Vsync=282579834138, InputEventId=0, HandleInputStart=282590338297, AnimationStart=282590338914, PerformTraversalsStart=282590530079, DrawStart=282591107014, FrameDeadline=282479834142, FrameStartTime=282589649049, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=282591145254, SyncStart=282594271463, IssueDrawCommandsStart=282594295693, SwapBuffers=282836372876, FrameCompleted=283027953639, DequeueBufferDuration=5812, QueueBufferDuration=230075, GpuCompleted=283027953639, SwapBuffersCompleted=282994284914, DisplayPresentTime=17592186044417, CommandSubmissionCompleted=282836372876, 
+12-26 00:40:31.610  1588  1588 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():100 repeatCheckTimes = 0, locked = false
+12-26 00:40:31.610  1588  1588 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.android.settings, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-26 00:40:31.614  1588  1588 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():100 repeatCheckTimes = 1, locked = false
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: EmojiCompatManager.getEmojiCompatIfLoaded():343 EmojiCompat.init() was never called.
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: java.lang.IllegalStateException: EmojiCompat is not initialized. Please call EmojiCompat.init() first
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at asx.p(PG:6)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at axb.b(PG:13)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at jnr.b(PG:2)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at jnr.c(PG:4)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at jnr.f(PG:3)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at jnx.c(PG:3)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at kif.cz(PG:47)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at lhl.run(PG:1025)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at jaf.execute(PG:12)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at nco.v(PG:13)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at lhn.m(PG:96)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at lhn.k(PG:25)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at kgn.onStartInput(PG:250)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at android.inputmethodservice.InputMethodService.doStartInput(InputMethodService.java:3521)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at android.inputmethodservice.InputMethodService$InputMethodImpl.startInput(InputMethodService.java:879)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at android.inputmethodservice.InputMethodService$InputMethodImpl.dispatchStartInput(InputMethodService.java:908)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at android.inputmethodservice.IInputMethodWrapper.executeMessage(IInputMethodWrapper.java:201)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at com.android.internal.os.HandlerCaller$MyHandler.handleMessage(HandlerCaller.java:44)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at android.os.Handler.dispatchMessage(Handler.java:110)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at android.os.Looper.loopOnce(Looper.java:248)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at android.os.Looper.loop(Looper.java:338)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at android.app.ActivityThread.main(ActivityThread.java:9067)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at java.lang.reflect.Method.invoke(Native Method)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:593)
+12-26 00:40:31.615  1588  1588 I EmojiCompatManager: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:932)
+12-26 00:40:31.624   683  1311 W PackageConfigPersister: App-specific configuration not found for packageName: com.android.settings and userId: 0
+12-26 00:40:31.706   683   788 D ActivityManager: freezing 1586 com.google.android.gms
+12-26 00:40:31.713   683   788 D ActivityManager: freezing 4654 com.google.android.adservices.api
+12-26 00:40:31.719   683   704 W Looper  : Drained
+12-26 00:40:31.776   683  1005 D WifiClientModeImpl[36763:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=18 freq=2437 RxLinkSpeed=2
+12-26 00:40:31.776   683  1005 D WifiDataStall: tx tput in kbps: 37000
+12-26 00:40:31.776   683  1005 D WifiDataStall: rx tput in kbps: 37000
+12-26 00:40:31.776   683  1005 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-26 00:40:31.776   683  1005 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-26 00:40:31.776   683  1005 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-26 00:40:31.776   683  1005 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-26 00:40:31.776   683  1005 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-26 00:40:31.776   683  1005 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-26 00:40:31.776   683  1005 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-26 00:40:31.776   683  1005 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-26 00:40:31.776   683  1005 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-26 00:40:31.783   683  1005 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 145056000 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 18Mbps, Tx Link speed: 18Mbps, Max Supported Tx Link speed: 54Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 60, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-26 00:40:31.792   683  1005 D WifiScoreCard: txRate: 1 txSpeed: 18
+12-26 00:40:31.857   683  1005 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 1839133430 RSSI -50 txSpeed -1
+12-26 00:40:31.857   683  1005 D WifiClientModeImpl[36763:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=60 link=18 tx=0.2, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3120] from screen [on:0 period:-1345665167] score=60
+12-26 00:40:31.924   683  1187 D OomAdjuster: Not killing cached processes
+12-26 00:40:31.926  1365  1379 I AssistStructure: Flattened final assist data: 11560 bytes, containing 1 windows, 149 views
+12-26 00:40:32.037   683  1011 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-26 00:40:32.038   683  1011 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-26 00:40:32.038   683  1011 D InetDiagMessage: Destroyed live tcp sockets for uids={10159} in 2ms
+12-26 00:40:32.039   683  1011 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-26 00:40:32.039   683  1011 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-26 00:40:32.039   683  1011 D InetDiagMessage: Destroyed live tcp sockets for uids={20159} in 1ms
+12-26 00:40:32.156  5749  5763 I HWUI    : Davey! duration=1158ms; Flags=1, FrameTimelineVsyncId=52389, IntendedVsync=282413167478, Vsync=283146500782, InputEventId=0, HandleInputStart=283152949051, AnimationStart=283152949469, PerformTraversalsStart=283152949766, DrawStart=283383780263, FrameDeadline=282429834144, FrameStartTime=283152720770, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=283384049402, SyncStart=283464759086, IssueDrawCommandsStart=283464855217, SwapBuffers=283468105132, FrameCompleted=283652078260, DequeueBufferDuration=3690, QueueBufferDuration=224528, GpuCompleted=283652078260, SwapBuffersCompleted=283573454542, DisplayPresentTime=0, CommandSubmissionCompleted=283468105132, 
+12-26 00:40:32.181   683  1011 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-26 00:40:32.187   683  1011 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-26 00:40:32.188   683  1011 D InetDiagMessage: Destroyed live tcp sockets for uids={10197} in 7ms
+12-26 00:40:32.371  1097  1764 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[AssistDisclosure]#52) as ready
+12-26 00:40:32.372  1097  1764 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(VRI[AssistDisclosure]#53) as ready
+12-26 00:40:32.437  1365  1379 I HWUI    : Davey! duration=1606ms; Flags=0, FrameTimelineVsyncId=52353, IntendedVsync=282179834154, Vsync=283129834116, InputEventId=0, HandleInputStart=283141682922, AnimationStart=283141683612, PerformTraversalsStart=283141683912, DrawStart=283142302275, FrameDeadline=282513167474, FrameStartTime=283137022583, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=283144172689, SyncStart=283145929845, IssueDrawCommandsStart=283146299608, SwapBuffers=283448910714, FrameCompleted=283788102219, DequeueBufferDuration=5394, QueueBufferDuration=334599, GpuCompleted=283788102219, SwapBuffersCompleted=283650658513, DisplayPresentTime=0, CommandSubmissionCompleted=283448910714, 
+12-26 00:40:32.439  1398  1409 I HWUI    : Davey! duration=733ms; Flags=0, FrameTimelineVsyncId=52501, IntendedVsync=283029834120, Vsync=283329834108, InputEventId=0, HandleInputStart=283330957012, AnimationStart=283330957357, PerformTraversalsStart=283331137291, DrawStart=283331253346, FrameDeadline=283696500760, FrameStartTime=283330897098, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=283331292533, SyncStart=283666385887, IssueDrawCommandsStart=283666414369, SwapBuffers=283788847663, FrameCompleted=284098158473, DequeueBufferDuration=306611218, QueueBufferDuration=1575231, GpuCompleted=284096344544, SwapBuffersCompleted=284098158473, DisplayPresentTime=0, CommandSubmissionCompleted=283788847663, 
+12-26 00:40:32.444   683   807 I ImeTracker: ly.emad.qabas:2aaa391: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-26 00:40:32.444  5749  5749 D InsetsController: hide(ime(), fromIme=false)
+12-26 00:40:32.444  5749  5749 I ImeTracker: ly.emad.qabas:2aaa391: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-26 00:40:32.451  1588  1588 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2043 
+12-26 00:40:32.452  1588  1588 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():100 repeatCheckTimes = 0, locked = false
+12-26 00:40:32.452  1588  1588 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=ly.emad.qabas, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-26 00:40:32.454  1588  1588 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():100 repeatCheckTimes = 1, locked = false
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: EmojiCompatManager.getEmojiCompatIfLoaded():343 EmojiCompat.init() was never called.
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: java.lang.IllegalStateException: EmojiCompat is not initialized. Please call EmojiCompat.init() first
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at asx.p(PG:6)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at axb.b(PG:13)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at jnr.b(PG:2)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at jnr.c(PG:4)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at jnr.f(PG:3)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at jnx.c(PG:3)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at kif.cz(PG:47)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at lhl.run(PG:1025)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at jaf.execute(PG:12)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at nco.v(PG:13)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at lhn.m(PG:96)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at lhn.k(PG:25)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at kgn.onStartInput(PG:250)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at android.inputmethodservice.InputMethodService.doStartInput(InputMethodService.java:3521)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at android.inputmethodservice.InputMethodService$InputMethodImpl.startInput(InputMethodService.java:879)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at android.inputmethodservice.InputMethodService$InputMethodImpl.dispatchStartInput(InputMethodService.java:908)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at android.inputmethodservice.IInputMethodWrapper.executeMessage(IInputMethodWrapper.java:201)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at com.android.internal.os.HandlerCaller$MyHandler.handleMessage(HandlerCaller.java:44)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at android.os.Handler.dispatchMessage(Handler.java:110)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at android.os.Looper.loopOnce(Looper.java:248)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at android.os.Looper.loop(Looper.java:338)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at android.app.ActivityThread.main(ActivityThread.java:9067)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at java.lang.reflect.Method.invoke(Native Method)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:593)
+12-26 00:40:32.455  1588  1588 I EmojiCompatManager: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:932)
+12-26 00:40:32.460   683  1311 W PackageConfigPersister: App-specific configuration not found for packageName: ly.emad.qabas and userId: 0
+12-26 00:40:32.466   683  1187 I ImeTracker: system_server:633bb069: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
+12-26 00:40:32.468   683   707 I ImeTracker: system_server:633bb069: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-26 00:40:32.611  1365  1365 D InsetsController: hide(ime(), fromIme=false)
+12-26 00:40:32.611  1365  1365 I ImeTracker: com.android.settings:f925d9e2: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-26 00:40:32.617  1365  1365 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:33.163  1398  1398 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:33.164  1365  1365 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:33.165   550   576 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-26 00:40:33.198  5749  5749 I Choreographer: Skipped 43 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:33.244  5749  5763 I HWUI    : Davey! duration=1226ms; Flags=0, FrameTimelineVsyncId=52752, IntendedVsync=283629834096, Vsync=284096500744, InputEventId=0, HandleInputStart=284102127475, AnimationStart=284102127914, PerformTraversalsStart=284102274127, DrawStart=284102346607, FrameDeadline=284313167402, FrameStartTime=284101989907, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=284102838092, SyncStart=284102887174, IssueDrawCommandsStart=284103671695, SwapBuffers=284289948860, FrameCompleted=284856302113, DequeueBufferDuration=550032814, QueueBufferDuration=342493, GpuCompleted=284818635888, SwapBuffersCompleted=284856302113, DisplayPresentTime=0, CommandSubmissionCompleted=284289948860, 
+12-26 00:40:33.409  1097  1097 I Choreographer: Skipped 139 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:33.486  1398  2250 D SharedPreferencesImpl: Time required to fsync /data/user/0/com.google.android.apps.nexuslauncher/shared_prefs/com.android.launcher3.prefs.xml: [<1: 1, <2: 0, <4: 3, <8: 5, <16: 4, <32: 11, <64: 4, <128: 4, <256: 11, <512: 2, <1024: 1, <2048: 1, <4096: 0, <8192: 0, <16384: 0, >=16384: 0]
+12-26 00:40:33.547  1097  1269 I HWUI    : Davey! duration=1990ms; Flags=0, FrameTimelineVsyncId=52450, IntendedVsync=282596500804, Vsync=282713167466, InputEventId=0, HandleInputStart=282735255606, AnimationStart=282735256538, PerformTraversalsStart=282735391294, DrawStart=282735588011, FrameDeadline=282613167470, FrameStartTime=282716687493, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=282735597894, SyncStart=283027903958, IssueDrawCommandsStart=283030698301, SwapBuffers=284409218164, FrameCompleted=284878920050, DequeueBufferDuration=4656, QueueBufferDuration=236870, GpuCompleted=284878920050, SwapBuffersCompleted=284821355033, DisplayPresentTime=0, CommandSubmissionCompleted=284409218164, 
+12-26 00:40:33.548  1365  3611 I HWUI    : Davey! duration=1151ms; Flags=0, FrameTimelineVsyncId=52537, IntendedVsync=283163167448, Vsync=283646500762, InputEventId=0, HandleInputStart=283661583552, AnimationStart=283661583882, PerformTraversalsStart=283661784238, DrawStart=283661862150, FrameDeadline=283813167422, FrameStartTime=283661507825, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=283662100025, SyncStart=284226150139, IssueDrawCommandsStart=284226715780, SwapBuffers=284819039672, FrameCompleted=284878912039, DequeueBufferDuration=2164, QueueBufferDuration=181607, GpuCompleted=284878912039, SwapBuffersCompleted=284822880220, DisplayPresentTime=0, CommandSubmissionCompleted=284819039672, 
+12-26 00:40:34.098  1365  3611 I HWUI    : Davey! duration=1028ms; Flags=0, FrameTimelineVsyncId=52781, IntendedVsync=283663167428, Vsync=284263167404, InputEventId=0, HandleInputStart=284277328395, AnimationStart=284277328989, PerformTraversalsStart=284277333443, DrawStart=284277810570, FrameDeadline=284896500712, FrameStartTime=284277140916, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=284286008237, SyncStart=284822935156, IssueDrawCommandsStart=284836960298, SwapBuffers=284875780038, FrameCompleted=285228183165, DequeueBufferDuration=215962272, QueueBufferDuration=914007, GpuCompleted=285206712861, SwapBuffersCompleted=285228183165, DisplayPresentTime=0, CommandSubmissionCompleted=284875780038, 
+12-26 00:40:34.105  1365  1365 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:34.683  5749  5763 I HWUI    : Davey! duration=774ms; Flags=0, FrameTimelineVsyncId=53042, IntendedVsync=284113167410, Vsync=284113167410, InputEventId=0, HandleInputStart=284122118517, AnimationStart=284122118970, PerformTraversalsStart=284122301089, DrawStart=284122533474, FrameDeadline=284846500714, FrameStartTime=284122113850, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=284123115410, SyncStart=284856358360, IssueDrawCommandsStart=284856417560, SwapBuffers=285001997843, FrameCompleted=285620436195, DequeueBufferDuration=5405, QueueBufferDuration=236423, GpuCompleted=285620436195, SwapBuffersCompleted=285046191729, DisplayPresentTime=0, CommandSubmissionCompleted=285001997843, 
+12-26 00:40:34.686  5749  5749 I Choreographer: Skipped 76 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:34.687  1398  2572 I HWUI    : Davey! duration=1418ms; Flags=0, FrameTimelineVsyncId=53100, IntendedVsync=284296500736, Vsync=284813167382, InputEventId=0, HandleInputStart=284823823566, AnimationStart=284823823996, PerformTraversalsStart=284847135164, DrawStart=284847252348, FrameDeadline=285013167374, FrameStartTime=284823604819, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=284847302623, SyncStart=284879603969, IssueDrawCommandsStart=284879637135, SwapBuffers=284996118810, FrameCompleted=285747721205, DequeueBufferDuration=701604701, QueueBufferDuration=337791, GpuCompleted=285747458733, SwapBuffersCompleted=285747721205, DisplayPresentTime=0, CommandSubmissionCompleted=284996118810, 
+12-26 00:40:34.687  1398  1398 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:34.860   683  1005 D WifiClientModeImpl[36763:wlan0]: updateLinkLayerStatsRssiSpeedFrequencyCapabilities rssi=-50 TxLinkspeed=18 freq=2437 RxLinkSpeed=2
+12-26 00:40:34.861   683  1005 D WifiDataStall: tx tput in kbps: 37000
+12-26 00:40:34.861   683  1005 D WifiDataStall: rx tput in kbps: 37000
+12-26 00:40:34.861   683  1005 V WifiConfigManager: Updating scan detail cache freq=2437 BSSID=02:15:b2:00:00:01 RSSI=-50 for "AndroidWifi"NONE
+12-26 00:40:34.861   683  1005 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-26 00:40:34.861   683  1005 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-26 00:40:34.861   683  1005 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-26 00:40:34.861   683  1005 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-26 00:40:34.861   683  1005 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-26 00:40:34.861   683  1005 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-26 00:40:34.861   683  1005 D WifiThroughputPredictor:  utilization (LLS) 80 isBluetoothConnected: false final utilization: 80
+12-26 00:40:34.861   683  1005 D WifiThroughputPredictor:  BW: 0 RSSI: -50 Nss: 1 Mode: 1 symDur: 4000 snrDb 30 bitPerTone: 4500 rate: 54 throughput: 37
+12-26 00:40:34.861   683  1005 D WifiScoreCard: BSSID update SIGNAL_POLL ID: 145056000 SSID: "AndroidWifi", BSSID: 02:15:b2:00:00:01, MAC: 02:15:b2:00:00:00, IP: /10.0.2.16, Security type: 0, Supplicant state: COMPLETED, Wi-Fi standard: legacy, RSSI: -50, Link speed: 18Mbps, Tx Link speed: 18Mbps, Max Supported Tx Link speed: 54Mbps, Rx Link speed: 2Mbps, Max Supported Rx Link speed: 54Mbps, Frequency: 2437MHz, Net ID: 0, Metered hint: false, score: 60, isUsable: true, CarrierMerged: false, SubscriptionId: -1, IsPrimary: 1, Trusted: true, Restricted: false, Ephemeral: false, OEM paid: false, OEM private: false, OSU AP: false, FQDN: <none>, Provider friendly name: <none>, Requesting package name: <none>"AndroidWifi"openMLO Information: , Is TID-To-Link negotiation supported by the AP: false, AP MLD Address: <none>, AP MLO Link Id: <none>, AP MLO Affiliated links: <none>, Vendor Data: <none>
+12-26 00:40:34.861   683  1005 D WifiScoreCard: txRate: 1 txSpeed: 18
+12-26 00:40:34.861   683  1005 D WifiScoreCard: network update SIGNAL_POLL "AndroidWifi" ID: 1839133430 RSSI -50 txSpeed -1
+12-26 00:40:34.862   683  1005 D WifiClientModeImpl[36763:wlan0]:  ClientModeImpl$L2ConnectedState screen=on 1 0 "AndroidWifi" 02:15:b2:00:00:01 rssi=-50 f=2437 sc=60 link=18 tx=0.0, 0.0, 0.0 rx=0.0 bcn=0 [on:0 tx:0 rx:0 period:3004] from screen [on:0 period:-1345662162] score=60
+12-26 00:40:34.960  6650  6650 W screencap: Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: SurfaceFlingerAIDL
+12-26 00:40:34.961  6650  6650 W BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-26 00:40:34.961  6650  6650 W ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-26 00:40:35.430  1365  3611 I HWUI    : Davey! duration=1667ms; Flags=0, FrameTimelineVsyncId=53086, IntendedVsync=284279834070, Vsync=284813167382, InputEventId=0, HandleInputStart=284836500546, AnimationStart=284836501625, PerformTraversalsStart=284836652848, DrawStart=284836748549, FrameDeadline=285229834032, FrameStartTime=284824801056, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=284836947787, SyncStart=285228504761, IssueDrawCommandsStart=285236811945, SwapBuffers=285621994739, FrameCompleted=286338762476, DequeueBufferDuration=3844, QueueBufferDuration=11501330, GpuCompleted=286338762476, SwapBuffersCompleted=285762260380, DisplayPresentTime=0, CommandSubmissionCompleted=285621994739, 
+12-26 00:40:35.431  5749  5796 I HWUI    : Davey! duration=2033ms; Flags=0, FrameTimelineVsyncId=53050, IntendedVsync=284129834076, Vsync=284846500714, InputEventId=0, HandleInputStart=284863847503, AnimationStart=284863848203, PerformTraversalsStart=284863965990, DrawStart=284864054744, FrameDeadline=285646500682, FrameStartTime=284858667947, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=284864259132, SyncStart=285046344485, IssueDrawCommandsStart=285046447521, SwapBuffers=285625526356, FrameCompleted=286345241554, DequeueBufferDuration=577272991, QueueBufferDuration=3512724, GpuCompleted=286338754995, SwapBuffersCompleted=286345241554, DisplayPresentTime=0, CommandSubmissionCompleted=285625526356, 
+12-26 00:40:35.433  1097  1269 I HWUI    : Davey! duration=3663ms; Flags=0, FrameTimelineVsyncId=52464, IntendedVsync=282746500798, Vsync=285063167372, InputEventId=0, HandleInputStart=285075437786, AnimationStart=285075438586, PerformTraversalsStart=285627054012, DrawStart=285627332447, FrameDeadline=284896500712, FrameStartTime=285069680041, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=285627355410, SyncStart=285750665033, IssueDrawCommandsStart=285750755258, SwapBuffers=286342944846, FrameCompleted=286533802734, DequeueBufferDuration=9056, QueueBufferDuration=7041517, GpuCompleted=286533718541, SwapBuffersCompleted=286533802734, DisplayPresentTime=0, CommandSubmissionCompleted=286342944846, 
+12-26 00:40:35.436  1398  2572 I HWUI    : Davey! duration=753ms; Flags=0, FrameTimelineVsyncId=53230, IntendedVsync=285779834010, Vsync=285779834010, InputEventId=0, HandleInputStart=285791303307, AnimationStart=285791303846, PerformTraversalsStart=285791569406, DrawStart=285791689291, FrameDeadline=285796500676, FrameStartTime=285791297876, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=285791747273, SyncStart=285791768806, IssueDrawCommandsStart=285791821741, SwapBuffers=286252286140, FrameCompleted=286533457966, DequeueBufferDuration=6217017, QueueBufferDuration=228573, GpuCompleted=286533457966, SwapBuffersCompleted=286346967798, DisplayPresentTime=0, CommandSubmissionCompleted=286252286140, 
+12-26 00:40:35.440  5749  5749 I Choreographer: Skipped 44 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:35.449  1398  1398 I Choreographer: Skipped 44 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:35.560   550   738 E HwcComposer: getLuts failed Status(-8, EX_SERVICE_SPECIFIC): '8: '
+12-26 00:40:35.560   550   738 E HWComposer: getLuts: getLuts failed for display 4619827259835644672: UNSUPPORTED (8)
+12-26 00:40:35.636   683   788 D ActivityManager: freezing 2205 com.google.android.as.oss
+12-26 00:40:35.650   683  1011 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-26 00:40:35.651   683  1011 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-26 00:40:35.652   683  1011 D InetDiagMessage: Destroyed live tcp sockets for uids={10142} in 4ms
+12-26 00:40:35.730  1097  1097 I Choreographer: Skipped 138 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:35.757  5749  5763 I HWUI    : Davey! duration=917ms; Flags=0, FrameTimelineVsyncId=53158, IntendedVsync=284879834046, Vsync=285046500706, InputEventId=0, HandleInputStart=285047183106, AnimationStart=285047183453, PerformTraversalsStart=285050770181, DrawStart=285050961497, FrameDeadline=286363167320, FrameStartTime=285047116125, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=285051435030, SyncStart=286345557385, IssueDrawCommandsStart=286345697979, SwapBuffers=286538307158, FrameCompleted=287091242036, DequeueBufferDuration=552148132, QueueBufferDuration=199817, GpuCompleted=287091022338, SwapBuffersCompleted=287091242036, DisplayPresentTime=0, CommandSubmissionCompleted=286538307158, 
+12-26 00:40:35.773  1398  1409 I HWUI    : Davey! duration=783ms; Flags=0, FrameTimelineVsyncId=53237, IntendedVsync=285796500676, Vsync=285796500676, InputEventId=0, HandleInputStart=285812454173, AnimationStart=285812454530, PerformTraversalsStart=285813108546, DrawStart=285813218090, FrameDeadline=286563167312, FrameStartTime=285812452304, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=285813274596, SyncStart=286347090015, IssueDrawCommandsStart=286347131164, SwapBuffers=286532808796, FrameCompleted=287113480198, DequeueBufferDuration=562815275, QueueBufferDuration=189518, GpuCompleted=287113480198, SwapBuffersCompleted=287096346039, DisplayPresentTime=0, CommandSubmissionCompleted=286532808796, 
+12-26 00:40:35.922     0     0 I servicemanager: Caller(pid=6650,uid=2000,sid=u:r:shell:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+12-26 00:40:36.093     0     0 I servicemanager: Caller(pid=6650,uid=2000,sid=u:r:shell:s0) Found android.hardware.graphics.allocator.IAllocator/default in device VINTF manifest.
+12-26 00:40:36.118     0     0 I servicemanager: Caller(pid=6650,uid=2000,sid=u:r:shell:s0) Found mapper/ranchu in device VINTF manifest.
+12-26 00:40:36.128  1398  1409 I HWUI    : Davey! duration=884ms; Flags=0, FrameTimelineVsyncId=53244, IntendedVsync=285813167342, Vsync=286346500654, InputEventId=0, HandleInputStart=286350533249, AnimationStart=286350533820, PerformTraversalsStart=286350672187, DrawStart=286350743793, FrameDeadline=287146500622, FrameStartTime=286347217854, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=286350780366, SyncStart=287096420563, IssueDrawCommandsStart=287096457034, SwapBuffers=287224911759, FrameCompleted=287443169265, DequeueBufferDuration=98966507, QueueBufferDuration=1732387, GpuCompleted=287408868417, SwapBuffersCompleted=287443169265, DisplayPresentTime=0, CommandSubmissionCompleted=287224911759, 
+12-26 00:40:36.312  1097  1097 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-26 00:40:36.369   550  1474 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-26 00:40:36.379  5749  5763 I HWUI    : Davey! duration=1994ms; Flags=0, FrameTimelineVsyncId=53179, IntendedVsync=285063167372, Vsync=286329833988, InputEventId=0, HandleInputStart=286346580860, AnimationStart=286346581423, PerformTraversalsStart=286346711022, DrawStart=286346802527, FrameDeadline=287113167290, FrameStartTime=286345921869, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=286347007779, SyncStart=287091448883, IssueDrawCommandsStart=287091639546, SwapBuffers=287377126771, FrameCompleted=287802213739, DequeueBufferDuration=8033926, QueueBufferDuration=498037, GpuCompleted=287802213739, SwapBuffersCompleted=287417259459, DisplayPresentTime=0, CommandSubmissionCompleted=287377126771, 
+12-26 00:40:36.814  1283  1529 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+12-26 00:40:36.835  6652  6652 W dumpsys : Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: window
+12-26 00:40:36.879  6655  6655 W dumpsys : Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: voiceinteraction
+12-26 00:40:37.038  6679  6679 W dumpsys : Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: voiceinteraction
+12-26 00:40:37.234     0     0 I logd    : logdr: UID=2000 GID=2000 PID=6682 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns
