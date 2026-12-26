@@ -36,6 +36,7 @@ import ly.emad.matn.data.DocumentRepository
 import ly.emad.matn.model.Document
 import ly.emad.matn.model.Face
 import ly.emad.matn.model.Titles
+import ly.emad.matn.paper.PaperFont
 import ly.emad.matn.paper.Change
 import ly.emad.matn.paper.ChangeResult
 import ly.emad.matn.paper.CleanDoc
@@ -147,10 +148,17 @@ data class Doubt(val page: Int, val line: Int, val word: Int)
         finally { if (keep) { engine?.close(); engine = e } else e.close() }
     }
     fun halt() { stop.set(true) }
-    private val fonts = FontFiles.forPaper(context)
+    private val fonts get() = FontFiles.forPaper(context)
     private fun engine(): PaperEngine = engine ?: PaperEngine(context, fonts, flat!!).also { it.load(page!!.lines!!); engine = it }
     /** نص الورقة كلها للبحث والقائمة. */
     private fun note() { val s = state; val now = page; app.launch { try { val t = withContext(Dispatchers.IO) { s.order.flatMap { n -> CleanDoc.plain(if (n == now?.n) now else store.load(id, n)) } }; if (repo.ids().contains(id)) repo.putPaper(id, t) } catch (e: CancellationException) { throw e } catch (e: Exception) { repo.note(e) } } }
+
+    /** خط الكلمة الملموسة كما عُرف من حروفها: يُعرف عند لمسها، قبل كتابة أي شيء. null ما دام البحث جاريًا. */
+    var font by mutableStateOf<PaperFont?>(null); private set
+    var seeking by mutableStateOf(false); private set
+    private var seek: Job? = null
+    fun recognise(at: Pair<Int, Int>?) { seek?.cancel(); font = null; seeking = false; val p = page ?: return; if (at == null || p.guard != null) return; seeking = true
+        seek = viewModelScope.launch { try { font = withContext(work) { if (flat == null || page?.n != p.n) null else engine().fonts(at.first, at.second).firstOrNull() } } catch (e: CancellationException) { throw e } catch (e: Exception) { repo.note(e) }; seeking = false } }
 
     fun edit() { if (page?.guard != null) return; state = state.copy(editing = true); step = Step.EDIT; viewModelScope.launch { quietly { store.save(id, state) } } }
     fun ways() { picked = null; original = false; state = state.copy(editing = false); step = Step.WAY; viewModelScope.launch { quietly { store.save(id, state) } } }

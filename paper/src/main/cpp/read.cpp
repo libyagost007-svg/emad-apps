@@ -58,7 +58,7 @@ static void needLook(Sheet& s) { if (!s.look.empty()) return; std::vector<uint8_
 const std::vector<uint8_t>& lookOf(Sheet& s) { needLook(s); return s.look; }
 
 bool Sheet::read() {
-    needLook(*this); lines.clear(); kept.clear(); fits.clear(); fam.clear(); tries.clear();
+    needLook(*this); lines.clear(); kept.clear(); fits.clear(); fam.clear(); tries.clear(); wide.clear(); for (int k : {0, 1}) { vote[k].clear(); cast[k] = false; }
     double r = std::min(1., 1280. / std::max(w, h)); int W = std::max(32, (int)std::lrint(w * r / 32) * 32), H = std::max(32, (int)std::lrint(h * r / 32) * 32); std::vector<float> in((size_t)3 * W * H), map; const float mean[3] = {.485f, .456f, .406f}, sd[3] = {.229f, .224f, .225f};
     for (int k = 0; k < 3; k++) { Im c(w, h); for (size_t i = 0; i < c.d.size(); i++) c.d[i] = look[i * 3 + 2 - k]; Im s = resize(c, W, H); for (size_t i = 0; i < s.d.size(); i++) in[(size_t)k * W * H + i] = (s.d[i] / 255 - mean[k]) / sd[k]; }
     if (!host->lines(in, W, H, map) || map.size() < (size_t)W * H) return false; auto Z = zones(map, W, H, (double)w / W, (double)h / H);

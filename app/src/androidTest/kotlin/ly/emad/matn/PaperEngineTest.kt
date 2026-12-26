@@ -6,6 +6,9 @@ import android.graphics.Color
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Debug
+import ly.emad.matn.fonts.Catalog
+import ly.emad.matn.fonts.OwnFontFiles
+import ly.emad.matn.fonts.Picked
 import ly.emad.matn.model.Face
 import ly.emad.matn.paper.Change
 import ly.emad.matn.paper.ChangeResult
@@ -17,6 +20,7 @@ import ly.emad.matn.paper.PaperEngine
 import ly.emad.matn.paper.PaperState
 import ly.emad.matn.paper.PaperStore
 import ly.emad.matn.paper.ReadLine
+import ly.emad.matn.paper.ReadWord
 import ly.emad.matn.paper.Refusal
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -75,6 +79,29 @@ import java.io.File
         if (level.isEmpty()) error("nothing measured"); val lm = level.sorted()[level.size / 2]; val sm = spread.sorted()[spread.size / 2]; Kit.log(Kit.fmt("INK toner ${W}×$H, ${level.size} words: level %.1f%% (worst %.1f), unevenness ×%.2f", lm, level.maxBy { kotlin.math.abs(it) }, sm))
         assertTrue("${level.size} words", level.size >= 8); assertTrue("level $lm", kotlin.math.abs(lm) < 5); assertTrue("too smooth or too rough ×$sm", sm in .6..1.5); val z = edit(o, "toner", listOf("النسيم" to "بنغازي")); save("toner_after", store.whole(1, z, o.flat)); save("toner_before", o.flat); o.engine.close() }
     private fun Bitmap.composed(under: Bitmap, x: Int, y: Int): Bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { b -> val c = android.graphics.Canvas(b); c.drawBitmap(under, -x.toFloat(), -y.toFloat(), null); c.drawBitmap(this, 0f, 0f, null) }
+    private val arabicLines = listOf("متجر النسيم للتجارة العامة", "نفيدكم بأن مخزن المتجر استلم البضاعة كاملة", "يرجى ترتيب موعد الزيارة قبل نهاية الشهر", "تفضلوا بقبول فائق الاحترام والتقدير", "كشف الأصناف المطلوبة للفرع الرئيسي", "التسليم صباح الخميس في شارع البحر")
+    private val latinLines = listOf("Naseem General Trading Store", "The warehouse received the goods from Tripoli", "Please arrange the next visit this month", "Kindly send the list of missing items", "Delivery takes place on Thursday morning", "Thank you for choosing our company again")
+    /** ورقة بخط معيّن، منعّمة كصورة هاتف. */
+    private fun written(code: String, bold: Boolean = false, tf: android.graphics.Typeface = FontFiles.face(Kit.app, Face.of(code)!!, bold), arabic: Boolean = Catalog.of(Face.of(code)!!)?.latin != true): Bitmap {
+        val b = Bitmap.createBitmap(1700, 1000, Bitmap.Config.ARGB_8888); b.eraseColor(Color.rgb(236, 234, 226)); val c = android.graphics.Canvas(b); val t = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { typeface = tf; textSize = 58f; color = Color.rgb(34, 34, 40); textAlign = if (arabic) android.graphics.Paint.Align.RIGHT else android.graphics.Paint.Align.LEFT }
+        (if (arabic) arabicLines else latinLines).forEachIndexed { i, x -> c.drawText(x, if (arabic) 1600f else 100f, 130f + i * 155, t) }
+        val small = Bitmap.createScaledBitmap(b, 1020, 600, true); val f = File(Kit.app.cacheDir, "written.jpg"); f.outputStream().use { small.compress(Bitmap.CompressFormat.JPEG, 82, it) }; return PaperEngine.flatten(PaperEngine.argb(BitmapFactory.decodeFile(f.path)), PageState.FULL, 0) }
+    /** عند لمس كلمة يُعرف خطها من كل خطوط التطبيق، وتُكتب الجديدة به. */
+    private fun names(codes: List<String>): Triple<Int, Int, List<String>> { var ok = 0; var n = 0; val wrong = ArrayList<String>()
+        for (code in codes) { val f = written(code); val e = PaperEngine(Kit.app, fonts, f); val l = e.read()!!; val words = l.flatMapIndexed { i, x -> x.words.indices.filter { x.words[it].text.length >= 4 && x.words[it].sure > .8f }.map { i to it } }; var first = 0L; var next = 0L; var shown = false
+            for ((k, at) in words.filterIndexed { k, _ -> k % maxOf(1, words.size / 5) == 0 }.take(5).withIndex()) { val t = System.nanoTime(); val q = e.fonts(at.first, at.second, 3); if (k == 0) first = ms(t) else next = maxOf(next, ms(t)); n++; val same = q.firstOrNull()?.font == code; if (same) ok++ else wrong += "$code→${q.map { it.font + Kit.fmt(" %.3f", it.fit) }}"
+                if (!shown) { shown = true; val r = e.change(at.first, mapOf(at.second to Change(if (Catalog.of(Face.of(code)!!)?.latin == true) "Benghazi" else "بنغازي"))); if (r is ChangeResult.Done) { val d = r.patch.done.single(); assertEquals("written in another font", q.first().font, d.font); val z = f.copy(Bitmap.Config.ARGB_8888, true); android.graphics.Canvas(z).drawBitmap(r.image, r.patch.x.toFloat(), r.patch.y.toFloat(), null); save("font_$code", z) } else Kit.log("FONT $code not changed: ${(r as ChangeResult.Refused).why} ${r.detail}") } }
+            Kit.log("FONT $code: ${words.size} words read, first ${first} ms, next up to $next ms"); e.close() }
+        return Triple(ok, n, wrong) }
+    @Test fun r_names_the_arabic_font_of_the_paper() { val (ok, n, wrong) = names(listOf("amiri", "noto-naskh-arabic", "cairo", "tajawal", "parastoo", "beiruti", "fustat", "noto-sans-arabic", "playpen-sans-arabic", "lalezar", "marhey", "ruqaa")); Kit.log("CASE arabic fonts named: $ok of $n, wrong $wrong"); assertTrue("$ok of $n: $wrong", n >= 45 && ok >= n * .85f) }
+    @Test fun s_names_the_english_font_of_the_paper() { val (ok, n, wrong) = names(listOf("tinos", "arimo", "carlito", "roboto", "lora", "montserrat", "oswald", "roboto-mono")); Kit.log("CASE english fonts named: $ok of $n, wrong $wrong"); assertTrue("$ok of $n: $wrong", n >= 30 && ok >= n * .75f) }
+    /** ملف أضافه المستخدم يدخل المطابقة، وورقة مقفلة لا يُعرف خطها، وورقة بيضاء بلا نتيجة. */
+    @Test fun t_own_files_locked_papers_and_no_ink() { val own = OwnFontFiles.of(Kit.app); Kit.io { own.clear() }; val f = File(Kit.app.cacheDir, "mine.ttf"); Kit.app.assets.open("fonts/katibeh.ttf").use { i -> f.outputStream().use { i.copyTo(it) } }
+        val p = Kit.io { own.read(Uri.fromFile(f)) } as Picked.Ready; assertTrue(Kit.io { own.keep(p) }); val with = FontFiles.forPaper(Kit.app); assertEquals(Catalog.all.size + 1, with.arabic.size); assertEquals(p.font.face.code, with.code(with.arabic.size - 1)); assertTrue(with.bytes(with.arabic.size - 1, false)!!.size > 20_000); assertNull(with.bytes(with.arabic.size - 1, true))
+        val o = written("katibeh"); PaperEngine(Kit.app, with, o).use { e -> val l = e.read()!!; val i = l.indices.first { l[it].words.size > 2 }; val q = e.fonts(i, 1, 4).map { it.font }; Kit.log("FONT own file: $q"); assertTrue("$q", p.font.face.code in q || "katibeh" in q)
+            e.load(l + ReadLine(l[0].q, false, listOf(ReadWord("شهادة", 1f, l[0].words[0].p), ReadWord("ميلاد", 1f, l[0].words[0].p)))); if (e.locked != null) assertTrue(e.fonts(i, 1).isEmpty()) }; Kit.io { own.clear() }
+        assertEquals("every family once", Catalog.all.size, (0 until fonts.arabic.size).map { fonts.code(it) }.toSet().size)
+        val b = Bitmap.createBitmap(800, 600, Bitmap.Config.ARGB_8888); b.eraseColor(Color.WHITE); PaperEngine(Kit.app, fonts, b).use { it.read(); assertTrue(it.fonts(0, 0).isEmpty()); assertTrue(it.fonts(-1, 3).isEmpty()) } }
     @Test fun p_the_lock_holds_inside_the_engine() { val o = open("chat"); val l = o.page.lines!!; val (i, w) = find(l, "بنغازي"); assertNull(o.engine.locked); for (t in listOf("شهادة ميلاد", "تاريخ الوفاة", "مكتب السجل المدني", "جواز سفر", "ادفعوا لأمر")) { val words = t.split(" "); val odd = l[0].copy(words = words.mapIndexed { k, x -> l[0].words[0].copy(text = x, p = l[0].words[0].p.mapIndexed { q, v -> if (q % 2 == 0) v - k * 90 else v }) }); val e = PaperEngine(Kit.app, fonts, o.flat); e.load(listOf(odd) + l.drop(1)); assertTrue(t, e.locked != null); val r = e.change(i, mapOf(w to Change("طرابلس"))); assertEquals(t, Refusal.LOCKED, (r as ChangeResult.Refused).why); e.close() }; o.engine.close() }
 
     @Test fun a_reads_and_changes_a_price_list() {

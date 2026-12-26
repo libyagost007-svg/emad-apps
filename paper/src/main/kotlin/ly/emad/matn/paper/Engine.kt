@@ -35,11 +35,11 @@ internal class Nets(private val c: Context) : AutoCloseable {
 }
 
 /** ورقة مفتوحة للعمل. كل نداء عليها يعمل وحده، ومن أي خيط. */
-class PaperEngine(context: Context, own: OwnFonts, flat: Bitmap) : AutoCloseable {
+class PaperEngine(context: Context, private val own: OwnFonts, flat: Bitmap) : AutoCloseable {
     private val app = context.applicationContext; private val fonts = Fonts(app, own); private var h = Native.open(flat); private val lock = Any()
     /** القفل هنا أيضًا، فلا يصل إلى الصورة أي طريق لا يمر من الشاشة. */ var locked: Guard.Kind? = null; private set
     private fun <T : List<ReadLine>?> watch(l: T): T { locked = l?.let(Guard::of); return l }
-    val width = flat.width; val height = flat.height; init { check(h != 0L) { "not an ARGB picture" } }
+    val width = flat.width; val height = flat.height; init { check(h != 0L) { "not an ARGB picture" }; Native.faces(h, own.arabic) }
     private inner class Phone(val nets: Nets?, val asked: () -> Boolean, val say: (Int, Int) -> Unit) : Host {
         override fun lines(input: ByteBuffer, w: Int, h: Int) = nets!!.lines(input, w, h)
         override fun read(input: ByteBuffer, x: Int, w: Int, size: IntArray) = nets!!.read(input, x, w, size)
@@ -55,9 +55,11 @@ class PaperEngine(context: Context, own: OwnFonts, flat: Bitmap) : AutoCloseable
         locked?.let { return ChangeResult.Refused(Refusal.LOCKED, it.name) }
         val k = words.keys.sorted(); val r = Native.change(open(), Phone(null, { false }) { _, _ -> }, line, k.toIntArray(), Array(k.size) { words[k[it]]!!.text }, k.flatMap { words[it]!!.let { c -> listOf(c.weight, c.ink, c.size, c.up) } }.toIntArray()) ?: error("the engine stopped")
         if (r[0] != 0) return ChangeResult.Refused(Refusal.entries[r[0] - 1], Native.trace(open()))
-        var i = 7 + r[5]; val shift = List(r[5]) { r[7 + it] / 100f }; val done = List(r[6]) { DoneWord(r[i], r.slice(i + 1..i + 4), r[i + 5], r[i + 6] / 1000f, r[i + 7] != 0).also { i += 8 } }
+        var i = 7 + r[5]; val shift = List(r[5]) { r[7 + it] / 100f }; val done = List(r[6]) { DoneWord(r[i], r.slice(i + 1..i + 4), r[i + 5], r[i + 6] / 1000f, r[i + 7] != 0, own.code(r[i + 5] / 2)).also { i += 8 } }
         val b = Bitmap.createBitmap(r[3], r[4], Bitmap.Config.ARGB_8888); check(Native.pixels(b)); ChangeResult.Done(LinePatch(r[1], r[2], r[3], r[4], shift, done), b)
     }
+    /** خط الكلمة في الورقة، والأقرب إليه بعده. فارغ إن لم يكن في مكانها حبر، أو كانت الورقة مقفلة. */
+    fun fonts(line: Int, word: Int, n: Int = 1): List<PaperFont> = synchronized(lock) { if (locked != null) return emptyList(); val v = Native.near(open(), Phone(null, { false }) { _, _ -> }, line, word, n) ?: error("the engine stopped"); List(v.size / 2) { PaperFont(own.code(v[it * 2] / 2), v[it * 2] % 2 == 1, v[it * 2 + 1] / 1000f) } }
     /** أماكن العلامة على الورقة المعدّلة. */
     fun marks(whole: Bitmap, boxes: List<List<Int>>, tw: Int, th: Int): MarkPlan = synchronized(lock) { val v = Native.spots(open(), whole, boxes.flatten().toIntArray(), tw, th) ?: error("wrong size"); val e = v.indexOfFirst2(); MarkPlan((0 until e step 4).map { MarkSpot(v[it], v[it + 1], v[it + 2] == 1, v[it + 3] == 1) }, (e + 1 until v.size).map { v[it] == 1 }) }
     private fun IntArray.indexOfFirst2(): Int { var i = 0; while (this[i] >= 0) i += 4; return i }

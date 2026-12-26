@@ -80,6 +80,10 @@ import ly.emad.matn.Messages
 import ly.emad.matn.BuildConfig
 import ly.emad.matn.R
 import ly.emad.matn.edit.RenameSheet
+import ly.emad.matn.model.Face
+import ly.emad.matn.fonts.OwnFontFiles
+import ly.emad.matn.edit.label
+import ly.emad.matn.paper.PaperFont
 import ly.emad.matn.paper.Change
 import ly.emad.matn.paper.CleanDoc
 import ly.emad.matn.paper.Flaw
@@ -185,7 +189,10 @@ import ly.emad.matn.ui.tones
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun ColumnScope.Edit(vm: PaperViewModel, p: PageState, title: String, back: () -> Unit, export: () -> Unit, options: () -> Unit) {
     val c = LocalContext.current; val at = vm.picked; var tuning by rememberSaveable { mutableStateOf(false) }; val typing = WindowInsets.isImeVisible; val changed = at != null && p.changes[at.first]?.containsKey(at.second) == true; LaunchedEffect(at, changed) { if (!changed) tuning = false }
-    val done = at?.let { (l, w) -> p.patches[l]?.done?.firstOrNull { it.word == w } }; val face = done?.let { if (it.own) stringResource(R.string.font_own) else stringResource(if (it.fit < .125f) R.string.font_match else R.string.font_near, Letters.faces[it.face / 2]) } ?: ""
+    val done = at?.let { (l, w) -> p.patches[l]?.done?.firstOrNull { it.word == w } }; val files = OwnFontFiles.of(c); val ui = LocalConfiguration.current.locales[0].language == "ar"
+    fun name(code: String, face: Int = 0) = "\u2068" + (Face.of(code)?.let { files.label(it, ui) } ?: Letters.faces[face / 2]) + "\u2069"
+    LaunchedEffect(at, p.n) { vm.recognise(at) }
+    val face = when { at == null -> ""; done?.own == true -> stringResource(R.string.font_own); done != null -> stringResource(if (done.fit < PaperFont.MATCH) R.string.font_match else R.string.font_near, name(done.font, done.face)); vm.seeking -> stringResource(R.string.font_seek); else -> vm.font?.let { stringResource(if (it.matched) R.string.font_match else R.string.font_near, name(it.font)) } ?: "" }
     val low = LocalConfiguration.current.screenHeightDp < 480
     if (!low || !typing) ScreenHead(title.ifBlank { stringResource(R.string.paper_untitled) }, if (p.changed == 0) stringResource(R.string.tap_word) else Format.plural(c, R.plurals.changes_count, p.changed), face, if (vm.unsaved) stringResource(R.string.not_saved) else "", back = back, backLabel = stringResource(R.string.back))
     Box(Modifier.weight(1f).fillMaxWidth()) { vm.flat?.let { PaperView(it, p, vm.images, at, vm.original, { s -> if (!vm.busy && !vm.original) vm.picked = s }, Modifier.fillMaxSize()) }; if (vm.busy) LinearProgressIndicator(Modifier.fillMaxWidth().height(3.dp), color = tones.primary, trackColor = Color.Transparent)

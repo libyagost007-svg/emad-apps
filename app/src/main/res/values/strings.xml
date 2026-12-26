@@ -239,6 +239,7 @@
     <string name="original">الأصل</string>
     <string name="tune">ضبط</string>
     <string name="export">تصدير</string>
+    <string name="font_seek">يتعرّف على خط الكلمة</string>
     <string name="font_match">الخط: %1$s، مطابق</string>
     <string name="font_near">الخط: %1$s، أقرب خط</string>
     <string name="font_own">أرقام منسوخة من الورقة نفسها</string>

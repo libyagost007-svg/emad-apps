@@ -13,16 +13,22 @@ import java.text.Bidi
 import java.util.Locale
 import kotlin.math.ceil
 
-/** من أين تأتي خطوط المستند الستة، فهي عند التطبيق لا هنا. [face] رقمها في قائمة المطابقة. */
-fun interface OwnFonts { fun bytes(face: Int, bold: Boolean): ByteArray? }
+/** خطوط المطابقة التي عند التطبيق لا هنا. [face] رقم العائلة: أول 26 ملفاتها هنا إلا ستًا، وما بعدها كله عند التطبيق. */
+interface OwnFonts {
+    /** عائلة لكل رقم: هل فيها حروف عربية. تُقرأ مرة عند فتح الورقة. */
+    val arabic: BooleanArray
+    fun bytes(face: Int, bold: Boolean): ByteArray?
+    /** رمز العائلة الذي يُحفظ مع التغيير، فرقمها قد يتبدل حين يضيف المستخدم خطًا. */
+    fun code(face: Int): String
+}
 
 /** خطوط المطابقة، ورسم كلمة بأي منها. الملف يُفتح عند أول حاجة ويُغلق مع الورقة. */
 internal class Fonts(private val c: Context, private val own: OwnFonts) {
     private class Loaded(val face: Typeface, val has: java.util.BitSet)
     private val open = HashMap<Int, Loaded?>()
     private fun load(id: Int): Loaded? = open.getOrPut(id) {
-        val name = NAMES[id / 2] + if (id % 2 == 1) "_b" else ""
-        val b = own.bytes(id / 2, id % 2 == 1) ?: try { c.assets.open("f/$name.ttf").use { it.readBytes() } } catch (_: java.io.IOException) { return@getOrPut null }
+        val name = NAMES.getOrNull(id / 2)?.plus(if (id % 2 == 1) "_b" else "")
+        val b = own.bytes(id / 2, id % 2 == 1) ?: if (name == null) return@getOrPut null else try { c.assets.open("f/$name.ttf").use { it.readBytes() } } catch (_: java.io.IOException) { return@getOrPut null }
         val d = ByteBuffer.allocateDirect(b.size).put(b); d.flip()
         Loaded(Typeface.CustomFallbackBuilder(FontFamily.Builder(Font.Builder(d).build()).build()).build(), Cmap.of(ByteBuffer.wrap(b)))
     }

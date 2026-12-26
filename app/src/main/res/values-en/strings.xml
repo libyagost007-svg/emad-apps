@@ -239,6 +239,7 @@
     <string name="original">Original</string>
     <string name="tune">Tune</string>
     <string name="export">Export</string>
+    <string name="font_seek">Finding the font of the word</string>
     <string name="font_match">Font: %1$s, matched</string>
     <string name="font_near">Font: %1$s, the nearest</string>
     <string name="font_own">Digits copied from the paper itself</string>

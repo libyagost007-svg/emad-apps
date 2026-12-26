@@ -50,8 +50,17 @@ object FontFiles {
         return Typeface.CustomFallbackBuilder(family).addCustomFallback(b).setSystemFallback("sans-serif").setStyle(FontStyle(if (bold) BOLD else NORMAL, FontStyle.FONT_SLANT_UPRIGHT)).build()
     }
 
-    /** الخطوط المشتركة بين المستند ومطابقة خط الورقة، فلا تُحمل مرتين في ملف التثبيت. */
-    fun forPaper(c: Context): OwnFonts { val app = c.applicationContext; return OwnFonts { face, bold -> when (face) { 0 -> Face.AMIRI; 2 -> Face.CAIRO; 3 -> Face.ALMARAI; 4 -> Face.PLEX; 5 -> Face.MARKAZI; 15 -> Face.RUQAA; else -> null }?.let { app.resources.openRawResource(of(it, bold)).use { s -> s.readBytes() } } } }
+    /** خطوط المطابقة: 26 بترتيبها القديم، ثم بقية خطوط التطبيق، ثم ملفات المستخدم. */
+    private val core = listOf("amiri", "f/naskh", "cairo", "almarai", "plex", "markazi", "f/tajawal", "f/kufi", "f/scheherazade", "f/readex", "f/messiri", "f/changa", "f/alexandria", "f/lemonada", "f/reemkufi", "ruqaa", "f/harmattan", "f/rubik", "f/zain", "f/lateef", "f/vazir", "f/kufam", "f/estedad", "f/mada", "f/mirza", "f/baloo").map { p -> Catalog.all.first { it.path == p || it.path.isEmpty() && it.face.code == p } }
+    private val rest = (Catalog.arabic + Catalog.latin).filter { it !in core }
+    /** كل خطوط التطبيق لمطابقة خط الورقة. الملف الواحد يُستعمل هنا وفي المستند، فلا يُحمل مرتين في ملف التثبيت. */
+    fun forPaper(c: Context): OwnFonts { val app = c.applicationContext; val files = OwnFontFiles.of(app); val own = files.here; val faces = (core + rest).map { it.face } + own.map { it.face }
+        return object : OwnFonts {
+            override val arabic = ((core + rest).map { !it.latin } + own.map { it.arabic }).toBooleanArray()
+            override fun code(face: Int) = faces[face].code
+            override fun bytes(face: Int, bold: Boolean): ByteArray? { val f = faces[face]
+                if (f in Face.entries) return app.resources.openRawResource(of(f, bold)).use { it.readBytes() }; if (face < core.size) return null
+                val a = Catalog.of(f); return try { if (a != null) { if (bold && !a.bold) null else app.assets.open(a.path + (if (bold) "_b" else "") + ".ttf").use { it.readBytes() } } else if (bold) null else files.file(f)?.readBytes() } catch (_: java.io.IOException) { null } } } }
     /** [revision] يتغيّر حين تُضاف ملفات أو تُحذف، فيُعاد رسم المستند المفتوح بها. */
     fun forDocument(c: Context, revision: Int = 0): EditorFonts { val app = c.applicationContext; return EditorFonts("matn$revision") { f, bold -> face(app, f ?: Face.AMIRI, bold) } }
 }

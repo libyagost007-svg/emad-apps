@@ -21,6 +21,10 @@ internal object Native {
     @JvmStatic external fun flatten(src: Bitmap, q: FloatArray, dst: Bitmap): Boolean
     @JvmStatic external fun open(b: Bitmap): Long
     @JvmStatic external fun close(h: Long)
+    /** عائلة لكل رقم: هل فيها حروف عربية. */
+    @JvmStatic external fun faces(h: Long, arabic: BooleanArray)
+    /** أقرب الخطوط إلى كلمة، الأقرب أولًا: رقم الخط ثم فرقه بالألف. */
+    @JvmStatic external fun near(h: Long, host: Host, line: Int, word: Int, n: Int): IntArray?
     @JvmStatic external fun read(h: Long, host: Host, abc: Array<String>): String?
     @JvmStatic external fun load(h: Long, q: FloatArray, n: IntArray, t: Array<String>, s: FloatArray, p: FloatArray)
     @JvmStatic external fun change(h: Long, host: Host, line: Int, words: IntArray, texts: Array<String>, tune: IntArray): IntArray?
