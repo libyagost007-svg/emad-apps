@@ -77,7 +77,7 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     override fun onHandleScreenshot(b: Bitmap?) { if (!careful || b == null) Go.leave(); root.removeCallbacks(late); if (!shown || root.childCount > 0) return; if (b == null) { calm(); Track.add(context, "empty picture"); say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }; // the phone's own copy lives on the graphics chip: one plain copy is taken and that one is given back at once
         val s = Reader.soft(b); if (s !== b) b.recycle()
         // this window has to go before the next picture, or it would be the picture. Should no next one come, the last good one is shown
-        if (careful) { if (moving(s)) { if (!half) { kept?.recycle(); kept = s }; hide(); Go.more(); ui.removeCallbacks(net); ui.postDelayed(net, 2600); return }; Go.leave() }; kept?.recycle(); kept = null; frozen(s) }
+        if (careful) { if (moving(s)) { if (!half) { kept?.recycle(); kept = s }; if (shade) runCatching { closeSystemDialogs() }; hide(); Go.more(); ui.removeCallbacks(net); ui.postDelayed(net, 2600); return }; Go.leave() }; kept?.recycle(); kept = null; frozen(s) }
     private fun frozen(s: Bitmap) { Go.leave(); if (blocked || Scene.dark(s)) { Track.add(context, "protected screen"); say(Words.SHUT); return }; Track.add(context, "frozen after $aside")
         val v = Board(context, s, this); board = v; root.addView(v, FrameLayout.LayoutParams(-1, -1)); v.start(); if (nodes.isNotEmpty()) v.say(nodes) }
     override fun onHandleAssist(s: AssistState) { val t = s.assistStructure ?: return; if (t.activityComponent?.packageName == context.packageName && t.activityComponent.className.endsWith(".Go")) return; val o = ArrayList<Node>(); var shut = false
@@ -97,7 +97,8 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     companion object { @Volatile var live: Sess? = null; private set
         /** After half a screen: a picture counts only when the screen stands still and no half of it is empty. */
         @Volatile var careful = false
-        private var half = false; private var kept: Bitmap? = null; private val ui = android.os.Handler(android.os.Looper.getMainLooper()); private val net = Runnable { if (live?.shown != true) Keep.me?.last() }
+        /** Called from the quick settings: their panel is asked to close before the picture that counts. */
+        @Volatile var shade = false; private var half = false; private var kept: Bitmap? = null; private val ui = android.os.Handler(android.os.Looper.getMainLooper()); private val net = Runnable { if (live?.shown != true) Keep.me?.last() }
         private var before: IntArray? = null; private var tries = 0
         /** For the tests: how many pictures were put aside the last time. */
         @Volatile var aside = 0; private set

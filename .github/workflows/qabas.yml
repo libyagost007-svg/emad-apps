@@ -116,7 +116,8 @@ jobs:
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import os, re
           m = re.search(r"\[part:([^\]]*)\]", os.environ.get("MSG", ""))
-          print("run=" + ("true" if m is None or os.environ["PART"] in [x.strip() for x in m.group(1).split(",")] else "false"))
+          # "fresh" and "inst" walk with files that are already published: only when asked for by name
+          print("run=" + ("true" if m is None and not os.environ["PART"].startswith(("fresh", "inst")) or m and os.environ["PART"] in [x.strip() for x in m.group(1).split(",")] else "false"))
           PY
       - if: steps.sel.outputs.run == 'true'
         uses: actions/checkout@v4
