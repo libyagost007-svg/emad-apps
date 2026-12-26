@@ -142,7 +142,7 @@ enum class Panel { FONT, COLOUR, PARA }
 @Composable fun PanelView(e: EditorEngine, panel: Panel, two: Boolean, max: Dp, prefs: Prefs, fonts: (FontTab) -> Unit) {
     val now by remember(e) { derivedStateOf { e.version.intValue; e.current() } }; val name = stringResource(when (panel) { Panel.FONT -> R.string.font; Panel.COLOUR -> R.string.colour; Panel.PARA -> R.string.para })
     Column(Modifier.fillMaxWidth().heightIn(max = max).background(tones.back).semantics { paneTitle = name }) { Rule()
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 10.dp), Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, top = if (gap < 8.dp) 4.dp else 8.dp, bottom = if (gap < 8.dp) 4.dp else 10.dp), Arrangement.spacedBy(gap)) {
             when (panel) {
                 Panel.FONT -> { Pair(two, { Faces(e, now, prefs, fonts) }, { Sizes(e, now) }); Pair(two, { Letters(e, now) }, { Clear(e) }, true) }
                 Panel.COLOUR -> Pair(two, { Inks(e, now) }, { Marks(e, now) })
@@ -151,7 +151,9 @@ enum class Panel { FONT, COLOUR, PARA }
         }
     }
 }
-@Composable private fun Pair(two: Boolean, a: @Composable () -> Unit, b: @Composable () -> Unit, always: Boolean = false) = if (two || always) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) { Box(Modifier.weight(1f)) { a() }; Box(Modifier.weight(1f)) { b() } } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { a(); b() }
+@Composable private fun Pair(two: Boolean, a: @Composable () -> Unit, b: @Composable () -> Unit, always: Boolean = false) = if (two || always) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) { Box(Modifier.weight(1f)) { a() }; Box(Modifier.weight(1f)) { b() } } else Column(verticalArrangement = Arrangement.spacedBy(gap)) { a(); b() }
+/** الشاشة القصيرة تضم الصفوف قليلًا، فتظهر اللوحة كلها دون تمرير. */
+private val gap: Dp @Composable get() = if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 700) 4.dp else 8.dp
 @Composable private fun Group(title: Int, extra: String = "", content: @Composable () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Text(stringResource(title) + extra, Modifier.semantics { heading() }, color = tones.mute, style = Type.tiny, maxLines = 1); content() }
 
 private class Pick(val on: Boolean, val label: String, val icon: ImageVector? = null, val enabled: Boolean = true, val font: FontFamily? = null, val click: () -> Unit)
@@ -171,7 +173,7 @@ private class Pick(val on: Boolean, val label: String, val icon: ImageVector? = 
     fun quick(used: List<Face>, first: List<Face>, n: Int, current: Face?): List<Face> { val l = (used + first).distinct().filter(::known).take(n); return if (current == null || current in l) l else l.dropLast(1) + current }
     @Composable fun pick(f: Face, on: Boolean, click: () -> Unit): Pick { val t = remember(f, own) { FontFamily(FontFiles.face(c, f, false)) }; return Pick(on, files.label(f, ui).removePrefix("IBM ").removeSuffix(" Arabic"), font = t, click = click) }
     val arabic = now.fmt.face ?: Face.AMIRI; val latin = now.fmt.latin
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
         // «أميري» خط المستند نفسه، فاختياره يزيل ما غيّره
         Group(R.string.font_arabic) { Picks(quick(recent.first, listOf(Face.AMIRI, Face.PLEX, Face.CAIRO), 3, arabic.takeIf { now.sameFace }).map { f -> pick(f, now.sameFace && arabic === f) { prefs.used(f, false); e.format { it.copy(face = f.takeIf { x -> x !== Face.AMIRI }) } } } + Pick(false, stringResource(R.string.fonts_all)) { all(FontTab.ARABIC) }) }
         Group(R.string.font_latin) { Picks(listOf(Pick(now.sameLatin && latin == null, stringResource(R.string.font_auto)) { e.format { it.copy(latin = null) } }) + quick(recent.second, LATIN, 2, latin.takeIf { now.sameLatin }).map { f -> pick(f, now.sameLatin && latin === f) { prefs.used(f, true); e.format { it.copy(latin = f) } } } + Pick(false, stringResource(R.string.fonts_all)) { all(FontTab.LATIN) }) }

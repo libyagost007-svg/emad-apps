@@ -121,7 +121,7 @@ internal class InputNode(var engine: EditorEngine, var clips: Clips, var onClip:
         session = coroutineScope.launch { establishTextInputSession {
             val v = view; val m = v.context.getSystemService(InputMethodManager::class.java)
             e.showKeyboard = { m.showSoftInput(v, 0) }; e.restartKeyboard = { m.restartInput(v) }
-            launch { delay(120); m.showSoftInput(v, 0) }
+            launch { delay(120); if (!e.quiet) m.showSoftInput(v, 0) }
             startInputMethod(object : PlatformTextInputMethodRequest {
                 override fun createInputConnection(outAttributes: EditorInfo): InputConnection {
                     outAttributes.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES

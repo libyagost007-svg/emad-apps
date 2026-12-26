@@ -119,7 +119,7 @@ private class Part(val title: String, val lines: List<Line>)
         val at = rememberLazyListState(); LaunchedEffect(tab, query) { at.scrollToItem(0) }
         if (parts.isEmpty()) Column(Modifier.weight(1f).fillMaxWidth().padding(28.dp), Arrangement.Center, Alignment.CenterHorizontally) {
             Text(stringResource(if (query.isNotBlank()) R.string.fonts_none else R.string.fonts_own_empty), color = tones.ink, style = Type.title, textAlign = TextAlign.Center); Text(stringResource(if (query.isNotBlank()) R.string.fonts_none_text else R.string.fonts_own_empty_text), Modifier.padding(top = 6.dp), color = tones.mute, style = Type.body, textAlign = TextAlign.Center)
-        } else LazyColumn(Modifier.weight(1f).fillMaxWidth().widthIn(max = 720.dp).align(Alignment.CenterHorizontally), at, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        } else LazyColumn(Modifier.weight(1f).widthIn(max = 720.dp).fillMaxWidth().align(Alignment.CenterHorizontally), at, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (p in parts) {
                 if (p.title.isNotEmpty()) item("h-" + p.title, "head") { Text(p.title, Modifier.padding(start = 6.dp, top = 6.dp).semantics { heading() }, color = tones.primary, style = Type.small.copy(fontWeight = Type.button.fontWeight)) }
                 items(p.lines, { it.face?.code ?: "auto" }, { "font" }) { l ->
