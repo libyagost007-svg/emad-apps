@@ -1,0 +1,22 @@
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/37.0.0/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Performing Streamed Install
+Success
+android 17 x86_64,arm64-v8a
+PASS empty page ['لماذا يرفض الهاتف التطبيق؟', 'اختر ملف التطبيق من مجلد التنزيلات، وسيُثبَّت أو يظهر سبب الرفض كما يكتبه الهاتف.', 'اختيار ملف التطبيق']
+PASS asks for the phone's permission first ['سبب الرفض', '1.1', 'Allow this app to install other apps', 'Always allow']
+PASS goes on by itself after the permission Install 1.0
+PASS 1.0.1-over-1.0-while-assistant | first: ['الملف سليم', 'اضغط «تثبيت». إن رفضه الهاتف فسيظهر السبب هنا.', 'التطبيق'] | pressed: تثبيت Update | on the phone: 1.0.1 | page: ['تم التثبيت', 'أصبح «قَبَس» على الهاتف بالنسخة 1.0.1.', 'التطبيق', 'قَبَس', 'نسخة الملف', '1.0.1'] 
+PASS 1.0-over-1.0.1 | first: ['النسخة أقدم', 'على الهاتف نسخة أحدث (1.0.1).', 'نزّل أحدث نسخة.'] | pressed: تثبيت Update | on the phone: 1.0.1 | page: ['النسخة أقدم', 'المثبَّت على الهاتف أحدث من هذا الملف.', 'نزّل أحدث نسخة، أو احذف المثبَّت أولًا.', 'INVALID -25 INSTALL_FAILED_VERSION_DOWNGRADE: Downgrade detected: Update version code 1 is older than current 2', 'التطبيق', 'قَبَس'] 
+PASS other-signature | first: ['توقيع مختلف', 'المثبَّت على الهاتف موقَّع بمفتاح آخر، وسيرفض الهاتف هذا الملف.', 'احذف النسخة المثبَّتة أولًا.'] | pressed: تثبيت Update | on the phone: 1.0.1 | page: ['النسخة أقدم', 'المثبَّت على الهاتف أحدث من هذا الملف.', 'نزّل أحدث نسخة، أو احذف المثبَّت أولًا.', 'INVALID -25 INSTALL_FAILED_VERSION_DOWNGRADE: Downgrade detected: Update version code 1 is older than current 2', 'التطبيق', 'قَبَس'] 
+in 1593 ms
+All files should be loaded. Notifying the device.
+PASS ours-over-other-signature | first: ['توقيع مختلف', 'المثبَّت على الهاتف موقَّع بمفتاح آخر، وسيرفض الهاتف هذا الملف.', 'احذف النسخة المثبَّتة أولًا.'] | pressed: تثبيت Update | on the phone: 1.0 | page: ['توقيع مختلف', 'على الهاتف نسخة من هذا التطبيق بتوقيع آخر، وقد تكون في المجلد الآمن أو في التطبيقات المزدوجة.', 'احذف النسخة القديمة من كل الأماكن، ثم أعد التثبيت.', 'CONFLICT -7 INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package ly.emad.qabas signatures do not match newer version; ignoring!', 'التطبيق', 'قَبَس'] 
+PASS cancelled | first: ['الملف سليم', 'اضغط «تثبيت». إن رفضه الهاتف فسيظهر السبب هنا.', 'التطبيق'] | pressed: تثبيت Cancel | on the phone: none | page: ['لم يكتمل التأكيد', 'أُلغي التثبيت من شاشة التأكيد، أو أوقفه الهاتف.', 'أعد المحاولة. إن لم تُلغه أنت، فأرسل التقرير.', 'ABORTED -115 INSTALL_FAILED_ABORTED: User rejected permissions', 'التطبيق', 'قَبَس'] 
+PASS cut-download | first: ['الملف غير سليم', 'تغيّر محتوى الملف أو نقص أثناء التنزيل، ولو كان حجمه صحيحًا.', 'احذفه ونزّله من جديد.'] | pressed: تثبيت None | on the phone: none | page: ['الملف غير سليم', 'لم يقبل الهاتف محتوى الملف، والأغلب أنه تلف أثناء التنزيل.', 'احذف الملف ونزّله من جديد.', 'INVALID -100 INSTALL_PARSE_FAILED_NOT_APK: Failed to parse /data/app/vmdl1792965363.tmp/base.apk: Failed to load asset path /data/app/vmdl1792965363.tmp/base.apk', 'التطبيق', 'cut.apk'] 
+PASS hurt-inside | first: ['الملف غير سليم', 'تغيّر محتوى الملف أو نقص أثناء التنزيل، ولو كان حجمه صحيحًا.', 'احذفه ونزّله من جديد.'] | pressed: تثبيت None | on the phone: none | page: ['الملف غير سليم', 'لم يقبل الهاتف محتوى الملف، والأغلب أنه تلف أثناء التنزيل.', 'احذف الملف ونزّله من جديد.', 'INVALID -103 INSTALL_PARSE_FAILED_NO_CERTIFICATES: Failed to collect certificates from /data/app/vmdl65763885.tmp/base.apk using APK Signature Scheme v2: SHA-256 digest of contents did not verify', 'التطبيق', 'hurt.apk'] 
+PASS alone | first: ['الملف سليم', 'اضغط «تثبيت». إن رفضه الهاتف فسيظهر السبب هنا.', 'التطبيق'] | pressed: تثبيت Install | on the phone: 1.0.1 | page: ['تم التثبيت', 'أصبح «قَبَس» على الهاتف بالنسخة 1.0.1.', 'التطبيق', 'قَبَس', 'نسخة الملف', '1.0.1'] 
+PASS no crash 
