@@ -1,0 +1,6 @@
+out/build2.txt:* What went wrong:
+out/build2.txt-A problem occurred configuring root project 'Nasikh'.
+out/build2.txt-> Could not resolve all artifacts for configuration 'classpath'.
+out/build2.txt-   > Could not resolve org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21.
+--
+out/build2.txt:BUILD FAILED in 2m 47s
