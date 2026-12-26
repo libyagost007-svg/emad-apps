@@ -1,0 +1,23 @@
+STUDY api=37 release=17
+accessibility services: null enabled=1
+Tree service alive: true
+[plain] tree done=true textNodes=11 | takeScreenshot OK 1080x2400 black=0.000 || priv textNodes=11 shot black=0.000
+[secure] tree done=true textNodes=11 | takeScreenshot OK 1080x2400 black=0.998 || priv textNodes=11 shot black=0.998
+[senssec] tree done=true textNodes=0 | takeScreenshot OK 1080x2400 black=0.998 || priv textNodes=11 shot black=0.998
+[sensonly] tree done=true textNodes=0 | takeScreenshot OK 1080x2400 black=0.000 || priv textNodes=11 shot black=0.000
+[canvas] tree done=true textNodes=0 | takeScreenshot OK 1080x2400 black=0.000 || priv textNodes=0 shot black=0.000
+[scanvas] tree done=true textNodes=0 | takeScreenshot OK 1080x2400 black=0.998 || priv textNodes=0 shot black=0.998
+[web] tree done=true textNodes=0 | takeScreenshot OK 1080x2400 black=0.011 || priv textNodes=11 shot black=0.011
+[sweb] tree done=true textNodes=11 | takeScreenshot OK 1080x2400 black=0.998 || priv textNodes=11 shot black=0.998
+
+==== RESULTS TABLE ====
+label | tree_textNodes | tree_takeScreenshot | priv_textNodes | priv_shot_black
+plain | 11 | OK 1080x2400 black=0.000 | 11 | 0.000
+secure | 11 | OK 1080x2400 black=0.998 | 11 | 0.998
+senssec | 0 | OK 1080x2400 black=0.998 | 11 | 0.998
+sensonly | 0 | OK 1080x2400 black=0.000 | 11 | 0.000
+canvas | 0 | OK 1080x2400 black=0.000 | 0 | 0.000
+scanvas | 0 | OK 1080x2400 black=0.998 | 0 | 0.998
+web | 0 | OK 1080x2400 black=0.011 | 11 | 0.011
+sweb | 11 | OK 1080x2400 black=0.998 | 11 | 0.998
+
