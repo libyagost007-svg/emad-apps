@@ -1,0 +1,6 @@
+CASE found only after a fresh look: BySelector [TEXT='\Qألف\E']
+time b_deletingTheOpenDocumentClosesIt 19.5 s
+time c_copyFromTheListHasTheLastLetters 14.3 s
+time d_turningKeepsTheDocument 14.1 s
+time e_everythingInOneBar 16.9 s
+time a_listAndDocumentTogether 14.5 s
