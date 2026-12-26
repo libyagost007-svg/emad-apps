@@ -259,8 +259,13 @@
     <string name="no_place">لا يتسع المكان للكلام الجديد</string>
     <string name="no_place_text">لم يتغير شيء على الورقة. اختصر الكلام، أو اكتبه في مستند نظيف.</string>
     <string name="shorten">اختصار الكلام</string>
-    <string name="not_clear">الكلمة غير واضحة في الصورة</string>
-    <string name="not_clear_text">لم يتغير شيء على الورقة. قرّب الكاميرا وأعد التصوير، أو استعمل المستند النظيف.</string>
+    <string name="not_clear">لا مكان صالحًا لهذه الكلمة في الصورة</string>
+    <string name="not_clear_text">لم يتغير شيء على الورقة. حجم الكلمة في الصورة أصغر من أن يُكتب فوقه. قرّب الكاميرا وأعد التصوير، أو استعمل المستند النظيف.</string>
+    <string name="photo_locked">التعديل فوق هذه الصورة مقفل</string>
+    <string name="near_font">كُتبت الكلمة بأقرب خط متاح. اضبط شكلها من «ضبط».</string>
+    <string name="reason">رمز السبب، بلا أي كلمة من الورقة</string>
+    <string name="reason_copy">نسخ رمز السبب</string>
+    <string name="reason_done">نُسخ رمز السبب</string>
     <string name="no_letter">في الكلام حرف لا يوجد في الخطوط</string>
     <string name="no_letter_text">لم يتغير شيء على الورقة. اكتب بحروف عربية أو إنجليزية أو أرقام.</string>
     <string name="understood">حسنًا</string>

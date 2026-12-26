@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ly.emad.matn.Format
 import ly.emad.matn.Messages
+import ly.emad.matn.BuildConfig
 import ly.emad.matn.R
 import ly.emad.matn.edit.RenameSheet
 import ly.emad.matn.paper.Change
@@ -126,7 +127,7 @@ import ly.emad.matn.ui.tones
             Step.REVIEW -> Review(vm) { vm.create(open) }
         }
     }
-    vm.refused?.let { r -> Refused(r, { vm.refused = null }) { vm.refused = null; vm.picked = null; vm.clean() } }
+    vm.refused?.let { r -> Refused(r, vm.reason, vm.page?.guard, { vm.refused = null }) { vm.refused = null; vm.picked = null; vm.clean() } }
     if (vm.tables) Sheet({ vm.tables = false }) { SheetTitle(stringResource(R.string.table_title)); Text(stringResource(R.string.table_text), color = tones.mute, style = Type.body); Row(Modifier.padding(top = 18.dp), Arrangement.spacedBy(10.dp)) { QuietButton(stringResource(R.string.understood), Modifier.weight(1f)) { vm.tables = false }; if (p?.guard == null && vm.step != Step.EDIT) MainButton(stringResource(R.string.way_photo), Modifier.weight(1f)) { vm.tables = false; vm.edit() } } }
     if (exporting && p != null) Export(vm, p, { exporting = false }, { k -> exporting = false; vm.export(k, null) { f, m -> shareFile(context, f, m) } }) { k -> exporting = false; try { if (k == ExportKind.PDF) savePdf.launch(vm.fileName(k)) else saveImage.launch(vm.fileName(k)) } catch (_: android.content.ActivityNotFoundException) { messages.show(R.string.action_failed) } }
     if (options) Sheet({ options = false }) { fun pick(f: () -> Unit) { options = false; f() }
@@ -221,9 +222,15 @@ import ly.emad.matn.ui.tones
 @Composable private fun RowScope.Knob(name: Int, v: Int, top: Int, busy: Boolean, set: (Int) -> Unit) { val t = stringResource(name)
     Row(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).border(1.dp, tones.line, RoundedCornerShape(14.dp)), Arrangement.SpaceBetween, Alignment.CenterVertically) { IconBtn(Icons.minus, t + " " + stringResource(R.string.tune_less), if (v > -top) tones.primary else tones.line, enabled = v > -top && !busy) { set(v - 1) }; Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { Label(t, tones.mute, Type.tiny); Label(if (v > 0) "\u200E+$v" else "\u200E$v", tones.ink, Type.item) }; IconBtn(Icons.plus, t + " " + stringResource(R.string.tune_more), if (v < top) tones.primary else tones.line, enabled = v < top && !busy) { set(v + 1) } } }
 
-@Composable private fun Refused(r: Refusal, close: () -> Unit, clean: () -> Unit) = Sheet(close) {
-    SheetTitle(stringResource(when (r) { Refusal.NO_ROOM -> R.string.no_place; Refusal.UNCLEAR -> R.string.not_clear; Refusal.NO_LETTER -> R.string.no_letter })); Text(stringResource(when (r) { Refusal.NO_ROOM -> R.string.no_place_text; Refusal.UNCLEAR -> R.string.not_clear_text; Refusal.NO_LETTER -> R.string.no_letter_text }), color = tones.mute, style = Type.body)
+@Composable private fun Refused(r: Refusal, reason: String, guard: String?, close: () -> Unit, clean: () -> Unit) = Sheet(close) {
+    SheetTitle(stringResource(when (r) { Refusal.NO_ROOM -> R.string.no_place; Refusal.UNCLEAR -> R.string.not_clear; Refusal.NO_LETTER -> R.string.no_letter; Refusal.LOCKED -> R.string.photo_locked })); Text(stringResource(when (r) { Refusal.NO_ROOM -> R.string.no_place_text; Refusal.UNCLEAR -> R.string.not_clear_text; Refusal.NO_LETTER -> R.string.no_letter_text; Refusal.LOCKED -> when (guard) { "IDENTITY" -> R.string.guard_identity; "CHEQUE" -> R.string.guard_cheque; else -> R.string.guard_certificate } }), color = tones.mute, style = Type.body)
+    if (r != Refusal.LOCKED && reason.isNotEmpty()) Reason("${BuildConfig.VERSION_NAME} A${android.os.Build.VERSION.SDK_INT} $reason")
     Row(Modifier.padding(top = 18.dp), Arrangement.spacedBy(10.dp)) { if (r != Refusal.NO_LETTER) QuietButton(stringResource(R.string.way_clean), Modifier.weight(1f), click = clean); MainButton(stringResource(if (r == Refusal.NO_ROOM) R.string.shorten else R.string.understood), Modifier.weight(1f), click = close) } }
+
+/** رمز السبب، يُنسخ بلمسة. لا يحمل أي كلمة من الورقة. */
+@Composable private fun Reason(code: String) { val c = LocalContext.current; var done by remember { mutableStateOf(false) }; val say = stringResource(R.string.reason_copy)
+    Row(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(14.dp)).border(1.dp, tones.line, RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClickLabel = say) { c.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("matn", code)); done = true }.heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) { Label(stringResource(if (done) R.string.reason_done else R.string.reason), tones.mute, Type.tiny); Text("\u200E$code", color = tones.ink, style = Type.small) }; Text(stringResource(R.string.copy), color = tones.primary, style = Type.item) } }
 
 @Composable private fun Export(vm: PaperViewModel, p: PageState, close: () -> Unit, share: (ExportKind) -> Unit, save: (ExportKind) -> Unit) = Sheet(close) { var kind by rememberSaveable { mutableStateOf(ExportKind.PDF) }; val many = vm.state.order.size > 1
     SheetTitle(stringResource(R.string.export_as)); Segments(listOf(ExportKind.PDF to stringResource(R.string.as_pdf), ExportKind.IMAGE to stringResource(R.string.as_image)), kind) { kind = it }

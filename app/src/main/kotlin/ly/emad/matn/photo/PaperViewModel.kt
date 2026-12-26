@@ -78,6 +78,7 @@ data class Doubt(val page: Int, val line: Int, val word: Int)
     var of by mutableIntStateOf(0); private set
     var busy by mutableStateOf(false); private set
     var refused by mutableStateOf<Refusal?>(null)
+    /** رمز سبب الرفض: أرقام المحرّك بلا أي كلمة من الورقة. */ var reason = ""; private set
     var tables by mutableStateOf(false)
     var unsaved by mutableStateOf(false); private set
     var picked by mutableStateOf<Pair<Int, Int>?>(null)
@@ -112,7 +113,7 @@ data class Doubt(val page: Int, val line: Int, val word: Int)
     fun go(n: Int) { if (n != page?.n && n in state.order) run { show(n) } }
     private suspend fun close() { withContext(work) { engine?.close(); engine = null }; undo.clear(); redo.clear(); marks(); images.clear(); picked = null; original = false; refused = null; accepted = false }
     private suspend fun show(n: Int) {
-        step = Step.LOADING; close(); flat = null; source = null; var p = withContext(Dispatchers.IO) { store.load(id, n).also { store.tidy(id, it) } }; state = state.copy(at = n); quietly { store.save(id, state) }
+        step = Step.LOADING; close(); flat = null; source = null; var p = withContext(Dispatchers.IO) { store.load(id, n).also { store.tidy(id, it) }.let { q -> q.lines?.let { l -> q.copy(guard = Guard.of(l)?.name ?: q.guard) } ?: q } }; state = state.copy(at = n); quietly { store.save(id, state) }
         if (!p.placed) { val b = withContext(work) { store.source(id, n) }; if (!p.found) { val (q, sure) = withContext(work) { PaperEngine.corners(b) }; p = p.copy(quad = if (sure > .3f) q else PageState.FULL, found = sure > .3f, srcW = b.width, srcH = b.height) }; page = p; source = b; step = Step.CORNERS; return }
         page = p; if (p.lines == null) return read()
         val (f, m) = withContext(work) { val f = store.flat(id, n) ?: throw NotAPicture("missing"); f to p.patches.mapNotNull { (l, q) -> store.patch(id, n, l, q)?.let { l to it } }.toMap() }
@@ -142,7 +143,7 @@ data class Doubt(val page: Int, val line: Int, val word: Int)
             fun side(a: Int, b: Int) = hypot((q[a * 2] - q[b * 2]) * src.width, (q[a * 2 + 1] - q[b * 2 + 1]) * src.height)
             val tall = max(max(side(0, 1), side(2, 3)), max(side(1, 2), side(3, 0))); val h = lines.map { it.height }.sorted().let { if (it.isEmpty()) 99f else it[it.size / 2] } * tall / max(f.width, f.height)
             val words = lines.sumOf { it.words.size }; val out = p.copy(srcW = src.width, srcH = src.height, lines = lines, structure = s); val weak = words >= 8 && out.doubts().size > words * .3f; val dark = Flaw.DARK in PaperEngine.flaws(f)
-            keep = here; return out.copy(guard = Guard.check(CleanDoc.plain(out))?.name, flaws = buildList { if (dark) add(Flaw.DARK); if (h < 22f) add(Flaw.FAR); if (weak && !dark && h >= 22f) add(Flaw.BLURRED) }) }
+            keep = here; return out.copy(guard = Guard.of(lines)?.name, flaws = buildList { if (dark) add(Flaw.DARK); if (h < 22f) add(Flaw.FAR); if (weak && !dark && h >= 22f) add(Flaw.BLURRED) }) }
         finally { if (keep) { engine?.close(); engine = e } else e.close() }
     }
     fun halt() { stop.set(true) }
@@ -156,12 +157,12 @@ data class Doubt(val page: Int, val line: Int, val word: Int)
 
     /** يغيّر كلمة، أو يعيدها إلى أصلها إذا كان [c] فارغًا. */
     fun change(line: Int, word: Int, c: Change?) { if (busy) return; run {
-        val p = page ?: return@run; val before = Snap(p, images.toMap(), picked); val same = c != null && c.text == p.lines!![line].words[word].text && !c.tuned; val m = p.changes[line].orEmpty().let { if (c == null || same) it - word else it + (word to c) }
+        val p = page ?: return@run; if (p.guard != null && c != null) { reason = p.guard!!; refused = Refusal.LOCKED; return@run }; val before = Snap(p, images.toMap(), picked); val same = c != null && c.text == p.lines!![line].words[word].text && !c.tuned; val m = p.changes[line].orEmpty().let { if (c == null || same) it - word else it + (word to c) }
         if (m == p.changes[line].orEmpty()) return@run
         if (m.isEmpty()) { images.remove(line); page = p.copy(changes = p.changes - line, patches = p.patches - line) }
         else when (val r = withContext(work) { engine().change(line, m) }) {
-            is ChangeResult.Refused -> { refused = r.why; return@run }
-            is ChangeResult.Done -> { val q = r.patch.copy(rev = ++rev); quietly { store.putPatch(id, p.n, line, q, r.image) }; images[line] = r.image; page = p.copy(changes = p.changes + (line to m), patches = p.patches + (line to q)) }
+            is ChangeResult.Refused -> { reason = r.detail; refused = r.why; return@run }
+            is ChangeResult.Done -> { val q = r.patch.copy(rev = ++rev); quietly { store.putPatch(id, p.n, line, q, r.image) }; images[line] = r.image; page = p.copy(changes = p.changes + (line to m), patches = p.patches + (line to q)); if (c != null && c.text.isNotEmpty() && p.changes[line]?.get(word) == null && q.done.any { it.word == word && it.fit > .5f }) messages.show(R.string.near_font) }
         }
         undo.addLast(before); if (undo.size > 60) undo.removeFirst(); redo.clear(); marks(); keep() } }
     private suspend fun redraw(l: Int) { val p = page ?: return; when (val r = withContext(work) { engine().change(l, p.changes[l]!!) }) { is ChangeResult.Done -> { val q = r.patch.copy(rev = ++rev); quietly { store.putPatch(id, p.n, l, q, r.image); }; images[l] = r.image; page = p.copy(patches = p.patches + (l to q)); keep() }; is ChangeResult.Refused -> { page = p.copy(changes = p.changes - l, patches = p.patches - l); keep() } } }

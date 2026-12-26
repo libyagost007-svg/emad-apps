@@ -49,8 +49,8 @@ static void blur5(F& a, int W, int H) {
 }
 
 // ---------- كشف الحواف ----------
-struct Line { float nx, ny, d, w; bool border; }; // nx*x+ny*y=d
-static bool cross(const Line& a, const Line& b, P2& p) {
+struct Edge { float nx, ny, d, w; bool border; }; // nx*x+ny*y=d
+static bool cross(const Edge& a, const Edge& b, P2& p) {
     float D = a.nx * b.ny - a.ny * b.nx; if (fabsf(D) < .05f) return false;
     p.x = (a.d * b.ny - b.d * a.ny) / D; p.y = (a.nx * b.d - b.nx * a.d) / D; return true;
 }
@@ -93,7 +93,7 @@ float sc_detect(const uint8_t* img, int w, int h, int stride, Quad& out, bool re
             int r = (int)lroundf(x * cs[tt] + y * sn[tt]) + R; acc[tt * RB + r] += wt * (1 - fabsf(k) * .12f); }
     }
     { F t(acc.size()); for (int i = 0; i < TB; i++) for (int r = 1; r < RB - 1; r++) t[i * RB + r] = acc[i * RB + r] + .6f * (acc[i * RB + r - 1] + acc[i * RB + r + 1]); acc.swap(t); }
-    vector<Line> ls;
+    vector<Edge> ls;
     for (int n = 0; n < 26; n++) {
         int bi = (int)(std::max_element(acc.begin(), acc.end()) - acc.begin()); float bv = acc[bi]; if (bv < 45) break;
         int t = bi / RB, r = bi % RB - R;
@@ -101,7 +101,7 @@ float sc_detect(const uint8_t* img, int w, int h, int stride, Quad& out, bool re
         double sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0, sw = 0;
         for (auto& e : es) { int dt = abs(e.t - t); dt = min(dt, TB - dt); if (dt > 8) continue; if (fabsf(e.x * cs[t] + e.y * sn[t] - r) > 2.2f) continue;
             sx += e.w * e.x; sy += e.w * e.y; sxx += e.w * e.x * e.x; sxy += e.w * e.x * e.y; syy += e.w * e.y * e.y; sw += e.w; }
-        Line l{cs[t], sn[t], (float)r, bv, false};
+        Edge l{cs[t], sn[t], (float)r, bv, false};
         if (sw > 0) { double mx = sx / sw, my = sy / sw, a = sxx / sw - mx * mx, b = sxy / sw - mx * my, c = syy / sw - my * my;
             double th = .5 * atan2(2 * b, a - c); double nx = -sin(th), ny = cos(th); if (nx * l.nx + ny * l.ny < 0) { nx = -nx; ny = -ny; }
             if (nx * l.nx + ny * l.ny > .985) { l.nx = nx; l.ny = ny; l.d = nx * mx + ny * my; } }
@@ -150,7 +150,7 @@ float sc_detect(const uint8_t* img, int w, int h, int stride, Quad& out, bool re
         if (!ok) continue; ar = fabsf(ar) / 2 / (W * H); if (ar < .07f) continue;
         if (min(len[0], len[2]) < .42f * max(len[0], len[2]) || min(len[1], len[3]) < .42f * max(len[1], len[3])) continue;
         P2 ce{(q.p[0].x + q.p[1].x + q.p[2].x + q.p[3].x) / 4, (q.p[0].y + q.p[1].y + q.p[2].y + q.p[3].y) / 4};
-        const Line* sl[4] = {&ls[A.a], &ls[B.b], &ls[A.b], &ls[B.a]};
+        const Edge* sl[4] = {&ls[A.a], &ls[B.b], &ls[A.b], &ls[B.a]};
         float sum = 0, mn = 1, br = 0, ex = 0; bool bad = false;
         for (int k = 0; k < 4; k++) { float s, b, e; if (sl[k]->border) { s = .45f; b = 0; e = 0; } else sideEv(q.p[k], q.p[(k + 1) % 4], ce, s, b, e);
             if (s < .35f) { bad = true; break; } sum += s / 4; mn = min(mn, s); br += min(max(b, -25.f), 25.f) / 100; ex += e / 4; }
@@ -171,7 +171,7 @@ float sc_detect(const uint8_t* img, int w, int h, int stride, Quad& out, bool re
     if (refine) {
         // ضبط دقيق على نسخة أكبر
         float s2 = min(1.f, 1200.f / max(w, h)); int W2 = (int)(w * s2), H2 = (int)(h * s2); F c2[3]; resizeArea(img, w, h, stride, W2, H2, c2); for (auto& c : c2) { closing(c, W2, H2, 3); blur5(c, W2, H2); }
-        Line nl[4]; float cx = 0, cy = 0; for (auto& p : bq.p) { cx += p.x * s2 / 4; cy += p.y * s2 / 4; }
+        Edge nl[4]; float cx = 0, cy = 0; for (auto& p : bq.p) { cx += p.x * s2 / 4; cy += p.y * s2 / 4; }
         for (int k = 0; k < 4; k++) { P2 a = bq.p[k], b = bq.p[(k + 1) % 4]; a.x *= s2; a.y *= s2; b.x *= s2; b.y *= s2; float dx = b.x - a.x, dy = b.y - a.y, len = hypotf(dx, dy); dx /= len; dy /= len; float nx = -dy, ny = dx;
             if ((cx - a.x) * nx + (cy - a.y) * ny < 0) { nx = -nx; ny = -ny; }
             vector<P2> pts; int N = 90; 

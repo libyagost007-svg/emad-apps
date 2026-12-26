@@ -24,6 +24,8 @@ internal object Native {
     @JvmStatic external fun read(h: Long, host: Host, abc: Array<String>): String?
     @JvmStatic external fun load(h: Long, q: FloatArray, n: IntArray, t: Array<String>, s: FloatArray, p: FloatArray)
     @JvmStatic external fun change(h: Long, host: Host, line: Int, words: IntArray, texts: Array<String>, tune: IntArray): IntArray?
+    /** أين وقف آخر تغيير، بالأرقام وحدها. لا كلمة فيه من الورقة. */
+    @JvmStatic external fun trace(h: Long): String
     @JvmStatic external fun pixels(b: Bitmap): Boolean
     @JvmStatic external fun family(h: Long, host: Host): Int
     @JvmStatic external fun structure(h: Long, host: Host, family: Int): String?

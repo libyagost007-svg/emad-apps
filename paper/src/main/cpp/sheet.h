@@ -23,9 +23,9 @@ enum Why { OK = 0, UNCLEAR = 1, NO_ROOM = 2, NO_LETTER = 3 };
 /** سطر بعد التبديل: نقاطه الجديدة فوق الصورة، وأين صارت كل كلمة. */
 struct Patch { int x = 0, y = 0, w = 0, h = 0; std::vector<uint8_t> rgba; std::vector<double> shift; struct Done { int word; Box box; int face; float fit; bool own; }; std::vector<Done> done; };
 struct Sheet {
-    int w = 0, h = 0; std::vector<uint8_t> im, look; std::vector<Line> lines; Host* host = nullptr; std::vector<U> abc; std::set<int> skip;
+    int w = 0, h = 0; std::vector<uint8_t> im, look; std::vector<Line> lines; Host* host = nullptr; std::vector<U> abc; std::set<int> skip; std::string trace;   // سبب الرفض بالأرقام وحدها، بلا أي كلمة من الورقة
     Sheet(const uint8_t* rgba, int w, int h, int stride); ~Sheet();
-    bool read(); Why change(int line, const std::map<int, Edit>& todo, Patch& out); std::string wordsJson() const; std::string structure(const std::map<std::pair<int, int>, U>& now, int family); std::string faults();
+    bool read(); Why change(int line, const std::map<int, Edit>& todo, Patch& out); Why put(int line, const std::map<int, Edit>& todo, Patch& out, float fitIn); std::string wordsJson() const; std::string structure(const std::map<std::pair<int, int>, U>& now, int family); std::string faults();
     std::vector<int> spots(const uint8_t* rgba, int stride, const std::vector<Box>& changed, int tw, int th);
     int family();
     // الداخلي

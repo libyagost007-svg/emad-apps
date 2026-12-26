@@ -259,8 +259,13 @@
     <string name="no_place">There is no room for the new words</string>
     <string name="no_place_text">Nothing changed on the paper. Shorten the words, or write them in a clean document.</string>
     <string name="shorten">Shorten</string>
-    <string name="not_clear">The word is not clear in the picture</string>
-    <string name="not_clear_text">Nothing changed on the paper. Take the picture from closer, or use a clean document.</string>
+    <string name="not_clear">This word has no usable place in the picture</string>
+    <string name="not_clear_text">Nothing changed on the paper. The word is too small in the picture to write over. Take the picture from closer, or use a clean document.</string>
+    <string name="photo_locked">Editing on this picture is locked</string>
+    <string name="near_font">The word was written in the closest font. Adjust its look with “Tune”.</string>
+    <string name="reason">Reason code, with no word from the paper</string>
+    <string name="reason_copy">Copy the reason code</string>
+    <string name="reason_done">Reason code copied</string>
     <string name="no_letter">A letter is missing from the fonts</string>
     <string name="no_letter_text">Nothing changed on the paper. Write with Arabic or English letters or digits.</string>
     <string name="understood">OK</string>
