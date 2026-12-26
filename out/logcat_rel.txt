@@ -1,0 +1,80 @@
+12-26 15:52:15.684  5233  7038 W SQLiteLog: (28) double-quoted string literal: "ly.emad.nasikh"
+12-26 15:52:15.692  1641  2364 D MediaProvider: Orphaned 6 items belonging to ly.emad.nasikh on /data/user/0/com.google.android.providers.media.module/databases/external.db
+12-26 15:52:15.692  1641  2364 D MediaGrants: Removed 0 media_grants for 0 user for ly.emad.nasikh. Reason: Package orphaned
+12-26 15:52:15.931  5233  5344 I Icing   : doRemovePackageData ly.emad.nasikh
+12-26 15:52:16.125  1629  1629 I AiAiEcho: AppFetcherImplV2 onPackageRemoved ly.emad.nasikh.
+12-26 15:52:16.178  1105  1105 D Launcher.Model: package removed received ly.emad.nasikh
+12-26 15:52:16.178  1105  1152 D PackageUpdatedTask: Removing app iconly.emad.nasikh
+12-26 15:52:16.272  1105  1152 D ModelWriter: removing items from db . Reason: [removed because the corresponding package or component is removed. mOp=3 removedPackages=[ly.emad.nasikh] removedComponents=[]]
+12-26 15:52:16.503   522   574 I ArtService: Dexopt result: [packageName = ly.emad.nasikh] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~tUFk2lfv_aIar3Yq0KChTg==/ly.emad.nasikh-4HydqFFehwjs_jnlq5QOMQ==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=862, dex2oatCpuTimeMillis=320, sizeBytes=3288932, sizeBeforeBytes=0}
+12-26 15:52:16.504   522   574 V BackupManagerService: [UserID:0] restoreAtInstall pkg=ly.emad.nasikh token=3 restoreSet=0
+12-26 15:52:16.517  1058  1058 D CarrierSvcBindHelper: onPackageAdded: ly.emad.nasikh
+12-26 15:52:16.520   522   807 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10194, mPackageName='ly.emad.nasikh, mAppProcessToken='null'}
+12-26 15:52:16.543   853   853 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: ly.emad.nasikh, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-26 15:52:16.553  1058  1323 D ImsResolver: maybeAddedImsService, packageName: ly.emad.nasikh
+12-26 15:52:16.554  1058  1058 D CarrierSvcBindHelper: onPackageModified: ly.emad.nasikh
+12-26 15:52:16.567   522   929 V SplashScreenExceptionList: SplashScreen checking exception for package ly.emad.nasikh (target sdk:35) -> false
+12-26 15:52:16.577   839   876 V WindowManagerShell: Transition requested: android.os.BinderProxy@d19c986 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=28 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=ly.emad.nasikh/.MainActivity } baseActivity=ComponentInfo{ly.emad.nasikh/ly.emad.nasikh.MainActivity} topActivity=ComponentInfo{ly.emad.nasikh/ly.emad.nasikh.MainActivity} origActivity=null realActivity=ComponentInfo{ly.emad.nasikh/ly.emad.nasikh.MainActivity} numActivities=1 lastActiveTime=870275 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@305d247} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{9765a74 ly.emad.nasikh.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-26 15:52:16.580   522   929 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ly.emad.nasikh/.MainActivity} with LAUNCH_MULTIPLE from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+12-26 15:52:16.614  1629  1629 I AiAiEcho: AppFetcherImplV2 updateApps package:[ly.emad.nasikh], userId:[0], reason:[package is added.].
+12-26 15:52:16.621  1058  1323 D ImsResolver: maybeAddedImsService, packageName: ly.emad.nasikh
+12-26 15:52:16.629   522   536 D CoreBackPreview: Window{8c4f2fb u0 Splash Screen ly.emad.nasikh}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e07f27b, mPriority=0, mIsAnimationCallback=false}
+12-26 15:52:16.749   522   540 V WindowManager: Sent Transition #65 createdAt=12-26 15:52:16.563 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=28 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=ly.emad.nasikh/.MainActivity } baseActivity=ComponentInfo{ly.emad.nasikh/ly.emad.nasikh.MainActivity} topActivity=ComponentInfo{ly.emad.nasikh/ly.emad.nasikh.MainActivity} origActivity=null realActivity=ComponentInfo{ly.emad.nasikh/ly.emad.nasikh.MainActivity} numActivities=1 lastActiveTime=870275 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{c0192f8 Task{a2212c9 #28 type=standard A=10194:ly.emad.nasikh}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{b4353d1 ly.emad.nasikh.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-26 15:52:16.749   522   540 V WindowManager:     info={id=65 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{c0192f8 Task{a2212c9 #28 type=standard A=10194:ly.emad.nasikh}}} m=OPEN f=NONE leash=Surface(name=Task=28)/@0xa0a620c sb=Rect(0, 0 - 720, 1600) eb=Rect(0, 0 - 720, 1600) d=0},{WCT{RemoteToken{c07f286 Task{befcf03 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x9756d69 sb=Rect(0, 0 - 720, 1600) eb=Rect(0, 0 - 720, 1600) d=0}]}
+12-26 15:52:16.796   522   552 I ActivityManager: Start proc 7210:ly.emad.nasikh/u0a194 for next-top-activity {ly.emad.nasikh/ly.emad.nasikh.MainActivity}
+12-26 15:52:16.970  7210  7210 I ly.emad.nasikh: Using CollectorTypeCC GC.
+12-26 15:52:16.971  7210  7210 W ly.emad.nasikh: Unexpected CPU variant for x86: x86_64.
+12-26 15:52:16.971  7210  7210 W ly.emad.nasikh: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-26 15:52:16.972  7210  7210 E ly.emad.nasikh: Not starting debugger since process cannot load the jdwp agent.
+12-26 15:52:17.154  7210  7210 D nativeloader: Configuring clns-6 for other apk /data/app/~~tUFk2lfv_aIar3Yq0KChTg==/ly.emad.nasikh-4HydqFFehwjs_jnlq5QOMQ==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~tUFk2lfv_aIar3Yq0KChTg==/ly.emad.nasikh-4HydqFFehwjs_jnlq5QOMQ==/lib/x86_64:/data/app/~~tUFk2lfv_aIar3Yq0KChTg==/ly.emad.nasikh-4HydqFFehwjs_jnlq5QOMQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/ly.emad.nasikh
+12-26 15:52:17.248  1629  1629 I AiAiEcho: AppFetcherImpl onPackageChanged ly.emad.nasikh.
+12-26 15:52:17.254  1629  7236 I AiAiEcho: AppIndexer Package:[ly.emad.nasikh] UserProfile:[0] Enabled:[true].
+12-26 15:52:17.255  1629  7236 I AiAiEcho: AppFetcherImplV2 updateApps package:[ly.emad.nasikh], userId:[0], reason:[package is updated.].
+12-26 15:52:17.266  7210  7210 V GraphicsEnvironment: ANGLE GameManagerService for ly.emad.nasikh: false
+12-26 15:52:17.266  7210  7210 V GraphicsEnvironment: ly.emad.nasikh is not listed in per-application setting
+12-26 15:52:17.387  5233  7041 I BlockstoreStorage: Clearing Blockstore Data for package ly.emad.nasikh [CONTEXT service_id=258 ]
+12-26 15:52:17.403  5154  7081 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) ly.emad.nasikh
+12-26 15:52:17.403  5154  7080 I FontLog : Package ly.emad.nasikh has no metadata [CONTEXT service_id=132 ]
+12-26 15:52:17.505   522   932 D CoreBackPreview: Window{307e3ea u0 ly.emad.nasikh/ly.emad.nasikh.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2eaa5aa, mPriority=0, mIsAnimationCallback=false}
+12-26 15:52:18.583   522   540 I ActivityTaskManager: Displayed ly.emad.nasikh/.MainActivity for user 0: +2s18ms
+12-26 15:52:18.610   522   932 I ImeTracker: ly.emad.nasikh:c35ebabe: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-26 15:52:18.660   522   932 I ImeTracker: ly.emad.nasikh:c35ebabe: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-26 15:52:18.730  1562  1562 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=ly.emad.nasikh fieldId=0 fieldName=null extras=null}, false)
+12-26 15:52:19.075   522   932 W InputManager-JNI: Input channel object '8c4f2fb Splash Screen ly.emad.nasikh (client)' was disposed without first being removed with the input manager!
+12-26 15:52:19.077   522  1006 D CoreBackPreview: Window{8c4f2fb u0 Splash Screen ly.emad.nasikh EXITING}: Setting back callback null
+12-26 15:52:22.823  7210  7265 D ProfileInstaller: Installing profile for ly.emad.nasikh
+12-26 15:52:28.849  7210  7223 W ly.emad.nasikh: Cleared Reference was only reachable from finalizer (only reported once)
+12-26 15:52:28.905  7276  7276 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-26 15:52:28.909  7276  7276 I AndroidRuntime: Using default boot image
+12-26 15:52:28.909  7276  7276 I AndroidRuntime: Leaving lock profiling enabled
+12-26 15:52:28.953  7210  7223 I ly.emad.nasikh: Background concurrent copying GC freed 110564(3253KB) AllocSpace objects, 7(452KB) LOS objects, 49% free, 4012KB/8025KB, paused 24us,7us total 214.140ms
+12-26 15:52:29.048  7276  7276 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-26 15:52:30.600  7276  7276 D AndroidRuntime: Shutting down VM
+12-26 15:52:37.547   462   505 I CameraService: CameraService::connect call (PID 7210 "ly.emad.nasikh", camera ID 10) and Camera API version 2
+12-26 15:52:37.548   462   505 I Camera2ClientBase: Camera 10: Opened. Client: ly.emad.nasikh (PID 7210, UID 10194)
+12-26 15:52:45.634  7320  7320 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-26 15:52:45.638  7320  7320 I AndroidRuntime: Using default boot image
+12-26 15:52:45.638  7320  7320 I AndroidRuntime: Leaving lock profiling enabled
+12-26 15:52:45.960  7320  7320 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-26 15:52:47.295  7320  7320 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@9692; boundsInParent: Rect(0, 0 - 639, 852); boundsInScreen: Rect(41, 291 - 680, 1143); boundsInWindow: Rect(41, 291 - 680, 1143); packageName: ly.emad.nasikh; className: android.view.View; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+12-26 15:52:47.463  7320  7320 D AndroidRuntime: Shutting down VM
+12-26 15:52:49.719  7210  7356 E BitmapFactory: Unable to decode stream: java.io.FileNotFoundException: /data/user/0/ly.emad.nasikh/files/docs/my4lljwp/88848f7b-39a.view.jpg: open failed: ENOENT (No such file or directory)
+12-26 15:52:49.721  7210  7359 E BitmapFactory: Unable to decode stream: java.io.FileNotFoundException: /data/user/0/ly.emad.nasikh/files/docs/my4lljwp/88848f7b-39a.view.jpg: open failed: ENOENT (No such file or directory)
+12-26 15:52:49.840  7210  7223 I ly.emad.nasikh: Background young concurrent copying GC freed 56509(1902KB) AllocSpace objects, 4(400KB) LOS objects, 24% free, 6091KB/8025KB, paused 28.079ms,12us total 178.654ms
+12-26 15:52:52.276  7210  7223 I ly.emad.nasikh: Background concurrent copying GC freed 48956(1710KB) AllocSpace objects, 8(160KB) LOS objects, 49% free, 6682KB/13MB, paused 18us,10us total 250.866ms
+12-26 15:53:04.273  7366  7366 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-26 15:53:04.288  7366  7366 I AndroidRuntime: Using default boot image
+12-26 15:53:04.288  7366  7366 I AndroidRuntime: Leaving lock profiling enabled
+12-26 15:53:04.480  7366  7366 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-26 15:53:05.883  7366  7366 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@969e; boundsInParent: Rect(0, 0 - 639, 852); boundsInScreen: Rect(41, 291 - 680, 1143); boundsInWindow: Rect(41, 291 - 680, 1143); packageName: ly.emad.nasikh; className: android.view.View; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_SELECT - null, AccessibilityAction: ACTION_CLEAR_SELECTION - null, AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_SHOW_ON_SCREEN - null]; isTextSelectable: false
+12-26 15:53:06.545  7366  7366 D AndroidRuntime: Shutting down VM
+12-26 15:53:19.854  7398  7398 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-26 15:53:19.858  7398  7398 I AndroidRuntime: Using default boot image
+12-26 15:53:19.858  7398  7398 I AndroidRuntime: Leaving lock profiling enabled
+12-26 15:53:19.940  7398  7398 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-26 15:53:20.962  7398  7398 D AndroidRuntime: Shutting down VM
+12-26 15:53:21.838  1641  2076 W MediaProvider: Ignoring mutation of date_expires from ly.emad.nasikh
+12-26 15:53:27.027   522  2690 I ActivityTaskManager: START u0 {flg=0x34000000 cmp=ly.emad.nasikh/.MainActivity (has extras)} with LAUNCH_MULTIPLE from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+12-26 15:53:27.033   839   876 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{ly.emad.nasikh/ly.emad.nasikh.MainActivity}
+12-26 15:53:31.212   522  2690 I ActivityTaskManager: START u0 {flg=0x34000000 cmp=ly.emad.nasikh/.MainActivity (has extras)} with LAUNCH_MULTIPLE from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+12-26 15:53:31.216   839   876 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{ly.emad.nasikh/ly.emad.nasikh.MainActivity}
