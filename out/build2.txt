@@ -44,46 +44,46 @@ C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:94:94: no
 C/C++:    94 |             int r = (int)lroundf(x * cs[tt] + y * sn[tt]) + R; acc[tt * RB + r] += wt * (1 - fabsf(k) * .12f); }
 C/C++:       |                                                                                              ^~~~~
 C/C++:       |                                                                                              std::abs
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:427:33: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
-C/C++:   427 |         return l > Lp * .70f && fabsf(p[0] - p[1] - cr) < 24 && fabsf(p[2] - p[1] - cb) < 24; };
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:508:33: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
+C/C++:   508 |         return l > Lp * .70f && fabsf(p[0] - p[1] - cr) < 24 && fabsf(p[2] - p[1] - cb) < 24; };
 C/C++:       |                                 ^
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:427:33: note: use function 'std::abs' instead
-C/C++:   427 |         return l > Lp * .70f && fabsf(p[0] - p[1] - cr) < 24 && fabsf(p[2] - p[1] - cb) < 24; };
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:508:33: note: use function 'std::abs' instead
+C/C++:   508 |         return l > Lp * .70f && fabsf(p[0] - p[1] - cr) < 24 && fabsf(p[2] - p[1] - cb) < 24; };
 C/C++:       |                                 ^~~~~
 C/C++:       |                                 std::abs
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:427:65: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
-C/C++:   427 |         return l > Lp * .70f && fabsf(p[0] - p[1] - cr) < 24 && fabsf(p[2] - p[1] - cb) < 24; };
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:508:65: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
+C/C++:   508 |         return l > Lp * .70f && fabsf(p[0] - p[1] - cr) < 24 && fabsf(p[2] - p[1] - cb) < 24; };
 C/C++:       |                                                                 ^
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:427:65: note: use function 'std::abs' instead
-C/C++:   427 |         return l > Lp * .70f && fabsf(p[0] - p[1] - cr) < 24 && fabsf(p[2] - p[1] - cb) < 24; };
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:508:65: note: use function 'std::abs' instead
+C/C++:   508 |         return l > Lp * .70f && fabsf(p[0] - p[1] - cr) < 24 && fabsf(p[2] - p[1] - cb) < 24; };
 C/C++:       |                                                                 ^~~~~
 C/C++:       |                                                                 std::abs
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:499:34: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
-C/C++:   499 |         bad[(size_t)y * W + x] = fabsf(p[0] - p[1] - cr) > 22 || fabsf(p[2] - p[1] - cb) > 22 || l < Lp * .16f; (void)ink; } // الظل على الورقة نادرا ما يوصل 16% من إضاءتها، فما نعتبروهش صبع
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:580:34: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
+C/C++:   580 |         bad[(size_t)y * W + x] = fabsf(p[0] - p[1] - cr) > 22 || fabsf(p[2] - p[1] - cb) > 22 || l < Lp * .16f; (void)ink; } // الظل على الورقة نادرا ما يوصل 16% من إضاءتها، فما نعتبروهش صبع
 C/C++:       |                                  ^
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:499:34: note: use function 'std::abs' instead
-C/C++:   499 |         bad[(size_t)y * W + x] = fabsf(p[0] - p[1] - cr) > 22 || fabsf(p[2] - p[1] - cb) > 22 || l < Lp * .16f; (void)ink; } // الظل على الورقة نادرا ما يوصل 16% من إضاءتها، فما نعتبروهش صبع
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:580:34: note: use function 'std::abs' instead
+C/C++:   580 |         bad[(size_t)y * W + x] = fabsf(p[0] - p[1] - cr) > 22 || fabsf(p[2] - p[1] - cb) > 22 || l < Lp * .16f; (void)ink; } // الظل على الورقة نادرا ما يوصل 16% من إضاءتها، فما نعتبروهش صبع
 C/C++:       |                                  ^~~~~
 C/C++:       |                                  std::abs
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:499:66: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
-C/C++:   499 |         bad[(size_t)y * W + x] = fabsf(p[0] - p[1] - cr) > 22 || fabsf(p[2] - p[1] - cb) > 22 || l < Lp * .16f; (void)ink; } // الظل على الورقة نادرا ما يوصل 16% من إضاءتها، فما نعتبروهش صبع
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:580:66: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
+C/C++:   580 |         bad[(size_t)y * W + x] = fabsf(p[0] - p[1] - cr) > 22 || fabsf(p[2] - p[1] - cb) > 22 || l < Lp * .16f; (void)ink; } // الظل على الورقة نادرا ما يوصل 16% من إضاءتها، فما نعتبروهش صبع
 C/C++:       |                                                                  ^
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:499:66: note: use function 'std::abs' instead
-C/C++:   499 |         bad[(size_t)y * W + x] = fabsf(p[0] - p[1] - cr) > 22 || fabsf(p[2] - p[1] - cb) > 22 || l < Lp * .16f; (void)ink; } // الظل على الورقة نادرا ما يوصل 16% من إضاءتها، فما نعتبروهش صبع
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:580:66: note: use function 'std::abs' instead
+C/C++:   580 |         bad[(size_t)y * W + x] = fabsf(p[0] - p[1] - cr) > 22 || fabsf(p[2] - p[1] - cb) > 22 || l < Lp * .16f; (void)ink; } // الظل على الورقة نادرا ما يوصل 16% من إضاءتها، فما نعتبروهش صبع
 C/C++:       |                                                                  ^~~~~
 C/C++:       |                                                                  std::abs
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:516:116: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
-C/C++:   516 |             const uint8_t* p = im + (size_t)y * st + x * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; if (fabsf(p[0] - p[1] - cr) > 14 || fabsf(p[2] - p[1] - cb) > 14) M2[i] = 255; } bool ch = M2 != M; M.swap(M2); if (!ch) break; }
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:597:116: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
+C/C++:   597 |             const uint8_t* p = im + (size_t)y * st + x * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; if (fabsf(p[0] - p[1] - cr) > 14 || fabsf(p[2] - p[1] - cb) > 14) M2[i] = 255; } bool ch = M2 != M; M.swap(M2); if (!ch) break; }
 C/C++:       |                                                                                                                    ^
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:516:116: note: use function 'std::abs' instead
-C/C++:   516 |             const uint8_t* p = im + (size_t)y * st + x * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; if (fabsf(p[0] - p[1] - cr) > 14 || fabsf(p[2] - p[1] - cb) > 14) M2[i] = 255; } bool ch = M2 != M; M.swap(M2); if (!ch) break; }
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:597:116: note: use function 'std::abs' instead
+C/C++:   597 |             const uint8_t* p = im + (size_t)y * st + x * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; if (fabsf(p[0] - p[1] - cr) > 14 || fabsf(p[2] - p[1] - cb) > 14) M2[i] = 255; } bool ch = M2 != M; M.swap(M2); if (!ch) break; }
 C/C++:       |                                                                                                                    ^~~~~
 C/C++:       |                                                                                                                    std::abs
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:516:148: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
-C/C++:   516 |             const uint8_t* p = im + (size_t)y * st + x * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; if (fabsf(p[0] - p[1] - cr) > 14 || fabsf(p[2] - p[1] - cb) > 14) M2[i] = 255; } bool ch = M2 != M; M.swap(M2); if (!ch) break; }
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:597:148: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
+C/C++:   597 |             const uint8_t* p = im + (size_t)y * st + x * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; if (fabsf(p[0] - p[1] - cr) > 14 || fabsf(p[2] - p[1] - cb) > 14) M2[i] = 255; } bool ch = M2 != M; M.swap(M2); if (!ch) break; }
 C/C++:       |                                                                                                                                                    ^
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:516:148: note: use function 'std::abs' instead
-C/C++:   516 |             const uint8_t* p = im + (size_t)y * st + x * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; if (fabsf(p[0] - p[1] - cr) > 14 || fabsf(p[2] - p[1] - cb) > 14) M2[i] = 255; } bool ch = M2 != M; M.swap(M2); if (!ch) break; }
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:597:148: note: use function 'std::abs' instead
+C/C++:   597 |             const uint8_t* p = im + (size_t)y * st + x * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; if (fabsf(p[0] - p[1] - cr) > 14 || fabsf(p[2] - p[1] - cb) > 14) M2[i] = 255; } bool ch = M2 != M; M.swap(M2); if (!ch) break; }
 C/C++:       |                                                                                                                                                    ^~~~~
 C/C++:       |                                                                                                                                                    std::abs
 C/C++: 7 warnings generated.
@@ -108,8 +108,8 @@ C/C++: 7 warnings generated.
 > Task :app:parseReleaseLocalResources
 > Task :app:processReleaseMainManifest
 > Task :app:processReleaseManifest
-> Task :app:javaPreCompileRelease
 > Task :app:processReleaseManifestForPackage
+> Task :app:javaPreCompileRelease
 > Task :app:mergeReleaseArtProfile
 > Task :app:extractProguardFiles
 > Task :app:mergeReleaseStartupProfile
@@ -125,41 +125,41 @@ C/C++: 7 warnings generated.
 > Task :app:writeReleaseAppMetadata
 > Task :app:writeReleaseSigningConfigVersions
 > Task :app:preDebugBuild UP-TO-DATE
+> Task :app:processReleaseResources
 > Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
 > Task :app:generateDebugBuildConfig
 > Task :app:checkDebugAarMetadata
 > Task :app:generateDebugResValues
 > Task :app:mapDebugSourceSetPaths
 > Task :app:generateDebugResources
-> Task :app:processReleaseResources
-> Task :app:mergeDebugResources
 > Task :app:packageDebugResources
+> Task :app:convertLinkedResourcesToProtoRelease
 > Task :app:createDebugCompatibleScreenManifests
 > Task :app:extractDeepLinksDebug
-> Task :app:parseDebugLocalResources
 > Task :app:processDebugMainManifest
 > Task :app:processDebugManifest
+> Task :app:parseDebugLocalResources
 > Task :app:javaPreCompileDebug
 > Task :app:processDebugManifestForPackage
-> Task :app:convertLinkedResourcesToProtoRelease
 > Task :app:mergeDebugShaders
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :app:mergeDebugAssets
 > Task :app:desugarDebugFileDependencies
-> Task :app:compressDebugAssets
 > Task :app:checkDebugDuplicateClasses
-> Task :app:configureCMakeDebug[x86_64]
-> Task :app:processDebugResources
+> Task :app:compressDebugAssets
+> Task :app:mergeDebugResources
 > Task :app:compileReleaseKotlin
 > Task :app:mergeExtDexDebug
 
 > Task :app:compileReleaseKotlin
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Camera.kt:268:115 'val Icons.Rounded.NoteAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.NoteAdd.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Camera.kt:301:60 'val Icons.Rounded.NoteAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.NoteAdd.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/DocScreens.kt:189:36 'val Icons.Rounded.RotateRight: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.RotateRight.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Home.kt:134:49 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Home.kt:239:87 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Camera.kt:271:115 'val Icons.Rounded.NoteAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.NoteAdd.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Camera.kt:304:60 'val Icons.Rounded.NoteAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.NoteAdd.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/DocScreens.kt:201:36 'val Icons.Rounded.RotateRight: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.RotateRight.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Home.kt:136:49 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Home.kt:241:87 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Home.kt:265:65 'val Icons.Rounded.DriveFileMove: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.DriveFileMove.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MainActivity.kt:178:59 'val Icons.Rounded.OpenInNew: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.OpenInNew.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Snap.kt:74:33 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Tools.kt:127:134 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Tools.kt:221:38 'val Icons.Rounded.TextSnippet: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.TextSnippet.
@@ -169,7 +169,9 @@ w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh
 > Task :app:processReleaseJavaRes
 > Task :app:expandReleaseArtProfileWildcards
 > Task :app:mergeLibDexDebug
+> Task :app:configureCMakeDebug[x86_64]
 > Task :app:mergeReleaseJavaResource
+> Task :app:processDebugResources
 
 > Task :app:buildCMakeDebug[x86_64]
 C/C++: ninja: Entering directory `/home/runner/work/emad-apps/emad-apps/app/.cxx/Debug/2f4c6x56/x86_64'
@@ -180,46 +182,46 @@ C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:94:94: no
 C/C++:    94 |             int r = (int)lroundf(x * cs[tt] + y * sn[tt]) + R; acc[tt * RB + r] += wt * (1 - fabsf(k) * .12f); }
 C/C++:       |                                                                                              ^~~~~
 C/C++:       |                                                                                              std::abs
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:427:33: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
-C/C++:   427 |         return l > Lp * .70f && fabsf(p[0] - p[1] - cr) < 24 && fabsf(p[2] - p[1] - cb) < 24; };
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:508:33: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
+C/C++:   508 |         return l > Lp * .70f && fabsf(p[0] - p[1] - cr) < 24 && fabsf(p[2] - p[1] - cb) < 24; };
 C/C++:       |                                 ^
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:427:33: note: use function 'std::abs' instead
-C/C++:   427 |         return l > Lp * .70f && fabsf(p[0] - p[1] - cr) < 24 && fabsf(p[2] - p[1] - cb) < 24; };
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:508:33: note: use function 'std::abs' instead
+C/C++:   508 |         return l > Lp * .70f && fabsf(p[0] - p[1] - cr) < 24 && fabsf(p[2] - p[1] - cb) < 24; };
 C/C++:       |                                 ^~~~~
 C/C++:       |                                 std::abs
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:427:65: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
-C/C++:   427 |         return l > Lp * .70f && fabsf(p[0] - p[1] - cr) < 24 && fabsf(p[2] - p[1] - cb) < 24; };
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:508:65: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
+C/C++:   508 |         return l > Lp * .70f && fabsf(p[0] - p[1] - cr) < 24 && fabsf(p[2] - p[1] - cb) < 24; };
 C/C++:       |                                                                 ^
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:427:65: note: use function 'std::abs' instead
-C/C++:   427 |         return l > Lp * .70f && fabsf(p[0] - p[1] - cr) < 24 && fabsf(p[2] - p[1] - cb) < 24; };
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:508:65: note: use function 'std::abs' instead
+C/C++:   508 |         return l > Lp * .70f && fabsf(p[0] - p[1] - cr) < 24 && fabsf(p[2] - p[1] - cb) < 24; };
 C/C++:       |                                                                 ^~~~~
 C/C++:       |                                                                 std::abs
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:499:34: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
-C/C++:   499 |         bad[(size_t)y * W + x] = fabsf(p[0] - p[1] - cr) > 22 || fabsf(p[2] - p[1] - cb) > 22 || l < Lp * .16f; (void)ink; } // الظل على الورقة نادرا ما يوصل 16% من إضاءتها، فما نعتبروهش صبع
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:580:34: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
+C/C++:   580 |         bad[(size_t)y * W + x] = fabsf(p[0] - p[1] - cr) > 22 || fabsf(p[2] - p[1] - cb) > 22 || l < Lp * .16f; (void)ink; } // الظل على الورقة نادرا ما يوصل 16% من إضاءتها، فما نعتبروهش صبع
 C/C++:       |                                  ^
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:499:34: note: use function 'std::abs' instead
-C/C++:   499 |         bad[(size_t)y * W + x] = fabsf(p[0] - p[1] - cr) > 22 || fabsf(p[2] - p[1] - cb) > 22 || l < Lp * .16f; (void)ink; } // الظل على الورقة نادرا ما يوصل 16% من إضاءتها، فما نعتبروهش صبع
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:580:34: note: use function 'std::abs' instead
+C/C++:   580 |         bad[(size_t)y * W + x] = fabsf(p[0] - p[1] - cr) > 22 || fabsf(p[2] - p[1] - cb) > 22 || l < Lp * .16f; (void)ink; } // الظل على الورقة نادرا ما يوصل 16% من إضاءتها، فما نعتبروهش صبع
 C/C++:       |                                  ^~~~~
 C/C++:       |                                  std::abs
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:499:66: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
-C/C++:   499 |         bad[(size_t)y * W + x] = fabsf(p[0] - p[1] - cr) > 22 || fabsf(p[2] - p[1] - cb) > 22 || l < Lp * .16f; (void)ink; } // الظل على الورقة نادرا ما يوصل 16% من إضاءتها، فما نعتبروهش صبع
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:580:66: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
+C/C++:   580 |         bad[(size_t)y * W + x] = fabsf(p[0] - p[1] - cr) > 22 || fabsf(p[2] - p[1] - cb) > 22 || l < Lp * .16f; (void)ink; } // الظل على الورقة نادرا ما يوصل 16% من إضاءتها، فما نعتبروهش صبع
 C/C++:       |                                                                  ^
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:499:66: note: use function 'std::abs' instead
-C/C++:   499 |         bad[(size_t)y * W + x] = fabsf(p[0] - p[1] - cr) > 22 || fabsf(p[2] - p[1] - cb) > 22 || l < Lp * .16f; (void)ink; } // الظل على الورقة نادرا ما يوصل 16% من إضاءتها، فما نعتبروهش صبع
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:580:66: note: use function 'std::abs' instead
+C/C++:   580 |         bad[(size_t)y * W + x] = fabsf(p[0] - p[1] - cr) > 22 || fabsf(p[2] - p[1] - cb) > 22 || l < Lp * .16f; (void)ink; } // الظل على الورقة نادرا ما يوصل 16% من إضاءتها، فما نعتبروهش صبع
 C/C++:       |                                                                  ^~~~~
 C/C++:       |                                                                  std::abs
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:516:116: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
-C/C++:   516 |             const uint8_t* p = im + (size_t)y * st + x * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; if (fabsf(p[0] - p[1] - cr) > 14 || fabsf(p[2] - p[1] - cb) > 14) M2[i] = 255; } bool ch = M2 != M; M.swap(M2); if (!ch) break; }
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:597:116: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
+C/C++:   597 |             const uint8_t* p = im + (size_t)y * st + x * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; if (fabsf(p[0] - p[1] - cr) > 14 || fabsf(p[2] - p[1] - cb) > 14) M2[i] = 255; } bool ch = M2 != M; M.swap(M2); if (!ch) break; }
 C/C++:       |                                                                                                                    ^
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:516:116: note: use function 'std::abs' instead
-C/C++:   516 |             const uint8_t* p = im + (size_t)y * st + x * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; if (fabsf(p[0] - p[1] - cr) > 14 || fabsf(p[2] - p[1] - cb) > 14) M2[i] = 255; } bool ch = M2 != M; M.swap(M2); if (!ch) break; }
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:597:116: note: use function 'std::abs' instead
+C/C++:   597 |             const uint8_t* p = im + (size_t)y * st + x * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; if (fabsf(p[0] - p[1] - cr) > 14 || fabsf(p[2] - p[1] - cb) > 14) M2[i] = 255; } bool ch = M2 != M; M.swap(M2); if (!ch) break; }
 C/C++:       |                                                                                                                    ^~~~~
 C/C++:       |                                                                                                                    std::abs
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:516:148: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
-C/C++:   516 |             const uint8_t* p = im + (size_t)y * st + x * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; if (fabsf(p[0] - p[1] - cr) > 14 || fabsf(p[2] - p[1] - cb) > 14) M2[i] = 255; } bool ch = M2 != M; M.swap(M2); if (!ch) break; }
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:597:148: warning: absolute value function 'fabsf' given an argument of type 'double' but has parameter of type 'float' which may cause truncation of value [-Wabsolute-value]
+C/C++:   597 |             const uint8_t* p = im + (size_t)y * st + x * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; if (fabsf(p[0] - p[1] - cr) > 14 || fabsf(p[2] - p[1] - cb) > 14) M2[i] = 255; } bool ch = M2 != M; M.swap(M2); if (!ch) break; }
 C/C++:       |                                                                                                                                                    ^
-C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:516:148: note: use function 'std::abs' instead
-C/C++:   516 |             const uint8_t* p = im + (size_t)y * st + x * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; if (fabsf(p[0] - p[1] - cr) > 14 || fabsf(p[2] - p[1] - cb) > 14) M2[i] = 255; } bool ch = M2 != M; M.swap(M2); if (!ch) break; }
+C/C++: /home/runner/work/emad-apps/emad-apps/app/src/main/cpp/scan.cpp:597:148: note: use function 'std::abs' instead
+C/C++:   597 |             const uint8_t* p = im + (size_t)y * st + x * 4; int l = (p[0] * 77 + p[1] * 150 + p[2] * 29) >> 8; if (fabsf(p[0] - p[1] - cr) > 14 || fabsf(p[2] - p[1] - cb) > 14) M2[i] = 255; } bool ch = M2 != M; M.swap(M2); if (!ch) break; }
 C/C++:       |                                                                                                                                                    ^~~~~
 C/C++:       |                                                                                                                                                    std::abs
 C/C++: 7 warnings generated.
@@ -238,37 +240,39 @@ C/C++: 7 warnings generated.
 > Task :app:mapDebugAndroidTestSourceSetPaths
 > Task :app:generateDebugAndroidTestResources
 > Task :app:javaPreCompileDebugAndroidTest
+> Task :app:mergeDebugAndroidTestResources
 > Task :app:mergeDebugAndroidTestShaders
 > Task :app:compileDebugAndroidTestShaders NO-SOURCE
 > Task :app:generateDebugAndroidTestAssets UP-TO-DATE
-> Task :app:mergeDebugAndroidTestResources
-> Task :app:mergeDebugAndroidTestAssets
-> Task :app:compressDebugAndroidTestAssets
 > Task :app:processDebugAndroidTestResources
+> Task :app:mergeDebugAndroidTestAssets
 > Task :app:desugarDebugAndroidTestFileDependencies
+> Task :app:compressDebugAndroidTestAssets
 > Task :app:checkDebugAndroidTestDuplicateClasses
 > Task :app:mergeDebugAndroidTestJniLibFolders
-> Task :app:mergeExtDexDebugAndroidTest
 > Task :app:mergeLibDexDebugAndroidTest
 > Task :app:mergeDebugAndroidTestNativeLibs NO-SOURCE
 > Task :app:stripDebugAndroidTestDebugSymbols NO-SOURCE
 > Task :app:validateSigningDebugAndroidTest
 > Task :app:writeDebugAndroidTestSigningConfigVersions
+> Task :app:mergeExtDexDebugAndroidTest
 
 > Task :app:compileDebugKotlin
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Camera.kt:268:115 'val Icons.Rounded.NoteAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.NoteAdd.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Camera.kt:301:60 'val Icons.Rounded.NoteAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.NoteAdd.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/DocScreens.kt:189:36 'val Icons.Rounded.RotateRight: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.RotateRight.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Home.kt:134:49 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Home.kt:239:87 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Camera.kt:271:115 'val Icons.Rounded.NoteAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.NoteAdd.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Camera.kt:304:60 'val Icons.Rounded.NoteAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.NoteAdd.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/DocScreens.kt:201:36 'val Icons.Rounded.RotateRight: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.RotateRight.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Home.kt:136:49 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Home.kt:241:87 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Home.kt:265:65 'val Icons.Rounded.DriveFileMove: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.DriveFileMove.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/MainActivity.kt:178:59 'val Icons.Rounded.OpenInNew: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.OpenInNew.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Snap.kt:74:33 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Tools.kt:127:134 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Tools.kt:221:38 'val Icons.Rounded.TextSnippet: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.TextSnippet.
 
 > Task :app:compileDebugJavaWithJavac
 > Task :app:dexBuilderDebug
-> Task :app:processDebugJavaRes
 > Task :app:mergeDebugGlobalSynthetics
+> Task :app:processDebugJavaRes
 > Task :app:bundleDebugClassesToCompileJar
 > Task :app:mergeProjectDexDebug
 > Task :app:mergeDebugJavaResource
@@ -296,7 +300,7 @@ w: file:///home/runner/work/emad-apps/emad-apps/app/src/androidTest/java/ly/emad
 > Task :app:packageRelease
 > Task :app:createReleaseApkListingFileRedirect
 > Task :app:assembleRelease
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798042913936.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798288190827.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/emad-apps/emad-apps/build/reports/problems/problems-report.html
 
@@ -306,5 +310,5 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 5m 39s
+BUILD SUCCESSFUL in 4m 22s
 118 actionable tasks: 118 executed
