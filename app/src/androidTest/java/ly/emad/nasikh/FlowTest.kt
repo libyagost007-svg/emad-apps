@@ -178,8 +178,8 @@ class FlowTest {
             log.append("image text chars=${itxt!!.length}\n"); assertTrue("نص الصورة", itxt!!.contains("إجازة") || itxt!!.contains("الإجازات"))
             // الشاشات نفسها
             tapExact("صور إلى PDF"); Thread.sleep(1200); shot("tool_topdf"); assertTrue("كما هي", dev.wait(Until.hasObject(By.text("كما هي")), 6000)); dev.pressBack(); Thread.sleep(900)
-            tapExact("PDF إلى صور"); Thread.sleep(1200); shot("tool_split"); assertTrue("اختار ملف PDF", dev.wait(Until.hasObject(By.text("اختار ملف PDF")), 6000)); dev.pressBack(); Thread.sleep(900)
-            tapExact("نسخ النص"); Thread.sleep(1200); shot("tool_text"); assertTrue("اختار PDF أو صورة", dev.wait(Until.hasObject(By.text("اختار PDF أو صورة")), 6000)); dev.pressBack(); Thread.sleep(900)
+            tapExact("PDF إلى صور"); Thread.sleep(1200); shot("tool_split"); assertTrue("اختر ملف PDF", dev.wait(Until.hasObject(By.text("اختر ملف PDF")), 6000)); dev.pressBack(); Thread.sleep(900)
+            tapExact("نسخ النص"); Thread.sleep(1200); shot("tool_text"); assertTrue("اختر PDF أو صورة", dev.wait(Until.hasObject(By.text("اختر PDF أو صورة")), 6000)); dev.pressBack(); Thread.sleep(900)
         } catch (t: Throwable) { log.append(t.stackTraceToString()); throw t } finally { File(out, "log.txt").writeText(log.toString()) }
     }
 }

@@ -90,7 +90,7 @@ object Engine {
                 p.quad = floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f)
                 full(p)
             } catch (e: CancellationException) { throw e
-            } catch (e: Dark) { p.failed = true; p.dark = true; p.busy = false; Nav.say("الصورة مظلمة. شغّل الكشاف وعاود التقاطها", true)
+            } catch (e: Dark) { p.failed = true; p.dark = true; p.busy = false; Nav.say("الصورة مظلمة. شغّل الكشاف وأعد التقاطها", true)
             } catch (e: Throwable) { android.util.Log.e("nasikh", "card", e); p.failed = true; p.busy = false }
         }
         return p
@@ -147,14 +147,14 @@ object Engine {
                 p.w = size[0]; p.h = size[1]; p.bw = size[2] == 1; p.mw = size[3]; p.mh = size[4]; p.ver++; Store.save(d)
             }
         } catch (e: CancellationException) { throw e
-        } catch (e: Dark) { if (p.token == t) { p.failed = true; p.dark = true; Nav.say("الصورة مظلمة. شغّل الكشاف وعاود التقاطها", true) }
+        } catch (e: Dark) { if (p.token == t) { p.failed = true; p.dark = true; Nav.say("الصورة مظلمة. شغّل الكشاف وأعد التقاطها", true) }
         } catch (e: Throwable) { android.util.Log.e("nasikh", "render", e); if (p.token == t) { p.failed = true; if (lowSpace()) Nav.say(FULL, true) }
         } finally { if (p.token == t) p.busy = false }
     }
 
     class Dark : Exception()
 
-    const val FULL = "ذاكرة الهاتف مليانة. فضّي شوية مساحة وعاود"
+    const val FULL = "ذاكرة الهاتف ممتلئة. أفرغ بعض المساحة ثم أعد المحاولة"
     /** أقل من 40 ميغا فاضية: الكتابة تفشل وأغلب السبب المساحة. */
     fun lowSpace() = runCatching { app.filesDir.usableSpace < 40L * 1024 * 1024 }.getOrDefault(false)
 
@@ -496,7 +496,7 @@ object Engine {
     private suspend fun ready(ds: List<Doc>) {
         for (d in ds) {
             snapshotFlow { d.pages.any { !it.done } }.first { !it }
-            check(d.pages.isNotEmpty() && d.pages.none { it.failed || !it.out().exists() }) { if (d.pages.any { it.dark }) "فيه صفحة مظلمة، عاود التقاطها" else "فيه صفحة ما انضبطتش، عاود التقاطها" }
+            check(d.pages.isNotEmpty() && d.pages.none { it.failed || !it.out().exists() }) { if (d.pages.any { it.dark }) "توجد صفحة مظلمة، أعد التقاطها" else "توجد صفحة لم تُضبط، أعد التقاطها" }
         }
     }
 
@@ -516,7 +516,7 @@ object Engine {
             val paths = Array(ps.size) { val p = ps[it]; (if (p.hasMrc) p.mrc.path else p.out().path) + if (p.doc.paper == "passport" && !p.card) "#mm=125x88" else "" }
             val wh = IntArray(ps.size * 2) { val p = ps[it / 2]; if (p.hasMrc) (if (it % 2 == 0) p.mw else p.mh) else if (it % 2 == 0) p.w else p.h }
             val ok = if (marks.isEmpty()) Native.pdf(paths, wh, f.path, title) else Native.pdfMarked(paths, wh, f.path, title, marks.toIntArray(), names.toTypedArray())
-            check(ok) { if (lowSpace()) FULL else "ما قدرناش نكتبوا الملف، عاود المحاولة" }
+            check(ok) { if (lowSpace()) FULL else "تعذّرت كتابة الملف، أعد المحاولة" }
             f
         }
     }
@@ -533,7 +533,7 @@ object Engine {
                 if (!p.bw) p.out(false).copyTo(f) else {
                     // صفحة أبيض وأسود محفوظة G4: نرسموها من PDF صفحة وحدة
                     val tmp = File(dir, "bw" + System.nanoTime() + ".pdf")
-                    check(Native.pdf(arrayOf(p.out(true).path), intArrayOf(p.w, p.h), tmp.path, "")) { if (lowSpace()) FULL else "ما قدرناش نجهزوا الصور، عاود المحاولة" }
+                    check(Native.pdf(arrayOf(p.out(true).path), intArrayOf(p.w, p.h), tmp.path, "")) { if (lowSpace()) FULL else "تعذّر تجهيز الصور، أعد المحاولة" }
                     android.os.ParcelFileDescriptor.open(tmp, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> android.graphics.pdf.PdfRenderer(fd).use { r -> r.openPage(0).use { pg ->
                         val b = Bitmap.createBitmap(p.w, p.h, Bitmap.Config.ARGB_8888); b.eraseColor(android.graphics.Color.WHITE); pg.render(b, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
                         f.outputStream().buffered().use { o -> check(b.compress(Bitmap.CompressFormat.JPEG, 90, o)) { FULL } }; b.recycle() } } }
@@ -580,7 +580,7 @@ object Engine {
         val r = app.contentResolver; val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, android.provider.DocumentsContract.getTreeDocumentId(tree))
         for (f in files) {
             val mime = if (f.name.endsWith(".pdf")) "application/pdf" else "image/jpeg"
-            val u = checkNotNull(android.provider.DocumentsContract.createDocument(r, parent, mime, f.name)) { "ما قدرناش نكتبوا في المجلد هذا" }
+            val u = checkNotNull(android.provider.DocumentsContract.createDocument(r, parent, mime, f.name)) { "تعذّرت الكتابة في هذا المجلد" }
             checkNotNull(r.openOutputStream(u)).use { o -> f.inputStream().use { it.copyTo(o) } }
         }
     }
@@ -625,7 +625,7 @@ object Engine {
         withContext(Dispatchers.IO) {
             check(Build.VERSION.SDK_INT >= 29)
             val v = ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, f.name); put(MediaStore.Downloads.MIME_TYPE, "application/pdf"); put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/ناسخ"); put(MediaStore.Downloads.IS_PENDING, 1) }
-            val r = app.contentResolver; val u = checkNotNull(r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)) { "ما قدرناش نفتح مجلد التنزيلات" }
+            val r = app.contentResolver; val u = checkNotNull(r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)) { "تعذّر فتح مجلد التنزيلات" }
             try { checkNotNull(r.openOutputStream(u)).use { o -> f.inputStream().use { it.copyTo(o) } }; r.update(u, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null) } catch (e: Throwable) { r.delete(u, null, null); throw e }
         }
     }

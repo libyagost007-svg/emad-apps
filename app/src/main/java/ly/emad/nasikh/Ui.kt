@@ -127,7 +127,7 @@ suspend fun picture(f: File, ver: Int, px: Int): Bitmap? {
     LaunchedEffect(p, p.ver, px) { picture(p.view, p.ver, px)?.let { bmp = it } }
     Box(modifier.clip(RoundedCornerShape(corner)).background(if (p.ver == 0 && bmp == null) Color(0xFFC9D8EA) else Color.White).then(if (p.busy || (bmp == null && !p.failed)) Modifier.sweep(Color(0xFF1C9BE0)) else Modifier), Alignment.Center) {
         androidx.compose.animation.Crossfade(bmp, animationSpec = tween(420), label = "sheet") { b -> if (b != null) Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = fit, alignment = Alignment.TopCenter) else Spacer(Modifier.fillMaxSize()) }
-        if (p.failed) Text(if (p.dark) "الصورة مظلمة\nعاود التقاطها" else "ما انضبطتش\nعاود التقاطها", color = Color(0xFFB3261E), fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        if (p.failed) Text(if (p.dark) "الصورة مظلمة\nأعد التقاطها" else "لم تُضبط\nأعد التقاطها", color = Color(0xFFB3261E), fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 

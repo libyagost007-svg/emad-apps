@@ -150,15 +150,15 @@ public final class Expiry {
     public static String left(long day, long today) {
         long n = day - today;
         if (n == 0) return "تنتهي اليوم";
-        if (n < 0) return "انتهت من " + days(-n);
-        if (n <= 60) return "باقي " + days(n);
-        if (n < 365) { long m = Math.round(n / 30.4); return "باقي " + months(m); }
+        if (n < 0) return "انتهت منذ " + days(-n);
+        if (n <= 60) return "متبقٍ " + days(n);
+        if (n < 365) { long m = Math.round(n / 30.4); return "متبقٍ " + months(m); }
         long y = n / 365, rem = Math.round((n - y * 365) / 30.4);
         if (rem >= 10) { y++; rem = 0; }
-        String s = "باقي " + (y == 1 ? "سنة" : y == 2 ? "سنتين" : y <= 10 ? y + " سنوات" : y + " سنة");
-        if (rem >= 5) s += " ونص";
+        String s = "متبقٍ " + (y == 1 ? "سنة" : y == 2 ? "سنتين" : y <= 10 ? y + " سنوات" : y + " سنة");
+        if (rem >= 5) s += " ونصف";
         return s;
     }
     public static String days(long n) { return n == 1 ? "يوم" : n == 2 ? "يومين" : n <= 10 ? n + " أيام" : n + " يوم"; }
-    public static String months(long n) { return n <= 1 ? "شهر" : n == 2 ? "شهرين" : n <= 10 ? n + " شهور" : n + " شهر"; }
+    public static String months(long n) { return n <= 1 ? "شهر" : n == 2 ? "شهرين" : n <= 10 ? n + " أشهر" : n + " شهر"; }
 }

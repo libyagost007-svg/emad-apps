@@ -78,7 +78,7 @@ object Tabs { var cur by mutableIntStateOf(0) }
             Text("ناسخ", Modifier.weight(1f), fontSize = 42.sp, lineHeight = 60.sp, fontWeight = FontWeight.Bold)
             RoundIcon(Icons.Rounded.Settings, "الإعدادات") { Nav.go(Scr.Settings) }
         }
-        Text("صوّر الورقة من أي زاوية، وتطلع كأنها من ماسحة ضوئية", Modifier.padding(top = 10.dp), color = Mist, fontSize = 16.sp)
+        Text("صوّر الورقة من أي زاوية، وستظهر كأنها من ماسحة ضوئية", Modifier.padding(top = 10.dp), color = Mist, fontSize = 16.sp)
         Hero(Modifier.weight(1f).fillMaxWidth().padding(vertical = 18.dp))
         Row(Modifier.fillMaxWidth().height(196.dp).padding(bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1.6f).fillMaxHeight().press(onClick = scan).shadow(18.dp, RoundedCornerShape(28.dp), spotColor = Beam, ambientColor = Beam).clip(RoundedCornerShape(28.dp)).background(Beam).sweep(Color.White, 2200), Arrangement.Center, Alignment.CenterHorizontally) {
@@ -96,7 +96,7 @@ object Tabs { var cur by mutableIntStateOf(0) }
                 }
                 Text("المستندات الممسوحة", Modifier.padding(top = 10.dp), fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Box(Modifier.padding(top = 8.dp).height(26.dp).clip(RoundedCornerShape(13.dp)).background(if (n == 0) Night.copy(alpha = .4f) else Beam).padding(horizontal = 12.dp), Alignment.Center) {
-                    Text(if (n == 0) "ما فيش بعد" else pagesOf(n), Modifier.padding(top = 3.dp), color = if (n == 0) Mist else Night, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    Text(if (n == 0) "لا يوجد شيء بعد" else pagesOf(n), Modifier.padding(top = 3.dp), color = if (n == 0) Mist else Night, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                         style = TextStyle(fontFamily = Tajawal, lineHeight = 13.sp, lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.Both)))
                 }
             }
@@ -134,12 +134,12 @@ object Pick {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RoundIcon(Icons.Rounded.ArrowForward, "رجوع") { if (Pick.on) Pick.stop() else Nav.pop() }; Spacer(Modifier.width(14.dp))
-                        Text(if (Pick.on) "اختار المستندات" else "المستندات الممسوحة", Modifier.weight(1f), fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
-                        if (Pick.on && docs.size > 1) { val all = Pick.ids.size == shown.size && shown.isNotEmpty(); RoundIcon(Icons.Rounded.DoneAll, if (all) "شيل الكل" else "اختار الكل", on = all) { if (all) Pick.ids.clear() else { shown.forEach { if (it.id !in Pick.ids) Pick.ids.add(it.id) } } }; Spacer(Modifier.width(10.dp)) }
-                        if (docs.isNotEmpty()) RoundIcon(if (Pick.on) Icons.Rounded.Close else Icons.Rounded.LibraryAddCheck, if (Pick.on) "إلغاء الاختيار" else "اختار عدة مستندات", on = Pick.on) { if (Pick.on) Pick.stop() else Pick.start() }
+                        Text(if (Pick.on) "اختر المستندات" else "المستندات الممسوحة", Modifier.weight(1f), fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
+                        if (Pick.on && docs.size > 1) { val all = Pick.ids.size == shown.size && shown.isNotEmpty(); RoundIcon(Icons.Rounded.DoneAll, if (all) "إلغاء تحديد الكل" else "تحديد الكل", on = all) { if (all) Pick.ids.clear() else { shown.forEach { if (it.id !in Pick.ids) Pick.ids.add(it.id) } } }; Spacer(Modifier.width(10.dp)) }
+                        if (docs.isNotEmpty()) RoundIcon(if (Pick.on) Icons.Rounded.Close else Icons.Rounded.LibraryAddCheck, if (Pick.on) "إلغاء الاختيار" else "اختر عدة مستندات", on = Pick.on) { if (Pick.on) Pick.stop() else Pick.start() }
                     }
-                    if (Pick.on) Text("اضغط على المستند باش تختاره ولا تشيله. الجمع في PDF بترتيب اختيارك", Modifier.padding(top = 8.dp), color = Mist, fontSize = 14.sp, lineHeight = 20.sp)
-                    else if (docs.size > 0) Text("اضغط مطوّل على مستند باش تختار أكثر من واحد", Modifier.padding(top = 8.dp), color = Mist, fontSize = 13.sp, lineHeight = 19.sp)
+                    if (Pick.on) Text("اضغط على المستند لتحديده أو إلغاء تحديده. يتم الجمع في PDF بترتيب اختيارك", Modifier.padding(top = 8.dp), color = Mist, fontSize = 14.sp, lineHeight = 20.sp)
+                    else if (docs.size > 0) Text("اضغط مطوّلًا على مستند لاختيار أكثر من مستند", Modifier.padding(top = 8.dp), color = Mist, fontSize = 13.sp, lineHeight = 19.sp)
                     if (docs.isNotEmpty()) Row(Modifier.padding(top = 14.dp).fillMaxWidth().height(50.dp).clip(RoundedCornerShape(16.dp)).background(Raised.copy(alpha = .6f)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Search, null, Modifier.size(22.dp), tint = Mist); Spacer(Modifier.width(10.dp))
                         Box(Modifier.weight(1f)) {
@@ -150,7 +150,7 @@ object Pick {
                 }
             }
             items(shown, key = { it.id }) { d -> DocCard(d, act, Modifier.animateItem(placementSpec = spring(.75f, 300f)), { if (Pick.on) Pick.toggle(d) else Nav.go(Scr.Docu(d, false)) }, snip[d], find, Pick.ids.indexOf(d.id).takeIf { Pick.on && it >= 0 }?.plus(1), { if (Pick.on) Pick.toggle(d) else Pick.start(listOf(d.id)) }) { menu = d } }
-            if (shown.isEmpty()) item(span = { GridItemSpan(2) }, key = "none") { Text(if (docs.isEmpty()) "ما فيش مستندات بعد. امسح أول ورقة وتلقاها هنا." else "ما فيش مستند بهذا الاسم", Modifier.fillMaxWidth().padding(top = 60.dp), color = Mist, textAlign = TextAlign.Center) }
+            if (shown.isEmpty()) item(span = { GridItemSpan(2) }, key = "none") { Text(if (docs.isEmpty()) "لا توجد مستندات بعد. امسح أول ورقة وستجدها هنا." else "لا يوجد مستند بهذا الاسم", Modifier.fillMaxWidth().padding(top = 60.dp), color = Mist, textAlign = TextAlign.Center) }
         }
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Night))).navigationBarsPadding().padding(20.dp, 26.dp, 20.dp, 18.dp)) {
             if (Pick.on) {
@@ -161,7 +161,7 @@ object Pick {
                     }
                     Row(Modifier.weight(1f).press(n > 0) { Share.open(Pick.docs()) }.height(60.dp).clip(RoundedCornerShape(20.dp)).background(if (n > 0) Beam else Raised), Arrangement.Center, Alignment.CenterVertically) {
                         Icon(Icons.Rounded.PictureAsPdf, null, Modifier.size(24.dp), tint = if (n > 0) Night else Mist); Spacer(Modifier.width(10.dp))
-                        Text(when { n == 0 -> "اختار مستندات"; n == 1 -> "احفظ ولا أرسل المستند"; else -> "اجمع ${pagesOf(n)} في PDF واحد" }, color = if (n > 0) Night else Mist, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(when { n == 0 -> "اختر مستندات"; n == 1 -> "احفظ المستند أو أرسله"; else -> "اجمع ${pagesOf(n)} في PDF واحد" }, color = if (n > 0) Night else Mist, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             } else Row(Modifier.press(onClick = scan).fillMaxWidth().height(60.dp).clip(RoundedCornerShape(20.dp)).background(Beam), Arrangement.Center, Alignment.CenterVertically) {
@@ -172,9 +172,9 @@ object Pick {
         if (askDel) BackHandler { askDel = false }
         Shade(askDel, { askDel = false }) {
             val n = Pick.ids.size
-            Text(if (n == 1) "نحذف «${Pick.docs().firstOrNull()?.shownTitle ?: ""}»؟" else "نحذف ${pagesOf(n)}؟", fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Text("ينحذفوا من التطبيق نهائيا. النسخ اللي حفظتها في الهاتف تقعد مكانها.", color = Mist)
-            WideButton(if (n == 1) "حذف المستند" else "احذف ${pagesOf(n)}", Icons.Rounded.Delete, Modifier.fillMaxWidth()) { askDel = false; val k = Pick.deleteAll(); Nav.say(if (k == 1) "انحذف المستند" else "انحذفت ${pagesOf(k)}") }
+            Text(if (n == 1) "هل تريد حذف «${Pick.docs().firstOrNull()?.shownTitle ?: ""}»؟" else "هل تريد حذف ${pagesOf(n)}؟", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text("ستُحذف من التطبيق نهائيًا، وتبقى النسخ التي حفظتها في الهاتف في مكانها.", color = Mist)
+            WideButton(if (n == 1) "حذف المستند" else "احذف ${pagesOf(n)}", Icons.Rounded.Delete, Modifier.fillMaxWidth()) { askDel = false; val k = Pick.deleteAll(); Nav.say(if (k == 1) "تم حذف المستند" else "تم حذف ${pagesOf(k)}") }
             WideButton("رجوع", null, Modifier.fillMaxWidth(), primary = false) { askDel = false }
         }
     }
@@ -182,7 +182,7 @@ object Pick {
 
 @Composable private fun DocCard(d: Doc, act: Actions, modifier: Modifier, open: () -> Unit, snippet: String?, q: String, order: Int? = null, long: () -> Unit = {}, more: () -> Unit) {
     Column(modifier) {
-        Box(Modifier.press(long, open).fillMaxWidth().aspectRatio(.74f).padding(top = 6.dp).semantics { if (Pick.on) contentDescription = (if (order != null) "مختار $order: " else "اختار: ") + d.shownTitle }) {
+        Box(Modifier.press(long, open).fillMaxWidth().aspectRatio(.74f).padding(top = 6.dp).semantics { if (Pick.on) contentDescription = (if (order != null) "مختار $order: " else "اختر: ") + d.shownTitle }) {
             for (i in minOf(d.pages.size - 1, 2) downTo 1) Box(Modifier.fillMaxSize().graphicsLayer { rotationZ = if (i == 1) -3.2f else 3.4f; scaleX = .96f; scaleY = .96f }.clip(RoundedCornerShape(8.dp)).background(if (i == 1) Color(0xFFC6D5E8) else Color(0xFF8FA8C8)))
             d.pages.firstOrNull()?.let { Sheet(it, 420, Modifier.fillMaxSize().shadow(10.dp, RoundedCornerShape(8.dp)), 8.dp) }
             if (order != null) Box(Modifier.fillMaxSize().border(4.dp, Beam, RoundedCornerShape(8.dp)))
@@ -210,10 +210,10 @@ object Pick {
     if (doc != null) androidx.activity.compose.BackHandler { close() }
     Shade(doc != null, close) {
         val d = last ?: return@Shade
-        Text(if (sure) "نحذف «${d.shownTitle}»؟" else "اسم المستند", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        Text(if (sure) "هل تريد حذف «${d.shownTitle}»؟" else "اسم المستند", fontSize = 19.sp, fontWeight = FontWeight.Bold)
         if (sure) {
-            Text("ينحذف من التطبيق نهائيا. النسخ اللي حفظتها في الهاتف تقعد مكانها.", color = Mist)
-            WideButton("حذف المستند", Icons.Rounded.Delete, Modifier.fillMaxWidth()) { close(); Store.delete(d); Nav.say("انحذف المستند") }
+            Text("سيُحذف من التطبيق نهائيًا، وتبقى النسخ التي حفظتها في الهاتف في مكانها.", color = Mist)
+            WideButton("حذف المستند", Icons.Rounded.Delete, Modifier.fillMaxWidth()) { close(); Store.delete(d); Nav.say("تم حذف المستند") }
             WideButton("رجوع", null, Modifier.fillMaxWidth(), primary = false) { sure = false }
         } else {
             if (d.suggestions.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -222,7 +222,7 @@ object Pick {
             }
             NameField(name, false) { name = it }
             WideButton("حفظ الاسم", Icons.Rounded.Check, Modifier.fillMaxWidth(), enabled = name.isNotBlank()) { d.title = name.trim(); d.autoTitle = false; Store.save(d); close() }
-            WideButton("نقل لمستنداتي الخاصة", Icons.Rounded.Lock, Modifier.fillMaxWidth(), primary = false) { val n = Vault.move(d, true); close(); Nav.say(if (n == null) "استنى لين تكمل معالجة الصفحات" else "انتقل لمستنداتي الخاصة، ومقفول ببصمتك", n == null) }
+            WideButton("نقل إلى مستنداتي الخاصة", Icons.Rounded.Lock, Modifier.fillMaxWidth(), primary = false) { val n = Vault.move(d, true); close(); Nav.say(if (n == null) "انتظر حتى تكتمل معالجة الصفحات" else "نُقل إلى مستنداتي الخاصة، وهو مقفل ببصمتك", n == null) }
             WideButton("حذف المستند", Icons.Rounded.Delete, Modifier.fillMaxWidth(), primary = false) { sure = true }
         }
     }
@@ -230,7 +230,7 @@ object Pick {
 
 @Composable fun NameField(value: String, naming: Boolean, field: Modifier = Modifier, onChange: (String) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(16.dp)).background(Raised).then(if (naming) Modifier.sweep() else Modifier).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        BasicTextField(if (naming) "نقرا في الموضوع…" else value, { if (!naming) onChange(it.replace("\n", " ").take(80)) }, Modifier.weight(1f).then(field).semantics { contentDescription = "عنوان المستند" }, readOnly = naming, maxLines = 2, textStyle = TextStyle(fontFamily = Tajawal, color = if (naming) Mist else Paper, fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold), cursorBrush = SolidColor(Beam))
+        BasicTextField(if (naming) "جارٍ قراءة الموضوع…" else value, { if (!naming) onChange(it.replace("\n", " ").take(80)) }, Modifier.weight(1f).then(field).semantics { contentDescription = "عنوان المستند" }, readOnly = naming, maxLines = 2, textStyle = TextStyle(fontFamily = Tajawal, color = if (naming) Mist else Paper, fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold), cursorBrush = SolidColor(Beam))
         Spacer(Modifier.width(10.dp)); Icon(Icons.Rounded.Edit, null, Modifier.size(20.dp), tint = Mist)
     }
 }
@@ -241,15 +241,15 @@ object Pick {
         Row(verticalAlignment = Alignment.CenterVertically) { RoundIcon(Icons.Rounded.ArrowForward, "رجوع") { Nav.pop() }; Spacer(Modifier.width(14.dp)); Text("الإعدادات", fontSize = 26.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold) }
         Text("الكاميرا", Modifier.padding(top = 22.dp, start = 4.dp), color = Beam, fontWeight = FontWeight.Bold, fontSize = 15.sp)
         Column(Modifier.padding(top = 8.dp).clip(RoundedCornerShape(22.dp)).background(Deep).padding(horizontal = 18.dp, vertical = 8.dp)) {
-            SettingRow("زر «تلقائي / يدوي» في الكاميرا", "الزر يبان تحت جنب زر التصوير. في اليدوي ما يصوّر إلا لما تضغط.", Prefs.modeBtn) { Prefs.modeBtn = !Prefs.modeBtn }
+            SettingRow("زر «تلقائي / يدوي» في الكاميرا", "يظهر الزر في الأسفل بجانب زر التصوير. في الوضع اليدوي لا يصوّر إلا عندما تضغط.", Prefs.modeBtn) { Prefs.modeBtn = !Prefs.modeBtn }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Raised))
-            SettingRow("وقف بعد كل صورة واسألني", "بعد كل صورة: «صفحة ثانية» ولا «إنهاء»، باش ما يصوّرش نفس الورقة مرتين.", Prefs.askEach) { Prefs.askEach = !Prefs.askEach }
+            SettingRow("توقّف بعد كل صورة واسألني", "بعد كل صورة: «صفحة ثانية» أو «إنهاء»، حتى لا يصوّر الورقة نفسها مرتين.", Prefs.askEach) { Prefs.askEach = !Prefs.askEach }
         }
         Column(Modifier.padding(top = 16.dp).clip(RoundedCornerShape(22.dp)).background(Deep).padding(horizontal = 18.dp, vertical = 8.dp)) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).press { Prefs.outlook = !Prefs.outlook }.semantics(mergeDescendants = true) { contentDescription = "إرسال مباشر لأوتلوك" ; stateDescription = if (Prefs.outlook) "مفعّل" else "طافي" }, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).press { Prefs.outlook = !Prefs.outlook }.semantics(mergeDescendants = true) { contentDescription = "إرسال مباشر لأوتلوك" ; stateDescription = if (Prefs.outlook) "مفعّل" else "متوقف" }, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("إرسال مباشر لأوتلوك", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text(if (has) "زر يفتح رسالة جديدة فيها الملف مرفق، والموضوع اسم المستند" else "أوتلوك مش مثبّت في الهاتف، فالزر ما يطلعش حتى لو التفعيل شغّال", color = Mist, fontSize = 14.sp, lineHeight = 20.sp)
+                    Text(if (has) "زر يفتح رسالة جديدة مرفقًا بها الملف، وموضوعها اسم المستند" else "أوتلوك غير مثبّت في الهاتف، لذا لا يظهر الزر حتى لو كان مفعّلًا", color = Mist, fontSize = 14.sp, lineHeight = 20.sp)
                 }
                 Spacer(Modifier.width(12.dp)); Switch(Prefs.outlook)
             }
@@ -271,7 +271,7 @@ object Pick {
 }
 
 @Composable private fun SettingRow(title: String, sub: String, on: Boolean, toggle: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 76.dp).press(onClick = toggle).semantics(mergeDescendants = true) { contentDescription = title; stateDescription = if (on) "شغّال" else "طافي" }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 76.dp).press(onClick = toggle).semantics(mergeDescendants = true) { contentDescription = title; stateDescription = if (on) "مفعّل" else "متوقف" }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) { Text(title, fontWeight = FontWeight.Bold, fontSize = 17.sp); Text(sub, color = Mist, fontSize = 14.sp, lineHeight = 20.sp) }
         Spacer(Modifier.width(12.dp)); Switch(on)
     }

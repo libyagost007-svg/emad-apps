@@ -80,14 +80,14 @@ class ScenarioTest {
         fun refuse(what: String) { assertNotNull(what, dev.wait(Until.findObject(By.res(deny)), 15000)); Thread.sleep(700) // الطلب يكمّل ظهوره قبل الضغط
             repeat(4) { dev.findObject(By.res(deny))?.click(); if (dev.wait(Until.gone(By.res(deny)), 2500)) return }; shot("stuck"); fail("زر الرفض ما اشتغلش") }
         refuse("طلب إذن الكاميرا ظهر"); Thread.sleep(1200); shot("denied1")
-        assertNotNull("رسالة الإذن تظهر بعد الرفض", find("ناسخ محتاج إذن الكاميرا", 6000))
+        assertNotNull("رسالة الإذن تظهر بعد الرفض", find("يحتاج ناسخ إلى إذن الكاميرا", 6000))
         assertNotNull("بعد الرفض الأول يقدر يطلبه من التطبيق", find("اسمح بالكاميرا", 6000))
         tap("اسمح بالكاميرا"); refuse("الطلب يرجع يظهر"); Thread.sleep(1200); shot("denied2")
         assertNotNull("بعد الرفض الثاني: زر إعدادات التطبيق", find("افتح إعدادات التطبيق", 6000))
         // سمح من الإعدادات ورجع: الكاميرا تشتغل على طول
         sh("pm grant ${c.packageName} android.permission.CAMERA"); dev.pressHome(); Thread.sleep(1500)
         c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(3000); shot("granted")
-        assertNull("رسالة الإذن راحت بعد ما سمح", dev.findObject(By.textContains("ناسخ محتاج إذن الكاميرا")))
+        assertNull("رسالة الإذن راحت بعد ما سمح", dev.findObject(By.textContains("يحتاج ناسخ إلى إذن الكاميرا")))
         tap("إغلاق"); Thread.sleep(1200); shot("closed")
         assertEquals("ما انضافش مستند فاضي", before, Store.docs.size); assertEquals("ما قعدش مجلد فاضي", dirs, File(c.filesDir, "docs").list()!!.size)
         assertTrue("رجع للشاشة الأولى", dev.hasObject(By.text("مسح مستند")))
@@ -223,7 +223,7 @@ class ScenarioTest {
     @Test fun s15_badFilesInTools() = scenario("s15", "أدوات الملفات: PDF خربان، صورة بلا كتابة") {
         launch()
         val bad = inShare("bad.pdf", "%PDF-1.4 garbage".toByteArray() + ByteArray(3000) { it.toByte() })
-        val m = runCatching { Tools.pageCount(uri(bad)) }.exceptionOrNull()?.message; note("bad pdf -> $m"); assertEquals("الملف مش PDF سليم", m)
+        val m = runCatching { Tools.pageCount(uri(bad)) }.exceptionOrNull()?.message; note("bad pdf -> $m"); assertEquals("الملف ليس PDF سليمًا", m)
         val empty = inShare("empty.pdf", ByteArray(0)); val m2 = runCatching { Tools.pageCount(uri(empty)) }.exceptionOrNull()?.message; note("empty -> $m2"); assertNotNull(m2); assertTrue(m2!!.any { it in 'ء'..'ي' })
         val white = File(File(c.cacheDir, "share"), "white.jpg"); Bitmap.createBitmap(1200, 1600, Bitmap.Config.ARGB_8888).apply { eraseColor(-1) }.let { b -> white.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 90, it) } }
         val t = run("قراءة") { Tools.read(uri(white)) { _, _ -> } }; note("blank text='${t.take(40)}'"); assertTrue("ورقة بيضاء: ما فيش نص وما فيش طيحة", t.isBlank())
@@ -309,10 +309,10 @@ class ScenarioTest {
         note("suggestions=${d.suggestions} title='${d.title}'")
         assertTrue("ما فيش عنوان تلقائي", d.title.isBlank() && d.autoTitle); assertTrue("الاسم قبل الاختيار بالتاريخ", d.shownTitle.startsWith("مستند "))
         assertTrue("الموضوع من ضمن الاقتراحات", d.suggestions.any { it.contains("إجازة") }); assertTrue("آخر اقتراح بالتاريخ", d.suggestions.last().startsWith("مستند "))
-        main { Store.keep(d); Nav.go(Scr.Docu(d, false)) }; assertNotNull("بطاقة الاقتراحات", find("اختار عنوان للمستند")); shot("pick")
+        main { Store.keep(d); Nav.go(Scr.Docu(d, false)) }; assertNotNull("بطاقة الاقتراحات", find("اختر عنوانًا للمستند")); shot("pick")
         val second = d.suggestions.getOrElse(1) { d.suggestions[0] }; tapText(second); Thread.sleep(900)
-        assertEquals("اختار الاقتراح", second, d.title); assertFalse(d.autoTitle); assertTrue("البطاقة تسكرت", dev.wait(Until.gone(By.text("اختار عنوان للمستند")), 4000) == true); shot("picked")
-        tap("عناوين مقترحة"); assertNotNull(find("اختار عنوان للمستند")); tap("اكتب عنوان بنفسك"); Thread.sleep(800); shot("edit")
+        assertEquals("اختار الاقتراح", second, d.title); assertFalse(d.autoTitle); assertTrue("البطاقة تسكرت", dev.wait(Until.gone(By.text("اختر عنوانًا للمستند")), 4000) == true); shot("picked")
+        tap("عناوين مقترحة"); assertNotNull(find("اختر عنوانًا للمستند")); tap("اكتب عنوانًا بنفسك"); Thread.sleep(800); shot("edit")
         val field = dev.wait(Until.findObject(By.clazz("android.widget.EditText")), 5000); assertNotNull("خانة الكتابة", field)
         assertTrue("الخانة جاهزة للكتابة", field!!.isFocused); field.text = "طلب إجازة عماد"; Thread.sleep(800); note("typed title=${d.title}"); assertEquals("طلب إجازة عماد", d.title)
         val f = run("PDF") { Engine.pdf(d) }; assertEquals("طلب إجازة عماد.pdf", f.name)
@@ -336,17 +336,17 @@ class ScenarioTest {
         val before = downloads(); run("حفظ الصور") { Engine.saveFiles(imgs) }; val after = downloads(); note("downloads $before -> $after"); assertEquals(before + 2, after)
     }
 
-    @Test fun s25_shareSheet() = scenario("s25", "يضغط مشاركة: يختار صور، ويحفظ في التلفون من نفس النافذة") {
+    @Test fun s25_shareSheet() = scenario("s25", "يضغط مشاركة: يختار صور، ويحفظ في الهاتف من نفس النافذة") {
         launch(); val d = docOf("p5.jpg", "p6.jpg"); main { d.title = "طلب للمشاركة"; d.autoTitle = false; Store.keep(d); Nav.go(Scr.Docu(d, false)) }; Thread.sleep(1500)
-        tapText("مشاركة"); assertNotNull("نافذة الإرسال", find("احفظ ولا أرسل")); shot("sheet")
+        tapText("مشاركة"); assertNotNull("نافذة الإرسال", find("احفظ أو أرسل")); shot("sheet")
         val found = Share.resolve(c, false, false).map { it.t.label }; note("apps on emulator: $found")
-        assertNotNull(find("حفظ في التلفون")); assertNotNull(find("المزيد"))
+        assertNotNull(find("حفظ في الهاتف")); assertNotNull(find("المزيد"))
         tap("صور (2)"); Thread.sleep(400); assertTrue("اختار صور", Prefs.images); shot("images")
-        val before = downloads(); tap("حفظ في التلفون"); until(60000, "الحفظ") { downloads() >= before + 2 }; Thread.sleep(800)
+        val before = downloads(); tap("حفظ في الهاتف"); until(60000, "الحفظ") { downloads() >= before + 2 }; Thread.sleep(800)
         assertNull("النافذة تسكرت", Share.docs); note("saved images: ${downloads() - before}")
         assertNotNull("شريط الحفظ فيه «فتح الملف»", find("فتح الملف")); tapText("إخفاء"); Thread.sleep(600)
         // رجوع يسكّر النافذة بس، ما يطلعش من المستند
-        tapText("مشاركة"); assertNotNull(find("احفظ ولا أرسل")); dev.pressBack(); Thread.sleep(800); assertNull(Share.docs); assertTrue(Nav.stack.last() is Scr.Docu)
+        tapText("مشاركة"); assertNotNull(find("احفظ أو أرسل")); dev.pressBack(); Thread.sleep(800); assertNull(Share.docs); assertTrue(Nav.stack.last() is Scr.Docu)
         // الإرسال المباشر: النية فيها الملفات والموضوع
         val files = run("ملفات") { Engine.export(listOf(d), true) }; val i = Engine.sendIntent(files, d.shownTitle)
         assertEquals(android.content.Intent.ACTION_SEND_MULTIPLE, i.action); assertEquals(2, i.clipData!!.itemCount); assertEquals("طلب للمشاركة", i.getStringExtra(android.content.Intent.EXTRA_SUBJECT))
@@ -356,13 +356,13 @@ class ScenarioTest {
 
     @Test fun s26_libraryMerge() = scenario("s26", "يختار مستندين من المكتبة بالترتيب ويجمعهم في PDF واحد") {
         launch(); val a = docOf("p5.jpg"); val b = docOf("p2.jpg"); main { a.title = "الأول للجمع"; a.autoTitle = false; b.title = "الثاني للجمع"; b.autoTitle = false; Store.keep(a); Store.keep(b); Nav.go(Scr.Library) }; Thread.sleep(1500)
-        tap("اختار عدة مستندات"); Thread.sleep(600); shot("pick_mode")
+        tap("اختر عدة مستندات"); Thread.sleep(600); shot("pick_mode")
         // يضغط على صورة المستند اللي فوق عنوانه
         fun card(t: String) { val r = dev.wait(Until.findObject(By.text(t)), 6000)!!.visibleBounds; dev.click(r.centerX(), r.top - 160); Thread.sleep(700) }
         card("الثاني للجمع"); card("الأول للجمع"); shot("picked")
         assertEquals("الترتيب بترتيب الاختيار", listOf(b.id, a.id), Pick.ids.toList())
         tap("اجمع مستندان في PDF واحد"); assertNotNull(find("في ملف واحد")); assertFalse(Prefs.images); shot("sheet")
-        val before = downloads(); tap("حفظ في التلفون"); until(60000, "الحفظ") { downloads() > before }
+        val before = downloads(); tap("حفظ في الهاتف"); until(60000, "الحفظ") { downloads() > before }
         val pdf = run("PDF") { Engine.pdfOf(Pick.docs()) }; val raw = pdf.readBytes().toString(Charsets.ISO_8859_1)
         val first = raw.indexOf("/Title<FEFF" + "الثاني للجمع".map { String.format("%04X", it.code) }.joinToString("")); assertTrue("فهرس بترتيب الاختيار", first > 0)
         dev.pressBack(); Thread.sleep(600); assertFalse("رجوع يلغي الاختيار", Pick.on)
@@ -370,7 +370,7 @@ class ScenarioTest {
 
     @Test fun s27_cameraMultiDocs() = scenario("s27", "يختار «عدة مستندات» في الكاميرا: يصوّر مستند، يضغط مستند جديد، يصوّر الثاني، وينهي") {
         CamTest.photo = photo("p5.jpg"); launch(); val before = Store.docs.size
-        tap("مسح مستند"); Thread.sleep(1200); tapText("عدة مستندات"); Thread.sleep(500); assertTrue("اختار عدة مستندات", Prefs.multi)
+        tap("مسح مستند"); Thread.sleep(1200); tapText("عدة مستندات"); Thread.sleep(500); assertTrue("اختر عدة مستندات", Prefs.multi)
         until(30000, "الأول ما انلقطش") { Store.docs.size > before }; val first = Store.docs[0]; Thread.sleep(1500)
         tapText("مستند جديد"); Thread.sleep(600); shot("new_doc"); assertNotNull(find("المستند 2"))
         Thread.sleep(2500); assertEquals("آخر ورقة من المستند الأول (لسا تحت الكاميرا) ما تنلقطش في الجديد", before + 1, Store.docs.size); assertEquals(1, first.pages.size)
@@ -428,7 +428,7 @@ class ScenarioTest {
         assertEquals(0, it.kind); assertEquals(day(2027, 1, 14), it.day); assertEquals("رخصة السيارة", it.name); assertTrue("الصورة محفوظة", it.photo.length() > 10000)
         assertEquals("قبل شهر فات وقتها، ما تجيش توا", setOf("30"), it.sent)
         assertEquals("إذن التنبيهات", android.content.pm.PackageManager.PERMISSION_GRANTED, c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS))
-        assertNotNull("القائمة فيها الرخصة", find("رخصة السيارة")); assertNotNull("الباقي ظاهر", find("باقي"))
+        assertNotNull("القائمة فيها الرخصة", find("رخصة السيارة")); assertNotNull("الباقي ظاهر", find("متبقٍ"))
         val alarms = sh("dumpsys alarm"); assertTrue("التنبيه اليومي متسجل", alarms.contains(c.packageName)); note("alarm ok")
         // يسكّر التطبيق ويرجع: الوثيقة لسا موجودة
         val saved = java.io.File(Muhla.dir, "items.json").readText(); assertTrue(saved.contains("رخصة السيارة"))
@@ -446,7 +446,7 @@ class ScenarioTest {
         tapDesc("تاريخ الانتهاء"); val ok = dev.wait(Until.findObject(By.res("android:id/button1")), 6000); assertNotNull("التقويم انفتح", ok); shot("picker"); ok!!.click(); Thread.sleep(600)
         tapR("حفظ التعديل"); Thread.sleep(800)
         assertEquals("جواز سفري", it.name); assertEquals("التاريخ ما تغيّرش", day(2031, 9, 3), it.day)
-        tapDesc("جواز سفري"); Thread.sleep(800); tapR("حذف من القائمة"); assertNotNull(find("نحذفوا")); shot("confirm"); tapText("احذف"); Thread.sleep(800)
+        tapDesc("جواز سفري"); Thread.sleep(800); tapR("حذف من القائمة"); assertNotNull(find("هل تريد حذف")); shot("confirm"); tapText("احذف"); Thread.sleep(800)
         assertTrue("انحذف", Muhla.items.isEmpty()); assertFalse("صورته انمسحت", it.photo.exists()); assertTrue(home())
     }
 
@@ -454,7 +454,7 @@ class ScenarioTest {
         sh("pm grant ${c.packageName} android.permission.POST_NOTIFICATIONS")
         launch(); tapDesc("تبويب صلاحية وثائق"); CamTest.photo = photo("x3.jpg"); tap("صوّر وثيقة جديدة")
         waitRead(); shot("read")
-        assertNotNull("النوع: تأمين", desc("نوع: تأمين، مختار")); assertNotNull("آخر المدة", find("28 / 02 / 2027")); assertNotNull(find("تأمين السيارة")); assertNull("متأكد من التاريخ", dev.findObject(By.textContains("مش متأكد")))
+        assertNotNull("النوع: تأمين", desc("نوع: تأمين، مختار")); assertNotNull("آخر المدة", find("28 / 02 / 2027")); assertNotNull(find("تأمين السيارة")); assertNull("متأكد من التاريخ", dev.findObject(By.textContains("لست متأكدًا")))
         tapR("حفظ وتنبيه"); until(8000, "رجع للقائمة") { home() && Tabs.cur == 1 }
         assertEquals(day(2027, 2, 28), Muhla.items.single().day)
     }
@@ -462,7 +462,7 @@ class ScenarioTest {
     @Test fun s32_muhlaNoDate() = scenario("s32", "يصوّر بطاقة ما فيهاش تاريخ: التطبيق يقوله، وهو يحدد التاريخ من التقويم") {
         sh("pm grant ${c.packageName} android.permission.POST_NOTIFICATIONS")
         launch(); tapDesc("تبويب صلاحية وثائق"); CamTest.photo = photo("c1.jpg"); tap("صوّر وثيقة جديدة")
-        waitRead(); assertNotNull("يقوله ما لقاش", find("ما لقيتش تاريخ الانتهاء")); shot("nodate")
+        waitRead(); assertNotNull("يقوله ما لقاش", find("لم أجد تاريخ الانتهاء")); shot("nodate")
         tapR("حفظ وتنبيه"); Thread.sleep(800); assertTrue("ما ينحفظش بلا تاريخ", Muhla.items.isEmpty())
         tapDesc("تاريخ الانتهاء"); val ok = dev.wait(Until.findObject(By.res("android:id/button1")), 6000); assertNotNull("التقويم", ok); ok!!.click(); Thread.sleep(700); shot("picked")
         tapR("حفظ وتنبيه"); until(8000, "انحفظ") { Muhla.items.size == 1 }
@@ -493,9 +493,9 @@ class ScenarioTest {
     }
 
     @Test fun s34_kartArabic() = scenario("s34", "يصوّر كرت محاسب عربي، يصلّح الاسم، ويحفظه في الأسماء") {
-        launch(); tapDesc("تبويب كَرت"); shot("tab"); CamTest.photo = photo("k1.jpg"); tapText("صوّر كرت")
+        launch(); tapDesc("تبويب كَرت"); shot("tab"); CamTest.photo = photo("k1.jpg"); tapText("صوّر كرتًا")
         waitRead(); shot("read")
-        assertNotNull("الجوال", find("+218 91 234 5678")); assertNotNull("الإيميل", find("info@example.ly")); note("name shown: ${dev.findObject(By.desc("الاسم"))?.text}")
+        assertNotNull("الجوال", find("+218 91 234 5678")); assertNotNull("البريد الإلكتروني", find("info@example.ly")); note("name shown: ${dev.findObject(By.desc("الاسم"))?.text}")
         val f = dev.wait(Until.findObject(By.desc("الاسم")), 6000)!!; f.text = "أحمد المصراتي"; Thread.sleep(500)
         tapR("حفظ في الأسماء")
         until(15000, "تطبيق الأسماء انفتح") { dev.currentPackageName != c.packageName }; Thread.sleep(2500); shot("contacts"); note("opened ${dev.currentPackageName}")
@@ -506,14 +506,14 @@ class ScenarioTest {
     }
 
     @Test fun s35_kartEnglish() = scenario("s35", "كرت إنجليزي: الاسم والوظيفة والشركة ورقمين والإيميل والموقع") {
-        launch(); tapDesc("تبويب كَرت"); CamTest.photo = photo("k2.jpg"); tapText("صوّر كرت")
+        launch(); tapDesc("تبويب كَرت"); CamTest.photo = photo("k2.jpg"); tapText("صوّر كرتًا")
         waitRead(); shot("read")
         assertNotNull(find("Sara Ben Ali")); assertNotNull(find("Sales Manager")); assertNotNull(find("TRADING")); assertNotNull(find("+218 92 765 4321")); assertNotNull(find("sara@example.ly")); assertNotNull(find("www.example.ly"))
         dev.pressBack(); Thread.sleep(800); assertTrue("رجع بلا حفظ", home() && Kart.cards.isEmpty() && Snaps.lines == null)
     }
 
     @Test fun s36_kartShopSign() = scenario("s36", "لافتة صيدلية على حيط: يضغط الزر، والاسم والرقمين ينقروا") {
-        launch(); tapDesc("تبويب كَرت"); CamTest.photo = photo("k3.jpg"); tapText("صوّر كرت"); Thread.sleep(4000)
+        launch(); tapDesc("تبويب كَرت"); CamTest.photo = photo("k3.jpg"); tapText("صوّر كرتًا"); Thread.sleep(4000)
         if (Snaps.lines == null && Nav.stack.last() is Scr.Cam) tapDesc("التقاط")
         waitRead(); shot("read")
         assertNotNull("اسم المحل", find("صيدلية")); assertNotNull("الرقم الأول", find("092 555 6677")); assertNotNull("الرقم الثاني", find("091 444 3322"))
@@ -526,7 +526,7 @@ class ScenarioTest {
         // مكتبة فيها بس المستندات الثلاثة، باش يبانوا كلهم في الشاشة
         launch(); main { Store.docs.toList().forEach { Store.delete(it) } }; val k = docOf("p5.jpg"); val b = docOf("p2.jpg"); val a = docOf("p5.jpg") // الأحدث فوق
         main { a.title = "قديم أول"; a.autoTitle = false; b.title = "قديم ثاني"; b.autoTitle = false; k.title = "يقعد"; k.autoTitle = false; Store.keep(a); Store.keep(b); Store.keep(k); Nav.go(Scr.Library) }; Thread.sleep(1500)
-        assertNotNull("تلميح الضغط المطوّل", find("اضغط مطوّل"))
+        assertNotNull("تلميح الضغط المطوّل", find("اضغط مطوّلًا"))
         fun cardAt(t: String): android.graphics.Rect { val r = dev.wait(Until.findObject(By.text(t)), 6000)!!.visibleBounds; return android.graphics.Rect(r.centerX(), r.top - 160, 0, 0) }
         val ra = cardAt("قديم أول"); dev.swipe(ra.left, ra.top, ra.left, ra.top, 220); Thread.sleep(900); shot("long")
         assertTrue("الضغط المطوّل يفتح الاختيار", Pick.on); assertEquals(listOf(a.id), Pick.ids.toList())
@@ -534,7 +534,7 @@ class ScenarioTest {
         assertEquals(listOf(a.id, b.id), Pick.ids.toList())
         // يغيّر رايه في واحد ويرجعه
         dev.click(rb.left, rb.top); Thread.sleep(600); assertEquals(listOf(a.id), Pick.ids.toList()); dev.click(rb.left, rb.top); Thread.sleep(600)
-        tapDesc("احذف المختارة"); Thread.sleep(800); shot("ask"); assertNotNull(find("نحذف مستندان"))
+        tapDesc("احذف المختارة"); Thread.sleep(800); shot("ask"); assertNotNull(find("هل تريد حذف مستندان"))
         // رجوع من التأكيد: ما ينحذف شي والاختيار يقعد
         dev.pressBack(); Thread.sleep(700); assertTrue(Pick.on); assertEquals(3, Store.docs.count { it.id in setOf(a.id, b.id, k.id) })
         tapDesc("احذف المختارة"); Thread.sleep(800); tapText("احذف مستندان"); Thread.sleep(1500); shot("done")
@@ -621,19 +621,19 @@ class ScenarioTest {
         var moved: Doc? = null; main { moved = Vault.move(d, true) }; val v = moved!!
         assertTrue("طلع من المكتبة", Store.docs.none { it.id == d.id }); assertTrue(Vault.docs.contains(v)); assertEquals("رخصة السيارة في السيارة", "السيارة", v.category)
         main { Nav.home(); Tabs.cur = 3 }; Thread.sleep(800); assertNotNull("مقفولة أول", find("افتح ببصمتك"))
-        tapText("افتح"); until(8000, "بلا قفل للتلفون تنفتح") { Vault.unlocked }; assertTrue(Vault.noLock); assertNotNull("ينبهه يحط قفل", find("ما عليهش قفل")); shot("nolock")
+        tapText("افتح"); until(8000, "بلا قفل للتلفون تنفتح") { Vault.unlocked }; assertTrue(Vault.noLock); assertNotNull("ينبهه يحط قفل", find("لا يوجد قفل على الهاتف")); shot("nolock")
         tapDesc("خاص: رخصة السيارة"); Thread.sleep(1200); shot("doc")
-        reveal("نبهني قبل ما تنتهي"); tapDesc("نبهني قبل ما تنتهي"); until(8000, "انربطت") { v.due != null }
+        reveal("نبّهني قبل انتهائها"); tapDesc("نبّهني قبل انتهائها"); until(8000, "انربطت") { v.due != null }
         val it = Muhla.items.single { x -> x.id == v.due }; assertEquals(java.time.LocalDate.of(2027, 1, 14).toEpochDay(), it.day); assertFalse("صورتها ما تتنسخش برا", it.photo.exists())
-        Thread.sleep(800); shot("linked"); reveal("رجّعه للمستندات العادية"); tap("رجّعه للمستندات العادية"); Thread.sleep(1000)
+        Thread.sleep(800); shot("linked"); reveal("أعده إلى المستندات العادية"); tap("أعده إلى المستندات العادية"); Thread.sleep(1000)
         assertTrue("رجعت للعادية", Store.docs.any { x -> x.id == d.id } && Vault.docs.isEmpty()); assertTrue("التنبيه انشال", Muhla.items.isEmpty())
     }
 
     @Test fun s39_vaultDriveBackup() = scenario("s39", "يشغّل النسخة المشفرة (يختار مكانها من نافذة الملفات)، تتحدث لحالها، ويرجّعها في «تلفون جديد» بكلمة السر") {
         launch(); val d = docOf("x2.jpg", "x3.jpg"); var v: Doc? = null; main { Store.keep(d); v = Vault.move(d, true) }; assertNotNull(v)
         main { Tabs.cur = 3; Vault.unlocked = true }; Thread.sleep(1000); reveal("شغّل النسخ على درايف"); shot("card"); tap("شغّل النسخ على درايف")
-        val p1 = dev.wait(Until.findObject(By.desc("كلمة السر")), 6000)!!; p1.text = "Emad-2027"; dev.findObject(By.desc("عاود كلمة السر")).text = "Emad-2027"; Thread.sleep(500); shot("password")
-        tapText("اختار مكانها في درايف"); Thread.sleep(3500); shot("picker"); note("picker pkg ${dev.currentPackageName}")
+        val p1 = dev.wait(Until.findObject(By.desc("كلمة السر")), 6000)!!; p1.text = "Emad-2027"; dev.findObject(By.desc("أعد كتابة كلمة السر")).text = "Emad-2027"; Thread.sleep(500); shot("password")
+        tapText("اختر مكانها في درايف"); Thread.sleep(3500); shot("picker"); note("picker pkg ${dev.currentPackageName}")
         val save = dev.wait(Until.findObject(By.text(Pattern.compile("(?i)save|حفظ"))), 10000) ?: dev.findObject(By.res("android:id/button1")); assertNotNull("زر الحفظ في نافذة الملفات", save); save.click()
         until(60000, "النسخة انكتبت") { Backup.last > 0 }; Thread.sleep(1500); shot("synced")
         assertTrue(Backup.on); assertEquals(1, Backup.count); val u = Backup.uri!!; note("uri $u")
@@ -645,14 +645,14 @@ class ScenarioTest {
         until(60000, "التحديث التلقائي") { Backup.last > first && Backup.count == 2 }; note("auto sync ok")
         // تلفون جديد: ما فيش مستندات ولا مفتاح، يرجّعها من نفس الملف
         main { Backup.stop(); Vault.clear() }; Thread.sleep(500)
-        val bad = runCatching { run("كلمة غلط") { Backup.restore(c, u, "غلط-123") } }.exceptionOrNull(); assertEquals("كلمة السر غلط", bad?.message)
+        val bad = runCatching { run("كلمة غلط") { Backup.restore(c, u, "غلط-123") } }.exceptionOrNull(); assertEquals("كلمة السر غير صحيحة", bad?.message)
         val n = run("الرجوع") { Backup.restore(c, u, "Emad-2027") }; assertEquals(2, n); assertEquals(2, Vault.docs.size); assertTrue(Backup.on)
         assertTrue("الصفحات رجعت سليمة", Vault.docs.all { x -> x.pages.isNotEmpty() && x.pages.all { p -> p.out().length() > 1000 } })
         main { Nav.home(); Tabs.cur = 3 }; Thread.sleep(1200); shot("restored")
         // نفس الملف مرة ثانية: ما يتكررش
         assertEquals(0, run("مرة ثانية") { Backup.restore(c, u, "Emad-2027") })
         // ملف مش نسخة
-        val junk = inShare("junk.nsk", ByteArray(500) { 7 }); assertEquals("هذا مش ملف نسخة من ناسخ", runCatching { run("ملف غلط") { Backup.restore(c, uri(junk), "x") } }.exceptionOrNull()?.message)
+        val junk = inShare("junk.nsk", ByteArray(500) { 7 }); assertEquals("هذا ليس ملف نسخة من ناسخ", runCatching { run("ملف غلط") { Backup.restore(c, uri(junk), "x") } }.exceptionOrNull()?.message)
     }
 
     // ===== 2.4: تحسين الألوان بلا ما يضيّع الحقول الرمادية، والتحكم في الالتقاط =====
@@ -684,39 +684,39 @@ class ScenarioTest {
         tap("وضع تلقائي"); until(20000, "رجع تلقائي وما صوّرش") { Store.docs.size > before + 1 }; assertTrue(Prefs.auto)
     }
 
-    @Test fun s45_askAfterEach() = scenario("s45", "«وقف بعد كل صورة واسألني»: تنلقط الورقة وتوقف الكاميرا تسأل، صفحة ثانية، يعاود الثانية، وإنهاء وحفظ") {
+    @Test fun s45_askAfterEach() = scenario("s45", "«توقّف بعد كل صورة واسألني»: تنلقط الورقة وتوقف الكاميرا تسأل، صفحة ثانية، يعاود الثانية، وإنهاء وحفظ") {
         Prefs.askEach = true; CamTest.photo = photo("p5.jpg"); launch(); val before = Store.docs.size
         tap("مسح مستند"); until(20000, "الأولى") { Store.docs.size > before }; val d = Store.docs[0]
-        assertNotNull("السؤال ظهر", find("انلقطت الصفحة 1", 8000)); shot("asked1")
+        assertNotNull("السؤال ظهر", find("تم التقاط الصفحة 1", 8000)); shot("asked1")
         CamTest.photo = photo("p2.jpg"); Thread.sleep(4000); assertEquals("الكاميرا واقفة وهي تستنى: حتى لو تبدلت الورقة ما تصوّرش", 1, d.pages.size)
-        tap("صوّر صفحة ثانية"); until(20000, "الثانية") { d.pages.size == 2 }; assertNotNull(find("انلقطت الصفحة 2", 8000)); shot("asked2")
-        val old = d.pages[1]; tap("عاود الصفحة"); Thread.sleep(300); assertFalse("الصورة القديمة انمسحت", d.pages.contains(old)); assertFalse(old.raw.exists() && old.out(false).exists())
-        until(20000, "عاود صوّر الثانية") { d.pages.size == 2 && d.pages[1] !== old }; Thread.sleep(1500) /* تأثير الالتقاط يكمّل وبعده يظهر السؤال */; dev.waitForIdle(1500); assertNotNull(find("انلقطت الصفحة 2", 8000)); shot("retaken")
-        dev.pressBack(); assertTrue("رجوع يسكّر السؤال بس", dev.wait(Until.gone(By.textContains("انلقطت الصفحة")), 4000)); assertTrue("الكاميرا مازالت مفتوحة", Nav.stack.last() is Scr.Cam)
+        tap("صوّر صفحة ثانية"); until(20000, "الثانية") { d.pages.size == 2 }; assertNotNull(find("تم التقاط الصفحة 2", 8000)); shot("asked2")
+        val old = d.pages[1]; tap("أعد الصفحة"); Thread.sleep(300); assertFalse("الصورة القديمة انمسحت", d.pages.contains(old)); assertFalse(old.raw.exists() && old.out(false).exists())
+        until(20000, "عاود صوّر الثانية") { d.pages.size == 2 && d.pages[1] !== old }; Thread.sleep(1500) /* تأثير الالتقاط يكمّل وبعده يظهر السؤال */; dev.waitForIdle(1500); assertNotNull(find("تم التقاط الصفحة 2", 8000)); shot("retaken")
+        dev.pressBack(); assertTrue("رجوع يسكّر السؤال بس", dev.wait(Until.gone(By.textContains("تم التقاط الصفحة")), 4000)); assertTrue("الكاميرا مازالت مفتوحة", Nav.stack.last() is Scr.Cam)
         Thread.sleep(3000); assertEquals("نفس الورقة ما تتعاودش بعد ما سكّر السؤال", 2, d.pages.size)
-        CamTest.photo = photo("p6.jpg"); until(20000, "الثالثة") { d.pages.size == 3 }; assertNotNull(find("انلقطت الصفحة 3", 8000))
+        CamTest.photo = photo("p6.jpg"); until(20000, "الثالثة") { d.pages.size == 3 }; assertNotNull(find("تم التقاط الصفحة 3", 8000))
         tap("إنهاء وحفظ"); Thread.sleep(1500); shot("saved"); assertTrue("فتح المستند", Nav.stack.last() is Scr.Docu); assertEquals(3, d.pages.size)
     }
 
     @Test fun s46_askMultiDocs() = scenario("s46", "عدة مستندات مع السؤال: يصوّر الأول، «مستند جديد» من السؤال، يصوّر الثاني، إنهاء وحفظ") {
         Prefs.askEach = true; Prefs.multi = true; CamTest.photo = photo("p5.jpg"); launch(); val before = Store.docs.size
-        tap("مسح مستند"); until(20000, "الأول") { Store.docs.size > before }; val first = Store.docs[0]; assertNotNull(find("انلقطت الصفحة 1", 8000)); shot("asked")
+        tap("مسح مستند"); until(20000, "الأول") { Store.docs.size > before }; val first = Store.docs[0]; assertNotNull(find("تم التقاط الصفحة 1", 8000)); shot("asked")
         tap("مستند جديد"); Thread.sleep(600); assertNotNull(find("المستند 2")); Thread.sleep(2500); assertEquals("الورقة القديمة ما تنلقطش في الجديد", before + 1, Store.docs.size)
-        CamTest.photo = photo("p2.jpg"); until(20000, "الثاني") { Store.docs.size > before + 1 }; val second = Store.docs[0]; assertNotNull(find("انلقطت الصفحة 1", 8000))
+        CamTest.photo = photo("p2.jpg"); until(20000, "الثاني") { Store.docs.size > before + 1 }; val second = Store.docs[0]; assertNotNull(find("تم التقاط الصفحة 1", 8000))
         tap("إنهاء وحفظ"); Thread.sleep(1500); shot("library"); assertTrue(Pick.on && Nav.stack.last() is Scr.Library); assertEquals(listOf(first.id, second.id), Pick.ids.toList())
         main { Pick.stop() }; Prefs.multi = false
     }
 
     @Test fun s47_cameraSwitches() = scenario("s47", "يطفي الخيارين من الإعدادات: زر تلقائي/يدوي يختفي، والكاميرا تكمّل تصوّر بلا ما تسأل. ولو سكّر التطبيق والسؤال مفتوح الصفحة تقعد") {
         Prefs.askEach = true; launch(); tap("الإعدادات"); Thread.sleep(600); shot("settings")
-        tap("زر «تلقائي / يدوي» في الكاميرا"); Thread.sleep(300); assertFalse(Prefs.modeBtn); tap("وقف بعد كل صورة واسألني"); Thread.sleep(300); assertFalse(Prefs.askEach); shot("off")
+        tap("زر «تلقائي / يدوي» في الكاميرا"); Thread.sleep(300); assertFalse(Prefs.modeBtn); tap("توقّف بعد كل صورة واسألني"); Thread.sleep(300); assertFalse(Prefs.askEach); shot("off")
         dev.pressBack(); Thread.sleep(600); CamTest.photo = photo("p5.jpg"); val before = Store.docs.size; tap("مسح مستند"); Thread.sleep(800)
         assertNull("زر الوضع مخفي", dev.findObject(By.desc("وضع يدوي"))); until(20000, "الأولى") { Store.docs.size > before }; val d = Store.docs[0]
-        assertFalse("بلا سؤال", dev.wait(Until.hasObject(By.textContains("انلقطت الصفحة")), 2000)); CamTest.photo = photo("p2.jpg"); until(20000, "الثانية وحدها") { d.pages.size == 2 }
+        assertFalse("بلا سؤال", dev.wait(Until.hasObject(By.textContains("تم التقاط الصفحة")), 2000)); CamTest.photo = photo("p2.jpg"); until(20000, "الثانية وحدها") { d.pages.size == 2 }
         dev.pressBack(); Thread.sleep(800)
         // يرجّعهم ويسكّر التطبيق والسؤال قدامه
-        tap("الإعدادات"); Thread.sleep(500); tap("زر «تلقائي / يدوي» في الكاميرا"); tap("وقف بعد كل صورة واسألني"); Thread.sleep(300); assertTrue(Prefs.modeBtn && Prefs.askEach); dev.pressBack(); Thread.sleep(600)
-        CamTest.photo = photo("p6.jpg"); val n = Store.docs.size; tap("مسح مستند"); until(20000, "انلقطت") { Store.docs.size > n }; val e = Store.docs[0]; assertNotNull(find("انلقطت الصفحة 1", 8000))
+        tap("الإعدادات"); Thread.sleep(500); tap("زر «تلقائي / يدوي» في الكاميرا"); tap("توقّف بعد كل صورة واسألني"); Thread.sleep(300); assertTrue(Prefs.modeBtn && Prefs.askEach); dev.pressBack(); Thread.sleep(600)
+        CamTest.photo = photo("p6.jpg"); val n = Store.docs.size; tap("مسح مستند"); until(20000, "انلقطت") { Store.docs.size > n }; val e = Store.docs[0]; assertNotNull(find("تم التقاط الصفحة 1", 8000))
         until(60000, "اتحفظت") { e.pages.all { it.done } }; dev.pressHome(); Thread.sleep(800); main { Store.init(c) }
         assertTrue("الصفحة اللي انلقطت قاعدة بعد ما سكّر", Store.docs.any { it.id == e.id && it.pages.size == 1 }); launch(); shot("reopen")
     }
@@ -754,14 +754,14 @@ class ScenarioTest {
         CamTest.photo = empty; launch(); val before = Store.docs.size
         tap("مسح مستند"); Thread.sleep(600); tapText("جواز"); Thread.sleep(300); CamTest.photo = photo("pp1.jpg"); until(20000, "الصورة") { Store.docs.size > before }; val d = Store.docs[0]; Thread.sleep(1500); tapText("إنهاء")
         assertTrue("وثيقة شخصية", d.personal); assertEquals("passport", d.paper); assertEquals("تبدأ على الماسح", Mode.SCAN, d.mode)
-        until(300000, "المعالجة") { d.pages.all { it.done } }; until(20000, "التجميع خلص") { find("ونجهّز ملف PDF", 500) == null }; Thread.sleep(800); shot("doc")
+        until(300000, "المعالجة") { d.pages.all { it.done } }; until(20000, "التجميع خلص") { find("وجارٍ تجهيز ملف PDF", 500) == null }; Thread.sleep(800); shot("doc")
         main { Nav.go(Scr.View(d, d.pages[0])) }; Thread.sleep(1200); shot("view"); assertNotNull("الدقة والحجم فوق", find("الدقة:")); assertNotNull("نقطة في البوصة لصفحة الجواز", find("نقطة في البوصة"))
         val v0 = d.pages[0].ver; tapText("ملوّن"); Thread.sleep(300); assertEquals(Mode.COLOR, d.mode)
         until(300000, "الصفحة تجهزت ملوّن") { d.pages[0].done && d.pages[0].ver != v0 }; Thread.sleep(1000); shot("view_color")
         val v1 = d.pages[0].ver; tapText("ممسوح ضوئيًا"); until(300000, "رجع للماسح") { d.mode == Mode.SCAN && d.pages[0].done && d.pages[0].ver != v1 }; Thread.sleep(1000); shot("view_scan")
         val w = d.pages[0].w; assertNotNull("الدقة الجديدة مكتوبة", find("الدقة: ${maxOf(w, d.pages[0].h)}") ?: find("$w ×") ?: find("× $w"))
         dev.pressBack(); Thread.sleep(700); shot("back")
-        assertTrue("رجع للمستند", Nav.stack.last() is Scr.Docu); assertFalse("بلا شاشة التجميع من جديد", dev.wait(Until.hasObject(By.textContains("ونجهّز ملف PDF")), 1500))
+        assertTrue("رجع للمستند", Nav.stack.last() is Scr.Docu); assertFalse("بلا شاشة التجميع من جديد", dev.wait(Until.hasObject(By.textContains("وجارٍ تجهيز ملف PDF")), 1500))
         // صفحة الـPDF بمقاس الجواز الحقيقي (125×88 ملم = 354×249 نقطة PDF)
         val pdf = run("PDF") { Engine.pdfOf(listOf(d)) }
         val (pw, ph) = android.os.ParcelFileDescriptor.open(pdf, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { android.graphics.pdf.PdfRenderer(it).use { r -> r.openPage(0).use { o -> o.width to o.height } } }

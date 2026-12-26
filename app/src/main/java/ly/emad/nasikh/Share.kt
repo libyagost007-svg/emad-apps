@@ -87,7 +87,7 @@ object Share {
             when (what) {
                 "save" -> { if (tree != null) Engine.saveFilesTo(tree, files) else Nav.saved = Engine.saveFiles(files); close()
                     if (tree != null) Nav.say("تم الحفظ في المجلد الذي اخترته") }
-                "more", "wa2" -> { close(); c.startActivity(Intent.createChooser(Engine.sendIntent(files, title), if (what == "wa2") "اختار واتساب الثاني" else title).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
+                "more", "wa2" -> { close(); c.startActivity(Intent.createChooser(Engine.sendIntent(files, title), if (what == "wa2") "اختر واتساب الثاني" else title).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
                 else -> { close(); val i = Engine.sendIntent(files, title); i.component = comp; runCatching { c.startActivity(i) }.onFailure { c.startActivity(Intent.createChooser(Engine.sendIntent(files, title), title)) } }
             }
         }
@@ -102,7 +102,7 @@ object Share {
     val found = remember(keep, Prefs.images) { Share.resolve(c, Prefs.images, Prefs.images && n > 1) }
     val tree = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { u: Uri? -> if (u != null && keep.isNotEmpty()) Share.act(c, keep, "save", null, u) }
     Shade(ds != null, { if (Share.busy == null) Share.close() }) {
-        Text(if (many) "احفظ ولا أرسل ${pagesOf(keep.size)} في ملف واحد" else "احفظ ولا أرسل «${keep.firstOrNull()?.shownTitle ?: ""}»", fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 27.sp)
+        Text(if (many) "احفظ أو أرسل ${pagesOf(keep.size)} في ملف واحد" else "احفظ أو أرسل «${keep.firstOrNull()?.shownTitle ?: ""}»", fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 27.sp)
         Row(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(16.dp)).background(Raised.copy(alpha = .7f)).padding(4.dp)) {
             listOf(false to (if (many) "PDF واحد" else "PDF"), true to "صور ($n)").forEach { (img, t) ->
                 val on = Prefs.images == img
@@ -111,9 +111,9 @@ object Share {
                 }
             }
         }
-        if (many && !Prefs.images) Text("كل مستند يبدأ من صفحة جديدة، وعنوانه يطلع في فهرس الملف", color = Mist, fontSize = 13.sp, lineHeight = 19.sp)
+        if (many && !Prefs.images) Text("يبدأ كل مستند من صفحة جديدة، ويظهر عنوانه في فهرس الملف", color = Mist, fontSize = 13.sp, lineHeight = 19.sp)
         val tiles = buildList<@Composable () -> Unit> {
-            add { Tile("حفظ في التلفون", null, Icons.Rounded.Download, Beam, Night, Share.busy == "save") { if (Build.VERSION.SDK_INT >= 29) Share.act(c, keep, "save", null) else tree.launch(null) } }
+            add { Tile("حفظ في الهاتف", null, Icons.Rounded.Download, Beam, Night, Share.busy == "save") { if (Build.VERSION.SDK_INT >= 29) Share.act(c, keep, "save", null) else tree.launch(null) } }
             found.forEach { f -> add { Tile(f.t.label, f.icon, null, Color(f.t.color), Color.White, Share.busy == f.t.id, badge = if (f.t.id == "wa2") "2" else null) { Share.act(c, keep, f.t.id, f.comp) } } }
             add { Tile("المزيد", null, Icons.Rounded.MoreHoriz, Raised, Paper, Share.busy == "more") { Share.act(c, keep, "more", null) } }
         }

@@ -90,7 +90,7 @@ class Actions(val save: (Doc) -> Unit, val share: (Doc) -> Unit, val working: St
     val c = LocalContext.current; var working by remember { mutableStateOf<String?>(null) }; var pending by remember { mutableStateOf<Doc?>(null) }
     val scope = Engine.scope
     fun run(tag: String, f: suspend () -> Unit) { if (working != null) return; working = tag; scope.launchSafe({ working = null }) { f() } }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { u: Uri? -> val d = pending; pending = null; if (u != null && d != null) run("save" + d.id) { Engine.copyTo(d, u); Nav.say("انحفظ الملف") } }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { u: Uri? -> val d = pending; pending = null; if (u != null && d != null) run("save" + d.id) { Engine.copyTo(d, u); Nav.say("تم حفظ الملف") } }
     fun save(d: Doc) { if (Build.VERSION.SDK_INT >= 29) run("save" + d.id) { val im = Prefs.images; val fs = Engine.export(listOf(d), im); Nav.saved = Engine.saveFiles(fs) } else { pending = d; pick.launch(Namer.clean(d.shownTitle) + ".pdf") }  }
     return Actions(
         save = { d -> if (Vault.owns(d)) auth("احفظ المستند الخاص") { save(d) } else save(d) },
@@ -98,7 +98,7 @@ class Actions(val save: (Doc) -> Unit, val share: (Doc) -> Unit, val working: St
 }
 
 fun CoroutineScope.launchSafe(end: () -> Unit, f: suspend () -> Unit) = launch {
-    try { f() } catch (e: CancellationException) { throw e } catch (e: Throwable) { android.util.Log.e("nasikh", "action", e); Nav.say(e.message?.takeIf { m -> m.any { it in 'ء'..'ي' } } ?: if (Engine.lowSpace()) Engine.FULL else "ما كملتش العملية، عاود المحاولة", true) } finally { end() }
+    try { f() } catch (e: CancellationException) { throw e } catch (e: Throwable) { android.util.Log.e("nasikh", "action", e); Nav.say(e.message?.takeIf { m -> m.any { it in 'ء'..'ي' } } ?: if (Engine.lowSpace()) Engine.FULL else "لم تكتمل العملية، أعد المحاولة", true) } finally { end() }
 }
 
 class MainActivity : ComponentActivity() {

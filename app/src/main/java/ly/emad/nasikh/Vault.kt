@@ -58,7 +58,7 @@ import java.time.LocalDate
 import java.util.Date
 import java.util.Locale
 
-/** «مستنداتي الخاصة»: مستندات في مجلد وحدها، ما تظهرش في المكتبة ولا البحث، مقفولة ببصمته ولا بقفل التلفون. */
+/** «مستنداتي الخاصة»: مستندات في مجلد وحدها، ما تظهرش في المكتبة ولا البحث، مقفولة ببصمته ولا بقفل الهاتف. */
 object Vault {
     val docs = mutableStateListOf<Doc>()
     lateinit var root: File
@@ -98,7 +98,7 @@ object Vault {
     fun clear() { docs.toList().forEach { it.dir.deleteRecursively() }; docs.clear() }
 }
 
-/** طلب البصمة ولا قفل التلفون، بشاشة النظام نفسها. */
+/** طلب البصمة ولا قفل الهاتف، بشاشة النظام نفسها. */
 @Composable fun rememberAuth(): (String, () -> Unit) -> Unit {
     val ctx = LocalContext.current; var after by remember { mutableStateOf<(() -> Unit)?>(null) }
     val old = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> if (r.resultCode == Activity.RESULT_OK) after?.invoke(); after = null }
@@ -107,7 +107,7 @@ object Vault {
         if (km == null || !km.isDeviceSecure) { Vault.noLock = true; ok() }
         else if (Build.VERSION.SDK_INT >= 29) {
             Vault.noLock = false
-            val b = BiometricPrompt.Builder(ctx).setTitle(title).setSubtitle("بصمتك ولا قفل التلفون")
+            val b = BiometricPrompt.Builder(ctx).setTitle(title).setSubtitle("بصمتك أو قفل الهاتف")
             if (Build.VERSION.SDK_INT >= 30) b.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL) else @Suppress("DEPRECATION") b.setDeviceCredentialAllowed(true)
             try {
                 b.build().authenticate(CancellationSignal(), ctx.mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
@@ -115,11 +115,11 @@ object Vault {
                     override fun onAuthenticationError(code: Int, msg: CharSequence) { if (code != BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED && code != BiometricPrompt.BIOMETRIC_ERROR_CANCELED) Nav.say(msg.toString(), true) }
                 })
             } catch (e: Exception) {
-                // شاشة البصمة ما اشتغلتش: نطلبوا قفل التلفون بالطريقة القديمة
+                // شاشة البصمة ما اشتغلتش: نطلبوا قفل الهاتف بالطريقة القديمة
                 android.util.Log.e("nasikh", "auth", e)
-                @Suppress("DEPRECATION") val i = km.createConfirmDeviceCredentialIntent(title, "قفل التلفون"); if (i == null) Nav.say("ما قدرتش نطلب قفل التلفون", true) else { after = ok; old.launch(i) }
+                @Suppress("DEPRECATION") val i = km.createConfirmDeviceCredentialIntent(title, "قفل الهاتف"); if (i == null) Nav.say("تعذّر طلب قفل الهاتف", true) else { after = ok; old.launch(i) }
             }
-        } else { @Suppress("DEPRECATION") val i = km.createConfirmDeviceCredentialIntent(title, "قفل التلفون"); if (i == null) ok() else { after = ok; old.launch(i) } }
+        } else { @Suppress("DEPRECATION") val i = km.createConfirmDeviceCredentialIntent(title, "قفل الهاتف"); if (i == null) ok() else { after = ok; old.launch(i) } }
     }
 }
 
@@ -132,14 +132,14 @@ object Vault {
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
                 Text("مستنداتي الخاصة", fontSize = 38.sp, lineHeight = 54.sp, fontWeight = FontWeight.Bold)
-                Text("مقفولة. ما تظهرش في الصور ولا في المستندات", Modifier.padding(top = 4.dp), color = Mist, fontSize = 16.sp)
+                Text("مقفلة، ولا تظهر في الصور ولا في المستندات", Modifier.padding(top = 4.dp), color = Mist, fontSize = 16.sp)
             }
             Spacer(Modifier.weight(1f))
             Box(Modifier.size(150.dp).clip(CircleShape).background(Raised.copy(alpha = .7f)), Alignment.Center) { Icon(Icons.Rounded.Fingerprint, null, Modifier.size(76.dp), tint = Beam) }
             Text("افتح ببصمتك", Modifier.padding(top = 22.dp), fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text("ولا بقفل التلفون (الرقم السري ولا الرسمة)", Modifier.padding(top = 6.dp), color = Mist, textAlign = TextAlign.Center)
+            Text("أو بقفل الهاتف (الرقم السري أو النمط)", Modifier.padding(top = 6.dp), color = Mist, textAlign = TextAlign.Center)
             WideButton("افتح", Icons.Rounded.LockOpen, Modifier.fillMaxWidth().padding(top = 26.dp)) { auth("افتح مستنداتك الخاصة") { Vault.unlocked = true } }
-            Text("تتقفل لحالها لما تطلع من التطبيق", Modifier.padding(top = 14.dp), color = Mist, fontSize = 14.sp)
+            Text("تُقفل تلقائيًا عند الخروج من التطبيق", Modifier.padding(top = 14.dp), color = Mist, fontSize = 14.sp)
             Spacer(Modifier.weight(1f))
         }
     }
@@ -153,9 +153,9 @@ object Vault {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("مستنداتي الخاصة", Modifier.weight(1f), fontSize = 30.sp, lineHeight = 42.sp, fontWeight = FontWeight.Bold)
-                    RoundIcon(Icons.Rounded.Lock, "اقفل توا") { Vault.unlocked = false }
+                    RoundIcon(Icons.Rounded.Lock, "اقفل الآن") { Vault.unlocked = false }
                 }
-                if (Vault.noLock) Text("التلفون ما عليهش قفل، فمستنداتك الخاصة مش محمية. حط بصمة ولا رقم سري للتلفون من الإعدادات", Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Alarm.copy(alpha = .16f)).padding(14.dp), color = Alarm, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                if (Vault.noLock) Text("لا يوجد قفل على الهاتف، لذا مستنداتك الخاصة غير محمية. أضف بصمة أو رقمًا سريًا للهاتف من الإعدادات", Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Alarm.copy(alpha = .16f)).padding(14.dp), color = Alarm, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 if (Vault.docs.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
                     (listOf<String?>(null) + Vault.CATS).forEach { c ->
                         val on = cat == c
@@ -173,12 +173,12 @@ object Vault {
             }
         }
         if (Vault.docs.isEmpty()) item(span = { GridItemSpan(2) }, key = "empty") {
-            Text("حط هنا البطاقة والجواز والرخصة والشهادات والعقود. ما تظهرش في المستندات العادية ولا في البحث", Modifier.fillMaxWidth().padding(vertical = 24.dp), color = Mist, textAlign = TextAlign.Center)
+            Text("ضع هنا البطاقة والجواز والرخصة والشهادات والعقود. لا تظهر في المستندات العادية ولا في البحث", Modifier.fillMaxWidth().padding(vertical = 24.dp), color = Mist, textAlign = TextAlign.Center)
         }
         item(span = { GridItemSpan(2) }, key = "add") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 WideButton("صوّر مستند خاص", Icons.Rounded.AddAPhoto, Modifier.fillMaxWidth()) { Nav.go(Scr.Cam(Vault.create(Store.docs.firstOrNull()?.mode ?: Mode.COLOR))) }
-                Text("ولا انقل مستند من «المستندات الممسوحة» من قائمته", Modifier.fillMaxWidth(), color = Mist, fontSize = 14.sp, textAlign = TextAlign.Center)
+                Text("أو انقل مستندًا من «المستندات الممسوحة» عبر قائمته", Modifier.fillMaxWidth(), color = Mist, fontSize = 14.sp, textAlign = TextAlign.Center)
             }
         }
         item(span = { GridItemSpan(2) }, key = "drive") { DriveCard() }
@@ -191,7 +191,7 @@ object Vault {
     LaunchedEffect(d.suggestions) { if (d.category.isEmpty() && d.pages.any { it.text != null }) { Vault.guess(d); Store.save(d) } }
     val item = Muhla.items.firstOrNull { it.id == d.due }
     fun link(day: Long, kind: Int) {
-        val it = Muhla.create(kind, d.shownTitle, day); Muhla.put(ctx, it, null); d.due = it.id; Store.save(d); Nav.say("ننبهوك قبل ما تنتهي")
+        val it = Muhla.create(kind, d.shownTitle, day); Muhla.put(ctx, it, null); d.due = it.id; Store.save(d); Nav.say("سننبّهك قبل انتهائها")
     }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Deep).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.Lock, null, Modifier.size(18.dp), tint = Beam); Spacer(Modifier.width(8.dp)); Text("مستند خاص", color = Beam, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
@@ -202,21 +202,21 @@ object Vault {
             }
         }
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Raised).press {
-            if (item != null) { Muhla.remove(item); d.due = null; Store.save(d); Nav.say("ما عادش ننبهوك عليها") }
+            if (item != null) { Muhla.remove(item); d.due = null; Store.save(d); Nav.say("لن ننبّهك عليها بعد الآن") }
             else {
                 val lines = d.pages.mapNotNull { it.text }.flatMap { it.lines() }; val f = Expiry.read(lines, today)
                 if (f.day != Long.MIN_VALUE) link(f.day, if (f.kind == Expiry.OTHER) Expiry.OTHER else f.kind)
-                else { val s = LocalDate.ofEpochDay(today + 365); DatePickerDialog(ctx, { _, y, m, dd -> link(LocalDate.of(y, m + 1, dd).toEpochDay(), f.kind) }, s.year, s.monthValue - 1, s.dayOfMonth).apply { setTitle("تاريخ الانتهاء") }.show(); Nav.say("ما لقيتش التاريخ في الورقة. اختاره", true) }
+                else { val s = LocalDate.ofEpochDay(today + 365); DatePickerDialog(ctx, { _, y, m, dd -> link(LocalDate.of(y, m + 1, dd).toEpochDay(), f.kind) }, s.year, s.monthValue - 1, s.dayOfMonth).apply { setTitle("تاريخ الانتهاء") }.show(); Nav.say("لم أجد التاريخ في الورقة. اختره", true) }
             }
-        }.semantics(mergeDescendants = true) { contentDescription = "نبهني قبل ما تنتهي"; stateDescription = if (item != null) "شغّال" else "طافي" }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        }.semantics(mergeDescendants = true) { contentDescription = "نبّهني قبل انتهائها"; stateDescription = if (item != null) "مفعّل" else "متوقف" }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("نبهني قبل ما تنتهي", fontWeight = FontWeight.Bold)
-                Text(if (item != null) "تنتهي ${Expiry.fmt(item.day)}، في «صلاحية وثائق»" else "نقرا التاريخ من الورقة ونربطها بـ«صلاحية وثائق»", color = Mist, fontSize = 13.sp)
+                Text("نبّهني قبل انتهائها", fontWeight = FontWeight.Bold)
+                Text(if (item != null) "تنتهي ${Expiry.fmt(item.day)}، في «صلاحية وثائق»" else "نقرأ التاريخ من الورقة ونربطها بـ«صلاحية وثائق»", color = Mist, fontSize = 13.sp)
             }
             Box(Modifier.size(50.dp, 30.dp).clip(RoundedCornerShape(15.dp)).background(if (item != null) Beam else Night).padding(4.dp), if (item != null) Alignment.CenterStart else Alignment.CenterEnd) { Box(Modifier.size(22.dp).clip(CircleShape).background(if (item != null) Night else Mist)) }
         }
-        WideButton("رجّعه للمستندات العادية", Icons.Rounded.LockOpen, Modifier.fillMaxWidth(), primary = false) {
-            val n = Vault.move(d, false); if (n == null) Nav.say("استنى لين تكمل معالجة الصفحات", true) else { Nav.home(); Nav.say("رجع للمستندات العادية") }
+        WideButton("أعده إلى المستندات العادية", Icons.Rounded.LockOpen, Modifier.fillMaxWidth(), primary = false) {
+            val n = Vault.move(d, false); if (n == null) Nav.say("انتظر حتى تكتمل معالجة الصفحات", true) else { Nav.home(); Nav.say("أُعيد إلى المستندات العادية") }
         }
     }
 }
@@ -228,7 +228,7 @@ object Vault {
     var pickedRestore by remember { mutableStateOf<Uri?>(null) }; var pass by remember { mutableStateOf<String?>(null) }
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { u: Uri? ->
         Vault.hold = false; val p = pass; pass = null
-        if (u != null && p != null) Engine.scope.launchSafe({}) { Backup.start(ctx, u, p); Nav.say("انحفظت النسخة المشفرة") }
+        if (u != null && p != null) Engine.scope.launchSafe({}) { Backup.start(ctx, u, p); Nav.say("تم حفظ النسخة المشفرة") }
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u: Uri? -> Vault.hold = false; if (u != null) { pickedRestore = u; ask = "restore" } }
     Column(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(22.dp)).background(Deep).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -237,23 +237,23 @@ object Vault {
             Text("نسخة مشفرة على درايف", Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 17.sp)
         }
         if (!Backup.on) {
-            Text("ننسخوا مستنداتك الخاصة بس في ملف واحد على درايف، مشفّر بكلمة سر تختارها. يتحدث لحاله كل ما تزيد ولا تعدّل، وترجعه في أي تلفون بنفس كلمة السر.", color = Mist, fontSize = 14.sp, lineHeight = 21.sp)
+            Text("ننسخ مستنداتك الخاصة فقط في ملف واحد على درايف، مشفّر بكلمة سر تختارها. يتحدّث تلقائيًا كلما أضفت أو عدّلت، ويمكنك استعادته في أي هاتف بكلمة السر نفسها.", color = Mist, fontSize = 14.sp, lineHeight = 21.sp)
             WideButton("شغّل النسخ على درايف", Icons.Rounded.CloudUpload, Modifier.fillMaxWidth()) { ask = "new" }
-            WideButton("رجّع نسخة من درايف", Icons.Rounded.CloudDownload, Modifier.fillMaxWidth(), primary = false) { Vault.hold = true; open.launch(arrayOf("*/*")) }
+            WideButton("استعد نسخة من درايف", Icons.Rounded.CloudDownload, Modifier.fillMaxWidth(), primary = false) { Vault.hold = true; open.launch(arrayOf("*/*")) }
         } else {
             val busy = Backup.busy
-            Text(Backup.fail ?: if (busy) "يتزامن…" else if (Backup.last > 0) "آخر نسخة: " + SimpleDateFormat("dd-MM-yyyy  h:mm a", Locale.US).format(Date(Backup.last)) + " · ${Backup.count} ${if (Backup.count == 1) "مستند" else "مستندات"}" else "ما فيش نسخة بعد",
+            Text(Backup.fail ?: if (busy) "يتزامن…" else if (Backup.last > 0) "آخر نسخة: " + SimpleDateFormat("dd-MM-yyyy  h:mm a", Locale.US).format(Date(Backup.last)) + " · ${Backup.count} ${if (Backup.count == 1) "مستند" else "مستندات"}" else "لا توجد نسخة بعد",
                 color = if (Backup.fail != null) Alarm else Mist, fontSize = 14.sp, fontWeight = if (Backup.fail != null) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.semantics { contentDescription = "حالة النسخة" })
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
-                WideButton("انسخ توا", Icons.Rounded.Sync, Modifier.weight(1f), busy = busy) { Engine.scope.launchSafe({}) { Backup.sync() } }
-                WideButton("وقّف", Icons.Rounded.CloudOff, Modifier.weight(1f), primary = false) { Backup.stop(); Nav.say("وقف النسخ. الملف اللي في درايف يقعد زي ما هو") }
+                WideButton("انسخ الآن", Icons.Rounded.Sync, Modifier.weight(1f), busy = busy) { Engine.scope.launchSafe({}) { Backup.sync() } }
+                WideButton("إيقاف", Icons.Rounded.CloudOff, Modifier.weight(1f), primary = false) { Backup.stop(); Nav.say("توقّف النسخ، ويبقى الملف الموجود في درايف كما هو") }
             }
         }
     }
     if (ask != null) PasswordDialog(ask == "new", { ask = null; pickedRestore = null }) { p ->
         val mode = ask; ask = null
         if (mode == "new") { pass = p; Vault.hold = true; create.launch("ناسخ - مستنداتي الخاصة.nsk") }
-        else { val u = pickedRestore; pickedRestore = null; if (u != null) Engine.scope.launchSafe({}) { val n = Backup.restore(ctx, u, p); Nav.say(if (n == 0) "النسخة فاضية ولا كل مستنداتها موجودة" else "رجعت $n ${if (n == 1) "مستند" else "مستندات"}") } }
+        else { val u = pickedRestore; pickedRestore = null; if (u != null) Engine.scope.launchSafe({}) { val n = Backup.restore(ctx, u, p); Nav.say(if (n == 0) "النسخة فارغة أو أن كل مستنداتها موجودة" else "تمت استعادة $n ${if (n == 1) "مستند" else "مستندات"}") } }
     }
 }
 
@@ -267,12 +267,12 @@ object Vault {
         }
     }
     AlertDialog(dismiss, containerColor = Deep,
-        title = { Text(if (new) "كلمة سر النسخة" else "كلمة سر النسخة اللي في درايف", fontWeight = FontWeight.Bold) },
+        title = { Text(if (new) "كلمة سر النسخة" else "كلمة سر النسخة الموجودة في درايف", fontWeight = FontWeight.Bold) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(if (new) "6 حروف ولا أرقام على الأقل. لو نسيتها، النسخة ما تنفتحش في تلفون جديد، وحتى احنا ما نقدروش نفتحوها." else "نفس كلمة السر اللي اخترتها لما شغّلت النسخ.", color = Mist, fontSize = 14.sp, lineHeight = 20.sp)
+            Text(if (new) "6 حروف أو أرقام على الأقل. إن نسيتها فلن تُفتح النسخة في هاتف جديد، ولا نستطيع نحن فتحها." else "كلمة السر نفسها التي اخترتها عند تشغيل النسخ.", color = Mist, fontSize = 14.sp, lineHeight = 20.sp)
             field(a, "كلمة السر") { a = it }
-            if (new) { field(b, "عاود كلمة السر") { b = it }; if (b.isNotEmpty() && a != b) Text("الكلمتين مش زي بعض", color = Alarm, fontSize = 13.sp) }
+            if (new) { field(b, "أعد كتابة كلمة السر") { b = it }; if (b.isNotEmpty() && a != b) Text("الكلمتان غير متطابقتين", color = Alarm, fontSize = 13.sp) }
         } },
-        confirmButton = { TextButton({ if (good) ok(a) }, enabled = good) { Text(if (new) "اختار مكانها في درايف" else "رجّع", fontWeight = FontWeight.Bold) } },
+        confirmButton = { TextButton({ if (good) ok(a) }, enabled = good) { Text(if (new) "اختر مكانها في درايف" else "استعادة", fontWeight = FontWeight.Bold) } },
         dismissButton = { TextButton(dismiss) { Text("إلغاء") } })
 }

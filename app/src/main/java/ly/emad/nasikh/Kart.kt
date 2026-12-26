@@ -90,16 +90,16 @@ object Kart {
         item(key = "head") {
             Column {
                 Text("كَرت", fontSize = 42.sp, lineHeight = 60.sp, fontWeight = FontWeight.Bold)
-                Text("صوّر كرت شخصي ولا لافتة محل، ونحفظ الاسم والرقم في الأسماء", Modifier.padding(top = 4.dp), color = Mist, fontSize = 16.sp)
+                Text("صوّر كرتًا شخصيًا أو لافتة محل، وسنحفظ الاسم والرقم في الأسماء", Modifier.padding(top = 4.dp), color = Mist, fontSize = 16.sp)
             }
         }
         item(key = "add") {
             Column(Modifier.fillMaxWidth().height(150.dp).press { snapCamera(Purpose.CARD) }.clip(RoundedCornerShape(28.dp)).background(Beam).sweep(Color.White, 2400), Arrangement.Center, Alignment.CenterHorizontally) {
                 Icon(Icons.Rounded.ContactPage, null, Modifier.size(50.dp), tint = Night)
-                Text("صوّر كرت", Modifier.padding(top = 10.dp), color = Night, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("صوّر كرتًا", Modifier.padding(top = 10.dp), color = Night, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             }
         }
-        if (Kart.cards.isNotEmpty()) item(key = "recent") { Text("كروت قريتها", Modifier.padding(top = 6.dp), fontWeight = FontWeight.Bold, fontSize = 18.sp) }
+        if (Kart.cards.isNotEmpty()) item(key = "recent") { Text("كروت قرأتها", Modifier.padding(top = 6.dp), fontWeight = FontWeight.Bold, fontSize = 18.sp) }
         items(Kart.cards, key = { it.id }) { k ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Deep).press { Nav.go(Scr.Contact(k)) }.semantics(mergeDescendants = true) { contentDescription = k.title }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(52.dp).clip(CircleShape).background(Raised), Alignment.Center) { Text(k.title.trim().take(1), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Beam) }
@@ -112,7 +112,7 @@ object Kart {
             }
         }
         if (Kart.cards.isEmpty()) item(key = "empty") {
-            Text("بعد ما تحفظ كرت، يبقى هنا لو تبيه مرة ثانية", Modifier.fillMaxWidth().padding(top = 18.dp), color = Mist, textAlign = TextAlign.Center)
+            Text("بعد أن تحفظ كرتًا، يبقى هنا إن احتجته مرة أخرى", Modifier.fillMaxWidth().padding(top = 18.dp), color = Mist, textAlign = TextAlign.Center)
         }
     }
 }
@@ -124,35 +124,35 @@ object Kart {
     var del by remember { mutableStateOf(false) }
     LaunchedEffect(lines) { if (card == null && lines != null) k.from(CardInfo.read(lines)) }
     fun save() {
-        if (k.name.isBlank() && k.company.isBlank()) { Nav.say("اكتب الاسم أول", true); return }
-        if (k.phone.isBlank() && k.phone2.isBlank() && k.email.isBlank()) { Nav.say("ما فيش رقم ولا إيميل. اكتبهم قبل الحفظ", true); return }
+        if (k.name.isBlank() && k.company.isBlank()) { Nav.say("اكتب الاسم أولًا", true); return }
+        if (k.phone.isBlank() && k.phone2.isBlank() && k.email.isBlank()) { Nav.say("لا يوجد رقم ولا بريد إلكتروني. اكتبهما قبل الحفظ", true); return }
         val target = if (card != null) card.copyFrom(k) else k
         Kart.put(target, if (card == null) Snaps.view else null)
         val i = Kart.intent(target); Kart.lastIntent = i
         if (card == null) Snaps.clear()
         Tabs.cur = 2; Nav.home()
-        try { ctx.startActivity(i) } catch (e: ActivityNotFoundException) { Nav.say("ما لقيتش تطبيق الأسماء في التلفون. الكرت محفوظ هنا في «كَرت»", true) }
+        try { ctx.startActivity(i) } catch (e: ActivityNotFoundException) { Nav.say("لم أجد تطبيق الأسماء في الهاتف. الكرت محفوظ هنا في «كَرت»", true) }
     }
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF12305A), Night), endY = 900f)).systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(14.dp)) {
         Header(if (card == null) "كرت جديد" else card.title) { if (card == null) Snaps.clear(); Nav.pop() }
         FileImage(card?.photo ?: Snaps.view, Modifier.fillMaxWidth().height(210.dp), busy = reading)
         if (card == null && Snaps.failed) SnapFailed(Purpose.CARD)
-        else if (reading) Text("نقرا في الكرت…", Modifier.fillMaxWidth(), color = Mist, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+        else if (reading) Text("جارٍ قراءة الكرت…", Modifier.fillMaxWidth(), color = Mist, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
         else {
             Labeled("الاسم", k.name, icon = Icons.Rounded.Person) { k.name = it }
-            Labeled("الشركة ولا المحل", k.company, icon = Icons.Rounded.Business) { k.company = it }
+            Labeled("الشركة أو المحل", k.company, icon = Icons.Rounded.Business) { k.company = it }
             Labeled("الوظيفة", k.job, icon = Icons.Rounded.WorkOutline) { k.job = it }
             Labeled("الجوال", k.phone, ltr = true, type = KeyboardType.Phone, icon = Icons.Rounded.Call) { k.phone = it }
-            if (k.phone2.isNotBlank()) Labeled("رقم ثاني", k.phone2, ltr = true, type = KeyboardType.Phone, icon = Icons.Rounded.Call) { k.phone2 = it }
-            Labeled("الإيميل", k.email, ltr = true, type = KeyboardType.Email, icon = Icons.Rounded.AlternateEmail) { k.email = it }
+            if (k.phone2.isNotBlank()) Labeled("رقم آخر", k.phone2, ltr = true, type = KeyboardType.Phone, icon = Icons.Rounded.Call) { k.phone2 = it }
+            Labeled("البريد الإلكتروني", k.email, ltr = true, type = KeyboardType.Email, icon = Icons.Rounded.AlternateEmail) { k.email = it }
             if (k.web.isNotBlank()) Labeled("الموقع", k.web, ltr = true, type = KeyboardType.Uri, icon = Icons.Rounded.Language) { k.web = it }
             if (k.address.isNotBlank()) Labeled("العنوان", k.address, icon = Icons.Rounded.Place) { k.address = it }
             WideButton("حفظ في الأسماء", Icons.Rounded.PersonAddAlt1, Modifier.fillMaxWidth().padding(top = 6.dp)) { save() }
-            Text("راجع الكلام قبل. بعدها يفتحلك تطبيق الأسماء معبّي، وانت تضغط حفظ هناك", Modifier.fillMaxWidth(), color = Mist, fontSize = 14.sp, textAlign = TextAlign.Center)
-            if (card == null) WideButton("عاود التصوير", Icons.Rounded.PhotoCamera, Modifier.fillMaxWidth(), primary = false) { Snaps.clear(); Nav.pop(); snapCamera(Purpose.CARD) }
+            Text("راجع البيانات أولًا. بعدها يُفتح تطبيق الأسماء معبّأً، فتضغط «حفظ» هناك", Modifier.fillMaxWidth(), color = Mist, fontSize = 14.sp, textAlign = TextAlign.Center)
+            if (card == null) WideButton("أعد التصوير", Icons.Rounded.PhotoCamera, Modifier.fillMaxWidth(), primary = false) { Snaps.clear(); Nav.pop(); snapCamera(Purpose.CARD) }
             else WideButton("حذف من القائمة", Icons.Rounded.DeleteOutline, Modifier.fillMaxWidth(), primary = false) { del = true }
         }
     }
-    if (del && card != null) AlertDialog({ del = false }, confirmButton = { TextButton({ del = false; Kart.remove(card); Nav.pop(); Nav.say("انحذف الكرت من القائمة") }) { Text("احذف", color = Alarm, fontWeight = FontWeight.Bold) } },
-        dismissButton = { TextButton({ del = false }) { Text("لا", fontWeight = FontWeight.Bold) } }, title = { Text("نحذفوا كرت «${card.title}»؟", fontWeight = FontWeight.Bold) }, text = { Text("ينحذف من «كَرت» بس. لو حفظته في الأسماء، يبقى فيها") }, containerColor = Deep)
+    if (del && card != null) AlertDialog({ del = false }, confirmButton = { TextButton({ del = false; Kart.remove(card); Nav.pop(); Nav.say("تم حذف الكرت من القائمة") }) { Text("احذف", color = Alarm, fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton({ del = false }) { Text("لا", fontWeight = FontWeight.Bold) } }, title = { Text("هل تريد حذف كرت «${card.title}»؟", fontWeight = FontWeight.Bold) }, text = { Text("يُحذف من «كَرت» فقط. إن كنت حفظته في الأسماء فسيبقى فيها") }, containerColor = Deep)
 }

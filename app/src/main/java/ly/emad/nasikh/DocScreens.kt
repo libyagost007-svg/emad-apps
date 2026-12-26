@@ -108,7 +108,7 @@ class Dragger {
                     TitlePicker(d)
                     ModePick(d.mode, d.modes) { Engine.setMode(d, it) }
                     if (Vault.owns(d)) VaultPanel(d)
-                    if (d.pages.size > 1) Text("اضغط مطوّل على صفحة واسحبها لتبدّل ترتيبها", color = Mist, fontSize = 13.sp)
+                    if (d.pages.size > 1) Text("اضغط مطوّلًا على صفحة واسحبها لتغيير ترتيبها", color = Mist, fontSize = 13.sp)
                 }
             }
             itemsIndexed(d.pages, key = { _, p -> p.id }) { i, p ->
@@ -134,7 +134,7 @@ class Dragger {
             WideButton("مشاركة", Icons.Rounded.Share, Modifier.weight(1f), primary = false, busy = act.working == "share" + d.id) { act.share(d) }
             if (outlook && !Vault.owns(d)) WideButton("أوتلوك", Icons.Rounded.Email, Modifier.weight(1f), primary = false, busy = act.working == "ol" + d.id) { act.run("ol" + d.id) { ctx.startActivity(Engine.outlookIntent(d)) } }
         }
-        Confirm(menu, "نحذف المستند كله؟", "ينحذف من التطبيق بكل صفحاته نهائيا.", "حذف المستند", { menu = false }) { menu = false; Nav.home(); Store.delete(d); Nav.say("انحذف المستند") }
+        Confirm(menu, "هل تريد حذف المستند كله؟", "سيُحذف من التطبيق بجميع صفحاته نهائيًا.", "حذف المستند", { menu = false }) { menu = false; Nav.home(); Store.delete(d); Nav.say("تم حذف المستند") }
         AnimatedVisibility(merging, enter = fadeIn(), exit = fadeOut(tween(420)) + scaleOut(tween(420), 1.08f)) { Merging(d) { merging = false } }
     }
 }
@@ -163,8 +163,8 @@ class Dragger {
                 }
                 Box(Modifier.size(192.dp, 270.dp).clip(RoundedCornerShape(6.dp)).sweep(Color(0xFF1C9BE0), 900))
             }
-            Text(if (ready < d.pages.size) "نضبط الصفحة ${ready + 1} من ${d.pages.size}" else "جاهز", Modifier.padding(top = 30.dp), fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            Text(if (d.pages.size > 1) "ونجمّعهم في ملف PDF واحد" else "ونجهّز ملف PDF", Modifier.padding(top = 4.dp), color = Mist)
+            Text(if (ready < d.pages.size) "جارٍ ضبط الصفحة ${ready + 1} من ${d.pages.size}" else "جاهز", Modifier.padding(top = 30.dp), fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Text(if (d.pages.size > 1) "وسنجمعها في ملف PDF واحد" else "وجارٍ تجهيز ملف PDF", Modifier.padding(top = 4.dp), color = Mist)
         }
     }
 }
@@ -200,11 +200,11 @@ class Dragger {
                 Tool(Icons.Rounded.Crop, "الحواف") { if (p.quad != null && !p.card) crop = p }
                 Tool(Icons.Rounded.RotateRight, "تدوير") { Engine.rotate(p) }
                 Tool(Icons.Rounded.AutoFixHigh, "ممحاة") { if (p.done && !p.failed) erase = p }
-                Tool(Icons.Rounded.ContentCopy, "نسخ النص") { val t = p.text?.trim(); if (t.isNullOrEmpty()) Nav.say(if (p.reading) "لسه نقرا في الصفحة، ثواني" else "ما لقيناش كتابة في الصفحة", true) else { clip.setText(AnnotatedString(t)); Nav.say("انسخ نص الصفحة") } }
+                Tool(Icons.Rounded.ContentCopy, "نسخ النص") { val t = p.text?.trim(); if (t.isNullOrEmpty()) Nav.say(if (p.reading) "ما زالت قراءة الصفحة جارية، انتظر قليلًا" else "لم نجد كتابة في الصفحة", true) else { clip.setText(AnnotatedString(t)); Nav.say("انسخ نص الصفحة") } }
                 Tool(Icons.Rounded.Delete, "حذف", Alarm) { ask = true }
             }
         }
-        Confirm(ask, "نحذف الصفحة ${pager.currentPage + 1}؟", "باقي الصفحات تقعد كما هي.", "حذف الصفحة", { ask = false }) { ask = false; p?.let { it.token++; d.pages.remove(it); it.wipe(); Store.save(d); if (d.pages.isEmpty() && Nav.stack.none { s -> s is Scr.Cam }) Store.delete(d) } }
+        Confirm(ask, "هل تريد حذف الصفحة ${pager.currentPage + 1}؟", "تبقى بقية الصفحات كما هي.", "حذف الصفحة", { ask = false }) { ask = false; p?.let { it.token++; d.pages.remove(it); it.wipe(); Store.save(d); if (d.pages.isEmpty() && Nav.stack.none { s -> s is Scr.Cam }) Store.delete(d) } }
         AnimatedVisibility(erase != null, enter = fadeIn(), exit = fadeOut()) { var last by remember { mutableStateOf(erase) }; if (erase != null) last = erase; last?.let { EraseEditor(it) { s -> erase = null; if (s == null) {} else if (s.isEmpty()) Engine.clearErase(it) else Engine.erase(it, s) } } }
         AnimatedVisibility(crop != null, enter = fadeIn(), exit = fadeOut()) { var last by remember { mutableStateOf(crop) }; if (crop != null) last = crop; last?.let { CropEditor(it) { q -> crop = null; if (q != null) Engine.recrop(it, q) } } }
     }
@@ -230,7 +230,7 @@ class Dragger {
     var b by remember { mutableStateOf<Bitmap?>(null) }; LaunchedEffect(p) { b = picture(p.src, -p.ver, 1400) }
     var q by remember { mutableStateOf(List(4) { Offset(p.quad!![it * 2], p.quad!![it * 2 + 1]) }) }; var grab by remember { mutableIntStateOf(-1) }
     Column(Modifier.fillMaxSize().background(Night).pointerInput(Unit) { detectTapGestures { } }.systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("اسحب الزوايا لحواف الورقة", Modifier.padding(18.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text("اسحب الزوايا إلى حواف الورقة", Modifier.padding(18.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Box(Modifier.weight(1f).fillMaxWidth().padding(26.dp, 10.dp), Alignment.Center) {
             b?.let { bm -> Box(Modifier.aspectRatio(bm.width.toFloat() / bm.height)) {
                 Image(bm.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
@@ -246,7 +246,7 @@ class Dragger {
             } }
         }
         Row(Modifier.fillMaxWidth().padding(18.dp), Arrangement.spacedBy(12.dp)) {
-            WideButton("تطبيق", Icons.Rounded.Check, Modifier.weight(1f)) { val f = FloatArray(8) { if (it % 2 == 0) q[it / 2].x else q[it / 2].y }; if (Quads.sane(f)) done(f) else Nav.say("رتّب الزوايا الأربعة على أطراف الورقة", true) }
+            WideButton("تطبيق", Icons.Rounded.Check, Modifier.weight(1f)) { val f = FloatArray(8) { if (it % 2 == 0) q[it / 2].x else q[it / 2].y }; if (Quads.sane(f)) done(f) else Nav.say("ضع الزوايا الأربع على أطراف الورقة", true) }
             WideButton("إلغاء", null, Modifier.weight(1f), primary = false) { done(null) }
         }
     }
@@ -258,8 +258,8 @@ class Dragger {
     var b by remember { mutableStateOf<Bitmap?>(null) }; LaunchedEffect(p) { b = picture(p.view, p.ver, 1500) }
     val lines = remember { mutableStateListOf<Stroke>() }; var cur by remember { mutableStateOf<List<Offset>>(emptyList()) }; var wide by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(Night).pointerInput(Unit) { detectTapGestures { } }.systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("مرّر صبعك على اللي تبي تمسحه", Modifier.padding(18.dp, 18.dp, 18.dp, 4.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Text("الكتابة اللي حوله تقعد كما هي", color = Mist, fontSize = 14.sp)
+        Text("مرّر إصبعك على ما تريد مسحه", Modifier.padding(18.dp, 18.dp, 18.dp, 4.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text("تبقى الكتابة المحيطة به كما هي", color = Mist, fontSize = 14.sp)
         Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp)) {
             listOf(false to "رفيعة", true to "عريضة").forEach { (w, t) ->
                 val on = wide == w
@@ -314,7 +314,7 @@ object Quads {
     val list = d.suggestions
     if (open && !d.naming && list.isNotEmpty()) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Deep).padding(16.dp).semantics { contentDescription = "عناوين مقترحة" }, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("اختار عنوان للمستند", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text("اختر عنوانًا للمستند", fontWeight = FontWeight.Bold, fontSize = 18.sp)
             list.forEach { t ->
                 val on = !d.autoTitle && d.title == t
                 Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(16.dp)).background(if (on) Color(0xFF1C4678) else Raised).then(if (on) Modifier.border(2.dp, Beam, RoundedCornerShape(16.dp)) else Modifier)
@@ -324,7 +324,7 @@ object Quads {
                 }
             }
             Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(RoundedCornerShape(16.dp)).border(1.5.dp, Mist.copy(alpha = .6f), RoundedCornerShape(16.dp)).press { open = false; wantFocus = true }, Arrangement.Center, Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Edit, null, Modifier.size(18.dp), tint = Beam); Spacer(Modifier.width(8.dp)); Text("اكتب عنوان بنفسك أو عدّل المختار", color = Beam, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                Icon(Icons.Rounded.Edit, null, Modifier.size(18.dp), tint = Beam); Spacer(Modifier.width(8.dp)); Text("اكتب عنوانًا بنفسك أو عدّل العنوان المختار", color = Beam, fontWeight = FontWeight.Medium, fontSize = 15.sp)
             }
         }
     } else {

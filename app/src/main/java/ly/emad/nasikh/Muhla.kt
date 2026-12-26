@@ -112,14 +112,14 @@ object Remind {
 
     fun text(it: Item, today: Long): String {
         val d = it.day - today; val date = Expiry.fmt(it.day)
-        return when { d < 0 -> "انتهت يوم $date. جددها في أقرب وقت"; d == 0L -> "تنتهي اليوم ($date)"; else -> "تنتهي بعد ${Expiry.days(d)}، يوم $date" }
+        return when { d < 0 -> "انتهت يوم $date. جدّدها في أقرب وقت"; d == 0L -> "تنتهي اليوم ($date)"; else -> "تنتهي بعد ${Expiry.days(d)}، يوم $date" }
     }
 
     /** يبعث تنبيه لكل وثيقة وصلت لشهر، ولا أسبوع، ولا يوم الانتهاء. يرجع عدد التنبيهات. */
     fun check(c: Context, today: Long = Muhla.today()): Int {
         Muhla.init(c); var n = 0
         val nm = c.getSystemService(NotificationManager::class.java)
-        nm?.createNotificationChannel(NotificationChannel(CH, "تواريخ الانتهاء", NotificationManager.IMPORTANCE_HIGH).apply { description = "تنبيه قبل ما تنتهي رخصة ولا جواز ولا تأمين" })
+        nm?.createNotificationChannel(NotificationChannel(CH, "تواريخ الانتهاء", NotificationManager.IMPORTANCE_HIGH).apply { description = "تنبيه قبل انتهاء الرخصة أو الجواز أو التأمين" })
         val can = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         var changed = false
         for (it in Muhla.items.toList()) {
@@ -170,13 +170,13 @@ fun dueColor(d: Long) = when { d <= 30 -> Color(0xFFFF7A70); d <= 90 -> Color(0x
         item(key = "head") {
             Column {
                 Text("صلاحية وثائق", fontSize = 42.sp, lineHeight = 60.sp, fontWeight = FontWeight.Bold)
-                Text("تواريخ انتهاء وثائقك، وننبهوك قبل بشهر", Modifier.padding(top = 4.dp), color = Mist, fontSize = 16.sp)
+                Text("تواريخ انتهاء وثائقك، وننبّهك قبلها بشهر", Modifier.padding(top = 4.dp), color = Mist, fontSize = 16.sp)
             }
         }
         if (list.isNotEmpty() && !notifyOk) item(key = "off") {
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Alarm.copy(alpha = .16f)).press(onClick = fixNotify).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.NotificationsOff, null, tint = Alarm); Spacer(Modifier.width(12.dp))
-                Text("التنبيهات مقفولة، فما توصلكش. اضغط هنا وشغّلها", color = Alarm, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text("التنبيهات متوقفة، لذا لن تصلك. اضغط هنا لتشغيلها", color = Alarm, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
         }
         items(list, key = { it.id }) { x ->
@@ -193,7 +193,7 @@ fun dueColor(d: Long) = when { d <= 30 -> Color(0xFFFF7A70); d <= 90 -> Color(0x
         if (list.isEmpty()) item(key = "empty") {
             Column(Modifier.fillMaxWidth().padding(vertical = 30.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(84.dp).clip(RoundedCornerShape(28.dp)).background(Beam.copy(alpha = .14f)), Alignment.Center) { Icon(Icons.Rounded.EventAvailable, null, Modifier.size(42.dp), tint = Beam) }
-                Text("صوّر رخصة السيارة ولا الجواز ولا التأمين، ونقرالك تاريخ الانتهاء ونفكرك قبل ما يفوت", Modifier.padding(top = 16.dp), color = Mist, textAlign = TextAlign.Center, fontSize = 16.sp)
+                Text("صوّر رخصة السيارة أو الجواز أو التأمين، وسنقرأ تاريخ الانتهاء ونذكّرك قبل حلوله", Modifier.padding(top = 16.dp), color = Mist, textAlign = TextAlign.Center, fontSize = 16.sp)
             }
         }
         item(key = "add") { WideButton("صوّر وثيقة جديدة", Icons.Rounded.AddAPhoto, Modifier.fillMaxWidth().padding(top = 4.dp)) { snapCamera(Purpose.EXPIRY) } }
@@ -222,23 +222,23 @@ fun dueColor(d: Long) = when { d <= 30 -> Color(0xFFFF7A70); d <= 90 -> Color(0x
     fun done() {
         val d = day ?: return
         val nm = name.trim().ifEmpty { Expiry.NAMES[kind] }
-        if (item == null) { Muhla.put(ctx, Muhla.create(kind, nm, d), Snaps.view); Snaps.clear(); Tabs.cur = 1; Nav.home(); Nav.say("انحفظت. ننبهوك قبل ما تنتهي") }
-        else { val moved = item.day != d; item.kind = kind; item.name = nm; item.day = d; if (moved) item.sent = Muhla.passed(d); Muhla.save(); Nav.pop(); Nav.say("انحفظ التعديل") }
+        if (item == null) { Muhla.put(ctx, Muhla.create(kind, nm, d), Snaps.view); Snaps.clear(); Tabs.cur = 1; Nav.home(); Nav.say("تم الحفظ. سننبّهك قبل انتهائها") }
+        else { val moved = item.day != d; item.kind = kind; item.name = nm; item.day = d; if (moved) item.sent = Muhla.passed(d); Muhla.save(); Nav.pop(); Nav.say("تم حفظ التعديل") }
     }
-    val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { g -> done(); if (!g) Nav.say("التنبيهات مقفولة. شغّلها من «صلاحية وثائق» باش توصلك", true) }
+    val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { g -> done(); if (!g) Nav.say("التنبيهات متوقفة. شغّلها من «صلاحية وثائق» لتصلك", true) }
     fun save() {
-        if (day == null) { Nav.say("حدد تاريخ الانتهاء أول", true); return }
+        if (day == null) { Nav.say("حدّد تاريخ الانتهاء أولًا", true); return }
         if (!asked && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) { asked = true; askNotify.launch(Manifest.permission.POST_NOTIFICATIONS) } else done()
     }
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF12305A), Night), endY = 900f)).systemBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(16.dp)) {
         Header(if (item == null) "وثيقة جديدة" else item.name) { if (item == null) Snaps.clear(); Nav.pop() }
         FileImage(item?.photo ?: Snaps.view, Modifier.fillMaxWidth().height(230.dp), busy = reading)
         if (item == null && Snaps.failed) SnapFailed(Purpose.EXPIRY)
-        else if (reading) Text("نقرا في الوثيقة…", Modifier.fillMaxWidth(), color = Mist, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+        else if (reading) Text("جارٍ قراءة الوثيقة…", Modifier.fillMaxWidth(), color = Mist, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
         else DueForm(item, today, kind, { kind = it; if (!named && it != Expiry.OTHER) name = Expiry.NAMES[it] }, day, sure, { pick() }, name, { name = it; named = true }, { save() }, { del = true })
     }
-    if (del && item != null) AlertDialog({ del = false }, confirmButton = { TextButton({ del = false; Muhla.remove(item); Nav.pop(); Nav.say("انحذفت من القائمة") }) { Text("احذف", color = Alarm, fontWeight = FontWeight.Bold) } },
-        dismissButton = { TextButton({ del = false }) { Text("لا", fontWeight = FontWeight.Bold) } }, title = { Text("نحذفوا «${item.name}»؟", fontWeight = FontWeight.Bold) }, text = { Text("ما عادش ننبهوك على تاريخ انتهائها") }, containerColor = Deep)
+    if (del && item != null) AlertDialog({ del = false }, confirmButton = { TextButton({ del = false; Muhla.remove(item); Nav.pop(); Nav.say("تم حذفها من القائمة") }) { Text("احذف", color = Alarm, fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton({ del = false }) { Text("لا", fontWeight = FontWeight.Bold) } }, title = { Text("هل تريد حذف «${item.name}»؟", fontWeight = FontWeight.Bold) }, text = { Text("لن ننبّهك بعد الآن إلى تاريخ انتهائها") }, containerColor = Deep)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -253,16 +253,16 @@ fun dueColor(d: Long) = when { d <= 30 -> Color(0xFFFF7A70); d <= 90 -> Color(0x
         Text("تاريخ الانتهاء", fontWeight = FontWeight.Bold)
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Raised).then(if (day == null || !sure) Modifier.border(2.dp, Alarm, RoundedCornerShape(20.dp)) else Modifier).press(onClick = pick).semantics(mergeDescendants = true) { contentDescription = "تاريخ الانتهاء" }.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val d: Long? = day
-            if (d == null) Text("ما لقيتش تاريخ الانتهاء. اضغط وحدّده", color = Alarm, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            if (d == null) Text("لم أجد تاريخ الانتهاء. اضغط لتحديده", color = Alarm, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             else {
                 val ld = LocalDate.ofEpochDay(d)
                 Text(String.format(java.util.Locale.US, "%02d / %02d / %d", ld.dayOfMonth, ld.monthValue, ld.year), fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, style = androidx.compose.ui.text.TextStyle(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr))
                 Box(Modifier.padding(top = 8.dp)) { DueChip(d, today) }
             }
         }
-        if (day != null) Text(if (item != null) "اضغط على التاريخ باش تغيّره" else if (sure) "قريته من الوثيقة. لو غلط، اضغط عليه وصلّحه" else "مش متأكد إن هذا تاريخ الانتهاء. تأكد منه، ولو غلط اضغط عليه وصلّحه", color = if (sure) Mist else Alarm, fontSize = 14.sp)
+        if (day != null) Text(if (item != null) "اضغط على التاريخ لتغييره" else if (sure) "قرأته من الوثيقة. إن كان خطأً فاضغط عليه وصحّحه" else "لست متأكدًا أن هذا تاريخ الانتهاء. تأكد منه، وإن كان خطأً فاضغط عليه وصحّحه", color = if (sure) Mist else Alarm, fontSize = 14.sp)
         Labeled("الاسم", name, onChange = setName)
         WideButton(if (item != null) "حفظ التعديل" else if (day != null && day - today > 30) "حفظ وتنبيه قبل شهر" else "حفظ وتنبيه", Icons.Rounded.NotificationsActive, Modifier.fillMaxWidth(), enabled = day != null, onClick = save)
-        if (item == null) WideButton("عاود التصوير", Icons.Rounded.PhotoCamera, Modifier.fillMaxWidth(), primary = false) { Snaps.clear(); Nav.pop(); snapCamera(Purpose.EXPIRY) }
+        if (item == null) WideButton("أعد التصوير", Icons.Rounded.PhotoCamera, Modifier.fillMaxWidth(), primary = false) { Snaps.clear(); Nav.pop(); snapCamera(Purpose.EXPIRY) }
         else WideButton("حذف من القائمة", Icons.Rounded.DeleteOutline, Modifier.fillMaxWidth(), primary = false, onClick = delete)
 }

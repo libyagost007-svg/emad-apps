@@ -83,7 +83,7 @@ fun snapCamera(p: Purpose) = Nav.go(Scr.Cam(Store.create(Mode.COLOR), purpose = 
         Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(16.dp)).background(Raised).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) { Icon(icon, null, Modifier.size(20.dp), tint = Mist); Spacer(Modifier.width(10.dp)) }
             Box(Modifier.weight(1f)) {
-                if (value.isEmpty()) Text("ما لقيتهاش، اكتبها لو تبي", color = Mist.copy(alpha = .6f), fontSize = 16.sp)
+                if (value.isEmpty()) Text("لم أجدها، اكتبها إن أردت", color = Mist.copy(alpha = .6f), fontSize = 16.sp)
                 BasicTextField(value, { onChange(it.replace("\n", " ").take(120)) }, Modifier.fillMaxWidth().semantics { contentDescription = label }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = type),
                     textStyle = TextStyle(fontFamily = Tajawal, color = Paper, fontSize = 18.sp, fontWeight = FontWeight.Bold, textDirection = if (ltr) TextDirection.Ltr else TextDirection.Content, textAlign = if (ltr) TextAlign.Left else TextAlign.Start), cursorBrush = SolidColor(Beam))
@@ -95,7 +95,7 @@ fun snapCamera(p: Purpose) = Nav.go(Scr.Cam(Store.create(Mode.COLOR), purpose = 
 /** ما قدرناش نقروا الصورة: نقوله، ونخليه يعاود. */
 @Composable fun SnapFailed(p: Purpose) {
     Column(Modifier.fillMaxWidth().padding(top = 20.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
-        Text("ما قدرتش نقرا الصورة. عاود صوّرها في ضي كويس", color = Alarm, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        WideButton("عاود التصوير", Icons.Rounded.PhotoCamera, Modifier.fillMaxWidth()) { Snaps.clear(); Nav.pop(); snapCamera(p) }
+        Text("تعذّرت قراءة الصورة. أعد تصويرها في إضاءة جيدة", color = Alarm, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        WideButton("أعد التصوير", Icons.Rounded.PhotoCamera, Modifier.fillMaxWidth()) { Snaps.clear(); Nav.pop(); snapCamera(p) }
     }
 }

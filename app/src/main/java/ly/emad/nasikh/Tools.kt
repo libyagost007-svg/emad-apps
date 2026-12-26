@@ -60,8 +60,8 @@ object Tools {
 
     /** يفتح ملف PDF ويرجع عدد صفحاته، أو يرمي برسالة مفهومة. */
     private fun <T> withPdf(u: Uri, f: (PdfRenderer) -> T): T {
-        val fd = app.contentResolver.openFileDescriptor(u, "r") ?: error("ما قدرناش نفتح الملف")
-        return fd.use { val r = try { PdfRenderer(it) } catch (e: SecurityException) { error("الملف محمي بكلمة سر") } catch (e: Exception) { error("الملف مش PDF سليم") }; r.use(f) }
+        val fd = app.contentResolver.openFileDescriptor(u, "r") ?: error("تعذّر فتح الملف")
+        return fd.use { val r = try { PdfRenderer(it) } catch (e: SecurityException) { error("الملف محمي بكلمة سر") } catch (e: Exception) { error("الملف ليس PDF سليمًا") }; r.use(f) }
     }
 
     fun pageCount(u: Uri): Int = withPdf(u) { it.pageCount }
@@ -84,7 +84,7 @@ object Tools {
             for (i in pages) {
                 val b = renderOne(r, i, 3300)
                 val v = ContentValues().apply { put(MediaStore.Images.Media.DISPLAY_NAME, "${Namer.clean(base)} - ${i + 1}.jpg"); put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg"); put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/ناسخ"); put(MediaStore.Images.Media.IS_PENDING, 1) }
-                val cr = app.contentResolver; val out = checkNotNull(cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v)) { "ما قدرناش نفتح المعرض" }
+                val cr = app.contentResolver; val out = checkNotNull(cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v)) { "تعذّر فتح المعرض" }
                 try { checkNotNull(cr.openOutputStream(out)).use { check(b.compress(Bitmap.CompressFormat.JPEG, 92, it)) }; cr.update(out, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null) } catch (e: Throwable) { cr.delete(out, null, null); throw e }
                 b.recycle(); n++; progress(n)
             }
@@ -116,7 +116,7 @@ object Tools {
             return out.toString()
         }
         progress(1, 1)
-        val f = File(app.cacheDir, "read.img"); withContext(Dispatchers.IO) { checkNotNull(app.contentResolver.openInputStream(u)) { "ما قدرناش نفتح الصورة" }.use { i -> f.outputStream().use { i.copyTo(it) } } }
+        val f = File(app.cacheDir, "read.img"); withContext(Dispatchers.IO) { checkNotNull(app.contentResolver.openInputStream(u)) { "تعذّر فتح الصورة" }.use { i -> f.outputStream().use { i.copyTo(it) } } }
         return Engine.recognizePhoto(f).also { f.delete() }
     }
 }
@@ -145,16 +145,16 @@ object Tools {
         busy = true
         Engine.scope.launchSafe({ busy = false }) {
             val d = Store.create(if (plain) Mode.RAW else Mode.COLOR); val bad = Engine.importAll(d, l, plain)
-            if (d.pages.isEmpty()) { Store.delete(d); Nav.say("ما انفتحتش ولا صورة", true) } else { if (bad > 0) Nav.say("$bad صور ما انفتحتش", true); Nav.swap(Scr.Docu(d, true)) }
+            if (d.pages.isEmpty()) { Store.delete(d); Nav.say("لم تُفتح أي صورة", true) } else { if (bad > 0) Nav.say("تعذّر فتح $bad صور", true); Nav.swap(Scr.Docu(d, true)) }
         }
     }
     fun go(p: Boolean) { plain = p; pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     ToolFrame("صور إلى PDF") {
-        Text("اختار صورة أو أكثر من المعرض، وتطلع كلها في ملف PDF واحد. بعدها تقدر ترتّبها بالسحب.", color = Mist, fontSize = 15.sp, lineHeight = 22.sp)
+        Text("اختر صورة أو أكثر من المعرض، وستُجمع كلها في ملف PDF واحد. بعدها يمكنك ترتيبها بالسحب.", color = Mist, fontSize = 15.sp, lineHeight = 22.sp)
         Spacer(Modifier.height(20.dp))
         Choice(Icons.Rounded.Image, "كما هي", "لقطات الشاشة والصور العادية، بدون أي تعديل", true) { go(true) }
         Spacer(Modifier.height(12.dp))
-        Choice(Icons.Rounded.DocumentScanner, "اضبطها كأنها ممسوحة", "صور أوراق مصوّرة: تنعدل وتنقص وتنظّف", false) { go(false) }
+        Choice(Icons.Rounded.DocumentScanner, "اضبطها كأنها ممسوحة", "صور أوراق مصوّرة: تُعدَّل وتُقَص وتُنظَّف", false) { go(false) }
         if (busy) Box(Modifier.padding(top = 24.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(Raised).sweep())
     }
 }
@@ -170,12 +170,12 @@ object Tools {
     ToolFrame("PDF إلى صور") {
         val u = uri
         if (u == null) {
-            Text("اختار ملف PDF من الهاتف، وكل صفحة تطلع صورة.", color = Mist, fontSize = 15.sp, lineHeight = 22.sp); Spacer(Modifier.height(20.dp))
-            Choice(Icons.Rounded.PictureAsPdf, "اختار ملف PDF", "من التنزيلات أو أي مجلد", true) { pick.launch(arrayOf("application/pdf")) }
+            Text("اختر ملف PDF من الهاتف، وتتحول كل صفحة إلى صورة.", color = Mist, fontSize = 15.sp, lineHeight = 22.sp); Spacer(Modifier.height(20.dp))
+            Choice(Icons.Rounded.PictureAsPdf, "اختر ملف PDF", "من التنزيلات أو أي مجلد", true) { pick.launch(arrayOf("application/pdf")) }
             return@ToolFrame
         }
         Text(name, fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text("اختار الصفحات (${chosen.size} من $n)", color = Mist, fontSize = 14.sp)
+        Text("اختر الصفحات (${chosen.size} من $n)", color = Mist, fontSize = 14.sp)
         LazyVerticalGrid(GridCells.Fixed(3), Modifier.weight(1f).padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             itemsIndexed(List(n) { it }) { _, i ->
                 var b by remember(u, i) { mutableStateOf<Bitmap?>(null) }
@@ -191,7 +191,7 @@ object Tools {
         val sel = chosen.sorted()
         Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), Arrangement.spacedBy(12.dp)) {
             WideButton("حفظ في الصور (${sel.size})", Icons.Rounded.Download, Modifier.weight(1.4f), enabled = sel.isNotEmpty(), busy = working == "save") {
-                working = "save"; Engine.scope.launchSafe({ working = null }) { val k = Tools.savePages(u, sel, name) {}; Nav.say("انحفظت $k صور في المعرض، مجلد «ناسخ»") }
+                working = "save"; Engine.scope.launchSafe({ working = null }) { val k = Tools.savePages(u, sel, name) {}; Nav.say("تم حفظ $k صور في المعرض، في مجلد «ناسخ»") }
             }
             WideButton("مشاركة", Icons.Rounded.Share, Modifier.weight(1f), primary = false, enabled = sel.isNotEmpty(), busy = working == "share") {
                 working = "share"; Engine.scope.launchSafe({ working = null }) { ctx.startActivity(Tools.shareIntent(u, sel, name)) }
@@ -214,19 +214,19 @@ object Tools {
         when {
             p != null -> Column(Modifier.fillMaxWidth().padding(top = 30.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(150.dp, 210.dp).clip(RoundedCornerShape(8.dp)).background(Paper).sweep(Color(0xFF1C9BE0), 900))
-                Text(if (p.second > 1) "نقرا الصفحة ${p.first} من ${p.second}" else "نقرا الكتابة", Modifier.padding(top = 20.dp), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(if (p.second > 1) "جارٍ قراءة الصفحة ${p.first} من ${p.second}" else "جارٍ قراءة الكتابة", Modifier.padding(top = 20.dp), fontWeight = FontWeight.Bold, fontSize = 18.sp)
             }
             t == null -> {
-                Text("ارفع ملف PDF أو صورة، والتطبيق يقرا الكتابة عربي وإنجليزي، وتنسخها كلها أو جزء منها.", color = Mist, fontSize = 15.sp, lineHeight = 22.sp); Spacer(Modifier.height(20.dp))
-                Choice(Icons.Rounded.TextSnippet, "اختار PDF أو صورة", "حتى الأوراق الممسوحة اللي ما فيهاش نص", true) { pick.launch(arrayOf("application/pdf", "image/*")) }
+                Text("اختر ملف PDF أو صورة، وسيقرأ التطبيق الكتابة العربية والإنجليزية، فتنسخها كلها أو جزءًا منها.", color = Mist, fontSize = 15.sp, lineHeight = 22.sp); Spacer(Modifier.height(20.dp))
+                Choice(Icons.Rounded.TextSnippet, "اختر PDF أو صورة", "حتى الأوراق الممسوحة التي لا تحتوي على نص", true) { pick.launch(arrayOf("application/pdf", "image/*")) }
             }
             t.isBlank() -> {
-                Text("ما لقيناش كتابة في «$name».", fontWeight = FontWeight.Bold); Spacer(Modifier.height(16.dp))
-                WideButton("اختار ملف ثاني", Icons.Rounded.FolderOpen, Modifier.fillMaxWidth()) { pick.launch(arrayOf("application/pdf", "image/*")) }
+                Text("لم نجد كتابة في «$name».", fontWeight = FontWeight.Bold); Spacer(Modifier.height(16.dp))
+                WideButton("اختر ملفًا آخر", Icons.Rounded.FolderOpen, Modifier.fillMaxWidth()) { pick.launch(arrayOf("application/pdf", "image/*")) }
             }
             else -> {
                 Text(name, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("اضغط مطوّل على النص باش تختار جزء منه", color = Mist, fontSize = 13.sp)
+                Text("اضغط مطوّلًا على النص لاختيار جزء منه", color = Mist, fontSize = 13.sp)
                 Box(Modifier.weight(1f).fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(18.dp)).background(Paper)) {
                     SelectionContainer { Text(t, Modifier.verticalScroll(rememberScrollState()).padding(16.dp), color = Color(0xFF14213A), fontSize = 16.sp, lineHeight = 26.sp) }
                 }

@@ -41,7 +41,7 @@ class EdgeTest {
         var msg: Pair<String, Boolean>? = null
         ins.runOnMainSync { Nav.note = null; Engine.scope.launchSafe({ msg = Nav.note ?: ("" to false) }) { repeat(40) { Engine.download(d) } } }
         until(240000, "الحفظ") { msg != null }; note("save -> $msg"); dev.takeScreenshot(File(out, "edge_full_save.png"), 1f, 85)
-        assertTrue("رسالة واضحة إن الذاكرة مليانة", msg!!.second && msg!!.first.contains("مليانة"))
+        assertTrue("رسالة واضحة إن الذاكرة مليانة", msg!!.second && msg!!.first.contains("ممتلئة"))
         // صفحة جديدة والذاكرة مليانة: ما يطيحش، وتطلع رسالة
         val f = File(c.cacheDir, "big.jpg"); runCatching { photo("p1.jpg").copyTo(f, true) }
         if (f.exists()) { ins.runOnMainSync { Nav.note = null; runCatching { Engine.add(d, f, null) } }; Thread.sleep(20000); note("add -> failed=${d.pages.lastOrNull()?.failed} note=${Nav.note}") }

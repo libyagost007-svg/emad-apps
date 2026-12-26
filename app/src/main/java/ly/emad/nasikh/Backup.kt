@@ -78,7 +78,7 @@ object Backup {
         sp.edit().putString("key", Base64.encodeToString(c.iv + c.doFinal(k), Base64.NO_WRAP)).putString("salt", Base64.encodeToString(salt, Base64.NO_WRAP)).putString("wrapped", Base64.encodeToString(wrapped, Base64.NO_WRAP)).apply()
     }
     private fun key(): ByteArray {
-        val b = Base64.decode(sp.getString("key", null) ?: throw IllegalStateException("ما فيش مفتاح"), Base64.NO_WRAP)
+        val b = Base64.decode(sp.getString("key", null) ?: throw IllegalStateException("لا يوجد مفتاح"), Base64.NO_WRAP)
         val c = Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.DECRYPT_MODE, device(), GCMParameterSpec(128, b, 0, 12)); return c.doFinal(b, 12, b.size - 12)
     }
     private fun pass(p: String, salt: ByteArray): SecretKeySpec = SecretKeySpec(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(PBEKeySpec(p.toCharArray(), salt, ITER, 256)).encoded, "AES")
@@ -104,13 +104,13 @@ object Backup {
             withContext(Dispatchers.IO) {
                 val tmp = File(app.cacheDir, "vault.nsk"); val n = pack(tmp)
                 val cr = app.contentResolver
-                val out = runCatching { cr.openOutputStream(u, "wt") }.getOrNull() ?: cr.openOutputStream(u, "w") ?: throw IllegalStateException("ما انفتحش الملف")
+                val out = runCatching { cr.openOutputStream(u, "wt") }.getOrNull() ?: cr.openOutputStream(u, "w") ?: throw IllegalStateException("تعذّر فتح الملف")
                 out.use { o -> tmp.inputStream().use { it.copyTo(o) } }; tmp.delete()
                 last = System.currentTimeMillis(); count = n; sp.edit().putLong("last", last).putInt("count", n).apply()
             }
         } catch (e: Throwable) {
             android.util.Log.e("nasikh", "backup", e)
-            fail = if (e is SecurityException) "درايف ما عادش يسمح بالكتابة في الملف. وقّف النسخ وشغّله من جديد" else "ما قدرتش نكتب النسخة في درايف. تأكد من النت واضغط «انسخ توا»"
+            fail = if (e is SecurityException) "لم يعد درايف يسمح بالكتابة في الملف. أوقف النسخ ثم شغّله من جديد" else "تعذّرت كتابة النسخة في درايف. تأكد من اتصال الإنترنت ثم اضغط «انسخ الآن»"
         } finally { busy = false }
     }
 
@@ -142,20 +142,20 @@ object Backup {
     /** يرجّع المستندات من نسخة: كلمة السر تفك المفتاح، والختم يتأكد إن الملف سليم. المستندات الموجودة ما تتكررش. */
     suspend fun restore(c: Context, u: Uri, password: String): Int = withContext(Dispatchers.IO) {
         val tmp = File(c.cacheDir, "restore.nsk")
-        (c.contentResolver.openInputStream(u) ?: throw Bad("ما انفتحش الملف")).use { i -> tmp.outputStream().use { i.copyTo(it) } }
+        (c.contentResolver.openInputStream(u) ?: throw Bad("تعذّر فتح الملف")).use { i -> tmp.outputStream().use { i.copyTo(it) } }
         try {
-            val len = tmp.length(); if (len < 100) throw Bad("هذا مش ملف نسخة من ناسخ")
+            val len = tmp.length(); if (len < 100) throw Bad("هذا ليس ملف نسخة من ناسخ")
             val din = DataInputStream(FileInputStream(tmp)); val head = java.io.ByteArrayOutputStream(); val hd = DataOutputStream(head)
-            val magic = ByteArray(5); din.readFully(magic); if (String(magic) != MAGIC) { din.close(); throw Bad("هذا مش ملف نسخة من ناسخ") }
+            val magic = ByteArray(5); din.readFully(magic); if (String(magic) != MAGIC) { din.close(); throw Bad("هذا ليس ملف نسخة من ناسخ") }
             val iter = din.readInt(); val salt = ByteArray(16); din.readFully(salt); val wl = din.readShort().toInt(); val wrapped = ByteArray(wl); din.readFully(wrapped); val iv = ByteArray(16); din.readFully(iv); din.close()
             hd.write(magic); hd.writeInt(iter); hd.write(salt); hd.writeShort(wl); hd.write(wrapped); hd.write(iv); val hlen = head.size().toLong()
-            if (iter != ITER) throw Bad("نسخة من إصدار ثاني من ناسخ")
-            val k = unwrap(wrapped, password, salt) ?: throw Bad("كلمة السر غلط")
+            if (iter != ITER) throw Bad("نسخة من إصدار آخر من ناسخ")
+            val k = unwrap(wrapped, password, salt) ?: throw Bad("كلمة السر غير صحيحة")
             // الختم: نحسبوه على كل الملف قبل ما نفكّوا أي شي
             val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(k, 32, 32, "HmacSHA256")) }
             FileInputStream(tmp).use { s -> val buf = ByteArray(65536); var left = len - 32; while (left > 0) { val r = s.read(buf, 0, minOf(buf.size.toLong(), left).toInt()); if (r < 0) break; mac.update(buf, 0, r); left -= r }
                 val tag = ByteArray(32); var got = 0; while (got < 32) { val r = s.read(tag, got, 32 - got); if (r < 0) break; got += r }
-                if (!MessageDigest.isEqual(tag, mac.doFinal())) throw Bad("الملف خربان ولا ناقص. عاود حمّله من درايف") }
+                if (!MessageDigest.isEqual(tag, mac.doFinal())) throw Bad("الملف تالف أو ناقص. أعد تنزيله من درايف") }
             val body = object : InputStream() { val s = FileInputStream(tmp).also { it.skip(hlen) }; var left = len - 32 - hlen
                 override fun read(): Int { if (left <= 0) return -1; left--; return s.read() }
                 override fun read(b: ByteArray, o: Int, l: Int): Int { if (left <= 0) return -1; val r = s.read(b, o, minOf(l.toLong(), left).toInt()); if (r > 0) left -= r; return r }
