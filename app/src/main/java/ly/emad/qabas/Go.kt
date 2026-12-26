@@ -106,7 +106,7 @@ class Go : Activity() {
         private fun again(app: Context, n: Int, direct: Boolean) { seen = 0; if (direct && Build.VERSION.SDK_INT < 37 && Keep.me != null) { call(CLOSING, app); return }
             ui.postDelayed({ page(app, Intent().putExtra("again", n)); ui.postDelayed({ if (seen < n) { Track.add(app, "return refused"); P.back(app, false); val k = Keep.me; if (direct && k != null) k.bring(n) else page(app, Intent().putExtra("again", n)) } }, 900) }, CLOSING) }
         /** The picture was taken while the screen was still moving: another one. */
-        fun more() { if (once) return; val g = live; if (Build.VERSION.SDK_INT >= 37 && g != null && !g.isFinishing) { g.called = false; g.h.removeCallbacksAndMessages(null); g.ask(340, now()) } else ui.postDelayed({ Keep.me?.call() }, 340) } }
+        fun more() { if (once) return; val g = live; if (Build.VERSION.SDK_INT >= 37 && g != null && !g.isFinishing) { g.called = false; g.h.removeCallbacksAndMessages(null); g.ask(Sess.pause, now()) } else ui.postDelayed({ Keep.me?.call() }, Sess.pause) } }
 }
 
 class Quick : TileService() {

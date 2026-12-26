@@ -35,6 +35,6 @@ class Scene(private val c: Context, shown: Bitmap) {
         val pool: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "reader") }
         val ui = Handler(Looper.getMainLooper())
         /** A picture that shows nothing: the app keeps its screen to itself. */
-        fun dark(b: Bitmap): Boolean { val s = Bitmap.createScaledBitmap(Reader.soft(b), 54, 120, false); var n = 0; for (y in 8 until 112) for (x in 0 until 54) if (s.getPixel(x, y) and 0xffffff == 0) n++; return n >= 104 * 54 * .985f }
+        fun dark(b: Bitmap): Boolean { val s = Bitmap.createScaledBitmap(Reader.soft(b), 54, 120, false); var n = 0; for (y in 8 until 112) for (x in 2 until 52) if (s.getPixel(x, y) and 0xffffff == 0) n++; return n >= 104 * 50 * .985f }
     }
 }

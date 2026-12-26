@@ -57,7 +57,7 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     /** Nothing on it yet: neither a picture nor a word. */
     val empty get() = board == null && (!::root.isInitialized || root.childCount == 0)
     private val late: Runnable = Runnable { if (empty && shown) { val k = kept; if (k != null) { kept = null; calm(); Track.add(context, "no better picture"); frozen(k) } else { Track.add(context, "no picture"); say(if (Keep.sees(context) == false) Words.SEES else if (Keep.off(context)) Words.OFF else if (brought) Words.HALF else Words.LATE) } } }
-    private var brought = false
+    private var brought = false; private var twice = false
     init { setTheme(R.style.Clear) }
     override fun onCreate() { super.onCreate(); live = this; Look.init(context); window.window?.let { w -> w.setDecorFitsSystemWindows(false); w.setBackgroundDrawable(null); w.attributes = w.attributes.also { it.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS; it.title = "qabas-board" }; w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING); w.statusBarColor = 0; w.navigationBarColor = 0; w.isNavigationBarContrastEnforced = false } }
     override fun onCreateContentView(): View = FrameLayout(context).also { root = it; it.layoutDirection = View.LAYOUT_DIRECTION_RTL }
@@ -66,7 +66,7 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
         super.onShow(a, f)
         // a second call, made while a slow phone was still answering the first: what is already there stays, or the picture would be of this very window
         if (shown && !empty && a?.getBoolean("icon") == true) { shows++; Track.add(context, "second answer ignored"); return }
-        ui.removeCallbacks(net); clear(); shown = true; setKeepAwake(false)
+        twice = shown; ui.removeCallbacks(net); clear(); shown = true; setKeepAwake(false)
         if (a?.getBoolean("last") == true) { val k = kept; kept = null; calm(); Go.leave(); if (k != null) { Track.add(context, "no better picture"); frozen(k) } else say(Words.LATE); return }
         a?.getString("tell")?.let { Track.add(context, "says $it"); say(Words.valueOf(it)); return }
         val n = a?.getInt("bring", 0) ?: 0; brought = n > 0; if (n > 0) { Track.add(context, "assistant brings the page"); runCatching { startAssistantActivity(Intent(context, Go::class.java).putExtra("again", n).putExtra("brought", true)) }.onFailure { Track.add(context, "refused too") }; root.postDelayed(late, 3500); return }
@@ -79,8 +79,10 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     }
     override fun onHandleScreenshot(b: Bitmap?) { if (!careful || b == null) Go.leave(); root.removeCallbacks(late); if (!shown || root.childCount > 0) return; if (b == null) { calm(); Track.add(context, "empty picture"); say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }; // the phone's own copy lives on the graphics chip: one plain copy is taken and that one is given back at once
         val s = Reader.soft(b); if (s !== b) b.recycle()
+        // called twice before the first answer: a black picture may be of this very window, so another one is taken
+        if (!careful && twice && Scene.dark(s)) careful = true
         // this window has to go before the next picture, or it would be the picture. Should no next one come, the last good one is shown
-        if (careful) { if (moving(s)) { if (!half) { kept?.recycle(); kept = s }; if (shade) runCatching { closeSystemDialogs() }; hide(); Go.more(); ui.removeCallbacks(net); ui.postDelayed(net, 2600); return }; Go.leave() }; kept?.recycle(); kept = null; frozen(s) }
+        if (careful) { if (moving(s)) { if (!half) { kept?.recycle(); kept = s }; if (shade) runCatching { closeSystemDialogs() }; hide(); Go.more(); ui.removeCallbacks(net); ui.postDelayed(net, 3400); return }; Go.leave() }; kept?.recycle(); kept = null; frozen(s) }
     private fun frozen(s: Bitmap) { Go.leave(); if (blocked || Scene.dark(s)) { Track.add(context, "protected screen"); say(Words.SHUT); return }; Track.add(context, "frozen after $aside")
         val v = Board(context, s, this); board = v; root.addView(v, FrameLayout.LayoutParams(-1, -1)); v.start(); if (nodes.isNotEmpty()) v.say(nodes) }
     override fun onHandleAssist(s: AssistState) { val t = s.assistStructure ?: return; if (t.activityComponent?.packageName == context.packageName && t.activityComponent.className.endsWith(".Go")) return; val o = ArrayList<Node>(); var shut = false
@@ -101,22 +103,26 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
         /** After half a screen: a picture counts only when the screen stands still and no half of it is empty. */
         @Volatile var careful = false
         /** Called from the quick settings: their panel is asked to close before the picture that counts. */
-        @Volatile var shade = false
+        @Volatile var shade = false; private var blacks = 0
+        /** How long the next picture waits: on a slow phone this window needs its time to go, and while it stands there the picture is nothing but black. */
+        val pause get() = if (blacks > 0) 500L + 250L * blacks else 340L
         /** Their panel stands as still as a page does, and this page can get the screen's attention before it has gone: so long after the first picture two alike prove nothing. */
         @Volatile var panel = 0L; private var half = false; private var kept: Bitmap? = null; private val ui = android.os.Handler(android.os.Looper.getMainLooper()); private val net = Runnable { if (live?.shown != true) Keep.me?.last() }
         private var before: IntArray? = null; private var tries = 0
         /** For the tests: how many pictures were put aside the last time. */
         @Volatile var aside = 0; private set
         private var since = 0L
-        private fun calm() { careful = false; before = null; tries = 0 }
+        private fun calm() { careful = false; before = null; tries = 0; blacks = 0 }
         /** Two pictures exactly alike, or a video going on in a screen that has long come to rest. A half that is still black is waited for a little longer. */
         private fun moving(s: Bitmap): Boolean { val w = 270; val h = 600; val q = IntArray(w * h); Bitmap.createScaledBitmap(s, w, h, true).getPixels(q, 0, w, 0, 0, w, h); for (i in q.indices) q[i] = ((q[i] shr 16 and 255) + (q[i] shr 8 and 255) + (q[i] and 255)) / 3
             val t = android.os.SystemClock.uptimeMillis(); if (tries == 0) since = t
             val p = before; val same = p != null && (w * h / 16 until w * h).count { kotlin.math.abs(p[it] - q[it]) > 10 } < w * h / 500
-            fun dark(a: Int, e: Int) = (a * w until e * w).all { q[it] < 7 }
+            // the very edge doesn't count: an empty window of this app has a thin bright line round it
+            fun dark(a: Int, e: Int) = (a until e).all { y -> (w * 4 / 100 until w * 96 / 100).all { q[y * w + it] < 7 } }
             val empty = dark(h * 62 / 100, h * 96 / 100) || dark(h * 6 / 100, h * 40 / 100)
+            if (dark(h * 6 / 100, h * 96 / 100) && blacks < 5) { blacks++; tries++; before = null; half = true; return true }
             val soon = t - since < panel
-            if (!soon && !empty && (same || t - since > 1800) || !soon && same && tries >= 4 || tries >= 8) { careful = false; panel = 0L; before = null; aside = tries; tries = 0; return false }; before = q; tries++; half = empty; return true }
+            if (!soon && !empty && (same || t - since > 1800) || !soon && same && tries >= 4 || tries >= 8) { careful = false; panel = 0L; before = null; aside = tries; tries = 0; blacks = 0; return false }; before = q; tries++; half = empty; return true }
         /** How often the frozen screen has come up. */
         @Volatile var shows = 0; private set }
 }
