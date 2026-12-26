@@ -94,7 +94,7 @@ private class Part(val title: String, val lines: List<Line>)
 /** كل الخطوط، وكل اسم مكتوب بخطه. البيانات فوق والتحكم تحت. اختيار خط يطبّقه ويرجع إلى المستند. */
 @Composable fun FontsScreen(start: FontTab, arabic: Face?, latin: Face?, prefs: Prefs, count: suspend (Face) -> Int, say: (Int) -> Unit, pick: (Face?, Boolean) -> Unit, close: () -> Unit) {
     val c = LocalContext.current; val files = remember { OwnFontFiles.of(c) }; val all by files.all.collectAsStateWithLifecycle(); val stars by prefs.stars.collectAsStateWithLifecycle(); val scope = rememberCoroutineScope()
-    var tab by rememberSaveable { mutableStateOf(start) }; var query by rememberSaveable { mutableStateOf("") }; var asked by remember { mutableStateOf<OwnFont?>(null) }; var uses by remember { mutableIntStateOf(0) }; val adder = rememberFontAdder(say) { f -> tab = FontTab.OWN; query = ""; pick(f.face.takeIf { f.arabic || f.latin }, !f.arabic) }
+    var tab by rememberSaveable { mutableStateOf(start) }; var query by rememberSaveable { mutableStateOf("") }; var asked by remember { mutableStateOf<OwnFont?>(null) }; var uses by remember { mutableIntStateOf(0) }; val adder = rememberFontAdder(say) { f -> tab = FontTab.OWN; query = ""; prefs.used(f.face, !f.arabic); pick(f.face, !f.arabic) }
     val own = all.filter { !it.gone }; val r = c.resources; val ui = r.configuration.locales[0].language == "ar"; val name = stringResource(R.string.fonts)
     fun leave() { if (query.isNotEmpty()) query = "" else close() }
     BackHandler { leave() }
