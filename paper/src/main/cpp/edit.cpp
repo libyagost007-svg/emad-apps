@@ -77,7 +77,7 @@ static const int GR = 48;
 static Im gridOf(const Im& a) { return gauss(resize(a, std::max(4, (int)std::lrint((double)a.w * GR / a.h)), GR), .8f); }
 static float ncc(const Im& a, const Im& b) { double ma = 0, mb = 0; const size_t n = a.d.size(); for (size_t i = 0; i < n; i++) { ma += a.d[i]; mb += b.d[i]; } ma /= n; mb /= n; double ab = 0, aa = 0, bb = 0; for (size_t i = 0; i < n; i++) { double x = a.d[i] - ma, y = b.d[i] - mb; ab += x * y; aa += x * x; bb += y * y; } return (float)(ab / (std::sqrt(aa * bb) + 1e-6)); }
 static float sum(const Im& a) { double s = 0; for (float v : a.d) s += v; return (float)s; }
-float STRETCH = .5f;
+static const float STRETCH = .5f;
 /** أي خط هذا: الكلمات نفسها مرسومة بكل خط، والمقارنة بالشكل. */
 std::vector<Try> Sheet::faces(Region& r, const std::vector<int>& ws, bool lat, int from, int to) {
     const int n = 4, N = std::max(0, to - from) * 2; auto use = [&](int f) { return !skip.count(f) && (lat || arabic[f]); };
@@ -98,7 +98,7 @@ const std::vector<std::pair<float, int>>& Sheet::voted() {
 const std::vector<Try>& Sheet::ranked(int l, bool lat) { auto i = wide.find({l, lat}); if (i != wide.end()) return i->second; auto r = region(l); std::vector<Try> v = lat ? faces(*r, all(lines[l]), true, 0, faceCount()) : lineFaces(l); if (!lat && faceCount() > CORE) { auto m = faces(*r, all(lines[l]), false, CORE, faceCount()); v.insert(v.end(), m.begin(), m.end()); std::stable_sort(v.begin(), v.end(), [](const Try& a, const Try& b) { return a.score > b.score; }); } return wide[{l, lat}] = v; }
 /** خط الصفحة من كل الخطوط، لكل لغة وحدها. */
 const std::vector<std::pair<float, int>>& Sheet::pageFaces(bool lat) {
-    auto& v = vote[lat]; if (cast[lat]) return v; cast[lat] = true; std::vector<std::pair<int, int>> o; for (size_t i = 0; i < lines.size(); i++) { int n = 0; for (auto& w : lines[i].words) if (latin(w.text) == lat && !number(w.text) && w.sure > .8f) n += (int)w.text.size(); if (n) o.push_back({-n, (int)i}); } std::stable_sort(o.begin(), o.end()); std::vector<std::pair<double, int>> S(faceCount() * 2, {0, 0}); for (size_t k = 0; k < o.size() && k < 5; k++) for (auto& t : ranked(o[k].second, lat)) { S[t.face].first += t.score; S[t.face].second++; }
+    auto& v = vote[lat]; if (cast[lat]) return v; cast[lat] = true; std::vector<std::pair<int, int>> o; for (size_t i = 0; i < lines.size(); i++) { int n = 0; for (auto& w : lines[i].words) if (latin(w.text) == lat && !number(w.text) && w.sure > .8f) n += (int)w.text.size(); if (n) o.push_back({-n, (int)i}); } std::stable_sort(o.begin(), o.end()); std::vector<std::pair<double, int>> S(faceCount() * 2, {0, 0}); for (size_t k = 0; k < o.size() && k < 3; k++) for (auto& t : ranked(o[k].second, lat)) { S[t.face].first += t.score; S[t.face].second++; }
     for (int f = 0; f < faceCount(); f++) { double b = -1e9; for (int q = 0; q < 2; q++) if (S[f * 2 + q].second) b = std::max(b, S[f * 2 + q].first / S[f * 2 + q].second); if (b > -1e8) v.push_back({(float)b, f}); } std::stable_sort(v.begin(), v.end(), [](auto& a, auto& b) { return a.first > b.first; }); return v;
 }
 int Sheet::family() { auto& v = voted(); return v.empty() ? 0 : v[0].second; }
@@ -114,7 +114,7 @@ static Tuned tune(const Region& R, const Own& o, const Master& m, int word, floa
     return {word, best, (float)v[0], (float)v[3], (float)v[4], g, v[1] + c.x0, v[2] + c.y0, v[5]};
 }
 static const int MASTER = 160;
-static const float NEARLY = .012f, FAR_OFF = .125f; static const int FIT_PAGE = 3, FIT_LINE = 5;   // كم خطًا يُجرَّب بدقة: من الصفحة، ومن السطر
+static const float NEARLY = .012f, FAR_OFF = .125f; static const int FIT_PAGE = 3, FIT_LINE = 4;   // كم خطًا يُجرَّب بدقة: من الصفحة، ومن السطر
 std::shared_ptr<Fit> Sheet::fit(int li, int i) {
     auto& c = fits[{li, i}]; if (c) return c; const Line& L = lines[li]; const Word& w = L.words[i]; const bool num = number(w.text); auto R = region(li); std::vector<int> o = all(L), near, top;
     const bool lat = num ? false : latin(w.text); const auto& P = pageFaces(lat); std::vector<Try> T = num ? faces(*R, {i}, true, 0, faceCount()) : ranked(li, lat);
