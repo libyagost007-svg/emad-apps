@@ -1,0 +1,15 @@
+12-26 09:58:02.184  3787  3787 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-26 09:58:02.189  3787  3787 I AndroidRuntime: Using default boot image
+12-26 09:58:02.189  3787  3787 I AndroidRuntime: Leaving lock profiling enabled
+12-26 09:58:02.360  3787  3787 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-26 09:58:27.945   166   166 I lowmemorykiller: lmkd data connection established
+12-26 09:58:27.980   166   166 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-26 09:58:27.981   166   166 I lowmemorykiller: Properties reinitilized
+12-26 09:58:27.981  4272  4272 I lowmemorykiller: lmkd updated properties successfully
+12-26 09:58:27.982   166   166 I lowmemorykiller: lmkd data connection dropped
+12-26 09:58:27.982   166   166 I lowmemorykiller: closing lmkd data connection
+12-26 09:58:31.040   166   166 I lowmemorykiller: Kill 'com.google.android.googlesdksetup' (1724), uid 10171, oom_score_adj 999 to free 113200kB rss, 6912kB swap; reason: low watermark is breached
+12-26 09:58:31.060   166   166 I lowmemorykiller: Kill 'com.android.printspooler' (1609), uid 10125, oom_score_adj 999 to free 100932kB rss, 5504kB swap; reason: low watermark is breached
+12-26 09:58:31.085   166   176 W lowmemorykiller: Failed to open /proc/1724/task; errno=2: process pid(1724) might have died
+12-26 09:58:31.085   166   176 E lowmemorykiller: process_mrelease 1724 failed: No such process
+12-26 10:00:21.719  3787  3787 I AndroidRuntime: VM exiting with result code 0.
