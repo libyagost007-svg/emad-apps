@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -101,7 +102,8 @@ import ly.emad.matn.ui.tones
     androidx.compose.runtime.SideEffect { (state as? EditState.Ready)?.engine?.quiet = quiet }
     androidx.compose.runtime.DisposableEffect(window, quiet) { fun state(s: Int) = window?.setSoftInputMode(window.attributes.softInputMode and android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE.inv() or s)
         if (quiet) state(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_UNCHANGED); onDispose { if (quiet) state(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED) } }
-    LaunchedEffect(keys) { if (keys && fontList == null) panel = null }   // لمس النص يعيد لوحة المفاتيح مكان اللوحة
+    var asks by remember { mutableIntStateOf(0) }; LaunchedEffect(quiet) { asks = (state as? EditState.Ready)?.engine?.asks ?: 0 }
+    LaunchedEffect(keys) { if (keys && panel != null && fontList == null) { if (((state as? EditState.Ready)?.engine?.asks ?: 0) == asks) keyboard?.hide() else panel = null } }   // لمس النص يعيد لوحة المفاتيح مكان اللوحة
     LaunchedEffect(find != null) { if (find != null) { panel = null; touch.close() } }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.hidden() }; LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { (state as? EditState.Ready)?.engine?.paused(panel == null && find == null); vm.leaving() }; LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.visible() }
     LaunchedEffect(doc?.trashedAt) { if (doc?.trashedAt != null) exit() }

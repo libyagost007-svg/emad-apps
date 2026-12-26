@@ -89,7 +89,9 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
     internal var showKeyboard: (() -> Unit)? = null
     internal var wantsFocus = false
     /** يعيد لوحة المفاتيح بعد إغلاق لوحة التنسيق. */
-    fun keyboard() { showKeyboard?.invoke() }
+    /** كم مرة طُلبت لوحة المفاتيح بلمس النص أو زر، فتُعرف من التي فتحها النظام وحده. */
+    var asks = 0; private set
+    fun keyboard() { asks++; showKeyboard?.invoke() }
     /** لوحة تنسيق أو قائمة خطوط مفتوحة: عودة النافذة لا تفتح لوحة المفاتيح فوقها، ولمس النص يفتحها. */
     var quiet = false
     /** تُفتح لوحة المفاتيح مع ظهور المستند: مستند جديد، أو شاشة دارت أثناء الكتابة. */

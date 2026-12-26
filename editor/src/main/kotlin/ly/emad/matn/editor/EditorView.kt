@@ -123,7 +123,7 @@ fun EditorView(
                     isEditable = true
                     val (a, b) = engine.visibleRange()
                     editableText = AnnotatedString(engine.text.substring(a, b)); textSelectionRange = TextRange((engine.selectionStart - a).coerceIn(0, b - a), (engine.selectionEnd - a).coerceIn(0, b - a))
-                    onClick { focus.requestFocus(); engine.showKeyboard?.invoke(); true }
+                    onClick { focus.requestFocus(); engine.keyboard(); true }
                     setText { engine.replaceRange(a, b, it.text); true }
                     setSelection { x, y, whole -> val base = if (whole) 0 else a; if (x < 0 || y < 0 || base + max(x, y) > engine.text.length) false else { engine.select(base + x, base + y); true } }
                     insertTextAtCursor { engine.insert(it.text); true }
@@ -133,7 +133,7 @@ fun EditorView(
                 .scrollable(scroll, Orientation.Vertical, overscrollEffect = null, bringIntoViewSpec = Still)
                 .pointerInput(engine, sidePx) {
                     val reach = 28.dp.toPx(); val slop = viewConfiguration.touchSlop; val edge = 44.dp.toPx(); var lastTap = 0L; var lastAt = Offset.Zero
-                    fun ask() { focus.requestFocus(); engine.showKeyboard?.invoke() }
+                    fun ask() { focus.requestFocus(); engine.keyboard() }
                     awaitEachGesture {
                         val d = awaitFirstDown(requireUnconsumed = false); val flying = scroll.isScrollInProgress; val p = Offset(d.position.x - sidePx, d.position.y)
                         if (d.type == PointerType.Mouse && currentEvent.buttons.isSecondaryPressed) { d.consume(); if (!engine.hasSelection) engine.select(engine.offsetAt(p.x, p.y), show = false); focus.requestFocus(); touch.menu = true; return@awaitEachGesture }
