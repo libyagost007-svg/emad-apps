@@ -3,13 +3,11 @@ package ly.emad.qabas.study
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityService.ScreenshotResult
 import android.accessibilityservice.AccessibilityService.TakeScreenshotCallback
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -19,44 +17,51 @@ import java.io.FileOutputStream
 
 /**
  * Tree — a plain third-party AccessibilityService used only for the capture study.
- * On an "ly.emad.qabas.PROBE" broadcast it dumps the semantic node tree of every
- * window (text, content-description, class, bounds, password/sensitive flags) and
- * tries AccessibilityService.takeScreenshot(). It writes the evidence to the app's
- * external files dir and a "<label>.done" marker the instrumented test waits on.
- * It changes nothing on screen and disables no protection: it reads the same channel
- * TalkBack reads.
+ * It watches a command file (cmd.txt, written by the instrumented test, which shares
+ * this app's uid) and on each new token dumps the semantic node tree of every window
+ * (text, content-description, class, bounds, password/sensitive flags) and tries
+ * AccessibilityService.takeScreenshot(). Evidence goes to the app's external files dir
+ * with a "<label>.done" marker the test waits on. It changes nothing on screen and
+ * disables no protection: it reads the same channel TalkBack reads.
  */
 class Tree : AccessibilityService() {
 
-    private var recv: BroadcastReceiver? = null
+    private var thread: HandlerThread? = null
+    private var handler: Handler? = null
+    private var lastToken = -1L
 
     override fun onServiceConnected() {
         val info = serviceInfo
         info.flags = info.flags or
-            AccessibilityServiceInfoFlags.RETRIEVE_INTERACTIVE_WINDOWS or
-            AccessibilityServiceInfoFlags.REPORT_VIEW_IDS
+            android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
+            android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
         serviceInfo = info
-        val r = object : BroadcastReceiver() {
-            override fun onReceive(c: Context?, i: Intent?) {
-                probe(i?.getStringExtra("label") ?: "x")
-            }
-        }
-        recv = r
-        val f = IntentFilter("ly.emad.qabas.PROBE")
-        if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(r, f, Context.RECEIVER_EXPORTED)
-        } else {
-            @Suppress("UnspecifiedRegisterReceiverFlag")
-            registerReceiver(r, f)
-        }
+        val t = HandlerThread("treepoll"); t.start(); thread = t
+        val h = Handler(t.looper); handler = h
+        h.post(poll)
         write("tree-up.txt", "connected api=${Build.VERSION.SDK_INT}\n")
+    }
+
+    private val poll = object : Runnable {
+        override fun run() {
+            try {
+                val cmd = File(outDir(), "cmd.txt")
+                if (cmd.exists()) {
+                    val parts = cmd.readText().trim().split(" ", limit = 2)
+                    val token = parts.getOrNull(0)?.toLongOrNull() ?: -1L
+                    val label = parts.getOrNull(1) ?: "x"
+                    if (token >= 0 && token != lastToken) { lastToken = token; probe(label) }
+                }
+            } catch (_: Throwable) {}
+            handler?.postDelayed(this, 300)
+        }
     }
 
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {}
     override fun onInterrupt() {}
 
     override fun onDestroy() {
-        recv?.let { try { unregisterReceiver(it) } catch (_: Exception) {} }
+        thread?.quitSafely()
         super.onDestroy()
     }
 
@@ -67,46 +72,37 @@ class Tree : AccessibilityService() {
         val sb = StringBuilder()
         sb.append("# label=$label api=$api\n")
 
-        // 1) active-window node tree, as a third-party service sees it
         val root = try { rootInActiveWindow } catch (e: Exception) { sb.append("rootInActiveWindow EX $e\n"); null }
         sb.append("activeRoot pkg=${root?.packageName} null=${root == null}\n")
         var textNodes = 0
         var textChars = 0
         if (root != null) {
             val acc = StringBuilder()
-            walk(root, 0, acc)
-            textNodes = acc.lines().count { it.contains("text=") && !it.contains("text=«»") }
+            val c = intArrayOf(0, 0)
+            walk(root, 0, acc, c)
+            textNodes = c[0]; textChars = c[1]
             sb.append("activeWindow:\n").append(acc)
         }
 
-        // 2) every window the service can reach
         val wins = try { windows } catch (e: Exception) { sb.append("windows EX $e\n"); emptyList<AccessibilityWindowInfo>() }
         sb.append("windowCount=${wins.size}\n")
-        for (w in wins) {
-            val wr = w.root
-            sb.append("window id=${w.id} type=${w.type} active=${w.isActive} focused=${w.isFocused} pkg=${wr?.packageName}\n")
-        }
+        for (w in wins) sb.append("window id=${w.id} type=${w.type} active=${w.isActive} pkg=${w.root?.packageName}\n")
 
-        // 3) pixels through the accessibility screenshot API
         takeShot(tag, sb)
 
         write("$tag-nodes.txt", sb.toString())
-        // summary line for the results table
-        append(
-            "study.txt",
-            "$tag textNodes=$textNodes textChars=$textChars rootNull=${root == null} windows=${wins.size}\n"
-        )
-        // the test waits on this
-        write("$label.done", "ok $api\n")
+        append("study.txt", "$tag textNodes=$textNodes textChars=$textChars rootNull=${root == null} windows=${wins.size}\n")
+        write("$label.done", "ok $api textNodes=$textNodes\n")
     }
 
-    private fun walk(n: AccessibilityNodeInfo, depth: Int, out: StringBuilder) {
+    private fun walk(n: AccessibilityNodeInfo, depth: Int, out: StringBuilder, count: IntArray) {
         val b = Rect(); n.getBoundsInScreen(b)
         val t = n.text?.toString()?.replace("\n", " ")
         val cd = n.contentDescription?.toString()?.replace("\n", " ")
         val sensitive = if (Build.VERSION.SDK_INT >= 34) {
             try { n.isAccessibilityDataSensitive.toString() } catch (_: Throwable) { "?" }
         } else "n/a"
+        if (!t.isNullOrEmpty()) { count[0]++; count[1] += t.length }
         if (t != null || cd != null) {
             out.append("  ".repeat(depth))
                 .append(n.className)
@@ -118,9 +114,7 @@ class Tree : AccessibilityService() {
                 .append(" b=").append(b.flattenToString())
                 .append('\n')
         }
-        for (i in 0 until n.childCount) {
-            n.getChild(i)?.let { walk(it, depth + 1, out) }
-        }
+        for (i in 0 until n.childCount) n.getChild(i)?.let { walk(it, depth + 1, out, count) }
     }
 
     private fun takeShot(tag: String, sb: StringBuilder) {
@@ -142,9 +136,7 @@ class Tree : AccessibilityService() {
                         sb.append("takeScreenshot onSuccess EX $e\n")
                     } finally { latch.countDown() }
                 }
-                override fun onFailure(err: Int) {
-                    sb.append("takeScreenshot FAIL code=$err\n"); latch.countDown()
-                }
+                override fun onFailure(err: Int) { sb.append("takeScreenshot FAIL code=$err\n"); latch.countDown() }
             })
             if (!latch.await(8, java.util.concurrent.TimeUnit.SECONDS)) sb.append("takeScreenshot: timeout\n")
         } catch (e: Throwable) {
@@ -160,8 +152,7 @@ class Tree : AccessibilityService() {
             var x = 0
             while (x < b.width) {
                 val p = b.getPixel(x, y)
-                val r = (p shr 16) and 0xFF; val g = (p shr 8) and 0xFF; val bl = p and 0xFF
-                if (r < 16 && g < 16 && bl < 16) black++
+                if ((p shr 16 and 0xFF) < 16 && (p shr 8 and 0xFF) < 16 && (p and 0xFF) < 16) black++
                 total++; x += sx
             }
             y += sy
@@ -170,24 +161,7 @@ class Tree : AccessibilityService() {
     }
 
     private fun outDir(): File = getExternalFilesDir(null) ?: filesDir
-
-    private fun write(name: String, s: String) {
-        try { File(outDir(), name).writeText(s) } catch (_: Exception) {}
-    }
-
-    private fun append(name: String, s: String) {
-        try { FileOutputStream(File(outDir(), name), true).use { it.write(s.toByteArray()) } } catch (_: Exception) {}
-    }
-
-    private fun saveImg(name: String, b: Bitmap) {
-        try { FileOutputStream(File(outDir(), name)).use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } } catch (_: Exception) {}
-    }
-}
-
-/** AccessibilityServiceInfo flag constants, named here to keep the call sites readable. */
-private object AccessibilityServiceInfoFlags {
-    const val RETRIEVE_INTERACTIVE_WINDOWS =
-        android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
-    const val REPORT_VIEW_IDS =
-        android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+    private fun write(name: String, s: String) { try { File(outDir(), name).writeText(s) } catch (_: Exception) {} }
+    private fun append(name: String, s: String) { try { FileOutputStream(File(outDir(), name), true).use { it.write(s.toByteArray()) } } catch (_: Exception) {} }
+    private fun saveImg(name: String, b: Bitmap) { try { FileOutputStream(File(outDir(), name)).use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } } catch (_: Exception) {} }
 }
