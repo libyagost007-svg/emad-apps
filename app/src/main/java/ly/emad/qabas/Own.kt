@@ -25,6 +25,8 @@ class Keep : VoiceInteractionService() {
     fun call() { showSession(Bundle().apply { putBoolean("icon", true) }, VoiceInteractionSession.SHOW_WITH_ASSIST or VoiceInteractionSession.SHOW_WITH_SCREENSHOT) }
     /** Comes to the front with nothing on it, and opens the page that calls: an assistant that is showing may always do that. */
     fun bring(n: Int) { showSession(Bundle().apply { putInt("bring", n) }, 0) }
+    /** The last good picture that was put aside, when no better one came. */
+    fun last() { showSession(Bundle().apply { putBoolean("last", true) }, 0) }
     fun tell(w: Words) { showSession(Bundle().apply { putString("tell", w.name) }, 0) }
     companion object {
         @Volatile var me: Keep? = null; private set
@@ -54,8 +56,6 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     private var nodes: List<Node> = emptyList(); private var blocked = false
     /** Nothing on it yet: neither a picture nor a word. */
     val empty get() = board == null && (!::root.isInitialized || root.childCount == 0)
-    /** The last picture that was put aside. Should no better one come, it is better than nothing. */
-    private var kept: Bitmap? = null
     private val late: Runnable = Runnable { if (empty && shown) { val k = kept; if (k != null) { kept = null; calm(); Track.add(context, "no better picture"); frozen(k) } else { Track.add(context, "no picture"); say(if (Keep.sees(context) == false) Words.SEES else if (Keep.off(context)) Words.OFF else if (brought) Words.HALF else Words.LATE) } } }
     private var brought = false
     init { setTheme(R.style.Clear) }
@@ -63,7 +63,8 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     override fun onCreateContentView(): View = FrameLayout(context).also { root = it; it.layoutDirection = View.LAYOUT_DIRECTION_RTL }
     override fun onComputeInsets(o: Insets) { super.onComputeInsets(o); o.contentInsets.set(0, 0, 0, 0); o.touchableInsets = Insets.TOUCHABLE_INSETS_FRAME }
     override fun onShow(a: Bundle?, f: Int) {
-        super.onShow(a, f); val k = kept; kept = null; clear(); kept = k; shown = true; setKeepAwake(false)
+        super.onShow(a, f); ui.removeCallbacks(net); clear(); shown = true; setKeepAwake(false)
+        if (a?.getBoolean("last") == true) { val k = kept; kept = null; calm(); Go.leave(); if (k != null) { Track.add(context, "no better picture"); frozen(k) } else say(Words.LATE); return }
         a?.getString("tell")?.let { Track.add(context, "says $it"); say(Words.valueOf(it)); return }
         val n = a?.getInt("bring", 0) ?: 0; brought = n > 0; if (n > 0) { Track.add(context, "assistant brings the page"); runCatching { startAssistantActivity(Intent(context, Go::class.java).putExtra("again", n).putExtra("brought", true)) }.onFailure { Track.add(context, "refused too") }; root.postDelayed(late, 3500); return }
         shows++; Track.add(context, "shown flags=$f")
@@ -75,8 +76,8 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     }
     override fun onHandleScreenshot(b: Bitmap?) { if (!careful || b == null) Go.leave(); root.removeCallbacks(late); if (!shown || root.childCount > 0) return; if (b == null) { calm(); Track.add(context, "empty picture"); say(if (Keep.sees(context) == false) Words.SEES else Words.OFF); return }; // the phone's own copy lives on the graphics chip: one plain copy is taken and that one is given back at once
         val s = Reader.soft(b); if (s !== b) b.recycle()
-        // this window stays, with nothing on it, until the picture that counts is here: it is the thing that can always say a word
-        if (careful) { if (moving(s)) { if (!half) { kept?.recycle(); kept = s }; root.postDelayed(late, 1600); Go.more(); return }; Go.leave() }; kept?.recycle(); kept = null; frozen(s) }
+        // this window has to go before the next picture, or it would be the picture. Should no next one come, the last good one is shown
+        if (careful) { if (moving(s)) { if (!half) { kept?.recycle(); kept = s }; hide(); Go.more(); ui.removeCallbacks(net); ui.postDelayed(net, 2600); return }; Go.leave() }; kept?.recycle(); kept = null; frozen(s) }
     private fun frozen(s: Bitmap) { Go.leave(); if (blocked || Scene.dark(s)) { Track.add(context, "protected screen"); say(Words.SHUT); return }; Track.add(context, "frozen after $aside")
         val v = Board(context, s, this); board = v; root.addView(v, FrameLayout.LayoutParams(-1, -1)); v.start(); if (nodes.isNotEmpty()) v.say(nodes) }
     override fun onHandleAssist(s: AssistState) { val t = s.assistStructure ?: return; if (t.activityComponent?.packageName == context.packageName && t.activityComponent.className.endsWith(".Go")) return; val o = ArrayList<Node>(); var shut = false
@@ -85,7 +86,7 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
         if (shut && o.isEmpty()) blocked = true; if (!shown) return
         nodes = nodes + o; if (blocked && nodes.isEmpty() && board == null && root.childCount == 0) return; board?.say(nodes) }
     private fun say(w: Words) { Go.leave(); root.removeAllViews(); root.addView(Notice(context, w, this), FrameLayout.LayoutParams(-1, -1)) }
-    private fun clear() { root.removeCallbacks(late); kept?.recycle(); kept = null; board?.end(); board = null; nodes = emptyList(); blocked = false; root.removeAllViews() }
+    private fun clear() { root.removeCallbacks(late); board?.end(); board = null; nodes = emptyList(); blocked = false; root.removeAllViews() }
     override fun onHide() { shown = false; clear(); Scene.pool.execute { if (!shown) Reader.close() }; super.onHide() }
     override fun onDestroy() { if (live === this) live = null; board?.end(); super.onDestroy() }
     override fun onBackPressed() = hide()
@@ -96,7 +97,8 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     companion object { @Volatile var live: Sess? = null; private set
         /** After half a screen: a picture counts only when the screen stands still and no half of it is empty. */
         @Volatile var careful = false
-        private var half = false; private var before: IntArray? = null; private var tries = 0
+        private var half = false; private var kept: Bitmap? = null; private val ui = android.os.Handler(android.os.Looper.getMainLooper()); private val net = Runnable { if (live?.shown != true) Keep.me?.last() }
+        private var before: IntArray? = null; private var tries = 0
         /** For the tests: how many pictures were put aside the last time. */
         @Volatile var aside = 0; private set
         private var since = 0L

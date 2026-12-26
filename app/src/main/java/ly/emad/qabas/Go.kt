@@ -38,7 +38,7 @@ class Go : Activity() {
         // two quick presses are one: the second would only throw away the screen that was just frozen
         if (b == null && n == 0 && now() - last < 1300 || Sess.live?.let { it.shown && !it.empty } == true) { finish(); return }; last = now(); live = this; val held = Keep.held(app); val asks = P.way(app) == "ask"
         Track.add(app, (if (n == 0) "press" else "again $n") + (if (tile) " tile" else "") + (if (cut()) " half" else "") + " role=" + (if (held) 1 else 0) + " service=" + (if (Keep.me != null) 1 else 0) + (if (asks) " way=ask" else ""))
-        if (n > 0) { seen = n; if (!intent.getBooleanExtra("brought", false)) P.back(app, true) }; if (held && !asks) Keep.wake(app); if (n == 0) Sess.careful = tile && held && !asks
+        if (n > 0) { seen = n; if (intent.getBooleanExtra("brought", false)) Sess.live?.hide() else P.back(app, true) }; if (held && !asks) Keep.wake(app); if (n == 0) Sess.careful = tile && held && !asks
         if (intent.getBooleanExtra("other", false)) { other("no picture"); return }
         // opened in half a screen all the same: the half is given back first, and only when the app under it has the whole screen again is it frozen
         if (cut() && split()) return
@@ -88,6 +88,8 @@ class Go : Activity() {
         /** For the tests: how often it was put into half a screen, and a phone that lets no page come back from behind. */
         @Volatile var halves = 0; private set
         @Volatile var shut = false
+        /** For the tests: a phone that gives no second picture. */
+        @Volatile var once = false
         /** The picture is here: the empty page has done its work. */
         fun leave() { live?.finish() }
         private fun page(app: Context, i: Intent) { if (!shut) runCatching { app.startActivity(i.setClass(app, Go::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) } }
@@ -97,7 +99,7 @@ class Go : Activity() {
         private fun again(app: Context, n: Int, direct: Boolean) { seen = 0; if (direct && Build.VERSION.SDK_INT < 37 && Keep.me != null) { call(CLOSING, app); return }
             ui.postDelayed({ page(app, Intent().putExtra("again", n)); ui.postDelayed({ if (seen < n) { Track.add(app, "return refused"); P.back(app, false); val k = Keep.me; if (direct && k != null) k.bring(n) else page(app, Intent().putExtra("again", n)) } }, 900) }, CLOSING) }
         /** The picture was taken while the screen was still moving: another one. */
-        fun more() { val g = live; if (Build.VERSION.SDK_INT >= 37 && g != null && !g.isFinishing) { g.called = false; g.h.removeCallbacksAndMessages(null); g.ask(340, now()) } else ui.postDelayed({ Keep.me?.call() }, 340) } }
+        fun more() { if (once) return; val g = live; if (Build.VERSION.SDK_INT >= 37 && g != null && !g.isFinishing) { g.called = false; g.h.removeCallbacksAndMessages(null); g.ask(340, now()) } else ui.postDelayed({ Keep.me?.call() }, 340) } }
 }
 
 class Quick : TileService() {
