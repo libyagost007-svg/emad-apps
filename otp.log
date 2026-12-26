@@ -1,0 +1,70 @@
+PASS: install Midad-3.1.12.apk
+PASS: install Rasaili.apk
+PASS: install OtpHost.apk
+   device: 0dpi-finger-keysexposed-qwerty-navhidden-nonav-2209x1080-v34 | Android 14
+   the active keyboard was 'com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME' at screen open; setting مِداد again
+FAIL: Android 34 — no autofill strip in the keyboard (none), keys arrive with the service's own list (سلم)
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 4 911 1898 1 | touch_bar 0 | touch_keys 4 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:1298 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:179 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:118 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:92 | timing suggest:58/9 | otp_next - | otp_auto - | bar_box 0 1412 108
+   state file age: 1798251847 1798251853 
+   top: topResumedActivity=ActivityRecord{83422af u0 ly.emad.otphost/.CodeActivity t9}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   window: Window #0 Window{aad5e4b u0 ScreenDecorOverlayBottom}:
+   window: Window #1 Window{33c58e5 u0 ScreenDecorOverlay}:
+   window: Window #2 Window{4511507 u0 SecondaryHomeHandle0}:
+   window: Window #3 Window{c7fb376 u0 EdgeBackGestureHandler0}:
+   window: Window #4 Window{347c1a9 u0 NavigationBar0}:
+   window: Window #5 Window{ec25275 u0 NotificationShade}:
+   window: Window #6 Window{bbe24d6 u0 StatusBar}:
+   window: Window #7 Window{213f5bb u0 ShellDropTarget}:
+   window: Window #8 Window{37a76f0 u0 InputMethod}:
+   window: Window #9 Window{24e6003 u0 ly.emad.otphost/ly.emad.otphost.CodeActivity}:
+   probe: keyboard finger-downs 4 → 5 after one tap on the keys
+   probe2: key م at (911, 1898) from keys.tsv (1 s old): finger-downs 5 → 6; screen (1080, 2400)
+   input: frame=[0,128][1080,2400], globalScale=1. touchableRegion=[0,1296][1080,2400], ownerPid=4705, ownerUid
+   input:  
+   touch: FocusedWindows:
+   touch: displayId=0, name='24e6003 ly.emad.otphost/ly.emad.otphost.CodeActivity'
+   touch: FocusRequests:
+   ims: mCurClient=ClientState{25755f7 mUid=10194 mPid=4863 mSelfReportedDisplayId=0} mCurSeq=14
+   ims: mInputShown=true
+   ims: mDecorViewVisible=true mDecorViewWasVisible=true mWindowVisible=true mInShowWindow=false
+   ims: mInputStarted=true mInputViewStarted=true mCandidatesViewStarted=false
+   ims: mInputEditorInfo:
+   ims: mShowInputRequested=true mLastShowInputRequested=true mShowInputFlags=0x1
+   ims: mCandidatesVisibility=4 mFullscreenApplied=true mIsFullscreen=false mExtractViewHidden=false
+   ims: mIsInputViewShown=true mStatusIcon=0
+   ims: contentTopInsets=1168 visibleTopInsets=1168 touchableInsets=3 touchableRegion=SkRegion((0,1168,1080,2146))
+   cfg: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h842dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2209x1080-v34
+   cfg: abi: x86_64,arm64-v8a
+   cfg: show_ime_with_hard_keyboard=1
+   cfg: release=14
+   ilog: Segmentation fault
+   main: "main" prio=5 tid=1 Native
+   main: | group="main" sCount=1 ucsCount=0 flags=1 obj=0x727ac698 self=0x746325e3e2c0
+   main: | sysTid=4705 nice=-10 cgrp=top-app sched=0/0 handle=0x74645994f4f8
+   main: | state=S schedstat=( 94039688 476344521 539 ) utm=4 stm=4 core=1 HZ=100
+   main: | stack=0x7ffec3d3f000-0x7ffec3d41000 stackSize=8188KB
+   main: | held mutexes=
+   main: native: #00 pc 000b94da  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+10) (BuildId: fa337969c798946280caa45e2d71a2e7)
+   main: native: #01 pc 0000fa9f  /system/lib64/libutils.so (android::Looper::pollOnce+303) (BuildId: c777bd164e6d4a5c070cb5e2d9bb92e0)
+   main: native: #02 pc 00179ea3  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce+35) (BuildId: 58f47cb2665b829aa74415f458f1922a)
+   main: at android.os.MessageQueue.nativePollOnce(Native method)
+   main: at android.os.MessageQueue.next(MessageQueue.java:335)
+   main: at android.os.Looper.loopOnce(Looper.java:162)
+   main: at android.os.Looper.loop(Looper.java:294)
+   main: at android.app.ActivityThread.main(ActivityThread.java:8177)
+   main: at java.lang.reflect.Method.invoke(Native method)
+   main: at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+   main: at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+   main: 
+   main: "ReferenceQueueDaemon" daemon prio=5 tid=8 Waiting
+   main: | group="system" sCount=1 ucsCount=0 flags=1 obj=0x148802b8 self=0x746325e3fe90
+   main: | sysTid=4712 nice=4 cgrp=top-app sched=0/0 handle=0x74613a232cf0
+   main: | state=S schedstat=( 20339310 88347126 34 ) utm=2 stm=0 core=1 HZ=100
+   main: | stack=0x74613a130000-0x74613a132000 stackSize=1035KB
+   main: | held mutexes=
+   main: at java.lang.Object.wait(Native method)
+   main: - waiting on <0x0b2b5476> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+   main: at java.lang.Object.wait(Object.java:386)
+   main: at java.lang.Object.wait(Object.java:524)
+TESTS FAILED
