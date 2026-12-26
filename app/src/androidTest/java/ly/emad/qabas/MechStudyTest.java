@@ -52,8 +52,11 @@ public class MechStudyTest {
                 f.delete();
         }
 
-        // Tree runs in its own :tree process; wait for a FRESH heartbeat to confirm its poll loop is alive now
-        boolean treeUp = until(30000, () -> new File(OUT, "tree-alive.txt").exists());
+        // Enable the plain third-party accessibility service now that the app process is up (so the
+        // process restart am instrument does can't kill it before the run). Wait for a FRESH heartbeat.
+        sh("settings put secure enabled_accessibility_services " + A + "/" + A + ".study.Tree");
+        sh("settings put secure accessibility_enabled 1");
+        boolean treeUp = until(35000, () -> new File(OUT, "tree-alive.txt").exists());
         log("Tree service alive: " + treeUp);
         assertTrue("the third-party accessibility service is not alive", treeUp);
 
