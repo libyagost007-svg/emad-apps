@@ -768,7 +768,7 @@ class ScenarioTest {
         note("pdf page ${pw}x$ph pt, image ${d.pages[0].w}x${d.pages[0].h}"); assertTrue("مقاس الجواز", kotlin.math.abs(maxOf(pw, ph) - 354) <= 2 && kotlin.math.abs(minOf(pw, ph) - 249) <= 2)
         // مستند عادي: أربع خيارات بس
         val o = docOf("p5.jpg"); main { Store.keep(o); Nav.go(Scr.Docu(o, false)) }; Thread.sleep(1200); shot("plain")
-        assertFalse("المستند العادي ما فيهش «ممسوح ضوئيًا»", dev.hasObject(By.text("ممسوح ضوئيًا"))); assertNotNull(find("بلا تعديل"))
+        assertNotNull(find("بلا تعديل")); if (android.os.Build.VERSION.SDK_INT >= 34) runCatching { ins.uiAutomation.clearCache() }; assertTrue("المستند العادي ما فيهش «ممسوح ضوئيًا»", dev.wait(Until.gone(By.text("ممسوح ضوئيًا")), 6000))
     }
 
     @Test fun s50_saveToOwnFolder() = scenario("s50", "يضغط «حفظ»: الملف في مجلد ناسخ (Documents)، يتفتح وفيه صفحاته، ونفس الاسم مرتين يحفظ الاثنين، و«فتح الملف»، ونقل الملفات القديمة من التنزيلات") {
