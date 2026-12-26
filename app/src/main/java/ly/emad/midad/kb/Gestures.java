@@ -386,6 +386,9 @@ final class Gestures {
     /** For the tests' state file: how the last touch that started on the space ended («tap 35 120» = mode, dx px, ms). */
     String lastSpace = "";
 
+    /** Test line: how the last finger left (key, mode, held, time from down, timer defers). */
+    String lastUp = "-";
+
     void up(int id, float x, float y) {
         if (swallow) { lastSpace = "swallowed"; return; }
         Ptr p = ptrs.remove(id);
@@ -396,6 +399,8 @@ final class Gestures {
                     + (p.downAt >= 0 && evTime >= 0 ? (evTime - p.downAt) : -1);
         }
         cancelTimers(p);
+        lastUp = "key " + p.key + " mode " + p.mode + " held " + (p.held ? 1 : 0) + " dt "
+                + (p.downAt >= 0 && evTime >= 0 ? (evTime - p.downAt) : -1) + " defers " + p.defers + " long " + longMs;
         switch (p.mode) {
             case NORMAL:
                 out.release(p.key);

@@ -936,6 +936,8 @@ public final class KeyboardView extends View {
     private final Gestures gestures = new Gestures(gkeys, gout, timer);
     String lastSpace() { return gestures.lastSpace; }
 
+    String lastUp() { return gestures.lastUp; }
+
     int downs;
 
     @Override public boolean onTouchEvent(MotionEvent e) {

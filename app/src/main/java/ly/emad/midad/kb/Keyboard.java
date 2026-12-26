@@ -1615,6 +1615,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         }
         if (lastEffect != null) s.append("effect ").append(lastEffect).append(' ').append(lastEffectMs).append('\n');
         if (!kv.lastSpace().isEmpty()) s.append("space_last ").append(kv.lastSpace()).append('\n');
+        s.append("key_up ").append(kv.lastUp()).append('\n');
         s.append("long_ms ").append(kv.longMs()).append('\n');
         s.append("press ").append(kv.press.effect).append(' ').append(kv.press.ms).append('\n');
         s.append("preview_ms ").append(popups.previewMs()).append('\n');

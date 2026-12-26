@@ -4681,7 +4681,8 @@ def s_conflicts():
     check(page_is("ar"), "conflict: symbols ‹ › and «أبج» back")
     k = kb.by_name(kb.keys(), "الرموز")
     ui.hold(k.cx, k.cy, long_ms() + 450)
-    if check(page_is("numpad"), "conflict: long-press ?123 → number pad"):
+    if check(page_is("numpad"), "conflict: long-press ?123 → number pad", "key_up %r page %r long %r"
+             % (kb.state().get("key_up"), kb.state().page, long_ms())):
         kb.press("5")
         want += "5"
         kb.press("الحروف")
