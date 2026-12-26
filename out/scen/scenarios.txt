@@ -35,7 +35,7 @@ s41: photo-like mrc=true
 s41: PASS
 
 == s42 | «نسخ النص» من صورة شهادة ميلاد فيها جدول (صورة تلفون على واتساب، وممسوحة مستقيمة): الخانات وقيمها تنقرا، بلا كلام إنجليزي غلط
-s42: f1.jpg ms=2165 recall=85% missing=[المولود, خالد, علي, علي, حسن, فاطمة, علي, مكان]
+s42: f1.jpg ms=2106 recall=85% missing=[المولود, خالد, علي, علي, حسن, فاطمة, علي, مكان]
 STATE OF LIBYA ‏دولة ليبيا‎
 CIVIL REGISTRY AUTHORITY ‏وزا زة الداخلية‎
 مصلحة الأحوال المدنية
@@ -97,28 +97,7 @@ s48: PASS
 
 == s49 | يختار «جواز» في الكاميرا ويصوّر: يبدأ على «ممسوح ضوئيًا». من داخل الصفحة يبدّل الخيار ويشوفه على طول، ويرجع للمستند بلا شاشة «نجهّز ملف PDF». والمستند العادي ما فيهش «ممسوح ضوئيًا»
 s49: pdf page 354x249 pt, image 2481x1755
-s49: FAIL المستند العادي ما فيهش «ممسوح ضوئيًا»
-java.lang.AssertionError: المستند العادي ما فيهش «ممسوح ضوئيًا»
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at org.junit.Assert.assertFalse(Assert.java:65)
-	at ly.emad.nasikh.ScenarioTest.s49_modesInPageView$lambda$305(ScenarioTest.kt:771)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$QxjJq0JGRcZHugICxxaCzxnkiuY(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda10.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
-	at ly.emad.nasikh.ScenarioTest.s49_modesInPageView(ScenarioTest.kt:751)
-	at java.lang.reflect.Method.invoke(Native Method)
-	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
-	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
-	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
-	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
-	at androidx.test.internal.runner.junit4.statement.RunBefores.evaluate(RunBefores.java:80)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
-	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
-	at org.junit
+s49: PASS
 
 == s50 | يضغط «حفظ»: الملف في مجلد ناسخ (Documents)، يتفتح وفيه صفحاته، ونفس الاسم مرتين يحفظ الاثنين، و«فتح الملف»، ونقل الملفات القديمة من التنزيلات
 s50: saved تجربة الحفظ.pdf 169KB
