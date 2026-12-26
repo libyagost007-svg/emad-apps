@@ -105,7 +105,7 @@ private class Part(val title: String, val lines: List<Line>)
         val base = if (tab == FontTab.OWN) listOf(Part("", own.map(::ownLine))) else { val lat = tab == FontTab.LATIN; val list = if (lat) Catalog.latin else Catalog.arabic; val names = if (lat) kinds.second else kinds.first
             fun line(f: ly.emad.matn.fonts.Family) = Line(f.face, if (lat) f.englishName else f.arabicName, f.twin?.let { r.getString(R.string.font_twin, it) } ?: (if (lat) "" else f.englishName + " · ") + r.getString(if (f.bold) R.string.font_weights else R.string.font_weight), null, f.arabicName + " " + f.englishName + " " + f.twin.orEmpty())
             val mine = own.filter { if (lat) it.latin else it.arabic }.map(::ownLine); val lines = list.map(::line); val auto = if (lat) listOf(Part("", listOf(Line(null, r.getString(R.string.font_auto), r.getString(R.string.font_auto_note))))) else emptyList()
-            auto + Part(r.getString(R.string.favourites), (mine + lines).filter { it.face in stars }) + Part(r.getString(R.string.fonts_own), mine.filter { it.face !in stars }) + names.mapIndexed { g, t -> Part(t, list.filter { it.group == g }.map(::line).filter { it.face !in stars }) } }
+            auto + Part(r.getString(R.string.tab_fav), (mine + lines).filter { it.face in stars }) + Part(r.getString(R.string.fonts_own), mine.filter { it.face !in stars }) + names.mapIndexed { g, t -> Part(t, list.filter { it.group == g }.map(::line).filter { it.face !in stars }) } }
         base.map { p -> Part(p.title, p.lines.filter(::hit)) }.filter { it.lines.isNotEmpty() }
     }
     Column(Modifier.fillMaxSize().background(tones.back).semantics { paneTitle = name }) {
