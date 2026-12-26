@@ -96,7 +96,11 @@ import ly.emad.matn.ui.tones
     fun openPanel(p: Panel) { touch.close(); if (panel == null) fromKeys = keys; if (panel != p) { panel = p; keyboard?.hide() } else { panel = null; if (fromKeys) (state as? EditState.Ready)?.engine?.keyboard() } }
     // الرجوع من الهاتف يغلق أقرب شيء مفتوح: القائمة العائمة، ثم اللوحة، ثم البحث، ثم المستند
     BackHandler { if (touch.close()) Unit else if (panel != null) panel = null else if (find != null) vm.closeFind() else leave() }
-    androidx.compose.runtime.SideEffect { (state as? EditState.Ready)?.engine?.quiet = panel != null || fontList != null }
+    // النظام يفتح لوحة المفاتيح بنفسه عند عودة النافذة، فتغطي لوحة الخط بعد إضافة خط: تُترك كما هي ما دامت لوحة مفتوحة
+    val window = androidx.activity.compose.LocalActivity.current?.window; val quiet = panel != null || fontList != null
+    androidx.compose.runtime.SideEffect { (state as? EditState.Ready)?.engine?.quiet = quiet }
+    androidx.compose.runtime.DisposableEffect(window, quiet) { fun state(s: Int) = window?.setSoftInputMode(window.attributes.softInputMode and android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE.inv() or s)
+        if (quiet) state(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_UNCHANGED); onDispose { if (quiet) state(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED) } }
     LaunchedEffect(keys) { if (keys && fontList == null) panel = null }   // لمس النص يعيد لوحة المفاتيح مكان اللوحة
     LaunchedEffect(find != null) { if (find != null) { panel = null; touch.close() } }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.hidden() }; LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { (state as? EditState.Ready)?.engine?.paused(panel == null && find == null); vm.leaving() }; LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.visible() }
