@@ -68,12 +68,12 @@ public class MechStudyTest {
         for (String[] s : SCREENS) {
             String label = s[0], k = s[1];
             open(k);
-            nap(1200);
+            nap(k.contains("web") ? 2800 : 1200); // WebView builds its accessibility tree asynchronously
 
             // 1) plain third-party accessibility service, via the shared-uid command file
             writeCmd(++token, label);
             boolean done = until(22000, () -> new File(OUT, label + ".done").exists());
-            String nodes = read(new File(OUT, label + "-nodes.txt"));
+            String nodes = read(new File(OUT, API + "-" + label + "-nodes.txt"));
             int treeText = count(nodes, "text=«", "text=«»");
             String shotLine = line(nodes, "takeScreenshot");
 
