@@ -1,0 +1,12 @@
+block:
+91 جواز سفر ‎PASSPORT‏
+96 Surname
+90 BKKAR
+96 Date of birth
+95 27 MAR 1985
+96 Date of issue
+96 03 SEP 2021
+96 Date of expiry
+94 03 SEP 2031
+29 P<LBYBKKAR<<EMAD<<<<<<<<<<<<<<<<<<<c<cc<<<<
+20 AB12345671LBY8503275M3109035<<<<<<<<<<<<<<(Q)2

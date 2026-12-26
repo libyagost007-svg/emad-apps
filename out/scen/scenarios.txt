@@ -18,7 +18,7 @@ s38: PASS
 == s39 | يشغّل النسخة المشفرة (يختار مكانها من نافذة الملفات)، تتحدث لحالها، ويرجّعها في «تلفون جديد» بكلمة السر
 s39: picker pkg com.google.android.documentsui
 s39: uri content://com.android.providers.downloads.documents/document/14
-s39: size 1695217
+s39: size 1695212
 s39: auto sync ok
 s39: PASS
 
@@ -35,7 +35,7 @@ s41: photo-like mrc=true
 s41: PASS
 
 == s42 | «نسخ النص» من صورة شهادة ميلاد فيها جدول (صورة تلفون على واتساب، وممسوحة مستقيمة): الخانات وقيمها تنقرا، بلا كلام إنجليزي غلط
-s42: f1.jpg ms=2326 recall=89% missing=[المولود, خالد, حسن, الأم, فاطمة, مكان]
+s42: f1.jpg ms=2335 recall=89% missing=[المولود, خالد, حسن, الأم, فاطمة, مكان]
 STATE OF LIBYA ‏دولة ليبيا‎
 CIVIL REGISTRY AUTHORITY ‏وزا زة الداخلية‎
 مصلحة الأحوال المدنية
@@ -53,7 +53,7 @@ CIVIL REGISTRY AUTHORITY ‏وزا زة الداخلية‎
 رقم ورقة العائلة 52614 1
 السنة 2005
 حرر بتاريخ: 20/12/2026 أمين السجل المدني
-s42: f2.jpg ms=2165 recall=96% missing=[خالد, الأم]
+s42: f2.jpg ms=2086 recall=96% missing=[خالد, الأم]
 STATE OF LIBYA   دولة ليبيا
 CIVIL REGISTRY AUTHORITY   وزارة الداخلية
 مصلحة الأحوال المدنية

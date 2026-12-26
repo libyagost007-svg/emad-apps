@@ -1,48 +1,8 @@
 
-ly.emad.nasikh.ScenarioTest:..........
-Error in s28_fasterCapture(ly.emad.nasikh.ScenarioTest):
-java.lang.AssertionError: الورقة الثانية تنلقط في أقل من 3.5 ثانية على المحاكي (3829)
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.nasikh.ScenarioTest.s28_fasterCapture$lambda$163(ScenarioTest.kt:390)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$vnF_GlzfPlScCdGNykmBVl2eCts(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda127.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
-	at ly.emad.nasikh.ScenarioTest.s28_fasterCapture(ScenarioTest.kt:384)
+ly.emad.nasikh.ScenarioTest:.................
 
-Error in s29_muhlaCarLicence(ly.emad.nasikh.ScenarioTest):
-java.lang.AssertionError: لم يظهر: تبويب صلاحية وثائق
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.ScenarioTest.tapDesc(ScenarioTest.kt:397)
-	at ly.emad.nasikh.ScenarioTest.s29_muhlaCarLicence$lambda$172(ScenarioTest.kt:421)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$Nb_ciwIPxWMSeygKxNVYeKzerZ8(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda138.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
-	at ly.emad.nasikh.ScenarioTest.s29_muhlaCarLicence(ScenarioTest.kt:419)
-.....
+Time: 408.01
 
-Time: 472.431
-There were 2 failures:
-1) s28_fasterCapture(ly.emad.nasikh.ScenarioTest)
-java.lang.AssertionError: الورقة الثانية تنلقط في أقل من 3.5 ثانية على المحاكي (3829)
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ly.emad.nasikh.ScenarioTest.s28_fasterCapture$lambda$163(ScenarioTest.kt:390)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$vnF_GlzfPlScCdGNykmBVl2eCts(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda127.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
-	at ly.emad.nasikh.ScenarioTest.s28_fasterCapture(ScenarioTest.kt:384)
-2) s29_muhlaCarLicence(ly.emad.nasikh.ScenarioTest)
-java.lang.AssertionError: لم يظهر: تبويب صلاحية وثائق
-	at org.junit.Assert.fail(Assert.java:89)
-	at ly.emad.nasikh.ScenarioTest.tapDesc(ScenarioTest.kt:397)
-	at ly.emad.nasikh.ScenarioTest.s29_muhlaCarLicence$lambda$172(ScenarioTest.kt:421)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$Nb_ciwIPxWMSeygKxNVYeKzerZ8(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda138.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
-	at ly.emad.nasikh.ScenarioTest.s29_muhlaCarLicence(ScenarioTest.kt:419)
-
-FAILURES!!!
-Tests run: 17,  Failures: 2
+OK (17 tests)
 
 
