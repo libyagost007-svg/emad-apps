@@ -169,7 +169,7 @@ private class Pick(val on: Boolean, val label: String, val icon: ImageVector? = 
     val c = LocalContext.current; val files = remember { OwnFontFiles.of(c) }; val own by files.all.collectAsStateWithLifecycle(); val recent by prefs.recent.collectAsStateWithLifecycle(); val ui = c.resources.configuration.locales[0].language == "ar"
     fun known(f: Face) = f in Face.entries || Catalog.of(f) != null || own.any { it.face === f && !it.gone }
     fun quick(used: List<Face>, first: List<Face>, n: Int, current: Face?): List<Face> { val l = (used + first).distinct().filter(::known).take(n); return if (current == null || current in l) l else l.dropLast(1) + current }
-    @Composable fun pick(f: Face, on: Boolean, click: () -> Unit): Pick { val t = remember(f, own) { FontFamily(FontFiles.face(c, f, false)) }; return Pick(on, files.label(f, ui), font = t, click = click) }
+    @Composable fun pick(f: Face, on: Boolean, click: () -> Unit): Pick { val t = remember(f, own) { FontFamily(FontFiles.face(c, f, false)) }; return Pick(on, files.label(f, ui).removePrefix("IBM ").removeSuffix(" Arabic"), font = t, click = click) }
     val arabic = now.fmt.face ?: Face.AMIRI; val latin = now.fmt.latin
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // «أميري» خط المستند نفسه، فاختياره يزيل ما غيّره
