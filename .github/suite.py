@@ -3564,7 +3564,16 @@ def s_whole_words():
         x1 = bb[0] + (bb[2] - bb[0]) * 0.25
         ui.swipe(int(x1), ycen, int(x1 + (bb[2] - bb[0]) * 0.35), ycen, 500)
         time.sleep(0.8)
+        # the words may still be gliding after the finger leaves (a fling): read them once they have stopped, as a person
+        # taps a word once it stands still
         s2 = kb.state()
+        for _ in range(10):
+            time.sleep(0.4)
+            nx = kb.state()
+            if nx.get("sug_scroll") == s2.get("sug_scroll") and "| up" in (nx.get("sug_gesture") or ""):
+                s2 = nx
+                break
+            s2 = nx
         sc2 = [int(x) for x in (s2.get("sug_scroll") or "0 0").split()]
         check(sc2[0] > 0, "whole words: sliding the words shows the ones that didn't fit (%r → %r)" % (sc, sc2),
               "slide %r, gesture %r, bar touches %r → %r, root %r, words before %r, after %r"

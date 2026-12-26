@@ -35,7 +35,11 @@ public final class SugBar extends View {
         default void onClipClose(Suggester.Sug s) { }
         /** 3.1.3: a word held for LONG_MS: take it out of his words. */
         default void onSugLong(Suggester.Sug s) { }
+        /** The words moved (a slide, a fling, its end) or a touch ended: the test state is written again (test mode only). */
+        default void onBarMoved() { }
     }
+
+    private void moved() { if (listener != null) listener.onBarMoved(); }
 
     static final int LONG_MS = 550;
     private final Runnable longTask = this::longPress;
@@ -328,6 +332,7 @@ public final class SugBar extends View {
         float w = getWidth(), h = getHeight();
         if (w > 0) placeWords(w, h);
         invalidate();
+        moved();
     }
 
     @Override public void computeScroll() {
@@ -659,6 +664,7 @@ public final class SugBar extends View {
                 return true;
             case MotionEvent.ACTION_CANCEL:
                 gesture += " | cancel after " + moves + " moves" + (sliding ? " sliding" : "");
+                moved();
                 sliding = false;
                 pressed = -1; pressedTool = -1; pressedClose = false; pressedChip = false;
                 removeCallbacks(longTask);
@@ -667,6 +673,7 @@ public final class SugBar extends View {
                 return true;
             case MotionEvent.ACTION_UP: {
                 gesture += " | up " + Math.round(x) + " after " + moves + " moves" + (sliding ? " sliding" : "");
+                moved();
                 if (sliding) {
                     sliding = false;
                     vt.computeCurrentVelocity(1000);

@@ -1124,6 +1124,9 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     @Override public void onVisualChange() { out.schedule(); }
 
+    /** 3.1.13: the bar's words slid (or a touch on it ended): the test state follows, so it never lists words where they were. */
+    @Override public void onBarMoved() { out.schedule(); }
+
     // ================================================================== suggestions
     @Override public void onTool(String cmd) {
         KeyDef k = new KeyDef();
