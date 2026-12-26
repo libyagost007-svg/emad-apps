@@ -1,0 +1,105 @@
+FONT hurt files that still opened: 225 of 250
+time h_filesThatAreNotFonts 4.1 s
+FONT two fonts: 872 taps, wrong 0
+time e_twoFontsKeepLinesCaretAndJoining 0.5 s
+time g_aFontFileFromThePhone 0.1 s
+time d_arabicAndEnglishEachTakeTheirFont 0.0 s
+time i_unknownNamesNeverStopADocument 0.0 s
+FONT scheherazade-new outside its line 8 of 100, line 206
+FONT scheherazade-new bold outside its line 3 of 100, line 219
+FONT markazi outside its line 8 of 100, line 126
+FONT markazi bold outside its line 18 of 100, line 131
+FONT plex outside its line 8 of 100, line 165
+FONT plex outside its line 6 of 100, line 165
+FONT plex bold outside its line 10 of 100, line 174
+FONT plex bold outside its line 8 of 100, line 174
+FONT almarai outside its line 11 of 100, line 149
+FONT almarai bold outside its line 10 of 100, line 153
+FONT tajawal outside its line 1 of 100, line 138
+FONT tajawal bold outside its line 2 of 100, line 149
+FONT tajawal bold outside its line 9 of 100, line 149
+FONT readex-pro outside its line 5 of 100, line 166
+FONT readex-pro bold outside its line 4 of 100, line 172
+FONT vazirmatn outside its line 10 of 100, line 162
+FONT vazirmatn bold outside its line 11 of 100, line 163
+FONT mada bold outside its line 1 of 100, line 155
+FONT mada bold outside its line 9 of 100, line 155
+FONT zain outside its line 10 of 100, line 167
+FONT zain outside its line 4 of 100, line 167
+FONT zain bold outside its line 9 of 100, line 168
+FONT zain bold outside its line 5 of 100, line 168
+FONT fustat outside its line 24 of 100, line 153
+FONT fustat outside its line 9 of 100, line 153
+FONT fustat bold outside its line 27 of 100, line 158
+FONT fustat bold outside its line 11 of 100, line 158
+FONT beiruti outside its line 5 of 100, line 138
+FONT beiruti outside its line 1 of 100, line 138
+FONT beiruti bold outside its line 3 of 100, line 144
+FONT estedad outside its line 22 of 100, line 147
+FONT estedad outside its line 2 of 100, line 147
+FONT estedad bold outside its line 22 of 100, line 150
+FONT estedad bold outside its line 3 of 100, line 150
+FONT alexandria outside its line 24 of 100, line 172
+FONT alexandria outside its line 42 of 100, line 172
+FONT alexandria bold outside its line 26 of 100, line 185
+FONT alexandria bold outside its line 46 of 100, line 185
+FONT reem-kufi outside its line 22 of 100, line 160
+FONT reem-kufi outside its line 5 of 100, line 160
+FONT reem-kufi bold outside its line 17 of 100, line 165
+FONT reem-kufi bold outside its line 1 of 100, line 165
+FONT kufam outside its line 4 of 100, line 224
+FONT kufam bold outside its line 3 of 100, line 226
+FONT kufam bold outside its line 4 of 100, line 226
+FONT el-messiri outside its line 4 of 100, line 144
+FONT el-messiri bold outside its line 7 of 100, line 158
+FONT qahiri outside its line 27 of 100, line 112
+FONT qahiri outside its line 14 of 100, line 112
+FONT qahiri bold outside its line 30 of 100, line 112
+FONT qahiri bold outside its line 17 of 100, line 112
+FONT ruqaa outside its line 17 of 100, line 141
+FONT ruqaa outside its line 51 of 100, line 141
+FONT ruqaa outside its line 34 of 100, line 141
+FONT ruqaa bold outside its line 16 of 100, line 144
+FONT ruqaa bold outside its line 50 of 100, line 144
+FONT ruqaa bold outside its line 34 of 100, line 144
+FONT noto-nastaliq-urdu outside its line 3 of 100, line 320
+FONT noto-nastaliq-urdu bold outside its line 6 of 100, line 351
+FONT playpen-sans-arabic outside its line 2 of 100, line 177
+FONT playpen-sans-arabic bold outside its line 2 of 100, line 187
+FONT lalezar outside its line 2 of 100, line 157
+FONT lalezar bold outside its line 5 of 100, line 157
+FONT rakkas outside its line 15 of 100, line 150
+FONT rakkas outside its line 23 of 100, line 150
+FONT rakkas bold outside its line 19 of 100, line 150
+FONT rakkas bold outside its line 27 of 100, line 150
+FONT lemonada bold outside its line 5 of 100, line 201
+FONT baloo-bhaijaan-2 outside its line 17 of 100, line 156
+FONT baloo-bhaijaan-2 outside its line 6 of 100, line 156
+FONT baloo-bhaijaan-2 bold outside its line 16 of 100, line 167
+FONT baloo-bhaijaan-2 bold outside its line 6 of 100, line 167
+FONT marhey outside its line 5 of 100, line 180
+FONT marhey bold outside its line 8 of 100, line 179
+FONT badeen-display bold outside its line 3 of 100, line 127
+FONT oi outside its line 18 of 100, line 166
+FONT oi outside its line 8 of 100, line 166
+FONT oi bold outside its line 20 of 100, line 166
+FONT oi bold outside its line 12 of 100, line 166
+FONT blaka bold outside its line 3 of 100, line 134
+FONT blaka-hollow bold outside its line 3 of 100, line 134
+FONT cascadia-code outside its line 4 of 100, line 162
+FONT cascadia-code bold outside its line 4 of 100, line 163
+FONT cascadia-mono outside its line 4 of 100, line 162
+FONT cascadia-mono bold outside its line 4 of 100, line 163
+FONT satisfy bold outside its line 1 of 100, line 143
+FONT over the usual 35: 4 [alexandria «اللَّهُ إِنَّ ٱلْحَمْدَ» 42, alexandria bold «اللَّهُ إِنَّ ٱلْحَمْدَ» 46, ruqaa «اللَّهُ إِنَّ ٱلْحَمْدَ» 51, ruqaa bold «اللَّهُ إِنَّ ٱلْحَمْدَ» 50]
+time c_noFontCutsItsLetters 3.5 s
+FONT 100 pages: two fonts on all 21 ms, a letter 0.7 (max 1.1), looking for own fonts 1.8
+time f_openingAndTypingStayFast 0.1 s
+FONT 112 families open, slowest 0 ms
+time a_everyFontOpensAndDrawsItsOwnShapes 1.4 s
+time b_sheetsOfAllFonts 0.4 s
+time a_aFontForArabicAndAnotherForEnglish 25.7 s
+time b_favouritesComeFirstAndSearchFindsNothing 17.9 s
+time c_aFileFromThePhoneThenDeletedThenBack 27.1 s
+time d_filesItRefuses 21.1 s
+time e_darkEnglishAndTurned 23.9 s
