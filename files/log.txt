@@ -1,0 +1,115 @@
+permission page: com.google.android.permissioncontroller/com.android.permissioncontroller.role.ui.v37.RequestReadScreenContextActivity
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a1 | sess=shown=true board=ready=true rows=17 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a1 | sess=shown=true board=ready=true rows=11 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=2012,563,2336,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a1 | sess=shown=true board=ready=true rows=13 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,560,1016,579 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke p3 | sess=shown=true board=ready=true rows=13 chosen=0910000123 target=0910000123 sure=true own=false said=[رقم هاتف] last= trace=LINE rows=[10] box=787,1001,1016,1020 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke n2 | sess=shown=true board=ready=true rows=13 chosen=ورشة الساحل للصيانة target=ورشة الساحل للصيانة sure=true own=false said=[النص المحدّد] last= trace=LINE rows=[7] box=555,713,1016,731 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke dialog | sess=shown=true board=ready=true rows=15 chosen=نافذة فوق الصفحة، الرمز 773184 target=773184 sure=true own=true said=[رقم, النص كله] last= trace=LINE rows=[5] box=63,520,1016,539 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+over the page: نافذة فوق الصفحة، الرمز 773184
+web: تحويل الأموال
+web: المستفيدون المحفوظون
+web: متجر الزيتونة
+web: 099123456780012
+web: ورشة الساحل للصيانة
+web: 088200417735006
+web: هاتف الدعم
+web: 0910000123
+stroke a2 | sess=shown=true board=ready=true rows=13 chosen=٠٨٨٢٠٠٤١٧٧٣٥٠٠٦ target=088200417735006 sure=false own=false said=[رقم طويل] last= trace=LINE rows=[8] box=772,783,1016,801 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a2 | sess=shown=true board=ready=true rows=14 chosen=٠٨٨٢٠٠٤١٧٧٣٥٠٠٦ target=088200417735006 sure=false own=false said=[رقم طويل] last= trace=LINE rows=[9] box=772,783,1016,801 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke p3 | sess=shown=true board=ready=true rows=16 chosen=٠٩١٠٠٠٠١٢٣ target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[10] box=871,1004,1016,1022 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke p3 | sess=shown=true board=ready=true rows=16 chosen=0910000123 target=0910000123 sure=true own=false said=[رقم هاتف] last= trace=LINE rows=[10] box=787,1004,1016,1022 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a2 | sess=shown=true board=ready=true rows=16 chosen=088200417735006 target=088200417735006 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[8] box=683,783,1016,801 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a2 | sess=shown=true board=ready=true rows=16 chosen=088200417735006 target=088200417735006 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[8] box=683,783,1016,801 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=691,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a2 | sess=shown=true board=ready=true rows=16 chosen=088200417735006 target=088200417735006 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[8] box=683,783,1016,801 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a2 | sess=shown=true board=ready=true rows=16 chosen=088200417735006 target=088200417735006 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[8] box=683,783,1016,801 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a2 | sess=shown=true board=ready=true rows=16 chosen=088200417735006 target=088200417735006 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[8] box=683,783,1016,801 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a2 | sess=shown=true board=ready=true rows=16 chosen=088200417735006 target=088200417735006 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[8] box=683,783,1016,801 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+memory after 12 rounds: 74 MB
+icon with the assistant off: asks after 4731 ms
+Qabas 1.0.5 | Android 17 (37) | sdk_gphone64_x86_64
+way=own role=true service=false active=false sees=true screenshot=1 text=1 wait=400
+installed 12-26 11:27:19, updated 12-26 11:27:19, now 12-26 11:35:04
+12-26 11:33:23.995 shown flags=267
+12-26 11:33:24.004 frozen after 0, came in 85 ms
+12-26 11:33:28.912 press role=1 service=1
+12-26 11:33:29.425 shown flags=267
+12-26 11:33:29.434 frozen after 0, came in 109 ms
+12-26 11:33:34.253 press role=1 service=1
+12-26 11:33:34.714 shown flags=267
+12-26 11:33:34.721 frozen after 0, came in 57 ms
+12-26 11:33:39.854 press role=1 service=1
+12-26 11:33:40.312 shown flags=267
+12-26 11:33:40.376 frozen after 0, came in 98 ms
+12-26 11:33:45.226 press role=1 service=1
+12-26 11:33:45.680 shown flags=267
+12-26 11:33:45.740 frozen after 0, came in 85 ms
+12-26 11:33:50.746 press role=1 service=1
+12-26 11:33:51.203 shown flags=267
+12-26 11:33:51.211 frozen after 0, came in 56 ms
+12-26 11:33:56.003 press role=1 service=1
+12-26 11:33:56.423 shown flags=267
+12-26 11:33:56.506 frozen after 0, came in 72 ms
+12-26 11:34:01.381 press role=1 service=1
+12-26 11:34:01.836 shown flags=267
+12-26 11:34:01.888 frozen after 0, came in 86 ms
+12-26 11:34:06.690 press role=1 service=1
+12-26 11:34:07.144 shown flags=267
+12-26 11:34:07.152 frozen after 0, came in 53 ms
+12-26 11:34:12.151 press role=1 service=1
+12-26 11:34:12.611 shown flags=267
+12-26 11:34:12.700 frozen after 0, came in 108 ms
+12-26 11:34:17.734 press role=1 service=1
+12-26 11:34:18.190 shown flags=267
+12-26 11:34:18.198 frozen after 0, came in 56 ms
+12-26 11:34:29.043 service stopped by the phone
+12-26 11:34:29.120 press role=1 service=0
+12-26 11:34:31.621 service woken
+12-26 11:34:33.634 other way: service off
+12-26 11:34:44.167 press tile role=1 service=0
+12-26 11:34:49.170 other way: service off
+12-26 11:34:55.532 press half role=1 service=0
+12-26 11:35:00.039 service off, in half
+return refused, frozen after 2995 ms: 12-26 11:35:13.584 return refused
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+return refused, frozen after 3637 ms: 12-26 11:35:24.059 return refused
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+return refused, frozen after 3097 ms: 12-26 11:35:35.516 return refused
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+one picture only: 12-26 11:35:51.388 no better picture
+one picture only, half: board=true notice=
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+empty window, as in 1.0.2: 0.0 of his app is seen
+asked: 12-26 11:36:25.239 asks instead: no picture
+empty window, now: 1.0 of his app is seen
+asked: 12-26 11:36:32.263 asks instead: no picture
+black first, icon: frozen after 2470 ms, 1.0 alike, 12-26 11:36:40.452 picture put aside: moving, came in 61 ms
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+black first, half: frozen after 4178 ms, 1.0 alike, 12-26 11:36:50.476 picture put aside: moving, came in 63 ms
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+black first, icon2: frozen after 3141 ms, 1.0 alike, 12-26 11:36:59.972 picture put aside: moving, came in 63 ms
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+black first, half2: frozen after 4671 ms, 1.0 alike, 12-26 11:37:10.910 picture put aside: moving, came in 89 ms
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+never still, half: frozen after 2758 ms, 12-26 11:37:32.140 frozen after 0, came in 276 ms
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+never still, tile: frozen after 4366 ms, 12-26 11:37:54.908 frozen after 4, came in 193 ms
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+never still, half-once: frozen after 2743 ms, 12-26 11:38:14.164 frozen after 0, came in 337 ms
+never still, tile-once: frozen after 5820 ms, 12-26 11:38:36.514 frozen after 0, came in 628 ms
+over a notice 1: 12-26 11:38:48.683 frozen after 0, came in 164 ms | 12-26 11:38:33.024 picture put aside: moving, came in 628 ms
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+over a notice 2: 12-26 11:39:00.108 frozen after 0, came in 206 ms | 12-26 11:38:33.024 picture put aside: moving, came in 628 ms
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+over a notice 3: 12-26 11:39:11.670 frozen after 0, came in 253 ms | 12-26 11:38:33.024 picture put aside: moving, came in 628 ms
+stroke a1 | sess=shown=true board=ready=true rows=16 chosen=099123456780012 target=099123456780012 sure=true own=false said=[رقم طويل] last= trace=LINE rows=[6] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
