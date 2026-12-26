@@ -71,14 +71,14 @@ object Nav {
         return if (d > 0 && now - d < 1500) d - moved > 380 else now - moved > 380
     }
     /** ضغطتين ورا بعض (كبار السن يضغطوا مرتين) ما يفتحوش نفس الشاشة مرتين. */
-    fun go(s: Scr) {
+    fun go(s: Scr) { saved = null // شريط «تم حفظ الملف» يخص الشاشة اللي انحفظ منها
         val now = android.os.SystemClock.uptimeMillis()
         if (now - lastGo < 700 && stack.last()::class == s::class) { if (s is Scr.Cam && s.doc.pages.isEmpty()) Store.delete(s.doc); return }
         lastGo = now; moved = now; back = false; stack.add(s)
     }
-    fun swap(s: Scr) { moved = android.os.SystemClock.uptimeMillis(); back = false; stack[stack.lastIndex] = s }
-    fun pop() { moved = android.os.SystemClock.uptimeMillis(); back = true; if (stack.size > 1) stack.removeAt(stack.lastIndex) }
-    fun home() { moved = android.os.SystemClock.uptimeMillis(); back = true; while (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    fun swap(s: Scr) { saved = null; moved = android.os.SystemClock.uptimeMillis(); back = false; stack[stack.lastIndex] = s }
+    fun pop() { saved = null; moved = android.os.SystemClock.uptimeMillis(); back = true; if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    fun home() { saved = null; moved = android.os.SystemClock.uptimeMillis(); back = true; while (stack.size > 1) stack.removeAt(stack.lastIndex) }
     fun say(t: String, bad: Boolean = false) { note = t to bad }
 }
 

@@ -70,7 +70,7 @@ class ScenarioTest {
 
     @Before fun reset() {
         androidx.test.uiautomator.Configurator.getInstance().waitForIdleTimeout = 0L
-        Store.init(c); Muhla.init(c); Kart.init(c); Backup.init(c); CamTest.photo = null; CamTest.slow = 1; Prefs.cardMode = false; Prefs.passMode = false; Prefs.multi = false; Prefs.images = false; Prefs.auto = true; Prefs.modeBtn = true; Prefs.askEach = false; Pick.stop(); ins.runOnMainSync { Share.close(); Tabs.cur = 0; Snaps.clear(); Muhla.clear(); Kart.clear(); Vault.clear(); Vault.unlocked = false; Vault.noLock = false; Backup.stop() }; Kart.lastIntent = null; Engine.snapDebug = File(out, "snapdbg")
+        Store.init(c); Muhla.init(c); Kart.init(c); Backup.init(c); CamTest.photo = null; CamTest.slow = 1; Prefs.cardMode = false; Prefs.passMode = false; Prefs.multi = false; Prefs.images = false; Prefs.auto = true; Prefs.modeBtn = true; Prefs.askEach = false; Pick.stop(); ins.runOnMainSync { Nav.saved = null; Share.close(); Tabs.cur = 0; Snaps.clear(); Muhla.clear(); Kart.clear(); Vault.clear(); Vault.unlocked = false; Vault.noLock = false; Backup.stop() }; Kart.lastIntent = null; Engine.snapDebug = File(out, "snapdbg")
     }
 
     @Test fun s01_cameraPermissionDenied() = scenario("s01", "أول مرة يفتح الكاميرا ويرفض الإذن مرتين") {
