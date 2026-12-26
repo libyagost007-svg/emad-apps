@@ -125,13 +125,13 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
         private var before: IntArray? = null; private var tries = 0
         /** For the tests: how many pictures were put aside the last time. */
         @Volatile var aside = 0; private set
-        private var since = 0L
+        private var since = 0L; private var slow = 0L
         /** A new press: nothing of the last one counts. */
         fun anew() { calm(); ui.removeCallbacks(net) }
         private fun calm() { careful = false; before = null; tries = 0; blacks = 0 }
         /** Two pictures exactly alike, or a video going on in a screen that has long come to rest. A half that is still black is waited for a little longer. */
         private fun moving(s: Bitmap): Boolean { val w = 270; val h = 600; val q = IntArray(w * h); Bitmap.createScaledBitmap(s, w, h, true).getPixels(q, 0, w, 0, 0, w, h); for (i in q.indices) q[i] = ((q[i] shr 16 and 255) + (q[i] shr 8 and 255) + (q[i] and 255)) / 3
-            val t = android.os.SystemClock.uptimeMillis(); if (tries == 0) since = t
+            val t = android.os.SystemClock.uptimeMillis(); slow = if (tries == 0) lag else maxOf(slow, lag); if (tries == 0) since = t
             val p = before; val same = p != null && (w * h / 16 until w * h).count { kotlin.math.abs(p[it] - q[it]) > 10 } < w * h / 500
             // the very edge doesn't count: an empty window of this app has a thin bright line round it
             fun dark(a: Int, e: Int) = (a until e).all { y -> (w * 4 / 100 until w * 96 / 100).all { q[y * w + it] < 7 } }
@@ -139,7 +139,8 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
             if (dark(h * 6 / 100, h * 96 / 100) ) { if (blacks < 2) { blacks++; tries++; before = null; half = true; return true }; careful = false; panel = 0L; before = null; aside = tries; tries = 0; blacks = 0; return false }
             // after half a screen the phone itself has said that the half is gone: where pictures come fast, the first whole one is his screen
             if (tries == 0 && !shade && !empty && lag < 450) { careful = false; aside = 0; blacks = 0; return false }
-            val soon = t - since < panel
+            // a phone that is slow with pictures is slow with closing its panel too: it can stand there whole for a second and more
+            val soon = t - since < (if (shade) maxOf(panel, slow * 4) else panel)
             if (!soon && !empty && (same || t - since > 1800) || !soon && same && tries >= 4 || tries >= 8) { careful = false; panel = 0L; before = null; aside = tries; tries = 0; blacks = 0; return false }; before = q; tries++; half = empty; return true }
         /** How often the frozen screen has come up. */
         @Volatile var shows = 0; private set }
