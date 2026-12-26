@@ -93,7 +93,9 @@ jobs:
           # and version 0.3
           if git fetch -q --depth 1 origin matn-out-old03; then git show FETCH_HEAD:matn03-emu.apk > a/old03.apk; else gh run download 51801362492 -n emu -D /tmp/old03 && mkdir -p k3 && cp /tmp/old03/app-shrunk.apk k3/matn03-emu.apk && cp k3/matn03-emu.apk a/old03.apk && bash lab/push.sh old03 k3; fi
           # and version 0.3.1, the one on his phone
-          if git fetch -q --depth 1 origin matn-out-old031; then git show FETCH_HEAD:matn031-emu.apk > a/old031.apk; else gh run download 51880263031 -n emu -D /tmp/old031 && mkdir -p k31 && cp /tmp/old031/app-shrunk.apk k31/matn031-emu.apk && cp k31/matn031-emu.apk a/old031.apk && bash lab/push.sh old031 k31; fi; ls -la a
+          if git fetch -q --depth 1 origin matn-out-old031; then git show FETCH_HEAD:matn031-emu.apk > a/old031.apk; else gh run download 51880263031 -n emu -D /tmp/old031 && mkdir -p k31 && cp /tmp/old031/app-shrunk.apk k31/matn031-emu.apk && cp k31/matn031-emu.apk a/old031.apk && bash lab/push.sh old031 k31; fi
+          # and version 0.4
+          if git fetch -q --depth 1 origin matn-out-old04; then git show FETCH_HEAD:matn04-emu.apk > a/old04.apk; else gh run download 51889696363 -n emu -D /tmp/old04 && mkdir -p k4 && cp /tmp/old04/app-shrunk.apk k4/matn04-emu.apk && cp k4/matn04-emu.apk a/old04.apk && bash lab/push.sh old04 k4; fi; ls -la a
       - uses: actions/upload-artifact@v4
         with: { name: emu, retention-days: 3, path: a/ }
 
@@ -136,6 +138,7 @@ jobs:
           - { part: upgrade, cls: smoke, api: 34, name: upgrade02, old: old02 }
           - { part: upgrade, cls: smoke, api: 34, name: upgrade03, old: old03 }
           - { part: upgrade, cls: smoke, api: 35, name: upgrade031, old: old031 }
+          - { part: upgrade, cls: smoke, api: 35, name: upgrade04, old: old04 }
     steps:
       - id: sel
         env: { MSG: "${{ github.event.head_commit.message }}", PART: "${{ matrix.name || matrix.part }}" }

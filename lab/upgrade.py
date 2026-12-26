@@ -30,9 +30,13 @@ sh('shell settings put global hide_error_dialogs 1'); sh(f'uninstall {P}'); r=sp
 start(); find('Start your first document'); tap('New document'); time.sleep(2); sh(f'shell input text {MARK}sone'); sh('shell input keyevent 66'); sh('shell input text secondsline'); time.sleep(2); find('Saved'); sh('shell input keyevent 4'); time.sleep(1)
 if any('Document text' in n for n,_ in nodes()): sh('shell input keyevent 4'); time.sleep(1)   # 0.2 closes the keyboard first
 tap('Add to favourites' if any('Add to favourites' in n for n,_ in nodes()) else 'Favourite'); time.sleep(1); shot('u1_old'); sh(f'shell am force-stop {P}')
-PAPER='03' in sys.argv[1]
+PAPER=any(k in sys.argv[1] for k in ('old03','old04'))
 if PAPER: # a photographed page read in 0.3 and opened for editing on the photo
-    sh('push app/src/androidTest/assets/prices.jpg /sdcard/Download/prices.jpg'); sh('shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/prices.jpg'); start(); time.sleep(1); tap('Photographed paper'); time.sleep(1); tap('PDF or picture file'); time.sleep(3); shot('u1_picker'); tap('prices.jpg'); find('Picture of the paper and its corners',60); tap('Next'); find('Choose how',150); tap('Edit on the photo'); find('Tap the word you want to change'); shot('u1_paper'); time.sleep(1); sh(f'shell am force-stop {P}')
+    sh('push app/src/androidTest/assets/prices.jpg /sdcard/Download/prices.jpg'); sh('shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/prices.jpg')
+    for _ in range(10): # the picker lists the picture only after the phone has indexed it
+        if 'prices.jpg' in sh('shell content query --uri content://media/external/images/media --projection _display_name'): break
+        time.sleep(3); sh('shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/prices.jpg')
+    start(); time.sleep(1); tap('Photographed paper'); time.sleep(1); tap('PDF or picture file'); time.sleep(3); shot('u1_picker'); tap('prices.jpg'); find('Picture of the paper and its corners',60); tap('Next'); find('Choose how',150); tap('Edit on the photo'); find('Tap the word you want to change'); shot('u1_paper'); time.sleep(1); sh(f'shell am force-stop {P}')
 v=lambda: re.search(r'versionCode=(\d+)',sh(f'shell dumpsys package {P}'))[1]
 a=v(); r=sp.run('adb install -r new.apk',shell=True,capture_output=True,text=True); print('new over old',r.stdout,r.stderr); assert 'Success' in r.stdout,'the new build does not install over the old one'; b=v(); print('versionCode',a,'->',b); assert int(b)>int(a)
 sh('logcat -c'); start(); find(MARK); shot('u2_new'); tap('Favourites'); find(MARK); tap(MARK); time.sleep(2); t=' '.join(n for n,_ in nodes()); assert 'secondsline' in t,t; shot('u3_open')
