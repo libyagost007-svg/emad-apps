@@ -79,6 +79,8 @@ final class Gestures {
     static final int CALM_EDGE_MS = 160, EDGE_WORDS_AFTER = 8;
     /** Finger speed (key widths per second) above which the calm and normal lens step by words. */
     static final float FLICK_KEYS_PER_S = 9f;
+    /** Speed is read over this much time at least, so one slow move never reads as a flick. */
+    static final long SPEED_MS = 40;
 
     final class Ptr {
         final int id;
@@ -329,12 +331,12 @@ final class Gestures {
                 lensDbg = Math.round(p.lensBase) + " " + Math.round(x) + " " + (words ? 1 : 0) + " " + p.edgeDir + " "
                         + String.format(java.util.Locale.ROOT, "%.3f %.3f", p.rateL, p.rateR) + " " + n + " " + p.lensSteps
                         + " " + (p.lensSpan == null ? "-" : Math.round(p.lensSpan[0]) + "," + Math.round(p.lensSpan[1]));
-                // finger speed from this move and the one before (event times; unknown in the unit tests)
+                // finger speed over at least SPEED_MS of movement (event times; unknown in the unit tests). Two events a few ms
+                // apart (Android's touch resampling sends such pairs) gave a false «flick» from one slow move in the 3.1.12 round.
                 float speed = 0;
                 if (evTime >= 0 && p.lastT >= 0 && evTime > p.lastT && !Float.isNaN(p.lastX))
-                    speed = Math.abs(x - p.lastX) / unitW * 1000f / (evTime - p.lastT);
-                p.lastX = x;
-                p.lastT = evTime;
+                    speed = Math.abs(x - p.lastX) / unitW * 1000f / Math.max(SPEED_MS, evTime - p.lastT);
+                if (p.lastT < 0 || Float.isNaN(p.lastX) || evTime - p.lastT >= SPEED_MS) { p.lastX = x; p.lastT = evTime; }
                 if (p.edgeDir != 0) return;
                 if (n != p.lensSteps) {
                     int d = n - p.lensSteps;

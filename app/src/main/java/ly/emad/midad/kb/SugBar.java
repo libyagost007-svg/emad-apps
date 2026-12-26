@@ -182,6 +182,8 @@ public final class SugBar extends View {
     private void layoutCells() {
         cells.clear();
         closeCell.setEmpty();
+        fixedLast = false;
+        fixedCell.setEmpty();
         chipCell.setEmpty();
         chipClose.setEmpty();
         for (int i = 0; i < toolCells.length; i++) toolCells[i] = null;
@@ -243,16 +245,25 @@ public final class SugBar extends View {
         text.setTextSize(look.dp(17));
         text.setTypeface(look.font);
         rowCells.clear();
+        // the emoji or flag for the word (3.1.6: the bar's last place) keeps a fixed cell beside the emoji button, never slid
+        // out of sight with the words
+        fixedLast = n >= 2 && items.get(n - 1).kind == Suggester.Sug.EMOJI;
+        int nw = fixedLast ? n - 1 : n;
+        float fw = 0;
+        if (fixedLast) {
+            fw = Math.max(look.dp(MIN_WORD_DP), text.measureText(items.get(n - 1).text) + look.dp(22));
+            area -= fw;
+        }
         float total = 0;
-        for (int i = 0; i < n; i++) {
+        for (int i = 0; i < nw; i++) {
             Suggester.Sug it = items.get(i);
             float tw = text.measureText(it.text) * (i == 0 && it.kind != Suggester.Sug.EMOJI_X ? 1.06f : 1f);
             float cw = Math.min(area, Math.max(look.dp(MIN_WORD_DP), tw + look.dp(22)));
             rowCells.add(new float[]{total, cw});
             total += cw;
         }
-        if (total < area && n > 0) {
-            float extra = (area - total) / n, x = 0;
+        if (total < area && nw > 0) {
+            float extra = (area - total) / nw, x = 0;
             for (float[] rc : rowCells) { rc[0] = x; rc[1] += extra; x += rc[1]; }
             total = area;
         }
@@ -261,8 +272,9 @@ public final class SugBar extends View {
         slide = Math.max(0, Math.min(slide, slideMax));
         float al = startX(w, used, area);
         wordsArea.set(al, 0, al + area, h);
+        if (fixedLast) { float fl = startX(w, used + area, fw); fixedCell.set(fl, 0, fl + fw, h); } else fixedCell.setEmpty();
         placeWords(w, h);
-        float l = startX(w, used + area, ew);
+        float l = startX(w, used + area + fw, ew);
         toolCells[0] = new RectF(l, 0, l + ew, h);
     }
 
@@ -276,7 +288,13 @@ public final class SugBar extends View {
             float l = startX(w, wordsFrom + rc[0] - slide, rc[1]);
             cells.add(new RectF(l, 0, l + rc[1], h));
         }
+        if (fixedLast) cells.add(new RectF(fixedCell));
     }
+
+    private boolean fixedLast;
+    private final RectF fixedCell = new RectF();
+
+    private boolean isFixed(int i) { return fixedLast && !toolsShown() && !emojiShown() && i == items.size() - 1; }
 
     /** Test hook: how many words don't fit whole in their cells (3.1.12: 0 unless one word is wider than the whole row). */
     int cutCount() {
@@ -299,7 +317,7 @@ public final class SugBar extends View {
     /** Cell of word i if at least its middle is in view, else null (so nothing out of sight is tapped or reported). */
     RectF visibleCell(int i) {
         RectF r = cell(i);
-        if (r == null || wordsArea.isEmpty() || toolsShown() || emojiShown()) return r;
+        if (r == null || wordsArea.isEmpty() || toolsShown() || emojiShown() || isFixed(i)) return r;
         return r.centerX() >= wordsArea.left && r.centerX() <= wordsArea.right ? r : null;
     }
 
@@ -342,6 +360,28 @@ public final class SugBar extends View {
         boolean clip = !emojiShown() && !wordsArea.isEmpty();
         if (clip) { c.save(); c.clipRect(wordsArea); }
         for (int i = 0; i < items.size() && i < cells.size(); i++) {
+            if (clip && isFixed(i)) continue;
+            drawItem(c, i, ts);
+        }
+        if (clip) {
+            c.restore();
+            // a soft fade where more words wait, so he knows to slide
+            if (slideMax > 0) drawFade(c, slide < slideMax - 1, slide > 1);
+            for (int i = 0; i < items.size() && i < cells.size(); i++) if (isFixed(i)) drawItem(c, i, ts);
+        }
+        if (emojiKey() != null) drawTools(c);
+        if (emojiShown() && !closeCell.isEmpty()) {
+            if (pressedClose) {
+                tmp.set(closeCell.left + look.dp(4), closeCell.top + look.dp(6), closeCell.right - look.dp(4), closeCell.bottom - look.dp(6));
+                fill.setColor(look.pressed & 0x66FFFFFF);
+                c.drawRoundRect(tmp, look.dp(10), look.dp(10), fill);
+            }
+            drawX(c, closeCell.centerX(), closeCell.centerY(), look.dp(5.5f), look.barText);
+        }
+    }
+
+    private void drawItem(Canvas c, int i, float ts) {
+        {
             Suggester.Sug s = items.get(i);
             RectF r = cells.get(i);
             if (i == pressed) {
@@ -363,20 +403,6 @@ public final class SugBar extends View {
                 fill.setColor(look.barSep);
                 c.drawRect(x - look.dp(0.5f), r.top + look.dp(12), x + look.dp(0.5f), r.bottom - look.dp(12), fill);
             }
-        }
-        if (clip) {
-            c.restore();
-            // a soft fade where more words wait, so he knows to slide
-            if (slideMax > 0) drawFade(c, slide < slideMax - 1, slide > 1);
-        }
-        if (emojiKey() != null) drawTools(c);
-        if (emojiShown() && !closeCell.isEmpty()) {
-            if (pressedClose) {
-                tmp.set(closeCell.left + look.dp(4), closeCell.top + look.dp(6), closeCell.right - look.dp(4), closeCell.bottom - look.dp(6));
-                fill.setColor(look.pressed & 0x66FFFFFF);
-                c.drawRoundRect(tmp, look.dp(10), look.dp(10), fill);
-            }
-            drawX(c, closeCell.centerX(), closeCell.centerY(), look.dp(5.5f), look.barText);
         }
     }
 
@@ -565,6 +591,7 @@ public final class SugBar extends View {
     }
 
     private int at(float x) {
+        if (fixedLast && !toolsShown() && !emojiShown() && x >= fixedCell.left && x < fixedCell.right) return items.size() - 1;
         if (!toolsShown() && !emojiShown() && !wordsArea.isEmpty() && (x < wordsArea.left || x >= wordsArea.right)) return -1;
         for (int i = 0; i < cells.size(); i++) { RectF r = cells.get(i); if (x >= r.left && x < r.right) return i; }
         return -1;

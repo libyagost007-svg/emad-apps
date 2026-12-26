@@ -1230,7 +1230,8 @@ def s_space():
     check(held and held.lens == 1, "holding space opens the lens (state lens 1)", repr(held))
     after = kb.wait_state(lambda s: s.lens == 0, 2)
     c1 = after.cursor if after else None
-    check(moved and c1 is not None and 2 <= abs(c1 - c0) <= len(t0),
+    # 3.1.12 «هادئة» (the default): a letter per three quarters of a key, so 1.1 key is one letter (it was two at half a key)
+    check(moved and c1 is not None and 1 <= abs(c1 - c0) <= len(t0),
           "sliding ~1.1 key on the held space moves the cursor letter by letter (%s → %s)" % (c0, c1))
     check(after and after.lens == 0, "lifting the finger hides the lens (lens 0)", repr(after))
     check(field_text() == t0, "the space hold + slide typed nothing", "%r → %r" % (t0, field_text()))
@@ -3576,7 +3577,7 @@ def s_whole_words():
         kb.type_text("th")
         st = kb.wait_state(lambda s: s.sugs and s.get("sug_cut"), 4)
         check(st and st.get("sug_cut").split()[0] == "0", "whole words: English suggestions whole too (%r)"
-              % (st and (st.sugs, st.get("sug_cut"))))
+              % ((st and (st.sugs, st.get("sug_cut")),)))
         clear_field()
         switch_lang("ar")
     set_prefs({"sug_count": None}, "suggestions back to 3")
@@ -3598,7 +3599,8 @@ def s_lens_calm():
     after = kb.wait_state(lambda s: s.lens == 0, 2)
     c1 = after.cursor if after else None
     check(c0 is not None and c1 is not None and 1 <= c0 - c1 <= 3,
-          "calm lens: a slide of 1.6 keys moves 2 letters or so, not half the text (%s → %s of %d)" % (c0, c1, len(t0 or "")))
+          "calm lens: a slide of 1.6 keys moves 2 letters or so, not half the text (%s → %s of %d)" % (c0, c1, len(t0 or "")),
+          "lens_dbg %r" % (held and held.get("lens_dbg"),))
     check(field_text() == t0, "calm lens: nothing typed", repr(field_text()))
     if set_prefs({"lens_speed": "fast"}, "lens speed fast") and ensure_kb():
         kb.wait_state(lambda s: s.lens != 1, 2)

@@ -307,6 +307,24 @@ public class GesturesTest {
         sg.up(0, 160, 150);
     }
 
+    @Test public void twoEventsCloseTogetherAreNoFlick() {
+        // 3.1.12 round: a slow slide moved a whole word; Android sent two events a few ms apart and the speed between them
+        // read as a flick. Speed is now read over 40 ms at least.
+        Gestures sg = lensOnSpaceBar(120, 80);
+        sg.lensSpeed = "calm";
+        sg.firstDown();
+        sg.down(0, 200, 150);
+        advance(350);
+        sg.evTime = 1000; sg.move(0, 200, 150);
+        sg.evTime = 1070; sg.move(0, 168, 150);
+        sg.evTime = 1140; sg.move(0, 136, 150);
+        sg.evTime = 1142; sg.move(0, 124, 150);   // 12 px in 2 ms
+        List<String> l = only(null);
+        assertFalse("no word moves on a slow slide: " + l, l.stream().anyMatch(e -> e.endsWith(" w")));
+        assertTrue("it moved letters: " + l, l.contains("move -1"));
+        sg.up(0, 124, 150);
+    }
+
     @Test public void calmLensAtTheEdgeGoesOnToWords() {
         Gestures sg = lensOnSpaceBar(120, 80);
         sg.lensSpeed = "calm";

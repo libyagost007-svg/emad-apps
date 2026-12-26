@@ -18,7 +18,7 @@ public final class KTheme {
     public static final double LABEL_MIN = 3.0, HINT_MIN = 2.5;
 
     public String id = "ios_light", name = "آيفون نهاري";
-    public boolean dark, ios;
+    public boolean dark, ios, iosFn;   // iosFn (3.1.12 «آيفون 7»): the iOS look with its darker function keys
     public int bg = 0xFFD1D4DA, key = 0xFFFFFFFF, keyFn = 0xFFADB2BB, keyPressed = 0xFFC5C9D0, text = 0xFF000000, textFn = 0xFF000000,
             accent = 0xFF007AFF, accentText = 0xFFFFFFFF, hint = 0xFF8A8A8E, preview = 0xFFFFFFFF, previewText = 0xFF000000,
             toolbarIcon = 0xFF5E5E63, selected = 0xFF007AFF;
@@ -83,6 +83,7 @@ public final class KTheme {
         modeKey = c(o, "modeKey", modeKey); modeText = c(o, "modeText", modeText);
         digitKey = c(o, "digitKey", digitKey); digitText = c(o, "digitText", digitText);
         ios = o.optBoolean("ios", ios);
+        iosFn = o.optBoolean("iosFn", iosFn);
         glass = o.optBoolean("glass", glass);
         keyDepthDp = (float) o.optDouble("keyDepthDp", keyDepthDp);
         keycap = o.optBoolean("keycap", keycap);
@@ -120,7 +121,7 @@ public final class KTheme {
 
     public KTheme copy() {
         KTheme t = new KTheme();
-        t.id = id; t.name = name; t.dark = dark; t.ios = ios;
+        t.id = id; t.name = name; t.dark = dark; t.ios = ios; t.iosFn = iosFn;
         t.bg = bg; t.key = key; t.keyFn = keyFn; t.keyPressed = keyPressed; t.text = text; t.textFn = textFn; t.accent = accent;
         t.accentText = accentText; t.hint = hint; t.preview = preview; t.previewText = previewText; t.toolbarIcon = toolbarIcon;
         t.selected = selected; t.keyBottom = keyBottom; t.keyFnBottom = keyFnBottom; t.accentStart = accentStart; t.accentDeep = accentDeep;
@@ -169,7 +170,7 @@ public final class KTheme {
     public int[] keyColors(int role, int row, int col) {
         int top, bot;
         if (accentKey(role)) { return new int[]{accentStart, accentDeep}; }
-        if (ios || role == ROLE_LETTER || role == ROLE_SPACE || role == ROLE_DIGIT) { top = key; bot = keyBottom; }
+        if ((ios && !iosFn) || role == ROLE_LETTER || role == ROLE_SPACE || role == ROLE_DIGIT) { top = key; bot = keyBottom; }
         else { top = keyFn; bot = keyFnBottom; }
         int ov = roleOverride(role);
         if (ov != 0) return new int[]{ov, ov};
