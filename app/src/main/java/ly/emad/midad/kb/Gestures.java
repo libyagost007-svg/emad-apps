@@ -205,9 +205,11 @@ final class Gestures {
         p.longT = timer.post(new Runnable() {
             @Override public void run() {
                 if (ptrs.get(p.id) != p || p.mode != NORMAL) return;
-                // a timer that fires late may have moves or the finger's lift waiting behind it: let them be handled first (a
-                // frame). 3.1.13: every key, not only the space (a busy frame turned one quick tap on «ا» into its long press)
-                if (clock != null && p.downAt >= 0 && p.defers < 3
+                // on the space, a timer that fires late may have moves waiting behind it: let them be handled first (a frame).
+                // Only the space: on other keys a busy main thread pushed the long press past the lift (3.1.13 heavy-design run:
+                // ?123 held 843 ms, three defers, no number pad). A quick tap that a late timer turned into a list is put right
+                // when the finger leaves (up, POPUP, by the lift's own time).
+                if (p.fromSpace && clock != null && p.downAt >= 0 && p.defers < 3
                         && clock.getAsLong() - p.downAt - longMs > 25) {
                     p.defers++;
                     p.longT = timer.post(this, 16);
