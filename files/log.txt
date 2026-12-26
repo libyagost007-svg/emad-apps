@@ -1,0 +1,17 @@
+time a_savesOnlyChangesAndReloadsExactly 0.3 s
+time k_twoSavesTogether 0.5 s
+DATA full storage: SQLException Error code: 13, message: database or disk is full
+time g_fullStorageKeepsTheOldTextAndRecovers 1.1 s
+time e_trashRestoreAndPurge 0.1 s
+DATA 1000 documents made in 3825 ms, search in all 53 ms, list by name 78 ms
+time l_aThousandDocuments 4.0 s
+time c_theIndexFollowsEditsAndDeletes 0.0 s
+time d_titles 0.0 s
+time b_searchForgivesSpelling 0.0 s
+DATA the list followed 80 changes, slowest 4 ms
+time m_theListHearsEveryChange 1.3 s
+time f_erasedTextIsGoneFromTheFile 0.1 s
+DATA damaged: Error code: 26, message: file is not a database
+time h_aDamagedFileIsKeptNotDeleted 0.0 s
+time i_anErasedDocumentDoesNotComeBack 0.0 s
+time j_sharedCopyIsTheText 0.0 s
