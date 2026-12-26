@@ -51,7 +51,7 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     private var edged = false
     /** With the phone's swipe navigation, a stroke that starts at the edge would count as "back" and close everything. The phone honours a whole-height exclusion only while its bar is hidden. */
     private fun edges() { if (edged) return; edged = true; windowInsetsController?.let { it.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; it.hide(android.view.WindowInsets.Type.navigationBars()) } }
-    /** Every phone number on the screen gets its line by itself. */
+    /** Every phone, account and IBAN number on the screen gets its line by itself. */
     private fun hunt() { scene.hunt(c.dp(9f)) { if (!gone) ice.links(scene.phones()) } }
     fun say(n: List<Node>) { if (n.isNotEmpty()) scene.say(n) { if (!gone) ice.links(scene.phones()); if (!busy && !moved && fixed == null && scene.rows != null) goal?.let { take(it, quiet = true) } } }
     fun end() { gone = true; ice.stop(); scene.end(); Scene.pool.execute { } }
@@ -122,7 +122,7 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     private fun places(x: Kind.Found, q: List<Int>): Set<Int> { val raw = Kind.west(x.text); val o = HashSet<Int>(); val lead = x.clean.count { it.isDigit() } - raw.count { it.isDigit() }; var n = 0; val pos = x.clean.indices.filter { x.clean[it].isDigit() }; for (i in raw.indices) { if (raw[i].isDigit()) { if (i + x.at.first in q) pos.getOrNull(n + lead)?.let { o += it }; n++ } }; return o.ifEmpty { x.clean.indices.toSet() } }
     private fun name(k: Kind.K) = when (k) { Kind.K.PHONE -> "رقم هاتف"; Kind.K.IBAN -> "رقم آيبان"; Kind.K.ACCOUNT -> "رقم طويل"; Kind.K.AMOUNT -> "مبلغ"; Kind.K.EMAIL -> "بريد إلكتروني"; Kind.K.LINK -> "رابط"; Kind.K.NUMBER -> "رقم" }
     private fun sign(k: Kind.K) = when (k) { Kind.K.PHONE -> R.drawable.s_call; Kind.K.IBAN, Kind.K.ACCOUNT -> R.drawable.i_bank; Kind.K.EMAIL -> R.drawable.s_mail; Kind.K.LINK -> R.drawable.s_link; else -> R.drawable.i_hash }
-    private fun copyName(o: Offer) = when (o.k) { null -> "نسخ النص"; Kind.K.LINK -> "نسخ الرابط"; Kind.K.EMAIL -> "نسخ البريد"; Kind.K.AMOUNT -> "نسخ المبلغ"; else -> "نسخ الرقم" }
+    private fun copyName(o: Offer) = when (o.k) { null -> "نسخ النص"; Kind.K.LINK -> "نسخ الرابط"; Kind.K.EMAIL -> "نسخ البريد"; Kind.K.AMOUNT -> "نسخ المبلغ"; Kind.K.IBAN -> "نسخ الآيبان"; else -> "نسخ الرقم" }
 
     // ---- what is shown
     private fun idle(t: String = "") { clear(); offers = emptyList(); cross.visibility = VISIBLE; if (t.isNotEmpty()) flash(t); ice.home() }
@@ -143,6 +143,9 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
         if (offers.size > 1) { val l = line(); offers.forEachIndexed { i, x -> l.pill(Skin.pill(c, if (x.k == null || x.text.length > 18) x.label else "\u2066${x.text}\u2069", x.icon, "اختيار " + (if (x.k == null) x.label else x.text), i == active) { active = i; fixed = null; draw(false) }) }; slide(l, active, true) }
         val a = line(); a.pill(Skin.pill(c, "", R.drawable.s_text, "تحديد النص", textual) { textual = !textual; ice.text(textual); draw(false) })
         when (o.k) { Kind.K.PHONE -> a.pill(Skin.pill(c, "اتصال", R.drawable.s_call) { val x = target; if (host.go(Out.call(c, x, bad.isEmpty()))) last = "call:$x" else flash("لا يوجد تطبيق للاتصال") }); Kind.K.LINK -> a.pill(Skin.pill(c, "فتح الرابط", R.drawable.s_link) { if (host.go(Out.open(target))) last = "open:$target" else flash("لا يوجد تطبيق يفتح الرابط") }); Kind.K.EMAIL -> a.pill(Skin.pill(c, "كتابة رسالة", R.drawable.s_mail) { if (host.go(Out.mail(target))) last = "mail:$target" else flash("لا يوجد تطبيق بريد") }); else -> {} }
+        // words with one number among them: what can be done with the number stands ready beside the text itself
+        if (o.k == null && fixed == null) offers.filter { it.k != null }.singleOrNull()?.takeIf { it.k == Kind.K.PHONE || it.k == Kind.K.ACCOUNT || it.k == Kind.K.IBAN }?.let { x ->
+            if (x.k == Kind.K.PHONE) a.pill(Skin.pill(c, "اتصال", R.drawable.s_call) { if (host.go(Out.call(c, x.text, x.bad.isEmpty()))) last = "call:${x.text}" else flash("لا يوجد تطبيق للاتصال") }); a.pill(Skin.pill(c, copyName(x), R.drawable.s_copy) { copy(x.text) }) }
         a.pill(Skin.pill(c, copyName(o), R.drawable.s_copy) { copy() }); a.pill(dots()); slide(a, 0, false); pills.visibility = VISIBLE
         if (bad.isNotEmpty() || fixed != null) doubt(o, bad)
         tools(); place(fresh)
@@ -185,7 +188,7 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     private fun spaced(t: String, bad: Set<Int>): Pair<String, Set<Int>> { val g = Kind.group(t); if (g == t) return t to bad; val o = HashSet<Int>(); var n = 0; g.forEachIndexed { i, ch -> if (ch != ' ') { if (n in bad) o += i; n++ } }; return g to o }
 
     // ---- doing, each on its own press
-    private fun copy() { val t = target; if (t.isEmpty()) return; if (Out.words(c, t)) { last = "copy:$t"; done("تم النسخ") } else flash("تعذّر النسخ") }
+    private fun copy(t: String = target) { if (t.isEmpty()) return; if (Out.words(c, t)) { last = "copy:$t"; done("تم النسخ") } else flash("تعذّر النسخ") }
     private fun piece() = scene.cut(frame ?: Box(0f, 0f, scene.shown.width.toFloat(), scene.shown.height.toFloat()))
     private fun image() { if (Out.copyPic(c, piece())) { last = "image"; done("تم نسخ الصورة") } else flash("تعذّر نسخ الصورة") }
     private fun save() { val u = Out.save(c, piece()); if (u != null) { last = "save:$u"; done("تم الحفظ في الصور") } else flash("تعذّر الحفظ، تحقّق من المساحة المتبقية") }

@@ -50,7 +50,7 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
     fun home() { dry(); slide(0f) }
     private fun dry() { if (trail.isEmpty || wet < 1f || down) return; run(200, 1f, 0f, { if (!down) trail.reset() }) { if (!down) wet = it } }
 
-    /** Phone numbers on the screen, each with a thin line under it that grows from the left; seen while nothing is chosen. */
+    /** Phone, account and IBAN numbers on the screen, each with a thin line under it that grows from the left; seen while nothing is chosen. */
     private class Line(val b: Box) { var q = 0f }
     private var links: List<Line> = emptyList(); val lined get() = links.map { it.b }
     fun links(l: List<Box>) { val was = links; links = l.map { b -> was.firstOrNull { it.b.cy == b.cy && kotlin.math.abs(it.b.l - b.l) + kotlin.math.abs(it.b.r - b.r) < b.h } ?: Line(b).also { x -> run(320, 0f, 1f) { x.q = it } } }; invalidate() }

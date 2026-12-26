@@ -25,7 +25,8 @@ class LogicTest {
         val a = q(w("الرقم", 500f, 600f), w("0910000123.", 280f, 500f), w("واتساب", 100f, 270f)).single(); assertEquals(1, a.from); assertEquals(1, a.to); assertEquals(280f, a.x0, .1f); assertEquals(480f, a.x1, .1f); assertEquals("0910000123", a.clean)
         val b = q(w("هاتف:0910000123", 0f, 300f)).single(); assertEquals("the number is on the left of an Arabic word", 0f, b.x0, .1f); assertEquals(200f, b.x1, .1f)
         val c = q(w("091", 10f, 40f), w("000", 50f, 80f), w("0123", 90f, 130f)).single(); assertEquals(0, c.from); assertEquals(2, c.to); assertEquals(10f, c.x0, .1f); assertEquals(130f, c.x1, .1f)
-        assertEquals(2, q(w("0910000123", 0f, 100f), w("-", 105f, 110f), w("0920000456", 120f, 220f)).size); assertTrue(q(w("099123456780012", 0f, 100f)).isEmpty()); assertTrue(q().isEmpty())
+        assertEquals(2, q(w("0910000123", 0f, 100f), w("-", 105f, 110f), w("0920000456", 120f, 220f)).size); assertEquals("099123456780012", q(w("099123456780012", 0f, 100f)).single().clean); assertTrue(q(w("48213", 0f, 100f), w("1,275.500", 110f, 200f), w("2027/03/14", 210f, 300f)).isEmpty()); assertTrue(q().isEmpty())
+        val i = q(w("الآيبان", 500f, 600f), w("LY38", 0f, 40f), w("0210", 50f, 90f), w("0100", 100f, 140f), w("0000", 150f, 190f), w("1234", 200f, 240f), w("5678", 250f, 290f), w("9", 300f, 310f)).single(); assertEquals(1, i.from); assertEquals(7, i.to); assertEquals(0f, i.x0, .1f); assertEquals(310f, i.x1, .1f)
     }
     @Test fun notPhones() {
         for (t in listOf("099123456780012", "0960000123", "091000012", "09100001234", "2027/03/14", "14-03-2027", "12:45", "10.0.0.138")) assertTrue(t + kinds(t), kinds(t).none { it.startsWith("PHONE") })
