@@ -42,6 +42,8 @@ for _ in range(8):
     if P in sh("cmd role get-role-holders android.app.role.ASSISTANT"): break
 sh("settings put secure assist_screenshot_enabled 1"); sh("settings put secure assist_structure_enabled 1"); time.sleep(4)
 if P not in sh("cmd role get-role-holders android.app.role.ASSISTANT"): print("FAIL the test itself: the role was not given"); bad+=1
-for i in range(3): bad+=not go(f"assistant-{i}")
+for i in range(5):
+    if i==3: sh(f"kill -9 {sh('pidof '+P).strip()}"); adb("root"); time.sleep(3); adb("wait-for-device"); sh(f"kill -9 {sh('pidof '+P).strip()}"); time.sleep(4) # as after a long time unused: everything starts anew
+    bad+=not go(f"assistant-{i}")
 adb("root"); time.sleep(3); adb("wait-for-device"); sh("settings put secure voice_interaction_service none"); time.sleep(3); [(go(f"assistant-chosen-but-not-running-{i}",10) or globals().__setitem__("bad",bad+1)) for i in range(2)]
 open("dev/code","w").write(str(1 if bad else 0))
