@@ -49,6 +49,7 @@ class Tree : AccessibilityService() {
     private val poll = object : Runnable {
         override fun run() {
             try {
+                File(out, "tree-alive.txt").writeText(System.currentTimeMillis().toString())
                 val cmd = File(out, "cmd.txt")
                 if (cmd.exists()) {
                     val raw = cmd.readText().trim()

@@ -47,13 +47,15 @@ public class MechStudyTest {
                 + " enabled=" + sh("settings get secure accessibility_enabled").trim());
         for (File f : OUT.listFiles() != null ? OUT.listFiles() : new File[0]) {
             String n = f.getName();
-            if (n.endsWith(".done") || n.endsWith("-nodes.txt") || n.equals("study.txt") || n.equals("table.txt") || n.equals("cmd.txt"))
+            if (n.endsWith(".done") || n.endsWith("-nodes.txt") || n.equals("study.txt") || n.equals("table.txt")
+                    || n.equals("cmd.txt") || n.equals("tree-alive.txt"))
                 f.delete();
         }
 
-        boolean treeUp = until(20000, () -> new File(OUT, "tree-up.txt").exists());
-        log("Tree service bound: " + treeUp);
-        assertTrue("the third-party accessibility service did not bind", treeUp);
+        // Tree runs in its own :tree process; wait for a FRESH heartbeat to confirm its poll loop is alive now
+        boolean treeUp = until(30000, () -> new File(OUT, "tree-alive.txt").exists());
+        log("Tree service alive: " + treeUp);
+        assertTrue("the third-party accessibility service is not alive", treeUp);
 
         // tree_* = plain third-party accessibility service (what our app could use, no root/ADB).
         // priv_* = privileged in-process UiAutomation (test-only, NOT available to a normal app), contrast.
