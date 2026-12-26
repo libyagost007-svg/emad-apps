@@ -1,0 +1,80 @@
+Performing Streamed Install
+Success
+
+Performing Streamed Install
+Success
+
+Success
+ Performing Streamed Install
+Success
+
+     picture: button 0 foot [38, 38, 38, 38, 20, 20]
+PASS not-the-assistant-fresh | role False | running False | frozen picture False
+      0.7  focus=
+      1.4 Main focus=ly.emad.qabas/ly.emad.qabas.Main
+       > 12-26 11:27:28.254   549  2768 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ly.emad.qabas.test/ly.emad.qabas.other.Other (has extras)} with LAUNCH_SINGLE_TOP from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+       > 12-26 11:27:28.283   549  2780 I ActivityTaskManager: START u0 {flg=0x18001000 cmp=ly.emad.qabas/.Go} with LAUNCH_MULTIPLE from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+       > 12-26 11:27:28.875   549  1998 I ActivityTaskManager: START u0 {flg=0x10010000 cmp=ly.emad.qabas/.Main} with LAUNCH_SINGLE_TASK from uid 10194 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+     picture: button 0 foot [38, 38, 38, 38, 20, 20]
+PASS not-the-assistant-stopped | role False | running False | frozen picture False
+      0.3  focus=
+      0.9 Main focus=ly.emad.qabas/ly.emad.qabas.Main
+       > 12-26 11:27:46.674   549   562 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ly.emad.qabas.test/ly.emad.qabas.other.Other (has extras)} with LAUNCH_SINGLE_TOP from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+       > 12-26 11:27:46.682   549  2264 I ActivityTaskManager: START u0 {flg=0x18001000 cmp=ly.emad.qabas/.Go} with LAUNCH_MULTIPLE from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+       > 12-26 11:27:47.102   549   976 I ActivityTaskManager: START u0 {flg=0x10010000 cmp=ly.emad.qabas/.Main} with LAUNCH_SINGLE_TASK from uid 10194 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+role: 
+     picture: button 111 foot [194, 194, 197, 197, 194, 194]
+PASS assistant-0 | role True | running True | frozen picture True
+      0.2  focus=
+      0.9 Go focus=ly.emad.qabas.test/ly.emad.qabas.other.Other
+      2.6 BOARD  focus=ly.emad.qabas.test/ly.emad.qabas.other.Other
+      3.4 BOARD  focus=qabas-board
+       > 12-26 11:28:10.975   549  2771 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ly.emad.qabas.test/ly.emad.qabas.other.Other (has extras)} with LAUNCH_SINGLE_TOP from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+       > 12-26 11:28:10.987   549   623 I ActivityTaskManager: START u0 {flg=0x18001000 cmp=ly.emad.qabas/.Go} with LAUNCH_MULTIPLE from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+     picture: button 111 foot [194, 194, 197, 197, 194, 194]
+PASS assistant-1 | role True | running True | frozen picture True
+      0.4 BOARD  focus=ly.emad.qabas/ly.emad.qabas.Go
+      0.9 BOARD Go focus=ly.emad.qabas.test/ly.emad.qabas.other.Other
+      2.5 BOARD  focus=qabas-board
+       > 12-26 11:28:32.367   549  1903 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ly.emad.qabas.test/ly.emad.qabas.other.Other (has extras)} with LAUNCH_SINGLE_TOP from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+       > 12-26 11:28:32.372   549  1903 I ActivityTaskManager: START u0 {flg=0x18001000 cmp=ly.emad.qabas/.Go} with LAUNCH_MULTIPLE from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+     picture: button 111 foot [194, 194, 197, 197, 194, 194]
+PASS assistant-2 | role True | running True | frozen picture True
+      0.3 BOARD  focus=ly.emad.qabas/ly.emad.qabas.Go
+      0.8 BOARD Go focus=ly.emad.qabas.test/ly.emad.qabas.other.Other
+      1.4 BOARD  focus=ly.emad.qabas.test/ly.emad.qabas.other.Other
+      2.2 BOARD  focus=qabas-board
+       > 12-26 11:28:53.193   549   999 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ly.emad.qabas.test/ly.emad.qabas.other.Other (has extras)} with LAUNCH_SINGLE_TOP from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+       > 12-26 11:28:53.199   549   999 I ActivityTaskManager: START u0 {flg=0x18001000 cmp=ly.emad.qabas/.Go} with LAUNCH_MULTIPLE from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+     picture: button 111 foot [194, 194, 197, 197, 194, 194]
+PASS assistant-3 | role True | running True | frozen picture True
+      0.2  focus=
+      0.7 Go focus=ly.emad.qabas.test/ly.emad.qabas.other.Other
+      2.1 BOARD Go focus=qabas-board
+      2.7 BOARD  focus=qabas-board
+       > 12-26 11:29:21.751   549  2598 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ly.emad.qabas.test/ly.emad.qabas.other.Other (has extras)} with LAUNCH_SINGLE_TOP from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+       > 12-26 11:29:21.756   549   563 I ActivityTaskManager: START u0 {flg=0x18001000 cmp=ly.emad.qabas/.Go} with LAUNCH_MULTIPLE from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+     picture: button 111 foot [194, 194, 197, 197, 194, 194]
+PASS assistant-4 | role True | running True | frozen picture True
+      0.3 BOARD  focus=ly.emad.qabas/ly.emad.qabas.Go
+      0.8 BOARD Go focus=ly.emad.qabas.test/ly.emad.qabas.other.Other
+      2.1 BOARD  focus=qabas-board
+       > 12-26 11:29:42.869   549   562 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ly.emad.qabas.test/ly.emad.qabas.other.Other (has extras)} with LAUNCH_SINGLE_TOP from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+       > 12-26 11:29:42.876   549   562 I ActivityTaskManager: START u0 {flg=0x18001000 cmp=ly.emad.qabas/.Go} with LAUNCH_MULTIPLE from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+     picture: button 0 foot [51, 51, 38, 38, 20, 20]
+PASS assistant-chosen-but-not-running-0 | role True | running False | frozen picture False
+      0.1  focus=
+      0.7 Go focus=ly.emad.qabas/ly.emad.qabas.Go
+      5.2 Main focus=ly.emad.qabas/ly.emad.qabas.Main
+       > 12-26 11:30:09.213   549   997 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ly.emad.qabas.test/ly.emad.qabas.other.Other (has extras)} with LAUNCH_SINGLE_TOP from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+       > 12-26 11:30:09.218   549   623 I ActivityTaskManager: START u0 {flg=0x18001000 cmp=ly.emad.qabas/.Go} with LAUNCH_MULTIPLE from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+       > 12-26 11:30:13.888   549   996 I ActivityTaskManager: START u0 {flg=0x10010000 cmp=ly.emad.qabas/.Main} with LAUNCH_SINGLE_TASK from uid 10194 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+     picture: button 0 foot [51, 51, 38, 38, 20, 20]
+PASS assistant-chosen-but-not-running-1 | role True | running False | frozen picture False
+      0.3  focus=ly.emad.qabas/ly.emad.qabas.Go
+      0.7 Go focus=ly.emad.qabas/ly.emad.qabas.Go
+      4.9 Go Main focus=ly.emad.qabas/ly.emad.qabas.Main
+      5.3 Main focus=ly.emad.qabas/ly.emad.qabas.Main
+       > 12-26 11:30:26.805   549  2597 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=ly.emad.qabas.test/ly.emad.qabas.other.Other (has extras)} with LAUNCH_SINGLE_TOP from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+       > 12-26 11:30:26.817   549  2597 I ActivityTaskManager: START u0 {flg=0x18001000 cmp=ly.emad.qabas/.Go} with LAUNCH_MULTIPLE from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+       > 12-26 11:30:31.510   549   562 I ActivityTaskManager: START u0 {flg=0x10010000 cmp=ly.emad.qabas/.Main} with LAUNCH_SINGLE_TASK from uid 10194 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
