@@ -1105,7 +1105,15 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (!as.isEmpty() && Character.isHighSurrogate(as.charAt(as.length() - 1))) as = as.substring(0, as.length() - 1);
         int dir = TextLogic.rtlAt(bs, as);
         boolean rtl = dir == 1 || (dir == -1 && "ar".equals(lang));
+        // 3.1.12: a password field never shows its letters in the lens, only a dot for each (the cursor still moves)
+        if (passwordField) { bs = dots(bs); as = dots(as); rtl = false; }
         popups.showLens(bs, as, rtl, barRect(), look.dp(19));
+    }
+
+    private static String dots(String t) {
+        StringBuilder d = new StringBuilder();
+        for (int i = 0; i < t.length(); i++) if (!Character.isLowSurrogate(t.charAt(i))) d.append('•');
+        return d.toString();
     }
 
     private void hideLens() {
@@ -1504,7 +1512,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             popups.getLocationOnScreen(loc);
             s.append("lens_box ").append(Math.round(loc[0] + lb.left)).append(' ').append(Math.round(loc[1] + lb.top)).append(' ')
                     .append(Math.round(loc[0] + lb.right)).append(' ').append(Math.round(loc[1] + lb.bottom)).append('\n');
-            String all = lensText;
+            String all = passwordField ? dots(lensText) : lensText;   // never a password's letters, here either
             int cur = Math.max(0, Math.min(all.length(), lensCur));
             s.append("lens_at ").append(KeyboardView.clean(all.substring(Math.max(0, cur - 3), cur))).append('|')
                     .append(KeyboardView.clean(all.substring(cur, Math.min(all.length(), cur + 3)))).append('\n');
