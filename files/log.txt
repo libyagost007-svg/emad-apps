@@ -1,0 +1,2 @@
+PACE amiri: layout old 3.54 new 3.84 ms, first draw old 1.35 new 1.49, drawing again old 1.27 new 1.43, first round 36/80 and 68/48
+PACE plex: layout old 3.02 new 3.07 ms, first draw old 1.50 new 1.58, drawing again old 1.58 new 1.84, first round 4/3 and 10/7
