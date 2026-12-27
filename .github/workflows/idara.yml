@@ -184,6 +184,10 @@ jobs:
       - name: Tests (${{ matrix.part }})
         env: { GH_TOKEN: "${{ github.token }}" }
         run: bash lab/fill.sh ${{ matrix.cls }} ${{ matrix.lang }}
+      - if: matrix.part == 'vault34' || matrix.part == 'vault37'
+        name: Over the published 1.5
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: bash lab/over.sh
       - if: always()
         name: What it saw
         env: { GH_TOKEN: "${{ github.token }}" }
