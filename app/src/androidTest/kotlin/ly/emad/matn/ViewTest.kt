@@ -132,5 +132,5 @@ class ViewTest {
         for ((a, l) in listOf("amiri" to "tinos", "lateef" to "arimo", "cairo" to "lora")) { put("نسبة report تقرير", 0, 56f) { e -> e.selectAll(); e.format { it.copy(face = Face.of(a), latin = Face.of(l), underline = true) } }; put("المستند محمد", 1, 56f) { e -> e.selectAll(); e.format { it.copy(face = Face.of(a), italic = true) } }; row++ }
         for (l in listOf("tinos", "playfair-display")) { val e = engine("Handgloves minimum", 17f, 540); e.selectAll(); e.format { it.copy(latin = Face.of(l)) }; val m = Bitmap.createBitmap(170, 26, Bitmap.Config.ARGB_8888).also { it.eraseColor(Color.WHITE) }; Canvas(m).let { k -> val y = e.lay(0); k.translate(3f - y.layout!!.getLineLeft(0), 20f - y.layout!!.getLineBaseline(0)); k.also { e.drawTextOrLayout(it, y) } }; c.drawBitmap(m, null, android.graphics.RectF(20f, row * 180f + 20, 20f + 170 * 6.8f, row * 180f + 20 + 26 * 6.8f - 20), Paint()); row++ }
         save("z_sheet", s); Unit }
-    private fun EditorEngine.drawTextOrLayout(c: Canvas, p: ly.emad.matn.editor.Paragraph) = drawText(c, p)
+    private fun EditorEngine.drawTextOrLayout(c: Canvas, p: ly.emad.matn.editor.Paragraph) = p.layout!!.draw(c)
 }
