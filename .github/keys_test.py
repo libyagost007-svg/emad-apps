@@ -391,7 +391,9 @@ def main():
     time.sleep(1.5)
     check("مع خيار البصمة لا تُكتب قبلها", got(2) == "", trail(2))
     pin()
-    if ui.focus() and "testbank" not in ui.focus():
+    # the PIN goes in a second time only while the unlock sheet is still up and nothing was typed in the field: the window
+    # read right after the sheet closes can be an old one, and the PIN would then land in the password field
+    if not wait(lambda: got(2) != "" or "testbank" in (ui.focus() or ""), 6):
         print("NOTE still at", ui.focus())
         pin()
     check("وتُكتب بعدها", wait(lambda: got(2) == P, 8), (trail(2), kb.state().raw))
