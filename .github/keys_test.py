@@ -369,6 +369,9 @@ def main():
     time.sleep(1.5)
     check("مع خيار البصمة لا تُكتب قبلها", got(2) == "", trail(2))
     pin()
+    if ui.focus() and "testbank" not in ui.focus():
+        print("NOTE still at", ui.focus())
+        pin()
     check("وتُكتب بعدها", wait(lambda: got(2) == P, 8), (trail(2), kb.state().raw))
     sh("locksettings clear --old 1357")
     time.sleep(1.5)

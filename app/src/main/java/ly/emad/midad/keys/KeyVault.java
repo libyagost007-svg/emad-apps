@@ -255,6 +255,7 @@ public final class KeyVault {
     private static String granted, grantedPkg;
     private static long grantedAt;
     public static synchronized void grant(String id, String pkg) { granted = id; grantedPkg = pkg; grantedAt = SystemClock.uptimeMillis(); }
+    public static synchronized boolean hasGrant(String pkg) { return granted != null && pkg != null && pkg.equals(grantedPkg) && SystemClock.uptimeMillis() - grantedAt < 30_000; }
     public static synchronized String granted(String pkg) {
         String id = granted;
         boolean ok = id != null && pkg != null && pkg.equals(grantedPkg) && SystemClock.uptimeMillis() - grantedAt < 30_000;

@@ -242,8 +242,15 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (Pending.takeClipboard()) openPanel("clipboard");
         otpNextBox();
         // the fingerprint he chose to ask for was given: the password goes into the field he came back to
-        String yes = keepKind == ly.emad.midad.keys.KeyRules.PASS ? ly.emad.midad.keys.KeyVault.granted(info.packageName) : null;
-        if (yes != null) { final int seq = startSeq; h.postDelayed(() -> { if (seq == startSeq) useKeep(new Suggester.Sug("•", Suggester.Sug.KEEP, yes, null, 1), true); }, 250); }
+        // (taken only when it is used: Android can start the field twice on the way back, and the first start's yes was lost)
+        if (keepKind == ly.emad.midad.keys.KeyRules.PASS && ly.emad.midad.keys.KeyVault.hasGrant(info.packageName)) {
+            final int seq = startSeq;
+            final String pkg = info.packageName;
+            h.postDelayed(() -> {
+                String yes = seq == startSeq && !destroyed ? ly.emad.midad.keys.KeyVault.granted(pkg) : null;
+                if (yes != null) useKeep(new Suggester.Sug("•", Suggester.Sug.KEEP, yes, null, 1), true);
+            }, 250);
+        }
         requestSuggestions();
         out.schedule();
     }
