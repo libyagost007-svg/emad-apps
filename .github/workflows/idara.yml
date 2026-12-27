@@ -168,6 +168,9 @@ jobs:
           - { part: fill34, cls: ly.emad.idara.fill.FillTest, api: 34 }
           - { part: fill36, cls: ly.emad.idara.fill.FillTest, api: 36 }
           - { part: fill37, cls: ly.emad.idara.fill.FillTest, api: 37.2 }
+          - { part: vault34, cls: ly.emad.idara.fill.VaultTest, api: 34 }
+          - { part: vault36, cls: ly.emad.idara.fill.VaultTest, api: 36 }
+          - { part: vault37, cls: ly.emad.idara.fill.VaultTest, api: 37.2 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -180,8 +183,9 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: bash lab/fill.sh ${{ matrix.cls }} ${{ matrix.lang }}
       - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: "device-${{ matrix.part }}", path: dev, if-no-files-found: ignore }
+        name: What it saw
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gzip -f dev/log.txt || true; bash lab/push.sh ${{ matrix.part }} dev
 
   # البطارية: 3 دقايق في الخلفية والشاشة مطفية. أول نسخة تولي المرجع، واللي بعدها ما تصرفش أكثر منها
   battery:

@@ -69,7 +69,8 @@ public final class Fields {
             if (f.hints != null) for (String h : f.hints) if (low(h).equals("username")) user = true;
             if (user && !(any(own, MAIL_W) && !any(own, PHONE_W))) return PHONE;
         }
-        return own.trim().isEmpty() && near.trim().isEmpty() ? UNKNOWN : NONE;
+        // لا كلام مفهوم عنها (أحيانًا يخفيه أندرويد عنا): لا نخمّن، والقرار للخدمة هل تعرض «اختر» أم تسكت
+        return low(join(f.hint, f.desc, f.htmlName)).trim().isEmpty() && near.trim().isEmpty() ? UNKNOWN : NONE;
     }
 
     /** نوع الكتابة كلمة مرور (نص أو أرقام أو ويب أو ظاهرة). */

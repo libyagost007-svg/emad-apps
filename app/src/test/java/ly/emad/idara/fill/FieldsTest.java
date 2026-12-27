@@ -42,6 +42,7 @@ public class FieldsTest {
         Fields.F e = f("username", "البريد الإلكتروني", MAIL); e.withPassword = true;
         assertEquals(Fields.NONE, Fields.kind(e));
         assertEquals(Fields.UNKNOWN, Fields.kind(f("", "", TEXT)));
+        assertEquals(Fields.UNKNOWN, Fields.kind(f("a1", "", NUM)));
     }
     @Test public void numberShapes() {
         assertEquals("910000001", Fields.forField("0910000001", 9, ""));

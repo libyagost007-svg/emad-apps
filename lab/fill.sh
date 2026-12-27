@@ -5,7 +5,8 @@ for a in bank compose-old compose-new flutter; do [ -f lab-apks/$a.apk ] && adb 
 adb push lab-apks/bank.apk /data/local/tmp/bank.apk; adb push lab-apks/bank-fake.apk /data/local/tmp/bank-fake.apk
 gh release download midad-v3.1.16 -p '*.apk' -D mine || true; for f in mine/*.apk; do adb install -r -g "$f" || echo "not installed: $f"; done
 [ -z "$2" ] || { adb root; sleep 3; adb shell "setprop persist.sys.locale $2; stop; start"; sleep 5; for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 20; adb shell input keyevent 82; }
-adb logcat -c; (adb logcat -v time > dev/logcat.txt &)
+adb shell cmd autofill set log_level verbose || true
+adb logcat -G 16M; adb logcat -c; (adb logcat -v time > dev/logcat.txt &)
 adb shell am instrument -w -r -e class "$1" ly.emad.idara.test/androidx.test.runner.AndroidJUnitRunner > dev/inst.txt 2>&1 || true
 adb pull /sdcard/Android/data/ly.emad.idara/files/fill dev/shots > /dev/null || true
 grep -aE "ly.emad|Autofill|AndroidRuntime|FillLab|RoamTest" dev/logcat.txt | tail -c 3000000 > dev/log.txt; rm -f dev/logcat.txt

@@ -65,7 +65,7 @@ public class Login extends Activity {
         int phone = InputType.TYPE_CLASS_PHONE, pass = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
         EditText a, c = null;
         switch (m) {
-            case "label": say("رقم الهاتف"); a = field("a1", "", InputType.TYPE_CLASS_NUMBER); say("كلمة المرور"); c = field("a2", "", InputType.TYPE_CLASS_TEXT); break;
+            case "label": say(R.string.phone); a = field("a1", "", InputType.TYPE_CLASS_NUMBER); say(R.string.password); c = field("a2", "", InputType.TYPE_CLASS_TEXT); break;
             case "hints": a = field("a1", "", InputType.TYPE_CLASS_TEXT); a.setAutofillHints(View.AUTOFILL_HINT_PHONE); c = field("a2", "", pass); c.setAutofillHints(View.AUTOFILL_HINT_PASSWORD); break;
             case "nine": a = field("phone", "رقم الهاتف", phone); a.setFilters(new InputFilter[]{new InputFilter.LengthFilter(9)}); c = field("password", "كلمة المرور", pass); break;
             case "digits": a = field("phone", "رقم الهاتف", phone); c = field("password", "الرقم السري", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD); break;
@@ -87,7 +87,7 @@ public class Login extends Activity {
     static EditText first, second;
     static int pressed;
 
-    private void say(String s) { TextView t = new TextView(this); t.setText(s); t.setTextSize(15); t.setTextColor(0xFF33423F); col.addView(t); }
+    private void say(int s) { TextView t = new TextView(this); t.setText(s); t.setTextSize(15); t.setTextColor(0xFF33423F); col.addView(t); }
 
     private EditText field(String id, String hint, int type) {
         EditText e = new EditText(this);

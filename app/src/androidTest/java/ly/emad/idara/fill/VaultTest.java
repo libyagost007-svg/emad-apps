@@ -32,6 +32,8 @@ import java.util.List;
 public class VaultTest {
     static final String ME = "ly.emad.idara";
 
+    @org.junit.Rule public org.junit.rules.TestWatcher w = FillTest.watch();
+
     @BeforeClass public static void up() { FillTest.up(); }
     @Before public void clean() { new FillTest().clean(); }
     @After public void out() {
