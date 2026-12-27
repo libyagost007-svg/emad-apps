@@ -168,6 +168,12 @@ public class FillTest {
     static boolean pressed() { return shell("logcat -d -v raw TestBank:I *:S").contains("pressed"); }
     static void bank(String mode) { app(BANK, "--es mode " + mode); }
     static void app(String pkg, String extra) {
+        for (int i = 0; i < 3; i++) {
+            open(pkg, extra);
+            if (until(() -> !all(pkg).isEmpty(), 8000)) return;   // جهاز المختبر يضيّع فتح الصفحة أحيانًا
+        }
+    }
+    static void open(String pkg, String extra) {
         shell("am force-stop " + pkg);
         shell("logcat -c");
         shell("am start -W -n " + pkg + "/" + (pkg.startsWith("ly.emad.testcompose") ? "ly.emad.testcompose.Login" : pkg.contains("flutter") ? ".MainActivity" : ".Login") + " " + extra);
@@ -287,6 +293,15 @@ public class FillTest {
         tapField(BANK, 1);
         SystemClock.sleep(900);
         tapField(BANK, 0);
+        if (Build.VERSION.SDK_INT >= 35) {
+            // من أندرويد 15 لا يعرض النظام قائمة على خانة فيها أكثر من 3 أحرف (max_input_length_for_autofill)، فتظهر حين تُمسح
+            SystemClock.sleep(2500);
+            note("full: القائمة والخانة ممتلئة " + (text(N1) != null));
+            shot("a04-before");
+            shell("input keyevent KEYCODE_MOVE_END");
+            for (int i = 0; i < 10; i++) shell("input keyevent KEYCODE_DEL");
+            assertTrue("مسح " + got(1), until(() -> got(1).isEmpty(), 4000));
+        }
         assertTrue(dump(), see(N1, 9000));
         assertNotNull(text(N2));
         shot("a04-full");
