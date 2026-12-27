@@ -787,8 +787,8 @@ def pill_gone(why, field="pic", wait=1.5):
 
 
 def close_pill(why):
-    st = kb.wait_state(lambda s: s.xy("clip_close"), 3)
-    if not prc(st, "pill rule: the pill's × (%s)" % why, repr(pill_now())):
+    st = kb.wait_state(lambda s: s.xy("clip_close"), 6)
+    if not prc(st, "pill rule: the pill's × (%s, pill %r)" % (why, pill_now())):
         return False
     kb.tap(*st.xy("clip_close"))
     return True
