@@ -93,4 +93,22 @@ class LogicTest {
     @Test fun bankNumbersProveThemselves() {
         assertTrue(Kind.proven("LY38021001000000123456789")); assertFalse(Kind.proven("LY38021001000000123456788")); assertFalse(Kind.proven("LY38021001000000123465789")); assertFalse(Kind.proven("LY38"))
         assertEquals(listOf("IBAN:LY38021001000000123456789"), Kind.all("آيبان LY38 0210 0100 0000 1234 56789").map { "${it.k}:${it.clean}" }) }
+    private fun paint(o: IntArray, w: Int, s: String, x0: Int, y0: Int, k: Int, dark: Boolean = false) { val m = com.google.zxing.qrcode.QRCodeWriter().encode(s, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0, mapOf(com.google.zxing.EncodeHintType.CHARACTER_SET to "UTF-8", com.google.zxing.EncodeHintType.MARGIN to 4))
+        for (y in 0 until m.height * k) for (x in 0 until m.width * k) o[(y0 + y) * w + x0 + x] = if (m.get(x / k, y / k) != dark) 0xFF000000.toInt() else -1 }
+    @Test fun codesInAPicture() {
+        val a = "https://pay.example.com/i/7F3K9Q?amount=12.50"; val b = "تذكرة دخول رقم 4471 باسم متجر الزيتونة"; val w = 1000; val h = 1600
+        val p = IntArray(w * h) { 0xFFE9ECF4.toInt() }; paint(p, w, a, 300, 200, 8); val l = Qr.find(p, w, h); assertEquals(listOf(a), l.map { it.text }); val z = l[0].box; assertTrue("${z.l} ${z.t} ${z.r} ${z.b}", z.l in 300f..340f && z.t in 200f..240f && z.w in 240f..330f && kotlin.math.abs(z.w - z.h) < 12)
+        paint(p, w, b, 260, 900, 7); assertEquals(setOf(a, b), Qr.find(p, w, h).map { it.text }.toSet())
+        val q = IntArray(w * h) { 0xFF101010.toInt() }; paint(q, w, b, 200, 300, 9, true); assertEquals(listOf(b), Qr.find(q, w, h).map { it.text })
+        assertTrue(Qr.find(IntArray(400 * 400) { -1 }, 400, 400).isEmpty())
+    }
+    @Test fun whatACodeSays() {
+        fun k(s: String) = Qr.say(s).let { "${it.k}|${it.copy}|${it.button}" }
+        assertEquals("LINK|https://shop.example.com/a|نسخ الرابط", k("https://shop.example.com/a")); assertTrue(Qr.say("https://bank.example.com@evil.example.net/x").head.contains("evil.example.net")); assertFalse(Qr.say("https://bank.example.com@evil.example.net/x").head.contains("bank"))
+        assertEquals("evil.example.net", Qr.host("https://evil.example.net\\@bank.example.com/")); assertEquals("a.example.com", Qr.host("https://a.example.com:8443?x@b"))
+        assertEquals("PHONE|+218910000123|نسخ الرقم", k("tel:+218-91-000-0123")); assertEquals("PHONE|0910000123|نسخ الرقم", k("SMSTO:0910000123:مرحبا")); assertTrue(Qr.say("SMSTO:0910000123:مرحبا").show.contains("مرحبا")); assertEquals("EMAIL|hello@example.com|نسخ البريد", k("mailto:hello@example.com?subject=x"))
+        val f = Qr.say("WIFI:T:WPA;S:Zaytuna Cafe;P:olive\\;tree\\: 88;H:false;;"); assertEquals("olive;tree: 88", f.copy); assertTrue(f.show.contains("Zaytuna Cafe")); assertEquals("نسخ اسم الشبكة", Qr.say("WIFI:T:nopass;S:Open;;").button)
+        assertEquals("null|javascript:alert(1)|نسخ النص", k("javascript:alert(1)")); assertEquals("null|intent://x#Intent;end|نسخ النص", k("intent://x#Intent;end")); assertEquals("null|https://|نسخ النص", k("https://"))
+        assertEquals("PHONE|0910000123|نسخ الرقم", k("0910000123"))
+    }
 }

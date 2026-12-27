@@ -103,7 +103,7 @@ class Told(val pic: Bitmap, val rows: List<Box>, val lines: List<List<Match.Word
 /** What reading a protected screen's words means, said before it is turned on; and the button that turns it off again. */
 class Listen : Activity() {
     private lateinit var root: LinearLayout; private var tried = false
-    override fun onCreate(b: Bundle?) { super.onCreate(b); live = this; Look.init(this); tried = b?.getBoolean("tried") == true; root = Look.col(this); root.layoutDirection = View.LAYOUT_DIRECTION_RTL; root.setBackgroundColor(Look.NIGHT); setContentView(root); window.setDecorFitsSystemWindows(false); window.statusBarColor = 0; window.navigationBarColor = 0; window.isNavigationBarContrastEnforced = false
+    override fun onCreate(b: Bundle?) { super.onCreate(b); live = this; Look.init(this); tried = b?.getBoolean("tried") ?: intent.getBooleanExtra("tried", false); root = Look.col(this); root.layoutDirection = View.LAYOUT_DIRECTION_RTL; root.setBackgroundColor(Look.NIGHT); setContentView(root); window.setDecorFitsSystemWindows(false); window.statusBarColor = 0; window.navigationBarColor = 0; window.isNavigationBarContrastEnforced = false
         root.setOnApplyWindowInsetsListener { v, i -> val s = i.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout()); v.setPadding(dp(14), s.top + dp(6), dp(14), s.bottom + dp(8)); i }; root.addOnLayoutChangeListener { v, l, u, r, d, a, c, e, f -> if (d - u != f - c || r - l != e - a) v.post { draw() } } }
     override fun onSaveInstanceState(o: Bundle) { super.onSaveInstanceState(o); o.putBoolean("tried", tried) }
     override fun onResume() { super.onResume(); draw(); root.postDelayed({ if (!isDestroyed) draw() }, 900) }

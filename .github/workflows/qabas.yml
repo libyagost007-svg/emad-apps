@@ -92,6 +92,9 @@ jobs:
           - { part: cases, cls: CaseTest, api: 37.2 }
           - { part: cases36, gpu: swangle_indirect, cls: CaseTest, api: 36 }
           - { part: cases34, gpu: swangle_indirect, cls: CaseTest, api: 34 }
+          - { part: more, cls: MoreTest, api: 37.2 }
+          - { part: more36, gpu: swangle_indirect, cls: MoreTest, api: 36 }
+          - { part: more34, gpu: swangle_indirect, cls: MoreTest, api: 34 }
           - { part: ask, cls: AskTest, api: 37.2 }
           - { part: ask34, gpu: swangle_indirect, cls: AskTest, api: 34 }
           - { part: read, gpu: swangle_indirect, cls: ReadTest, api: 36 }
@@ -99,6 +102,8 @@ jobs:
           - { part: screens36ar, gpu: swangle_indirect, cls: ScreensTest, api: 36, lang: ar-LY }
           - { part: file, cls: smoke, api: 37.2 }
           - { part: file34, gpu: swangle_indirect, cls: smoke, api: 34 }
+          - { part: hand, cls: hand, api: 37.2 }
+          - { part: hand34, gpu: swangle_indirect, cls: hand, api: 34 }
           - { part: battery, cls: battery, api: 34 }
           - { part: half, cls: half, api: 37.2 }
           - { part: half36, gpu: swangle_indirect, cls: half, api: 36 }
@@ -140,10 +145,11 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$PATH"; mkdir -p dev; echo 1 > dev/code
           case ${{ matrix.cls }} in
             smoke) python3 lab/smoke.py a/app-release.apk a/app-debug-androidTest.apk 2>&1 | tee dev/smoke.txt || true; adb logcat -d > dev/logcat.txt;;
+            hand) python3 lab/hand.py a/app-release.apk a/app-debug-androidTest.apk 2>&1 | tee dev/smoke.txt || true; adb logcat -d > dev/logcat.txt;;
             half) python3 lab/half.py a/app-debug.apk a/app-debug-androidTest.apk a/app-release.apk 2>&1 | tee dev/smoke.txt || true; adb logcat -d > dev/logcat.txt;;
             fresh) python3 lab/fresh.py a/app-debug-androidTest.apk 2>&1 | tee dev/smoke.txt || true; adb logcat -d > dev/logcat.txt;;
             install) python3 lab/install.py 2>&1 | tee dev/smoke.txt || true; adb logcat -d > dev/logcat.txt;;
-            battery) python3 .github/tools/battery-check.py measure a/app-release.apk battery.json 180; adb shell input keyevent 224; adb shell dumpsys activity services ly.emad.qabas | grep -c Keep | tee dev/strip.txt; cat battery-raw.txt | head -60 || true; cat battery.json; cp battery* dev/; python3 .github/tools/battery-check.py compare qabas-v battery.json && grep -qv '^0' dev/strip.txt && echo 0 > dev/code || true;;
+            battery) python3 .github/tools/battery-check.py measure a/app-release.apk battery.json 180; adb shell input keyevent 224; adb shell dumpsys activity services ly.emad.qabas | grep -c Keep | tee dev/strip.txt; cat battery-raw.txt | head -60 || true; cat battery.json; cp battery* dev/; python3 .github/tools/battery-check.py compare qabas-v battery.json && grep -qv '^0' dev/strip.txt && bash lab/heard.sh && echo 0 > dev/code || true;;
             *) [ -z "${{ matrix.lang }}" ] || bash lab/lang.sh "${{ matrix.lang }}"; bash lab/dev.sh "${{ matrix.cls }}";;
           esac
       - if: always() && steps.sel.outputs.run == 'true'

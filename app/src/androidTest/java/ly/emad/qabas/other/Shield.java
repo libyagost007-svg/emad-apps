@@ -20,7 +20,7 @@ public class Shield extends Activity {
     @Override protected void onCreate(Bundle b) { super.onCreate(b); d = getResources().getDisplayMetrics().density; Intent i = getIntent(); k = i.getStringExtra("k"); say = i.getStringExtra("say"); m = i.getStringExtra("m"); n = (int) Math.round(Math.sqrt(m.length())); if (!k.contains("open")) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); setRequestedOrientation(1); code = draw(10); page();
         getWindow().getDecorView().postDelayed(() -> Log.i("OTHERAPP", "DRAWN"), 700); }
     Bitmap draw(int s) { Bitmap b = Bitmap.createBitmap((n + 8) * s, (n + 8) * s, Bitmap.Config.ARGB_8888); paint(new Canvas(b), s); return b; }
-    void paint(Canvas c, float s) { c.drawColor(-1); Paint p = new Paint(); p.setColor(0xFF000000); for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) if (m.charAt(y * n + x) == '1') c.drawRect((x + 4) * s, (y + 4) * s, (x + 5) * s, (y + 5) * s, p); }
+    void paint(Canvas c, float s) { boolean dark = is("dark"); c.drawColor(dark ? 0xFF10131F : -1); Paint p = new Paint(); p.setColor(dark ? 0xFFF2F4FF : 0xFF000000); for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) if (m.charAt(y * n + x) == '1') c.drawRect((x + 4) * s, (y + 4) * s, (x + 5) * s, (y + 5) * s, p); }
     boolean is(String s) { for (String x : k.split(",")) if (x.equals(s)) return true; return false; }
     void page() {
         if (is("webimg") || is("webcanvas") || is("websvg") || is("weblink") || is("webalt")) { WebView w = new WebView(this); w.getSettings().setJavaScriptEnabled(true); setContentView(w); ByteArrayOutputStream o = new ByteArrayOutputStream(); code.compress(Bitmap.CompressFormat.PNG, 100, o); String s = "<html dir=rtl><meta name=viewport content='width=device-width'><body style='padding:90px 24px;font-size:19px'><p>امسح الرمز للدفع</p>";
@@ -33,6 +33,8 @@ public class Shield extends Activity {
         View q; if (is("canvas")) q = new View(this) { @Override protected void onDraw(Canvas c) { paint(c, getWidth() / (n + 8f)); } }; else { ImageView v = new ImageView(this); v.setImageBitmap(code); v.setScaleType(ImageView.ScaleType.FIT_XY); q = v; }
         if (is("desc")) q.setContentDescription(say); else if (is("label")) q.setContentDescription("رمز الدفع");
         if (is("sens") && Build.VERSION.SDK_INT >= 34) l.setAccessibilityDataSensitive(View.ACCESSIBILITY_DATA_SENSITIVE_YES);
+        if (is("small")) { l.addView(q, dp(96), dp(96)); return; }
+        if (is("two")) { l.addView(q, dp(150), dp(150)); m = getIntent().getStringExtra("m2"); n = (int) Math.round(Math.sqrt(m.length())); ImageView v = new ImageView(this); v.setImageBitmap(draw(10)); LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(150), dp(150)); p.topMargin = dp(60); l.addView(v, p); return; }
         l.addView(q, dp(280), dp(280)); if (is("text")) word(l, say);
         if (is("copy")) key(l, "نسخ", () -> getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("", say)));
         if (is("copyimg")) key(l, "نسخ الرمز", () -> getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newUri(getContentResolver(), "", file("code.png"))));

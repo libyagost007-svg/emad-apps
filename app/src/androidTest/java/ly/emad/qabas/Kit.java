@@ -33,6 +33,8 @@ class Kit {
     static void see(boolean y) { sh("settings put secure assist_screenshot_enabled " + (y ? 1 : 0)); sh("settings put secure assist_structure_enabled " + (y ? 1 : 0)); }
     static void role(boolean y) { sh("cmd role " + (y ? "add" : "remove") + "-role-holder android.app.role.ASSISTANT " + ME); if (y) { must("assistant up", 15000, () -> Keep.Companion.getMe() != null); see(true); } nap(400); }
     static void prefs(String way) { ui(() -> { C.getSharedPreferences("p", 0).edit().clear().putString("way", way).commit(); return 0; }); }
+    /** The reading of words, turned on or off where the phone keeps it. */
+    static void hear(boolean y) { if (y) { ui(() -> { Hear.Companion.known(C, true); return 0; }); nap(900); sh("settings put secure enabled_accessibility_services " + ME + "/" + ME + ".Hear"); sh("settings put secure accessibility_enabled 1"); must("the reading is on", 20000, () -> Hear.Companion.getMe() != null); nap(300); } else { sh("settings delete secure enabled_accessibility_services"); must("the reading is off", 15000, () -> Hear.Companion.getMe() == null); ui(() -> { Hear.Companion.known(C, false); return 0; }); nap(600); } }
     static void own() { ready(); prefs("own"); role(true); }
     static Map<String, int[]> pos = new HashMap<>();
     /** Opens the other app and learns where it put its texts. */
@@ -57,7 +59,7 @@ class Kit {
     static String target() { return ui(() -> board0().getTarget()); }
     /** Only the app in front may look at what was copied, so the other app tells it. */
     /** When he last pressed or drew: what the other app read before that is an old reading. */
-    private static volatile long acted;
+    private static volatile long acted; static void acted() { acted = System.currentTimeMillis(); }
     static String clip() { if (!top().contains("other.Other")) { sh("am start -n " + ME + ".test/" + ME + ".other.Other --es k empty"); until(6000, () -> top().contains("other.Other")); } nap(600); String[] r = {""}; long since = acted;
         until(9000, () -> { boolean fresh = false; for (String l : sh("logcat -d -s OTHERAPP:I -v epoch").split("\n")) { int c = l.indexOf(" CLIP "); if (c < 0) continue; r[0] = new String(android.util.Base64.decode(l.substring(c + 6).trim(), 0), java.nio.charset.StandardCharsets.UTF_8); fresh = (long) (Double.parseDouble(l.trim().split("\\s+")[0]) * 1000) >= since; } return fresh; }); return r[0]; }
     static String mail(String action) { return sh("dumpsys activity activities"); }
