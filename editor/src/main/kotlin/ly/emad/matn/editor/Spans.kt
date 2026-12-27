@@ -80,7 +80,7 @@ internal fun dress(own: SpannableString, runs: Runs, e: EditorEngine, look: Look
     }
     return out
 }
-/** خطوط ما تحته خط، سطرًا سطرًا. المكان والسماكة من أعمق خط بين ما فوقها، فلا ينكسر الخط بين العربي والإنجليزي ولا يقطع أواخر الحروف. */
+/** خطوط ما تحته خط، سطرًا سطرًا. المكان والسماكة من أعمق خط بين ما فوقها، فلا ينكسر الخط بين العربي والإنجليزي. */
 internal fun rules(l: Layout, runs: Runs): List<Rule> {
     val out = ArrayList<Rule>(); val t = l.text as? Spanned ?: return out; val n = t.length; val p = TextPaint(); var i = 0
     while (i < runs.count) {
