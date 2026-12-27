@@ -21,7 +21,8 @@ class Scene(private val c: Context, shown: Bitmap, private val told: Told? = nul
     /** QR codes on the screen. */
     @Volatile var codes: List<Qr.Code> = emptyList(); private set
     /** Looks once over the whole picture for codes, beside the reading of words and never in its way: at a size where most can be read, and only when nothing is there in full size. */
-    fun scan(done: () -> Unit) { if (told != null) return; eyes.execute { if (over) return@execute; val l = runCatching { val m = maxOf(pic.width, pic.height); val s = if (m > 1500) 1500f / m else 1f; codes(pic, s).ifEmpty { if (s < .8f && !over) codes(pic, 1f) else emptyList() } }.getOrDefault(emptyList()); ui.post { if (!over) { codes = l; done() } } } }
+    var looked = -1L; private set
+    fun scan(done: () -> Unit) { val t0 = android.os.SystemClock.uptimeMillis(); if (told != null) { codes = told.codes; if (codes.isNotEmpty()) done(); return }; eyes.execute { if (over) return@execute; val l = runCatching { val m = maxOf(pic.width, pic.height); val s = if (m > 1500) 1500f / m else 1f; codes(pic, s).ifEmpty { if (s < .8f && !over) codes(pic, 1f) else emptyList() } }.getOrDefault(emptyList()); looked = android.os.SystemClock.uptimeMillis() - t0; ui.post { if (!over) { codes = l; done() } } } }
     /** Looks closer at a piece he has circled, small codes made larger. */
     fun look(b: Box, done: () -> Unit) { if (told != null) return; eyes.execute { if (over) return@execute; val l = runCatching { val z = cut(b); val m = maxOf(z.width, z.height); codes(z, if (m > 1500) 1500f / m else (900f / m).coerceIn(1f, 3f)).map { Qr.Code(it.text, Box(it.box.l + b.l, it.box.t + b.t, it.box.r + b.l, it.box.b + b.t)) } }.getOrDefault(emptyList()); ui.post { if (!over && l.isNotEmpty()) { codes = codes + l; done() } } } }
     private fun codes(p: Bitmap, s: Float): List<Qr.Code> { val z = if (s == 1f) p else Bitmap.createScaledBitmap(p, maxOf(1, (p.width * s).toInt()), maxOf(1, (p.height * s).toInt()), true); val q = IntArray(z.width * z.height); z.getPixels(q, 0, z.width, 0, 0, z.width, z.height); val kx = p.width / z.width.toFloat(); val ky = p.height / z.height.toFloat(); val l = Qr.find(q, z.width, z.height); if (z !== p) z.recycle(); return l.map { Qr.Code(it.text, Box(it.box.l * kx, it.box.t * ky, it.box.r * kx, it.box.b * ky)) } }
@@ -55,6 +56,11 @@ class Scene(private val c: Context, shown: Bitmap, private val told: Told? = nul
         private val eyes: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "codes").apply { priority = Thread.MIN_PRIORITY + 1 } }
         val ui = Handler(Looper.getMainLooper())
         /** A picture that shows nothing: the app keeps its screen to itself. */
-        fun dark(b: Bitmap): Boolean { val s = Bitmap.createScaledBitmap(Reader.soft(b), 54, 120, false); var n = 0; for (y in 8 until 112) for (x in 2 until 52) if (s.getPixel(x, y) and 0xffffff == 0) n++; return n >= 104 * 50 * .985f }
+        fun dark(b: Bitmap) = black(b) >= .985f
+        /** Black for the most part: a small message or the keyboard may lie over an app that keeps its screen to itself. */
+        fun nearly(b: Bitmap) = black(b) >= .55f
+        /** Words the app gives for a place where the picture is pure black: there the picture was kept back. */
+        fun under(b: Bitmap, rows: List<Box>): Boolean { if (rows.isEmpty()) return false; val n = rows.count { r -> (1..9).all { i -> val y = (r.t + r.h * (if (i % 2 == 0) .35f else .6f)).toInt().coerceIn(0, b.height - 1); (0..12).all { k -> b.getPixel((r.l + r.w * (k + i * .1f) / 13f).toInt().coerceIn(0, b.width - 1), y) and 0xffffff == 0 } } }; return n >= rows.size * .6f }
+        private fun black(b: Bitmap): Float { val s = Bitmap.createScaledBitmap(Reader.soft(b), 54, 120, false); var n = 0; for (y in 8 until 112) for (x in 2 until 52) if (s.getPixel(x, y) and 0xffffff == 0) n++; return n / (104 * 50f) }
     }
 }

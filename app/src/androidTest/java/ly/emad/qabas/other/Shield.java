@@ -17,8 +17,9 @@ import java.io.*;
 /** An app that forbids pictures of itself and shows a QR code, in every way apps are known to put one on the screen. What the code says is invented, and comes in as the bare squares ("m") so that nothing but this page's own drawing holds the picture. */
 public class Shield extends Activity {
     String k, say, m; int n; float d; Bitmap code; android.app.assist.AssistContent given;
-    @Override protected void onCreate(Bundle b) { super.onCreate(b); d = getResources().getDisplayMetrics().density; Intent i = getIntent(); k = i.getStringExtra("k"); say = i.getStringExtra("say"); m = i.getStringExtra("m"); n = (int) Math.round(Math.sqrt(m.length())); if (!k.contains("open")) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); setRequestedOrientation(1); code = draw(10); page();
-        getWindow().getDecorView().postDelayed(() -> Log.i("OTHERAPP", "DRAWN"), 700); }
+    @Override protected void onCreate(Bundle b) { super.onCreate(b); d = getResources().getDisplayMetrics().density; Intent i = getIntent(); k = i.getStringExtra("k"); say = i.getStringExtra("say"); m = i.getStringExtra("m"); n = (int) Math.round(Math.sqrt(m.length())); if (!k.contains("open")) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); setRequestedOrientation(1); code = draw(10); page(); }
+    /** Only what really stands on the screen counts as drawn. */
+    private boolean said; @Override public void onWindowFocusChanged(boolean y) { super.onWindowFocusChanged(y); if (!y || said) return; said = true; View v = getWindow().getDecorView(); v.getViewTreeObserver().registerFrameCommitCallback(() -> v.postDelayed(() -> Log.i("OTHERAPP", "DRAWN"), 500)); v.invalidate(); }
     Bitmap draw(int s) { Bitmap b = Bitmap.createBitmap((n + 8) * s, (n + 8) * s, Bitmap.Config.ARGB_8888); paint(new Canvas(b), s); return b; }
     void paint(Canvas c, float s) { boolean dark = is("dark"); c.drawColor(dark ? 0xFF10131F : -1); Paint p = new Paint(); p.setColor(dark ? 0xFFF2F4FF : 0xFF000000); for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) if (m.charAt(y * n + x) == '1') c.drawRect((x + 4) * s, (y + 4) * s, (x + 5) * s, (y + 5) * s, p); }
     boolean is(String s) { for (String x : k.split(",")) if (x.equals(s)) return true; return false; }
