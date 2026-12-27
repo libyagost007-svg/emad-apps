@@ -3,6 +3,7 @@ package ly.emad.matn.editor
 import android.graphics.Typeface
 import android.icu.lang.UCharacter
 import android.icu.lang.UProperty
+import android.text.Layout
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.TextPaint
@@ -10,6 +11,7 @@ import android.text.style.CharacterStyle
 import android.text.style.MetricAffectingSpan
 import ly.emad.matn.model.Face
 import ly.emad.matn.model.Fmt
+import ly.emad.matn.model.Ink
 import ly.emad.matn.model.Look
 import ly.emad.matn.model.ParaStyle
 import ly.emad.matn.model.Runs
@@ -22,10 +24,14 @@ class EditorFonts(val key: Any?, val get: (Face?, Boolean) -> Typeface?) {
     override fun hashCode() = key.hashCode()
 }
 
-/** اللون والخط السفلي لا يغيّران القياس. واللون يُقرأ وقت الرسم، فيتبدل مع الوضع الداكن بلا تخطيط جديد. */
-internal class InkSpan(private val e: EditorEngine, private val f: Fmt) : CharacterStyle() {
-    override fun updateDrawState(p: TextPaint) { f.ink?.let { p.color = if (e.dark) it.dark else it.light }; if (f.underline) p.isUnderlineText = true }
+/** اللون لا يغيّر القياس، ويُقرأ وقت الرسم، فيتبدل مع الوضع الداكن بلا تخطيط جديد. */
+internal class InkSpan(private val e: EditorEngine, private val ink: Ink) : CharacterStyle() {
+    override fun updateDrawState(p: TextPaint) { p.color = e.shade(ink) }
 }
+/** جزء من كلمة له لون غير لون باقيها. لا يصير مقطعًا وحده، بل يُلوَّن وقت الرسم، فتبقى الكلمة بشكلها كاملة. */
+internal class Tint(val from: Int, val to: Int, val ink: Ink)
+/** خط تحت الكلام في سطر واحد: ارتفاعه وسماكته واحدة ولو اختلفت الخطوط واللغات فوقه. [ink] فارغ يعني لون الفقرة. */
+internal class Rule(val from: Int, val to: Int, val line: Int, val y: Float, val thick: Float, val ink: Ink?)
 /** الخط والحجم والغامق والمائل. */
 internal class RunSpan(private val e: EditorEngine, private val f: Fmt, private val look: Look) : MetricAffectingSpan() {
     override fun updateMeasureState(p: TextPaint) {
@@ -45,22 +51,50 @@ internal class FormSpan(private val form: String) : MetricAffectingSpan() {
 private fun Fmt.metric() = copy(underline = false, ink = null, mark = null)
 
 /**
- * يضع التنسيق على نص الفقرة. أندرويد يشكّل كل مقطع مختلف التنسيق وحده، ولو كان الاختلاف في اللون فقط، فلو نُسّق نصف كلمة عربية انقطعت حروفها عند الحد.
- * لذلك تأخذ حروف تلك الكلمة وحدها أشكالها المتصلة صراحة.
+ * يضع التنسيق على نص الفقرة. أندرويد يشكّل كل مقطع مختلف التنسيق وحده، ولو كان الاختلاف في اللون فقط، فتنقطع حروف الكلمة العربية ويضيع تقارب الحروف اللاتينية.
+ * لذلك لا يُقسم النص إلا حيث يتغيّر القياس: الخط والحجم والغامق والمائل. وهناك وحده تأخذ حروف الكلمة أشكالها المتصلة صراحة. واللون الذي ينتهي وسط كلمة يُعاد في القائمة ليُرسم فوقها.
  */
-internal fun dress(own: SpannableString, runs: Runs, e: EditorEngine, look: Look) {
-    val n = own.length; var last: Fmt? = null; var scripts: Scripts? = null
-    runs.forEach { a, b, f ->
-        val z = minOf(b, n); val m = f.metric()
-        if (z > a) {
-            if (m.latin == null || m.latin == m.face) { if (!m.copy(latin = null).plain) own.setSpan(RunSpan(e, m, look), a, z, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
-            else { val s = scripts ?: Scripts.of(own).also { scripts = it }; val l = m.copy(face = m.latin, latin = null); val r = m.copy(latin = null)
-                s.forEach(a, z) { u, v, latin -> val x = if (latin) l else r; if (!x.plain) own.setSpan(RunSpan(e, x, look), u, v, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) } }
-            if (f.ink != null || f.underline) own.setSpan(InkSpan(e, f), a, z, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            val shown = f.copy(mark = null); if (last != null && last != shown && a > 0 && joins(own, a)) join(own, a)
-            last = shown
+internal fun dress(own: SpannableString, runs: Runs, e: EditorEngine, look: Look): List<Tint> {
+    val n = own.length; var scripts: Scripts? = null; val cuts = java.util.BitSet()
+    fun put(a: Int, z: Int, m: Fmt) {
+        if (a > 0) { cuts.set(a); if (joins(own, a)) join(own, a) }
+        if (m.latin == null || m.latin == m.face) { if (!m.copy(latin = null).plain) own.setSpan(RunSpan(e, m, look), a, z, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+        else { val s = scripts ?: Scripts.of(own).also { scripts = it }; val l = m.copy(face = m.latin, latin = null); val r = m.copy(latin = null)
+            s.forEach(a, z) { u, v, latin -> val x = if (latin) l else r; if (!x.plain) own.setSpan(RunSpan(e, x, look), u, v, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) } }
+    }
+    var from = 0; var last: Fmt? = null
+    runs.forEach { a, _, f -> if (a < n) { val m = f.metric(); if (last != null && m != last) { put(from, a, last!!); from = a }; last = m } }
+    last?.let { if (n > from) put(from, n, it) }
+    // الألوان
+    val out = ArrayList<Tint>(); fun solid(i: Int) = !own[i].isWhitespace()
+    fun inside(at: Int) = at in 1 until n && !cuts[at] && solid(at - 1) && solid(at)
+    var i = 0
+    while (i < runs.count) {
+        val a = runs.startOf(i); val ink = runs.fmtOf(i).ink; while (i + 1 < runs.count && runs.fmtOf(i + 1).ink == ink) i++
+        val z = minOf(runs.endOf(i), n); i++; if (ink == null || a >= z) continue
+        var x = a; var y = z
+        if (inside(a)) while (x < z && solid(x) && (x == a || !cuts[x])) x++
+        if (inside(z)) while (y > x && solid(y - 1) && (y == z || !cuts[y])) y--
+        if (x > a) out += Tint(a, x, ink); if (y > x) own.setSpan(InkSpan(e, ink), x, y, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); if (z > y) out += Tint(y, z, ink)
+    }
+    return out
+}
+/** خطوط ما تحته خط، سطرًا سطرًا. المكان والسماكة من أعمق خط بين ما فوقها، فلا ينكسر الخط بين العربي والإنجليزي ولا يقطع أواخر الحروف. */
+internal fun rules(l: Layout, runs: Runs): List<Rule> {
+    val out = ArrayList<Rule>(); val t = l.text as? Spanned ?: return out; val n = t.length; val p = TextPaint(); var i = 0
+    while (i < runs.count) {
+        if (!runs.fmtOf(i).underline) { i++; continue }
+        val first = i; while (i + 1 < runs.count && runs.fmtOf(i + 1).underline) i++
+        val a = runs.startOf(first); val z = minOf(runs.endOf(i), n); val until = i; i++; if (a >= z) continue
+        for (k in l.getLineForOffset(a)..l.getLineForOffset(z - 1)) {
+            val x = maxOf(a, l.getLineStart(k)); val y = minOf(z, l.getLineVisibleEnd(k)); if (y <= x) continue
+            var deep = 0f; var thick = 1f; var s = x
+            while (s < y) { val next = t.nextSpanTransition(s, y, MetricAffectingSpan::class.java); p.set(l.paint); for (q in t.getSpans(s, next, MetricAffectingSpan::class.java)) q.updateMeasureState(p); deep = maxOf(deep, p.underlinePosition); thick = maxOf(thick, p.underlineThickness); s = next }
+            val at = Math.round(l.getLineBaseline(k) + deep).toFloat(); val h = Math.round(thick).toFloat(); var r = first
+            while (r <= until) { val ink = runs.fmtOf(r).ink; val u = maxOf(x, runs.startOf(r)); while (r < until && runs.fmtOf(r + 1).ink == ink) r++; val v = minOf(y, runs.endOf(r)); if (v > u) out += Rule(u, v, k, at, h, ink); r++ }
         }
     }
+    return out
 }
 private fun type(c: Char) = UCharacter.getIntPropertyValue(c.code, UProperty.JOINING_TYPE)
 private fun mark(c: Char) = type(c) == UCharacter.JoiningType.TRANSPARENT

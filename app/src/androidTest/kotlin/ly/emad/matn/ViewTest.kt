@@ -37,7 +37,7 @@ class ViewTest {
     /** أثر الحبر وحده، بلا لونه. */
     private fun alpha(w: Int, h: Int, draw: (Canvas) -> Unit): IntArray { val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); draw(Canvas(b)); val p = IntArray(w * h); b.getPixels(p, 0, w, 0, 0, w, h); b.recycle(); for (i in p.indices) p[i] = Color.alpha(p[i]); return p }
     private fun off(a: IntArray, b: IntArray): Double { var d = 0L; var s = 0L; for (i in a.indices) { d += abs(a[i] - b[i]); s += a[i] }; return if (s == 0L) 0.0 else 100.0 * d / s }
-    private fun EditorEngine.show(c: Canvas) { c.translate(40f, 120f); lay(0).layout!!.draw(c) }
+    private fun EditorEngine.show(c: Canvas) { c.translate(40f, 120f); drawText(c, lay(0)) }
     private fun List<Double>.mid() = sorted()[size / 2]
     private fun save(n: String, b: Bitmap) = File(Kit.out, "$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) }
     private fun tell(n: String, r: List<Pair<String, Double>>, bad: Double) { val s = r.sortedByDescending { it.second }; log(Kit.fmt("VIEW %s: %d cases, middle %.2f, mean %.2f, worst %.2f, over %.1f: %d · %s", n, r.size, r.map { it.second }.mid(), r.map { it.second }.average(), s[0].second, bad, r.count { it.second > bad }, s.take(14).joinToString { "${it.first} ${Kit.fmt("%.1f", it.second)}" })) }
@@ -55,7 +55,7 @@ class ViewTest {
     /** الكلمة نفسها بكل الأحجام: العرض يتبع الحجم تمامًا، والحواف كما يرسمها مرجع أدق أربع مرات. */
     @Test fun b_sizesAndEdges() { val wide = ArrayList<Pair<String, Double>>(); val edge = ArrayList<Pair<String, Double>>(); val soft = ArrayList<Pair<String, Double>>()
         for (f in Catalog.all) ui { val t = if (f.latin) "Handgloves" else "المستند"; var w = 0.0; var d = 0.0; var d2 = 0.0; var n = 0
-            fun width(s: Int): Float { val e = engine(t, 38f); e.selectAll(); e.format { fmt(f, it).copy(size = s) }; return e.lay(0).layout!!.getLineMax(0) }
+            fun width(s: Int): Float { val e = engine(t, 38f, 6000); e.selectAll(); e.format { fmt(f, it).copy(size = s) }; return e.lay(0).layout!!.getLineMax(0) }
             val big = width(72) / 72; for (s in listOf(8, 10, 12, 14, 18, 22, 28)) w = maxOf(w, abs(width(s) / s / big - 1.0) * 100)
             for (s in listOf(10, 14, 18)) { val e = engine(t, 38f); e.selectAll(); e.format { fmt(f, it).copy(size = s) }; val px = 38f * s / 14
                 val shown = alpha(480, 200) { c -> c.translate(20f, 60f); e.lay(0).layout!!.draw(c) }; val base = 60f + e.lay(0).layout!!.getLineBaseline(0); val face = FontFiles.face(app, f.face, false)
@@ -76,7 +76,7 @@ class ViewTest {
     /** المائل: ميل الكلمة كلها دفعة واحدة، لا ميل كل حرف وحده. */
     @Test fun d_slantKeepsLettersJoined() { val r = ArrayList<Pair<String, Double>>(); val sheet = Bitmap.createBitmap(1000, 1000, Bitmap.Config.ARGB_8888).also { it.eraseColor(Color.WHITE) }; val sc = Canvas(sheet); var row = 0
         for (f in Catalog.arabic) ui { val t = "المستند محمد"; val e = engine(t); e.selectAll(); e.format { fmt(f, it) }; val y = e.lay(0).layout!!; val base = y.getLineBaseline(0).toFloat(); val want = alpha(980, 420) { c -> c.translate(40f, 120f); c.translate(0f, base); c.skew(-.2f, 0f); c.translate(0f, -base); y.draw(c) }
-            e.format { it.copy(italic = true) }; r += f.face.code to off(want, alpha(980, 420) { e.show(it) }); if (f.face.code in listOf("gulzar", "noto-nastaliq-urdu", "ruqaa", "amiri")) { sc.save(); sc.translate(0f, row++ * 240f - 60f); e.show(sc); sc.restore() } }
+            e.format { it.copy(italic = true) }; val got = alpha(980, 420) { e.show(it) }; r += f.face.code to off(want, got); if (f.face.code in listOf("vibes", "lateef", "almarai")) log("VIEW slant ${f.face.code} moved: " + (-6..6).minBy { d -> off(want, IntArray(want.size) { i -> got.getOrElse(i + d) { 0 } }) } + ", left " + y.getLineLeft(0) + " then " + e.lay(0).layout!!.getLineLeft(0)); if (f.face.code in listOf("gulzar", "noto-nastaliq-urdu", "ruqaa", "amiri")) { sc.save(); sc.translate(0f, row++ * 240f - 60f); e.show(sc); sc.restore() } }
         tell("slanted words against a slanted picture of them, % off", r, 12.0); save("d_italic", sheet) }
 
     /** سطور فقرة واحدة فيها كلمة بخط آخر: الفرق بين أبعد سطرين وأقربهما. */
@@ -93,4 +93,16 @@ class ViewTest {
             var d = 0.0; var ink = 0.0; var most = 0; for (y in top..bot) for (x in (f.x + 151 * f.scale).toInt()..(f.x + 2052 * f.scale).toInt()) { val i = y * a.width + x; val u = Color.green(p[i]); val v = Color.green(q[i]); d += abs(u - v); ink += 243 - minOf(u, 243); most = maxOf(most, abs(u - v)) }
             r += Kit.fmt("zoom %.2f (max %d of 255)", f.scale, most) to 100 * d / ink; val m = 26; save("f_$part", Bitmap.createBitmap(a.width, (bot - top + 2 * m) * 2, Bitmap.Config.ARGB_8888).also { o -> val c = Canvas(o); c.drawBitmap(Bitmap.createBitmap(a, 0, top - m, a.width, bot - top + 2 * m), 0f, 0f, null); c.drawBitmap(Bitmap.createBitmap(b, 0, top - m, a.width, bot - top + 2 * m), 0f, (bot - top + 2f * m), null) }) }
         tell("an unchanged line shown over itself, % off", r, 2.0) }
+
+    /** ألوان عشوائية على فقرة مضبوطة فيها لغتان وأرقام وتشكيل ورموز وكلمة أطول من السطر: لا يتحرك شيء، وكل لون يظهر في مكانه. */
+    @Test fun g_randomColoursMoveNothing() { val t = "بلغت نِسْبَةُ الإنجاز 87.5% في report v2.1 حتى 2026/12/24، وسُلّم الملف😀final إلى (المدير). " + "طويلة".repeat(30) + " AVATARoffice" + " نهاية"; val rnd = java.util.Random(5); val r = ArrayList<Pair<String, Double>>(); var lost = 0; var spots = 0
+        for (face in listOf("amiri", "cairo", "gulzar", "noto-nastaliq-urdu", "ruqaa")) for (al in listOf(Align.START, Align.JUSTIFY, Align.CENTER)) ui { val e = engine(t, 40f, 800); e.selectAll(); e.format { it.copy(face = Face.of(face), latin = Face.of("lora")) }; e.align(al); fun ink() = alpha(980, 1700) { e.show(it) }; val a = ink()
+            repeat(12) { val x = rnd.nextInt(t.length - 6); e.select(x, x + 1 + rnd.nextInt(14).coerceAtMost(t.length - x - 1)); e.format { f -> f.copy(ink = Ink.entries[rnd.nextInt(7)]) } }; r += "$face $al" to off(a, ink())
+            val b = Bitmap.createBitmap(980, 1700, Bitmap.Config.ARGB_8888); e.show(Canvas(b)); val px = IntArray(980 * 1700); b.getPixels(px, 0, 980, 0, 0, 980, 1700); val seen = px.toHashSet(); val used = (0 until e.lay(0).runs.count).mapNotNull { e.lay(0).runs.fmtOf(it).ink }.toSet(); for (k in used) { spots++; if (k.light !in seen) { lost++; log("VIEW colour $k not seen: $face $al") } }
+            if (face == "gulzar" && al == Align.JUSTIFY) save("g_colours", b) }
+        tell("random colours over a mixed paragraph, % of ink moved", r, 1.0); log("VIEW colours asked for $spots, not seen $lost") }
+    /** تبديل الوضع الداكن يبدّل لون جزء الكلمة بلا تخطيط جديد، والخط تحته يتبع لونه. */
+    @Test fun h_darkModeRecoloursPartOfAWord() = ui { val e = engine("المستند"); e.select(0, 3); e.format { it.copy(ink = Ink.BLUE, underline = true) }; e.lay(0); val n = e.laidOut
+        fun has(c: Int): Boolean { val b = Bitmap.createBitmap(980, 420, Bitmap.Config.ARGB_8888); e.show(Canvas(b)); val p = IntArray(980 * 420); b.getPixels(p, 0, 980, 0, 0, 980, 420); return p.count { it == c } > 20 }
+        check(has(Ink.BLUE.light) && !has(Ink.BLUE.dark)); e.style(FontFiles.forDocument(app, 0), 48f, Color.WHITE, 16, 40, 200, dark = true); check(has(Ink.BLUE.dark) && !has(Ink.BLUE.light)) { "the old shade stayed" }; check(e.laidOut == n) { "laid out again" }; log("VIEW dark mode recolours part of a word, layouts ${e.laidOut - n}") }
 }

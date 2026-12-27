@@ -29,7 +29,12 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix: { api: [29, 35, 36] }
+      matrix:
+        include:
+          - { name: "29", api: 29, cls: ly.emad.matn.ViewTest }
+          - { name: "35", api: 35, cls: ly.emad.matn.ViewTest }
+          - { name: "36", api: 36, cls: ly.emad.matn.ViewTest }
+          - { name: edit, api: 35, cls: "ly.emad.matn.EngineTest,ly.emad.matn.StyleTest,ly.emad.matn.FontTest" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -47,8 +52,8 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: bash lab/dev.sh ly.emad.matn.ViewTest
+          script: bash lab/dev.sh "${{ matrix.cls }}"
       - if: always()
         run: |
-          cat dev/files/log.txt || true; rm -f dev/logcat.txt; bash lab/push.sh view-${{ matrix.api }} dev
+          cat dev/files/log.txt || true; rm -f dev/logcat.txt; bash lab/push.sh view-${{ matrix.name }} dev
           test "$(cat dev/code)" = 0

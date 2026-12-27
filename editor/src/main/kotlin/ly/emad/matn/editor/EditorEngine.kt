@@ -1,5 +1,9 @@
 package ly.emad.matn.editor
 
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.SystemClock
 import android.icu.text.BreakIterator
@@ -35,6 +39,7 @@ class Paragraph(@JvmField var len: Int, @JvmField val id: Long, @JvmField var re
     /** ما تبتعد به بداية النص عن الحافة، وإزاحته من اليسار. */
     @JvmField var indent = 0
     @JvmField var dx = 0
+    internal var tints: List<Tint> = emptyList(); internal var rules: List<Rule> = emptyList()
     internal var number = 0; internal var numbered = -1
     internal var strong = UNKNOWN
     internal var words = -1
@@ -225,7 +230,8 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
     }
 
     // ــ التخطيط ــ
-    private val paints = Array(Look.entries.size) { TextPaint(TextPaint.ANTI_ALIAS_FLAG or TextPaint.SUBPIXEL_TEXT_FLAG) }
+    /** بلا تعديل الحروف إلى أقرب بكسل: الكلمة نفسها بكل حجم، وحوافها ومسافاتها كما صُمّم خطها. */
+    private val paints = Array(Look.entries.size) { TextPaint(TextPaint.ANTI_ALIAS_FLAG or TextPaint.SUBPIXEL_TEXT_FLAG or TextPaint.LINEAR_TEXT_FLAG).apply { hinting = Paint.HINTING_OFF } }
     val paint get() = paints[0]
     internal fun paintOf(l: Look) = paints[l.ordinal]
     var fonts = EditorFonts(null); private set
@@ -284,14 +290,29 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
         val p = paragraphs[i]; val rtl = isRtl(i)
         if (p.layout == null || p.rtl != rtl) {
             val s = startOf(i); val own = SpannableString(text.subSequence(s, endOf(i))); val y = p.style
-            if (!p.runs.plain) dress(own, p.runs, this, y.look)
+            p.tints = if (p.runs.plain) emptyList() else dress(own, p.runs, this, y.look)
             p.rtl = rtl; p.indent = min(((y.level + if (y.list == ListKind.NONE) 0 else 1) * step).toInt(), width / 2); p.dx = if (rtl) 0 else p.indent
             val w = max(1, width - p.indent); val plain = build(own, y, w, rtl)
             p.layout = if (y.align == Align.JUSTIFY && plain.lineCount > 1) justify(own, plain, y, w, rtl) else plain
+            p.rules = if (p.runs.plain) emptyList() else rules(p.layout!!, p.runs)
             p.height = p.layout!!.height + if (i < paragraphs.lastIndex && continues(i + 1)) 0 else gap
             laidOut++; if (++kept > 400) trim(i)
         }
         return p
+    }
+    internal fun shade(i: Ink) = if (dark) i.dark else i.light
+    private val area = Path(); private val piece = Path(); private val box = RectF(); private val line = Paint()
+    /** مكان جزء من سطر، بحدود على البكسل تمامًا فلا تبهت الحروف عندها. */
+    private fun place(l: Layout, a: Int, b: Int, into: Path) = into.let { l.getSelectionPath(a, b, piece); if (piece.isRect(box)) it.addRect(Math.round(box.left).toFloat(), box.top, Math.round(box.right).toFloat(), box.bottom, Path.Direction.CW) else it.addPath(piece) }
+    /** يرسم نص الفقرة في مكانها: الحروف، ثم ألوان أجزاء الكلمات، ثم الخطوط التي تحت الكلام. الشاشة وكل معاينة ترسم من هنا وحده. */
+    fun drawText(c: Canvas, p: Paragraph) {
+        val l = p.layout ?: return
+        if (p.tints.isEmpty()) l.draw(c) else {
+            area.rewind(); for (t in p.tints) place(l, t.from, t.to, area); c.save(); c.clipOutPath(area); l.draw(c); c.restore(); val was = l.paint.color
+            for (k in p.tints.map { it.ink }.distinct()) { area.rewind(); for (t in p.tints) if (t.ink == k) place(l, t.from, t.to, area); c.save(); c.clipPath(area); l.paint.color = shade(k); l.draw(c); c.restore() }
+            l.paint.color = was
+        }
+        for (r in p.rules) { line.color = r.ink?.let(::shade) ?: l.paint.color; area.rewind(); place(l, r.from, r.to, area); val low = r.y + r.thick - l.getLineBottom(r.line); if (low > 0) area.offset(0f, low); c.save(); c.clipPath(area); c.drawRect(-l.width.toFloat(), r.y, 2f * l.width, r.y + r.thick, line); c.restore() }
     }
     private fun build(t: CharSequence, y: ParaStyle, w: Int, rtl: Boolean): StaticLayout {
         val a = when (y.align) { Align.CENTER -> Layout.Alignment.ALIGN_CENTER; Align.RIGHT -> if (rtl) Layout.Alignment.ALIGN_NORMAL else Layout.Alignment.ALIGN_OPPOSITE; Align.LEFT -> if (rtl) Layout.Alignment.ALIGN_OPPOSITE else Layout.Alignment.ALIGN_NORMAL; else -> Layout.Alignment.ALIGN_NORMAL }
