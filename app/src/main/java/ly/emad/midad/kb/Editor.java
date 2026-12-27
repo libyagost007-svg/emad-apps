@@ -17,6 +17,8 @@ public interface Editor {
     void deleteBefore(int n);
     /** Replaces the n chars before the cursor with s (suggestions, phrases). */
     void replaceBefore(int n, CharSequence s);
+    /** 3.1.18: takes out b chars before and a after the cursor (all the field holds), before a saved number or password goes in. */
+    default void clearAround(int b, int a) { if (select(0, b + a)) commit(""); }
     /** Enter: the field's action (search/send/next) or a new line. */
     void enter();
     /** Moves the cursor by chars (negative = left in memory order). */

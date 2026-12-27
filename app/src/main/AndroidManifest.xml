@@ -42,6 +42,10 @@
             android:excludeFromRecents="true" android:taskAffinity="" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".app.UnlockActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:excludeFromRecents="true" android:taskAffinity="" />
+        <!-- 3.1.18 «المحفوظات»: his numbers and passwords, opened by fingerprint or the phone's lock, never in a screenshot -->
+        <activity android:name=".app.KeysActivity" android:exported="false" android:theme="@style/App" android:label="المحفوظات"
+            android:excludeFromRecents="true" android:taskAffinity="ly.emad.midad.keys" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize|stateHidden"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" />
         <provider android:name=".app.ScanFiles" android:authorities="ly.emad.midad.scanfiles" android:exported="false"
             android:grantUriPermissions="true" />
         <!-- clipboard images sent to apps through InputConnection.commitContent (read grant only) -->

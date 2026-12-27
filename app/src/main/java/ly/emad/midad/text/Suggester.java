@@ -20,6 +20,8 @@ public interface Suggester {
         public static final int PIC = 8;
         /** 3.1.10: a code he copied himself that was marked secret (data = the code; memory only, gone once used or after 5 minutes). */
         public static final int SECRET = 9;
+        /** 3.1.18: a saved number (n 0) or password (n 1) of «المحفوظات» (data = its id, never a password; tap types it). */
+        public static final int KEEP = 10;
         public final String text;
         public final int kind;
         /** EMOJI_X: the emoji and its count; CLIP: the item id and the full text. */

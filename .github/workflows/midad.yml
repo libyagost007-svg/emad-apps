@@ -1,6 +1,6 @@
 name: Build Midad APK
 on:
-  push: { branches: [midad, midad-dev, m3-dev] }
+  push: { branches: [midad, midad-dev, m3-dev, midad-keys] }
   workflow_dispatch:
 permissions: { contents: write }
 jobs:
@@ -214,6 +214,39 @@ jobs:
           git init -q && git checkout -q -b "$b" && git add . && git -c user.name=ci -c user.email=ci@local commit -qm "otp ${{ github.sha }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$b"
 
+  # 3.1.18 «المحفوظات»: رقم وكلمة مرور مخترعين في شريط مِداد، في صفحات دخول مخترعة (من lab في فرع idara)
+  keys:
+    name: "المحفوظات · ${{ matrix.api }}"
+    needs: build
+    if: (github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]') || contains(github.event.head_commit.message, '[keys]')) && !contains(github.event.head_commit.message, '[only-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix: { api: ["34", "36", "37.2"] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - name: The invented sign-in pages
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: git fetch -q --depth 1 origin idara && git checkout -q FETCH_HEAD -- lab && bash lab/build-apps.sh
+      - name: Emulator
+        run: bash lab/emu.sh ${{ matrix.api }}
+      - name: Saved numbers and passwords
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          python3 -u .github/keys_test.py "Midad-${{ needs.build.outputs.v }}.apk" labout 2>&1 | tee keys.log; grep -q "ALL TESTS PASSED" keys.log
+      - if: always()
+        name: What it saw
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir -p dev; cp keys.log dev/ || true
+          d=$(mktemp -d); cp -r dev/. "$d"; cd "$d"; git init -q -b out; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -A; git commit -qm "keys ${{ matrix.api }}"; git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" out:midad-out-keys${{ matrix.api }}
+
   # البطارية: الكيبورد مفعّل ومختار، في الخلفية والشاشة مطفية 3 دقايق؛ يفشل النشر لو يصرف أكثر من النسخة اللي قبله
   battery:
     needs: build
@@ -299,7 +332,7 @@ jobs:
             up.log
 
   release:
-    needs: [build, device, battery, otp]
+    needs: [build, device, battery, otp, keys]
     # «[hold]» in the commit message: every check runs, nothing is published (while a fault is still being traced)
     if: github.ref == 'refs/heads/midad' && !contains(github.event.head_commit.message, '[hold]')
     runs-on: ubuntu-latest

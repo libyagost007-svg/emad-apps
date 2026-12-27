@@ -88,6 +88,13 @@ public final class ImeEditor implements Editor {
         pending++;
     }
 
+    @Override public void clearAround(int b, int a) {
+        InputConnection ic = ic();
+        if (ic == null) return;
+        ic.deleteSurroundingText(b, a);
+        pending++;
+    }
+
     /** Like Gboard: the field's action (search / send / go / next / done) unless the field asks for no enter action;
      *  otherwise a new line in a multi-line field, or the Enter key. */
     @Override public void enter() {

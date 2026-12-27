@@ -565,6 +565,9 @@ public final class MainActivity extends Activity {
         String[] subs = {"كل سمات مِداد", "الأزرق، الخط، أزرار النسخ واللصق", "انقل، كبّر، لوّن، وأضف أزرارًا وصفوفًا", "الاقتراحات، الليبي، التصحيح، صف الأرقام",
                 "حروف تكتبها فتظهر جملة", "مدة البقاء، العدد، صور الشاشة", "شكل الرموز التعبيرية", "السرعات والتأثيرات",
                 "تبديل اللغة والعدسة", "زر يترجم المنسوخ", "صوت واهتزاز الأزرار", "نسخك المحفوظة من الإعدادات"};
+        list.addView(Ui.navRow(this, "المحفوظات", "أرقامك وكلمات مرورك في الشريط، في تطبيقات تختارها", v -> {
+            try { startActivity(new Intent(this, KeysActivity.class)); } catch (Throwable t) { toast("تعذّر فتح الصفحة"); }
+        }));
         for (int i = 0; i < Pages.ALL.length; i++) {
             final String id = Pages.ALL[i][0];
             if (list.getChildCount() > 0) list.addView(Ui.divider(this));

@@ -48,7 +48,7 @@ public final class SugBar extends View {
         int i = pressed;
         if (i < 0 || i >= items.size() || listener == null) return;
         Suggester.Sug s = items.get(i);
-        if (s.kind != Suggester.Sug.WORD) return;
+        if (s.kind != Suggester.Sug.WORD && s.kind != Suggester.Sug.KEEP) return;
         pressed = -1;
         longDone = true;
         invalidate();
@@ -259,14 +259,16 @@ public final class SugBar extends View {
             area -= fw;
         }
         float total = 0;
+        boolean keeps = false;
         for (int i = 0; i < nw; i++) {
             Suggester.Sug it = items.get(i);
             float tw = text.measureText(it.text) * (i == 0 && it.kind != Suggester.Sug.EMOJI_X ? 1.06f : 1f);
+            if (it.kind == Suggester.Sug.KEEP) { text.setTextSize(look.dp(KEEP_SP)); tw = text.measureText(it.text) + look.dp(40); text.setTextSize(look.dp(17)); keeps = true; }
             float cw = Math.min(area, Math.max(look.dp(MIN_WORD_DP), tw + look.dp(22)));
             rowCells.add(new float[]{total, cw});
             total += cw;
         }
-        if (total < area && nw > 0) {
+        if (total < area && nw > 0 && !keeps) {
             float extra = (area - total) / nw, x = 0;
             for (float[] rc : rowCells) { rc[0] = x; rc[1] += extra; x += rc[1]; }
             total = area;
@@ -385,7 +387,90 @@ public final class SugBar extends View {
         }
     }
 
+    // ------------------------------------------------------------------ 3.1.18 saved numbers and passwords
+    static final float KEEP_SP = 15.5f;
+    /** The one being typed into the field, how far it got (0..1), and when it was done (its ✓ shows for a moment). */
+    private String keepId;
+    private float keepP, keepShown;
+    private long keepDoneAt;
+    static final long KEEP_DONE_MS = 900;
+
+    void keep(String id, float p, boolean done) {
+        if (id == null || !id.equals(keepId)) keepShown = 0;
+        keepId = id;
+        keepP = p;
+        keepDoneAt = done ? android.os.SystemClock.uptimeMillis() : 0;
+        invalidate();
+        if (done) postDelayed(() -> { if (keepDoneAt > 0 && android.os.SystemClock.uptimeMillis() - keepDoneAt >= KEEP_DONE_MS - 20) { keepId = null; keepDoneAt = 0; invalidate(); } }, KEEP_DONE_MS);
+    }
+
+    /** A pill with a phone or a lock; while its value is being typed the accent fills it from the reading start and it glows. */
+    private void drawKeep(Canvas c, int i) {
+        Suggester.Sug s = items.get(i);
+        RectF r = cells.get(i);
+        boolean busy = s.data != null && s.data.equals(keepId);
+        t2.set(r.left + look.dp(3), r.top + look.dp(5), r.right - look.dp(3), r.bottom - look.dp(5));
+        float rad = t2.height() / 2f;
+        fill.setStyle(Paint.Style.FILL);
+        if (busy) {
+            float beat = keepDoneAt > 0 ? Math.max(0, 1f - (android.os.SystemClock.uptimeMillis() - keepDoneAt) / (float) KEEP_DONE_MS) : 1f;
+            stroke.setStyle(Paint.Style.STROKE);
+            for (int g = 3; g >= 1; g--) {
+                stroke.setStrokeWidth(look.dp(1.6f * g));
+                stroke.setColor((Math.round(70 * beat / g) << 24) | look.accent & 0xFFFFFF);
+                c.drawRoundRect(t2, rad, rad, stroke);
+            }
+        }
+        int body = look.dark && !look.themed() ? 0xFF3A3C41 : 0xFFFFFFFF, ink = look.dark && !look.themed() ? 0xFFF1F3F4 : 0xFF1F2023;
+        fill.setColor(i == pressed ? look.pressed : body);
+        c.drawRoundRect(t2, rad, rad, fill);
+        if (busy) {
+            keepShown += (keepP - keepShown) * 0.4f;
+            if (Math.abs(keepP - keepShown) < 0.01f) keepShown = keepP;
+            c.save();
+            path.reset();
+            path.addRoundRect(t2, rad, rad, Path.Direction.CW);
+            c.clipPath(path);
+            float w = t2.width() * keepShown;
+            fill.setColor(look.accent & 0xFFFFFF | 0x59000000);
+            if (rtl) c.drawRect(t2.right - w, t2.top, t2.right, t2.bottom, fill); else c.drawRect(t2.left, t2.top, t2.left + w, t2.bottom, fill);
+            c.restore();
+            postInvalidateOnAnimation();
+        }
+        float s0 = look.dp(16), ix = rtl ? t2.right - look.dp(12) - s0 / 2f : t2.left + look.dp(12) + s0 / 2f, cy = t2.centerY();
+        boolean done = busy && keepDoneAt > 0;
+        stroke.setStyle(Paint.Style.STROKE);
+        stroke.setColor(look.accent);
+        stroke.setStrokeWidth(look.dp(1.8f));
+        stroke.setStrokeCap(Paint.Cap.ROUND);
+        stroke.setStrokeJoin(Paint.Join.ROUND);
+        if (done) {
+            c.drawLine(ix - s0 * 0.36f, cy + s0 * 0.02f, ix - s0 * 0.08f, cy + s0 * 0.3f, stroke);
+            c.drawLine(ix - s0 * 0.08f, cy + s0 * 0.3f, ix + s0 * 0.4f, cy - s0 * 0.28f, stroke);
+        } else if (s.n == 1) {
+            tmp.set(ix - s0 * 0.36f, cy - s0 * 0.06f, ix + s0 * 0.36f, cy + s0 * 0.46f);
+            fill.setColor(look.accent);
+            c.drawRoundRect(tmp, look.dp(2.5f), look.dp(2.5f), fill);
+            tmp.set(ix - s0 * 0.22f, cy - s0 * 0.44f, ix + s0 * 0.22f, cy + s0 * 0.14f);
+            c.drawArc(tmp, 180, 180, false, stroke);
+        } else {
+            tmp.set(ix - s0 * 0.28f, cy - s0 * 0.48f, ix + s0 * 0.28f, cy + s0 * 0.48f);
+            c.drawRoundRect(tmp, look.dp(3), look.dp(3), stroke);
+            c.drawLine(ix - s0 * 0.06f, cy + s0 * 0.28f, ix + s0 * 0.06f, cy + s0 * 0.28f, stroke);
+        }
+        text.setTypeface(look.font);
+        text.setTextSize(look.dp(KEEP_SP));
+        text.setColor(ink);
+        text.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
+        float x = rtl ? ix - s0 / 2f - look.dp(8) : ix + s0 / 2f + look.dp(8), room = rtl ? x - t2.left - look.dp(12) : t2.right - look.dp(12) - x;
+        CharSequence t = TextUtils.ellipsize(s.text, text, Math.max(10, room), TextUtils.TruncateAt.END);
+        Paint.FontMetrics fm = text.getFontMetrics();
+        c.drawText(t, 0, t.length(), x, cy - (fm.ascent + fm.descent) / 2f, text);
+        text.setTextAlign(Paint.Align.CENTER);
+    }
+
     private void drawItem(Canvas c, int i, float ts) {
+        if (items.get(i).kind == Suggester.Sug.KEEP) { drawKeep(c, i); return; }
         {
             Suggester.Sug s = items.get(i);
             RectF r = cells.get(i);

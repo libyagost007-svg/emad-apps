@@ -46,6 +46,7 @@ public class MidadIME extends InputMethodService {
         try { sug = new ly.emad.midad.text.Suggest(this); } catch (Throwable t) { android.util.Log.w("Midad", "suggest", t); }
         kb = new Keyboard(this, editor, Prefs.real(this), sug, false);
         otpSource = new ly.emad.midad.otp.OtpSource(this);
+        ly.emad.midad.keys.KeyVault.warm(this);   // 3.1.18: read once, off the main thread, only if he saved something
         kb.onOtpUsed = id -> otpSource.used(id);
         if (ly.emad.midad.core.TestMode.on(this)) { ly.emad.midad.kb.Timing.on = true; watchMainThread(); }
         ly.emad.midad.clip.Pics.onChange(() -> { if (kb != null) kb.clipRefresh(); });

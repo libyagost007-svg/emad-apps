@@ -150,6 +150,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         root.addView(column);
         root.addView(popups);
         out = new TestOut(ctx, live, this::buildTest);
+        if (!live) ly.emad.midad.keys.KeyVault.listen(keepRefresh);
         reload();
     }
 
@@ -217,6 +218,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         otpKind = ly.emad.midad.otp.Otp.fieldKind(type, info == null ? null : info.hintText,
                 info == null ? null : info.label, info == null ? null : info.fieldName);
         startSeq++;
+        // the same field started again by its app goes on being typed into (checked against what it holds); any other stops it
+        if (typer.busy()) {
+            if (info != null && java.util.Objects.equals(info.packageName, keepPkg) && info.inputType == keepType) typer.restarted(); else typer.stop();
+        }
+        keepField();
         // 3.1.11: when this field opened, and the code already there then (that one is only offered in the bar)
         fieldAt = System.currentTimeMillis();
         fieldOtpId = otp == null ? null : otp.id;
@@ -235,6 +241,9 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (pend != null) try { editor.commit(pend); } catch (Throwable ignored) { }
         if (Pending.takeClipboard()) openPanel("clipboard");
         otpNextBox();
+        // the fingerprint he chose to ask for was given: the password goes into the field he came back to
+        String yes = keepKind == ly.emad.midad.keys.KeyRules.PASS ? ly.emad.midad.keys.KeyVault.granted(info.packageName) : null;
+        if (yes != null) { final int seq = startSeq; h.postDelayed(() -> { if (seq == startSeq) useKeep(new Suggester.Sug("•", Suggester.Sug.KEEP, yes, null, 1), true); }, 250); }
         requestSuggestions();
         out.schedule();
     }
@@ -283,6 +292,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         }
         kv.cancelAll();
         // the clipboard locks again once he leaves the field (the unlock sheet opens it after this)
+        typer.stop();
         if (!live) ly.emad.midad.clip.ClipTabs.relock();
         hideLens();
         closeSearch(false);
@@ -350,6 +360,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     public void destroy() {
         destroyed = true;
+        typer.stop();
+        ly.emad.midad.keys.KeyVault.unlisten(keepRefresh);
         kv.cancelAll();
         h.removeCallbacksAndMessages(null);
         closeSearch(false);
@@ -524,13 +536,93 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         afterEdit();
     }
 
+    // ================================================================== 3.1.18 «المحفوظات»: saved numbers and passwords
+    private int keepKind = ly.emad.midad.keys.KeyRules.NONE;
+    private ly.emad.midad.keys.KeyVault.App keepApp;
+    private String keepPkg;
+    private int keepType;
+    /** Test lines: how the last tap ended (0 done, 1 stopped, 2 lost), never what was typed. */
+    private int keepEnd = -1;
+    private final Runnable keepRefresh = () -> { if (!destroyed) { keepField(); updateSuggestions(); } };
+    private final ly.emad.midad.keys.KeyTyper typer = new ly.emad.midad.keys.KeyTyper(new ly.emad.midad.keys.KeyTyper.Host() {
+        @Override public Editor editor() { return appEditor; }
+        @Override public void post(Runnable r, long ms) { h.postDelayed(r, ms); }
+        @Override public void cancel(Runnable r) { h.removeCallbacks(r); }
+        @Override public void progress(String id, float p) { bar.keep(id, p, false); }
+        @Override public void ended(String id, int result) {
+            keepEnd = result;
+            bar.keep(result == ly.emad.midad.keys.KeyTyper.DONE ? id : null, 1f, result == ly.emad.midad.keys.KeyTyper.DONE);
+            if (result == ly.emad.midad.keys.KeyTyper.LOST) say("لم تأخذ الخانة القيمة كاملة، راجعها قبل المتابعة");
+            if (!destroyed) afterEdit();
+        }
+    });
+
+    /** The app he picked (its package and its signature) and a field for a number or a password: what is offered here. */
+    private void keepField() {
+        keepKind = ly.emad.midad.keys.KeyRules.NONE;
+        keepApp = null;
+        if (live || info == null) return;
+        ly.emad.midad.keys.KeyVault v = ly.emad.midad.keys.KeyVault.now(ctx);
+        if (v == null || v.apps.isEmpty()) return;
+        ly.emad.midad.keys.KeyVault.App a = v.here(info.packageName);
+        if (a == null) return;
+        keepApp = a;
+        keepKind = ly.emad.midad.keys.KeyRules.kind(info.inputType, info.hintText, info.label, info.fieldName, otpKind == ly.emad.midad.otp.Otp.CODE);
+        // what goes in these fields teaches nothing, whatever their type says
+        if (keepKind != ly.emad.midad.keys.KeyRules.NONE && keepKind != ly.emad.midad.keys.KeyRules.MAYBE) { noLearn = true; teaches = false; }
+    }
+
+    private List<Suggester.Sug> keepItems() {
+        if (keepKind == ly.emad.midad.keys.KeyRules.NONE || keepApp == null) return null;
+        ly.emad.midad.keys.KeyVault v = ly.emad.midad.keys.KeyVault.now(ctx);
+        if (v == null) return null;
+        if (keepKind == ly.emad.midad.keys.KeyRules.MAYBE && !typer.busy() && editor.before(1).length() + editor.after(1).length() > 0) return null;
+        List<Suggester.Sug> l = new ArrayList<>();
+        for (Object o : v.items(keepApp, keepKind)) {
+            if (o instanceof ly.emad.midad.keys.KeyVault.Phone) {
+                ly.emad.midad.keys.KeyVault.Phone p = (ly.emad.midad.keys.KeyVault.Phone) o;
+                l.add(new Suggester.Sug(p.number, Suggester.Sug.KEEP, p.id, null, 0));
+            } else {
+                ly.emad.midad.keys.KeyVault.Pass p = (ly.emad.midad.keys.KeyVault.Pass) o;
+                l.add(new Suggester.Sug(p.name, Suggester.Sug.KEEP, p.id, null, 1));
+            }
+        }
+        return l.isEmpty() ? null : l;
+    }
+
+    private void useKeep(Suggester.Sug s, boolean allowed) {
+        if (typer.busy() || info == null || keepApp == null) return;
+        ly.emad.midad.keys.KeyVault v = ly.emad.midad.keys.KeyVault.now(ctx);
+        if (v == null) return;
+        if (s.n == 1 && v.ask && !allowed) {
+            try {
+                ctx.startActivity(new Intent().setClassName(ctx, "ly.emad.midad.app.KeysActivity").putExtra("ask", s.data).putExtra("pkg", info.packageName)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+            } catch (Throwable ignored) { }
+            return;
+        }
+        String value = v.take(s.data, info.packageName);
+        if (value == null) { say(s.n == 1 ? "تعذّر فتح كلمة المرور. اكتبها من جديد في «المحفوظات»" : "تعذّر فتح الرقم"); return; }
+        smartUndo = null;
+        otpLeft = null;
+        keepPkg = info.packageName;
+        keepType = info.inputType;
+        boolean move = true;
+        try { move = android.animation.ValueAnimator.areAnimatorsEnabled(); } catch (Throwable ignored) { }
+        typer.start(s.data, value, s.n == 1, move);
+    }
+
+    private void say(String s) {
+        try { android.widget.Toast.makeText(ctx, s, android.widget.Toast.LENGTH_LONG).show(); } catch (Throwable ignored) { }
+    }
+
     private int startSeq;
 
     /** Android has moved the keyboard to another field (its InputConnection now writes there), before the keys start on it.
      *  Seen on Android 17: the next box's start can come more than 220 ms after the focus moved, so the check of the box just
      *  filled read the new, empty box, took it for a box that kept nothing and dropped the rest of the code («5» in six
      *  boxes). Counting the field here makes that check stand aside, and the rest waits for the next box. */
-    public void inputMoved() { startSeq++; }
+    public void inputMoved() { startSeq++; typer.stop(); }
 
     /** Test mode only: the field starts and the code carry, in order (for the six-box check). */
     private String otpTrace = "";
@@ -728,7 +820,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         List<Suggester.Sug> l = null;
         sugFor = "";
         List<Suggester.Sug> code = lensActive || searching() ? null : otpItems();
-        if (code != null) l = code;
+        List<Suggester.Sug> keep = lensActive || searching() ? null : keepItems();
+        // several at once: the code that just came, then his saved numbers or passwords; the pill of a copied code stays first
+        if (code != null && keep != null) { l = new ArrayList<>(code); l.addAll(keep); }
+        else if (code != null) l = code;
+        else if (keep != null) l = keep;
         else if (sug != null && !noSuggest && !lensActive && !searching()) {
             try {
                 if (editor.selected().length() == 0) {
@@ -753,7 +849,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         boolean emojiStrip = l != null && !l.isEmpty() && l.get(0).kind == Suggester.Sug.EMOJI_X;
         Suggester.Sug chip = code != null || emojiStrip || lensActive || searching() ? null : chipItem();
         if (chip == null) chipPic = null;
-        bar.set(l, clamp(src.i(Prefs.SUG_COUNT, 3), 1, 7), barRtl(), chip);
+        bar.set(l, keep != null ? 12 : clamp(src.i(Prefs.SUG_COUNT, 3), 1, 7), barRtl(), chip);
+        keepOverAutofill();
         if (chipPic != null) {
             try { bar.setChipThumb(ly.emad.midad.clip.Pics.thumb(ctx, chipPic, Math.round(look.dp(48)))); } catch (Throwable ignored) { }
         }
@@ -784,6 +881,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     }
 
     @Override public void onText(KeyDef k, String text) {
+        typer.rush();
         smartUndo = null;
         if (otpLeft != null) trace("U text");
         otpLeft = null;                         // he types himself: a code still waiting for the next box is dropped
@@ -803,6 +901,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     @Override public void onCommand(KeyDef k, String cmd, boolean longPress) {
         if (cmd == null) return;
+        typer.rush();
         if (otpLeft != null) trace("U cmd");
         otpLeft = null;
         if (!Cmd.DELETE.equals(cmd)) smartUndo = null;
@@ -1208,6 +1307,12 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     /** 3.1.3: a word held in the bar leaves his words (it comes back only if he types it again). */
     @Override public void onSugLong(Suggester.Sug s) {
+        if (s != null && s.kind == Suggester.Sug.KEEP) {   // a saved one held: its page
+            try {
+                ctx.startActivity(new Intent().setClassName(ctx, "ly.emad.midad.app.KeysActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Throwable ignored) { }
+            return;
+        }
         if (s == null || sug == null || noLearn) return;
         try { sug.forget(s.text); } catch (Throwable ignored) { }
         lastForgot = s.text;
@@ -1288,6 +1393,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     @Override public void onPick(Suggester.Sug s) {
         if (s == null || s.text == null) return;
         fb.key(null);
+        if (s.kind == Suggester.Sug.KEEP) { useKeep(s, false); return; }
+        typer.rush();
         if (s.kind == Suggester.Sug.EMOJI_X) { multiplyEmoji(s); return; }
         if (s.kind == Suggester.Sug.OTP) { fillOtp(); return; }
         if (s.kind == Suggester.Sug.EMOJI) {
@@ -1457,7 +1564,13 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         }
     };
 
+    /** He picked this app for his saved ones: they keep the bar, and the phone's own strip waits. */
+    private void keepOverAutofill() {
+        if (keepItems() != null && afWrap.getVisibility() == View.VISIBLE) { afWrap.setVisibility(View.GONE); bar.setVisibility(View.VISIBLE); }
+    }
+
     private void showAfStrip() {
+        if (keepItems() != null) return;
         if (afCount == 0 || searching() || afWrap.getVisibility() == View.VISIBLE) return;
         afWrap.setVisibility(View.VISIBLE);
         bar.setVisibility(View.GONE);
@@ -1578,6 +1691,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         }
         s.append("otp_field ").append(otpKind).append('\n');
         if (otp != null) s.append("otp ").append(otp.money ? "money" : "plain").append('\n');   // never the code itself
+        s.append("keep ").append(keepKind).append(' ').append(keepEnd).append(' ').append(typer.busy() ? 1 : 0).append('\n');
         s.append("lang ").append(lang).append('\n');
         s.append("page ").append(page).append('\n');
         if (!smartLast.isEmpty()) s.append("smart ").append(smartLast).append('\n');
@@ -1645,6 +1759,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                 if (it.kind == Suggester.Sug.OTP) {   // the test file names the chip, never the code
                     s.append("otp_chip ").append(it.n == 1 ? "money" : "plain").append(' ').append(Math.round(loc[0] + r.centerX()))
                             .append(' ').append(Math.round(loc[1] + r.centerY())).append('\n');
+                    continue;
+                }
+                if (it.kind == Suggester.Sug.KEEP) {
+                    s.append("keep_chip ").append(it.n == 1 ? "pass " : "phone ").append(KeyboardView.clean(it.text)).append(' ')
+                            .append(Math.round(loc[0] + r.centerX())).append(' ').append(Math.round(loc[1] + r.centerY())).append('\n');
                     continue;
                 }
                 String tag = it.kind == Suggester.Sug.CLIP ? "clip_chip " : it.kind == Suggester.Sug.EMOJI_X ? "emoji_x " + it.n + " " : "sug ";
