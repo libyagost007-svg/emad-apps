@@ -296,7 +296,7 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
             p.rtl = rtl; p.indent = min(((y.level + if (y.list == ListKind.NONE) 0 else 1) * step).toInt(), width / 2); p.dx = if (rtl) 0 else p.indent
             val w = max(1, width - p.indent); val plain = build(own, y, w, rtl)
             p.layout = if (y.align == Align.JUSTIFY && plain.lineCount > 1) justify(own, plain, y, w, rtl) else plain; p.face = null; var below = 0
-            if (y.line > 0) if (own.isEmpty()) below = max(0, plain.height * y.line / 100 - plain.height) else p.layout = spaced(p, y, w, rtl)
+            if (y.line > 0) if (own.isEmpty()) below = paintOf(y.look).fontMetricsInt.let { m -> Math.round((m.descent - m.ascent) * (y.line - 100) / 100f) } else p.layout = spaced(p, y, w, rtl)
             p.rules = if (p.runs.plain) emptyList() else rules(p.layout!!, p.runs)
             p.height = p.layout!!.height + below + if (i < paragraphs.lastIndex && continues(i + 1)) 0 else gap
             laidOut++; if (++kept > 400) trim(i)
@@ -347,16 +347,22 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
     private fun spaced(p: Paragraph, y: ParaStyle, w: Int, rtl: Boolean): StaticLayout {
         val l = p.layout!!; val t = SpannableString(l.text); val natural = LineSizes(); t.setSpan(natural, 0, t.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
         build(t, y, w, rtl); t.removeSpan(natural); val n = l.lineCount; if (natural.at.size != n) return l
-        val up = IntArray(n); val down = IntArray(n); val weight = HashMap<Long, Int>()
-        for (k in 0 until n) { val m = natural.at[l.getLineStart(k)] ?: return l; up[k] = m[0]; down[k] = m[1]; val key = m[0].toLong() shl 32 or m[1].toLong(); weight[key] = (weight[key] ?: 0) + l.getLineEnd(k) - l.getLineStart(k) }
-        val base = weight.maxBy { it.value * 100_000L - it.key % 1000 }.key; val a = (base shr 32).toInt(); val b = (base and 0xffffffff).toInt(); val tall = Math.round((a + b) * y.line / 100f); val d = tall - a
+        val up = IntArray(n); val down = IntArray(n)
+        for (k in 0 until n) { val m = natural.at[l.getLineStart(k)] ?: return l; up[k] = m[0]; down[k] = m[1] }
+        val same = up.all { it == up[0] } && down.all { it == down[0] }; val base = if (same) null else most(t, y, rtl); val a = base?.get(0) ?: up[0]; val b = base?.get(1) ?: down[0]; val tall = Math.round((a + b) * y.line / 100f); val d = tall - a
         val top = IntArray(n) { a }; val low = IntArray(n) { d }; val air = max(1, Math.round(size * .04f)); val ink = arrayOfNulls<IntArray>(n); fun drawn(k: Int) = ink[k] ?: ink(l, t, k).also { ink[k] = it }
         top[0] = max(a, up[0]); low[n - 1] = max(d, down[n - 1])
         for (k in 1 until n) if (down[k - 1] > d || up[k] > a) { val under = drawn(k - 1)[1]; val over = drawn(k)[0]; val apart = max(tall, under + over + air); val free = apart - under - over; low[k - 1] = under + free / 2; top[k] = apart - low[k - 1] }
         val starts = HashMap<Int, Int>(); for (k in 0 until n) starts[l.getLineStart(k)] = k
-        t.setSpan(LineFit(starts, top, low), 0, t.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE); val out = build(t, y, w, rtl)
+        t.setSpan(LineFit(starts, top, low, tall - a - b), 0, t.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE); val out = build(t, y, w, rtl)
         if (out.lineCount != n) return l; for (k in 0 until n) if (out.getLineStart(k) != l.getLineStart(k)) return l
         p.face = IntArray(2 * n) { if (it % 2 == 0) up[it / 2] else down[it / 2] }; return out
+    }
+    /** ارتفاع سطر كُتب كله بالخط والحجم اللذين كُتبت بهما أكثر حروف الفقرة. */
+    private fun most(t: SpannableString, y: ParaStyle, rtl: Boolean): IntArray? {
+        class Part(var letters: Int, var from: Int, var to: Int); val parts = HashMap<Pair<Any?, Float>, Part>(); var a = 0; val q = TextPaint(); val metric = android.text.style.MetricAffectingSpan::class.java
+        while (a < t.length) { val z = t.nextSpanTransition(a, t.length, metric); q.set(paintOf(y.look)); for (s in t.getSpans(a, z, metric)) s.updateMeasureState(q); val n = (a until z).count { !t[it].isWhitespace() }; val p = parts.getOrPut(q.typeface to q.textSize) { Part(0, a, a) }; p.letters += n; if (z - a > p.to - p.from) { p.from = a; p.to = z }; a = z }
+        val p = parts.values.maxByOrNull { it.letters } ?: return null; val one = SpannableString(t.subSequence(p.from, min(p.to, p.from + 200))); val sizes = LineSizes(); one.setSpan(sizes, 0, one.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE); build(one, y, 1_000_000, rtl); return sizes.at[0]
     }
     /** كم يعلو رسم حروف السطر وكم ينزل، من خطوطها كما تُرسم. */
     private fun ink(l: Layout, t: Spanned, k: Int): IntArray {
@@ -438,9 +444,11 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
     }
     /** يحدّد، ويخبر لوحة المفاتيح، ويُظهر المؤشر إن طُلب. */
     fun select(from: Int, to: Int = from, show: Boolean = true) {
-        history.seal(); Selection.setSelection(text, from.coerceIn(0, text.length), to.coerceIn(0, text.length))
+        history.seal(); Selection.setSelection(text, whole(from), whole(to))
         if (show) reveal(); version.intValue++; tellKeyboard?.invoke()
     }
+    /** مكان لا يقطع رمزًا تعبيريًا نصفين. */
+    internal fun whole(at: Int): Int { val o = at.coerceIn(0, text.length); return if (o in 1 until text.length && text[o].isLowSurrogate() && text[o - 1].isHighSurrogate()) o - 1 else o }
     fun selectAll() = select(0, text.length, show = false)
     fun wordAt(offset: Int): IntRange? {
         val i = indexAt(offset); val s = startOf(i); val e = endOf(i); if (e == s) return null
@@ -583,7 +591,7 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
         if (ok) history.mark(s, !forward, clock()) else history.forget(); onEdit?.invoke(); return ok
     }
     private fun fits(e: Edit, forward: Boolean): Boolean { when (e) {
-        is Edit.Text -> { val o = if (forward) e.old else e.new; if (e.at < 0 || e.at + o.length > text.length) return false; for (i in o.indices) if (text[e.at + i] != o[i]) return false; return true }
+        is Edit.Text -> { val o = if (forward) e.old else e.new; if (e.at < 0 || e.at + o.length > text.length) return false; for (i in o.indices) if (!Replay.same(text[e.at + i], o[i])) return false; return true }
         is Edit.Look -> { val n = (if (forward) e.newRuns else e.oldRuns)?.length ?: 0; if (e.at < 0 || e.at + n > text.length) return false; val y = (if (forward) e.newStyles else e.oldStyles) ?: return true; var i = first(indexAt(e.at)); var k = 0; while (i < paragraphs.size && k < y.size) { if (!continues(i)) k++; i++ }; return k == y.size }
     } }
     private var bulk = false
@@ -616,12 +624,12 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
      * يضع [with] مكان ما في [f]، كله أو النتيجة [only] وحدها. الكلمة الجديدة تأخذ تنسيق التي قبلها، وكل ذلك خطوة تراجع واحدة.
      * يعيد كم كلمة تغيّرت، أو -1 إن كان المستند سيتجاوز حدّه، ولا يتغيّر شيء حينئذ.
      */
-    fun replace(f: Finder.Found, with: String, about: String, only: Int = -1): Int {
+    fun replace(f: Finder.Found, with: String, query: String, only: Int = -1): Int {
         val w = Clean.text(with.replace('\n', ' ')).toString(); val at = (if (only >= 0) listOf(only) else f.at.indices.toList()).filter { f.end[it] <= text.length && !same(f.at[it], f.end[it], w) }; if (at.isEmpty()) return 0
         if (text.length + at.sumOf { w.length.toLong() - (f.end[it] - f.at[it]) } > limit) return -1
         endComposing(); showFound(null)
         fun runs(o: Runs, a: Int, z: Int) = Rules.runs(text.substring(a, z), o, w, o.at(0), null)
-        together { history.group(TrailKind.REPLACE, 0, about) {
+        together { history.group(TrailKind.REPLACE, 0, "${at.size}\n${brief(query)}\n${brief(w)}") {
             if (at.size <= SEPARATE) for (k in at.asReversed()) { val a = f.at[k]; val z = f.end[k]; val o = runsOf(a, z); val y = stylesOf(a, z); put(Edit.Text(a, text.substring(a, z), w, o, runs(o, a, z), y, listOf(y[0]))) }
             else { // كلمات كثيرة جدًا: تعديل واحد من أولها إلى آخرها
                 val a = f.at[at[0]]; val z = f.end[at.last()]; val b = StringBuilder(); val r = Runs.Builder(); var o = a; val t = text.toString(); val all = runsOf(a, z)
@@ -630,6 +638,7 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
         } }
         pending = null; pendingAt = -1; onEdit?.invoke(); version.intValue++; tellKeyboard?.invoke(); restartKeyboard?.invoke(); return at.size
     }
+    private fun brief(s: String) = s.replace('\n', ' ').let { if (it.length > 50) it.take(49).trimEnd { c -> c.isHighSurrogate() } + "…" else it }
     private fun same(a: Int, z: Int, w: String): Boolean { if (z - a != w.length) return false; for (i in w.indices) if (text[a + i] != w[i]) return false; return true }
 
     // ــ نسخ التنسيق ــ
@@ -711,7 +720,7 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
     companion object {
         /** الفقرة الأطول من هذا تُقسم على الشاشة وحدها. النص نفسه لا يتغيّر ولا يُضاف إليه سطر. */
         /** أكثر من هذا يُستبدل كتعديل واحد. */
-        const val SEPARATE = 2000
+        const val SEPARATE = 300
         const val LONG = 6000; const val PIECE = 4000; const val SMALL = 1000
     }
 }

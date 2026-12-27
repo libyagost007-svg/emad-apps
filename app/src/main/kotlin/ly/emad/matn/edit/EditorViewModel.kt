@@ -103,14 +103,14 @@ data class FindState(val query: String, val count: Int = 0, val at: Int = -1, va
     }
     fun step(by: Int) { val e = engine ?: return; val f = e.found ?: return; if (f.size == 0) return; val at = ((e.foundAt + by) % f.size + f.size) % f.size; from = f.at[at]; e.showFound(f, at); _find.value = _find.value?.copy(at = at) }
     /** يستبدل النتيجة الحالية وينتقل إلى التي بعدها. ما وُضع الآن لا يُبحث فيه. */
-    fun replaceOne(with: String) { val e = engine ?: return; val f = e.found ?: return; val at = e.foundAt; val s = _find.value ?: return; if (at !in 0 until f.size) return; val was = e.text.length; val n = e.replace(f, with, s.query + "\n" + with, at)
+    fun replaceOne(with: String) { val e = engine ?: return; val f = e.found ?: return; val at = e.foundAt; val s = _find.value ?: return; if (at !in 0 until f.size) return; val was = e.text.length; val n = e.replace(f, with, s.query, at)
         if (n < 0) { messages.show(R.string.limit_reached); return }
         if (n == 0) { step(1); return }; from = f.end[at] + e.text.length - was; _find.value = _find.value?.copy(replaced = s.replaced + n); search(s.query, 0) }
     /** يستبدل كل النتائج في المستند، ولو زادت عما يُعرض. خطوة تراجع واحدة. */
     fun replaceAll(with: String) { val s = _find.value ?: return; if (s.query.isBlank()) return; finding?.cancel(); finding = viewModelScope.launch {
         val e = engine ?: return@launch
         while (true) { val rev = e.revision; val t = e.text.toString(); val f = withContext(Dispatchers.Default) { Finder.find(t, s.query, s.exact, s.whole, across = false, max = Int.MAX_VALUE) }; if (e.revision != rev) continue
-            val n = e.replace(f, with, s.query + "\n" + with); if (n < 0) messages.show(R.string.limit_reached) else { _find.value = _find.value?.copy(replaced = n); messages.show(if (n == 0) R.string.replaced_none else R.string.replaced_all) }; from = e.selectionStart; search(s.query, 0, keep = true); break } } }
+            val n = e.replace(f, with, s.query); if (n < 0) messages.show(R.string.limit_reached) else { _find.value = _find.value?.copy(replaced = n); messages.show(if (n == 0) R.string.replaced_none else R.string.replaced_all) }; from = e.selectionStart; search(s.query, 0, keep = true); break } } }
 
     // ــ نسخ التنسيق ــ
     /** التنسيق المنسوخ، ما دام المستخدم يطبّقه. */

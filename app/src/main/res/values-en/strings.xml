@@ -368,7 +368,7 @@
     <string name="replaced_all">All matches replaced. Undo brings them all back.</string>
     <string name="replaced_none">Nothing to replace.</string>
     <string name="trail">Change log</string>
-    <string name="trail_since">Since %1$s</string>
+    <string name="trail_since">Started: %1$s</string>
     <string name="trail_checking">Checking the log…</string>
     <string name="trail_whole">The log is intact and was not changed outside the app.</string>
     <string name="trail_changed">The log or the text was changed outside the app.</string>

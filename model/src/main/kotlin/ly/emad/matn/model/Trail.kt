@@ -111,5 +111,9 @@ class Replay(text: CharSequence, var runs: Runs, styles: List<ParaStyle>) {
         is Edit.Look -> { val r = if (forward) e.newRuns else e.oldRuns; val y = if (forward) e.newStyles else e.oldStyles; if (e.at < 0 || e.at > text.length || r != null && e.at + r.length > text.length) return false; val p = para(e.at); if (y != null && p + y.size > styles.size) return false
             if (r != null) runs = runs.replace(e.at, e.at + r.length, r); if (y != null) for (k in y.indices) styles[p + k] = y[k] }
     }; return true }
-    private fun same(at: Int, s: String): Boolean { for (i in s.indices) if (text[at + i] != s[i]) return false; return true }
+    private fun same(at: Int, s: String): Boolean { for (i in s.indices) if (!same(text[at + i], s[i])) return false; return true }
+    companion object {
+        /** نصف رمز تعبيري وحده لا تحفظه قاعدة البيانات، فيعود منها علامة بديلة. هو نفسه وليس تغييرًا. */
+        fun same(a: Char, b: Char) = a == b || a == '\uFFFD' && b.isSurrogate() || b == '\uFFFD' && a.isSurrogate()
+    }
 }

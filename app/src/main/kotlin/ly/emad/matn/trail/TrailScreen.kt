@@ -103,14 +103,14 @@ object TrailList {
     fun about(c: Context, i: TrailItem): String = when (i.kind) {
         TrailKind.OLDER -> i.note.about.toIntOrNull()?.let { Format.plural(c, R.plurals.trail_earlier, it).replace("<b>", "").replace("</b>", "") } ?: c.getString(R.string.trail_older_text)
         TrailKind.COPIED -> i.note.about.ifBlank { c.getString(R.string.untitled) }; TrailKind.FROM_PAPER -> i.note.about.ifBlank { c.getString(R.string.paper_untitled) }
-        TrailKind.FORMAT -> tags(c.resources, i); TrailKind.REPLACE -> Format.plural(c, R.plurals.replaced_places, i.note.count)
+        TrailKind.FORMAT -> tags(c.resources, i); TrailKind.REPLACE -> Format.plural(c, R.plurals.replaced_places, i.note.about.substringBefore('\n').toIntOrNull() ?: i.note.count)
         else -> ""
     }
     /** ما كان وما صار، أو null لما لا نص له. */
     fun pair(i: TrailItem): Pair<String, String>? { val w = i.note.words
         return when (i.kind) { TrailKind.WORD, TrailKind.WORD_OFF, TrailKind.WORD_BACK -> if (w.size >= 4) w[2] to w[3] else null
             TrailKind.TUNE -> if (w.size >= 4) "" to w[3] else null
-            TrailKind.REPLACE -> i.note.about.split('\n').let { if (it.size == 2) it[0] to it[1] else null }
+            TrailKind.REPLACE -> i.note.about.split('\n').let { if (it.size == 3) it[1] to it[2] else null }
             TrailKind.UNDO, TrailKind.REDO -> if (w.size >= 4) w[2] to w[3] else i.of?.let { pair(it) }?.let { if (i.kind == TrailKind.UNDO) it.second to it.first else it }
             TrailKind.WRITE, TrailKind.DELETE, TrailKind.CHANGE, TrailKind.RESTORE -> i.note.old to i.note.new; else -> null } }
     fun icon(k: TrailKind): ImageVector = when (k) { TrailKind.WRITE, TrailKind.CHANGE, TrailKind.WORD, TrailKind.WORD_BACK -> Icons.pen; TrailKind.DELETE, TrailKind.WORD_OFF, TrailKind.PAGE_DROP -> Icons.trash; TrailKind.FORMAT -> Icons.font; TrailKind.REPLACE -> Icons.search; TrailKind.RESTORE -> Icons.restore; TrailKind.UNDO -> Icons.undo; TrailKind.REDO -> Icons.redo
@@ -163,7 +163,7 @@ object TrailList {
     }
 }
 /** السطر الجديد يظهر علامة، فيُعرف أن التغيير أضاف سطرًا. */
-private fun line(s: String) = s.replace('\n', '↵')
+private fun line(s: String) = s.replace('\n', '↵').trim()
 private const val LONG = 1500
 @Composable private fun Detail(c: Context, id: Long, repo: DocumentRepository, i: TrailItem, back: (() -> Unit)?, close: () -> Unit) = Sheet(close) {
     val whole by produceState<TrailEntry?>(null, i.seq) { value = try { repo.entry(id, if (i.kind == TrailKind.UNDO || i.kind == TrailKind.REDO) i.of?.seq ?: i.seq else i.seq) } catch (e: CancellationException) { throw e } catch (e: Exception) { repo.note(e); null } }

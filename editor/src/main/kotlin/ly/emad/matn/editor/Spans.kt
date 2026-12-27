@@ -51,8 +51,8 @@ internal class LineSizes : android.text.style.LineHeightSpan {
     override fun chooseHeight(t: CharSequence?, start: Int, end: Int, from: Int, v: Int, f: Paint.FontMetricsInt) { at[start] = intArrayOf(-f.ascent, f.descent) }
 }
 /** يضع لكل سطر ما فوق خطه وما تحته. أعلى أول سطر وأسفل آخر سطر يبقيان على الأقل كما كانا، فلا يُقص حرف. */
-internal class LineFit(private val lines: Map<Int, Int>, private val top: IntArray, private val low: IntArray) : android.text.style.LineHeightSpan {
-    override fun chooseHeight(t: CharSequence?, start: Int, end: Int, from: Int, v: Int, f: Paint.FontMetricsInt) { val k = lines[start] ?: return; f.ascent = -top[k]; f.descent = low[k]; f.top = min(f.top, f.ascent); f.bottom = max(f.bottom, f.descent) }
+internal class LineFit(private val lines: Map<Int, Int>, private val top: IntArray, private val low: IntArray, /** ما يُضاف تحت آخر سطر، فتتباعد الفقرات القصيرة أيضًا. */ private val more: Int) : android.text.style.LineHeightSpan {
+    override fun chooseHeight(t: CharSequence?, start: Int, end: Int, from: Int, v: Int, f: Paint.FontMetricsInt) { val k = lines[start] ?: return; f.ascent = -top[k]; f.descent = low[k]; f.top = min(f.top, f.ascent); if (k == low.lastIndex) f.bottom += more; f.bottom = max(f.bottom, f.descent) }
 }
 /** يرسم الحرف بشكله داخل الكلمة: أولها أو وسطها أو آخرها. */
 internal class FormSpan(private val form: String) : MetricAffectingSpan() {
