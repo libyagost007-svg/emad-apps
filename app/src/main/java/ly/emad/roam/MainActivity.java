@@ -1025,6 +1025,13 @@ public class MainActivity extends Activity {
 
         moreCol.addView(spacer());
 
+        // «إدارة» 1.6: المحفوظات (أرقام الهاتف وكلمات المرور تحت خانات التطبيقات)
+        View vault = quickEntry("المحفوظات", "أرقام هاتفك وكلمات مرورك تظهر تحت خانات التطبيقات", ly.emad.idara.fill.VaultActivity.class);
+        vault.setContentDescription("open_vault");
+        LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(-1, -2);
+        vl.topMargin = dp(6);
+        moreCol.addView(vault, vl);
+
         // «إدارة»: مين يخدم كل جزء (إدارة ولا التطبيقات القديمة)
         TextView who = Ui.text(this, "من يعمل  ·  حارس وسُبات ومنظف القديمة", 14, Ui.bold, Ui.GOLD1);
         who.setGravity(Gravity.CENTER);

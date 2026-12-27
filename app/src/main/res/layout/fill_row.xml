@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- سطر في قائمة التعبئة تحت الخانة. يرسمه النظام نفسه، فخطه خط الهاتف. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:minWidth="264dp" android:minHeight="56dp"
+    android:orientation="horizontal" android:gravity="center_vertical" android:layoutDirection="rtl"
+    android:background="@drawable/fill_row_bg" android:paddingStart="12dp" android:paddingEnd="16dp" android:paddingTop="8dp" android:paddingBottom="8dp">
+    <ImageView android:id="@+id/fill_icon" android:layout_width="36dp" android:layout_height="36dp" android:padding="8dp"
+        android:background="@drawable/fill_icon_bg" android:importantForAccessibility="no"/>
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="12dp">
+        <TextView android:id="@+id/fill_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#F7E3A6"
+            android:textSize="17sp" android:textStyle="bold" android:singleLine="true" android:ellipsize="end" android:textAlignment="viewStart"/>
+        <TextView android:id="@+id/fill_sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#A9B4CB"
+            android:textSize="12sp" android:singleLine="true" android:ellipsize="end" android:textAlignment="viewStart"/>
+    </LinearLayout>
+</LinearLayout>

@@ -141,6 +141,48 @@ jobs:
         uses: actions/upload-artifact@v4
         with: { name: "device-${{ matrix.part }}", path: "inst.txt\nlogcat.txt", if-no-files-found: ignore }
 
+  # «إدارة» 1.6: تطبيقات مخترعة نجربوا عليها التعبئة (مصرف مخترع وتقليده، وCompose وFlutter بأدواتهم الحقيقية)
+  labapps:
+    name: صفحات الدخول المخترعة
+    if: ${{ !contains(github.event.head_commit.message, '[part:') || contains(github.event.head_commit.message, 'fill') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: bash lab/build-apps.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: lab-apks, path: labout, retention-days: 3 }
+
+  fill:
+    name: التعبئة · ${{ matrix.part }}
+    needs: [build, labapps]
+    if: ${{ !contains(github.event.head_commit.message, '[part:') || contains(github.event.head_commit.message, 'fill') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: fill34, cls: ly.emad.idara.fill.FillTest, api: 34 }
+          - { part: fill36, cls: ly.emad.idara.fill.FillTest, api: 36 }
+          - { part: fill37, cls: ly.emad.idara.fill.FillTest, api: 37.2 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apks, path: apks }
+      - uses: actions/download-artifact@v4
+        with: { name: lab-apks, path: lab-apks }
+      - name: Emulator
+        run: bash lab/emu.sh ${{ matrix.api }}
+      - name: Tests (${{ matrix.part }})
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: bash lab/fill.sh ${{ matrix.cls }} ${{ matrix.lang }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "device-${{ matrix.part }}", path: dev, if-no-files-found: ignore }
+
   # البطارية: 3 دقايق في الخلفية والشاشة مطفية. أول نسخة تولي المرجع، واللي بعدها ما تصرفش أكثر منها
   battery:
     name: البطارية (الخلفية والشاشة مطفية)
@@ -177,7 +219,7 @@ jobs:
 
   release:
     if: ${{ !contains(github.event.head_commit.message, '[part:') }}
-    needs: [build, device, battery]
+    needs: [build, device, fill, battery]
     runs-on: ubuntu-latest
     env: { V: "${{ needs.build.outputs.v }}" }
     steps:
