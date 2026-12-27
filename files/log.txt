@@ -1,0 +1,44 @@
+time d_aLostKeyIsSaidAndNotCalledTampering 1.3 s
+SPEED trail: 5598 rows in one save 3523 ms, checking the whole log 930 ms, one letter saved 13.8 ms with a full log and 9.3 ms with a new one
+time g_aVeryLongLogDropsItsOldestAndSaysSo 11.2 s
+time m_halfAnEmojiIsNotTampering 0.2 s
+TRAIL 737 rows in 6 documents, opened again 34 times, every kept version came back exactly
+time a_everyVersionComesBackAndUndoGoesOnAfterClosing 12.4 s
+time h_aFullPhoneKeepsTextAndLogTogether 0.2 s
+time i_erasedWithItsDocument 0.0 s
+time e_documentsFromBeforeTheLog 0.0 s
+time l_paperChangesAreRecordedToo 0.0 s
+time b_undoAfterClosingReachesTheEmptyPage 0.0 s
+time k_theListAsShown 0.0 s
+time c_everyKindOfTamperingShows 0.2 s
+SPEED opening the seal key 2 ms, once while the app runs
+time j_theKeyOfThisPhone 0.8 s
+time f_copiesKeepTheLogOfTheirOriginal 0.0 s
+time r2_oneAtATimeAndTheOptions 0.0 s
+time r1_replacesAllInOneStepAndKeepsTheFormat 0.0 s
+time p1_theLookOfOneWordOnAnother 0.0 s
+time r4_randomReplacementsMatchAPlainReplace 0.1 s
+time s4_picture 0.1 s
+SPEED laying out 8968 letters 3.4 ms spaced, 2.0 ms automatic
+time s3_emptyLinesShortLinesAndOtherStyles 0.2 s
+SPEED replace 300 words in 2700 letters 14 ms, undo 4 ms
+SPEED replace 301 words in 2709 letters 1 ms, undo 1 ms
+SPEED replace 2000 words in 18000 letters 7 ms, undo 1 ms
+SPEED replace 30000 words in 270000 letters 78 ms, undo 12 ms
+time r3_manyMatchesAndTheLimit 0.2 s
+SPACING a 36 point word: [118, 122] at 1, [168, 168] at 2, automatic [169, 132]
+SPACING gulzar in the first line: [85, 84], automatic lines [-88+58, -54+30, -54+44], plain 84
+SPACING nastaliq in the first line: [84, 84], automatic lines [-91+30, -54+30, -54+44], plain 84
+SPACING size 36 in the first line: [84, 84], automatic lines [-225+78, -54+30, -54+44], plain 84
+SPACING bold in the first line: [84, 84], automatic lines [-88+30, -54+30, -54+44], plain 84
+time s2_aBigWordGrowsOnlyWhereItMust 0.1 s
+SPACING 448 of 448 paragraphs have equal lines (automatic spacing: 5 fonts of 112 uneven); ink lost or covered at most 0.04% (readex-pro at 115)
+time s1_equalLinesInEveryFontWithNothingCut 3.0 s
+time f_lineSpacingFromThePanel 14.2 s
+time c_noLogYetAndEnglishDark 18.6 s
+CASE found only after a fresh look: BySelector [TEXT='\Qلون\E']
+time e_copyFormatOntoSeveralWords 22.4 s
+time b_aChangeFromOutsideIsShown 11.2 s
+CASE found only after a fresh look: BySelector [TEXT='^.*\Qلا نتائج\E.*$']
+time d_replaceFromTheFindBar 30.0 s
+time a_theLogStaysAfterClosingAndGoesBack 32.8 s
