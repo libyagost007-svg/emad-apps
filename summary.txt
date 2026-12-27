@@ -1,0 +1,22 @@
+PASS QrStudyTest.a_open
+PASS QrStudyTest.b_screen
+PASS QrStudyTest.c_beside
+PASS QrStudyTest.c_canvas
+PASS QrStudyTest.c_described
+PASS QrStudyTest.c_kept
+PASS QrStudyTest.c_label
+PASS QrStudyTest.c_plain
+PASS QrStudyTest.d_webAlt
+PASS QrStudyTest.d_webCanvas
+PASS QrStudyTest.d_webKept
+PASS QrStudyTest.d_webLink
+PASS QrStudyTest.d_webPicture
+PASS QrStudyTest.d_webSvg
+PASS QrStudyTest.e_copiedPicture
+PASS QrStudyTest.e_copiedWords
+PASS QrStudyTest.f_sharedPaper
+PASS QrStudyTest.f_sharedPicture
+PASS QrStudyTest.f_sharedWords
+PASS QrStudyTest.g_toldBySideKey
+PASS QrStudyTest.g_toldToTheAssistant
+DEVICE 21 tests, 21 passed, 0 failed, 0 skipped
