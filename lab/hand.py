@@ -31,12 +31,13 @@ def press(pat,cls="",show=True):
         time.sleep(1)
     if show: print("   not there:",pat,"|",words(l)[:30])
     return False
-def other(k): sh("logcat -c"); sh(f"am start -n {P}.test/{P}.other.Other --es k {k}"); until(lambda: "DRAWN" in sh("logcat -d -s OTHERAPP:I -v raw"),45); time.sleep(3)
+def other(k): see(); sh("logcat -c"); sh(f"am start -n {P}.test/{P}.other.Other --es k {k}"); until(lambda: "DRAWN" in sh("logcat -d -s OTHERAPP:I -v raw"),45); time.sleep(3)
 def front(): return "".join(re.findall(r"ResumedActivity[=:].*? (\S+/\S+)",sh("dumpsys activity activities"))[:1])
+def see(): sh("settings put secure assist_screenshot_enabled 1"); sh("settings put secure assist_structure_enabled 1") # he has long since answered that question; here it is not the matter
 def on(): return P in sh("settings get secure enabled_accessibility_services")
 def listed(): return f"{P}/.Hear" in sh("dumpsys accessibility") or f"{P}.Hear" in sh("dumpsys accessibility")
 apk,test=sys.argv[1:3]; print(adb(f"install -r {apk}",300)[-60:],adb(f"install -r {test}",200)[-60:]); sh("svc power stayon true"); API=int(sh("getprop ro.build.version.sdk").strip())
-sh(f"cmd role add-role-holder android.app.role.ASSISTANT {P}"); sh("settings put secure assist_screenshot_enabled 1"); sh("settings put secure assist_structure_enabled 1"); time.sleep(3)
+sh(f"cmd role add-role-holder android.app.role.ASSISTANT {P}"); time.sleep(7); see()
 ok("before: the phone knows of no such service",not listed())
 sh(f"appops set {P} ACCESS_RESTRICTED_SETTINGS deny"); print("   restricted:",sh(f"appops get {P} ACCESS_RESTRICTED_SETTINGS").strip())
 other("text,secure"); sh(f"am start -n {P}/.Go"); time.sleep(6); shot("notice"); ok("the notice offers the reading",press("قراءة النص")); time.sleep(1); shot("our-page"); ok("our page",".Listen" in front())
@@ -49,7 +50,7 @@ def walk():
             if r: break
     time.sleep(1); shot("phone-service"); return r
 ok("our service stands in the phone's list",walk()); l=page(); print("   then:",words(l)[:14])
-if any(re.search("(?i)restricted",w) for w in words(l)) or not press("(?i)use .*|.*قَبَس.*",show=False) or any(re.search("(?i)restricted",w) for w in words(page())):
+if any(re.search("(?i)restricted",w) for w in words(l)) or not press("(?i)use .*",show=False) or any(re.search("(?i)restricted",w) for w in words(page())):
     shot("refused"); print("   the phone refuses at first, as it does with files from outside its store:",words(page())[:8]); press("(?i)ok|close|got it",show=False)
     for _ in range(4):
         if ".Listen" in front(): break
@@ -58,7 +59,7 @@ if any(re.search("(?i)restricted",w) for w in words(l)) or not press("(?i)use .*
     for _ in range(4):
         if ".Listen" in front(): break
         sh("input keyevent 4"); time.sleep(1.3)
-    ok("again to the phone's list",walk()); l=page(); print("   then:",words(l)[:14]); press("(?i)use .*|.*قَبَس.*",show=False)
+    ok("again to the phone's list",walk()); l=page(); print("   then:",words(l)[:14]); press("(?i)use .*")
 time.sleep(1); shot("phone-asks"); print("   the phone asks:",words(page())[:16])
 if not on(): press("(?i)allow|ok|turn on")
 ok("on",until(on)); shot("after-allow")

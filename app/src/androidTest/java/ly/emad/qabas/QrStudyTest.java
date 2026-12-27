@@ -50,7 +50,7 @@ public class QrStudyTest {
         row("piece", want, got, how); }
 
     /** The same page without the ban: shows that the page's code is good and that the decoder reads it off the screen. */
-    @Test public void a_open() { open("img,open", SAY); String got = read(U.takeScreenshot(), "open-screen"); row("screen", SAY, got, "no ban"); assertEquals(SAY, got); }
+    @Test public void a_open() { open("img,open", SAY); String[] g = {null}; until(12000, () -> (g[0] = read(U.takeScreenshot(), "open-screen")) != null); String got = g[0]; row("screen", SAY, got, "no ban"); assertEquals(SAY, got); }
     @Test public void b_screen() { open("img", SAY); Bitmap b = U.takeScreenshot(); row("screen", SAY, read(b, "banned-screen"), b == null ? "no picture" : Scene.Companion.dark(b) ? "black" : "a picture"); icon(); must("the notice or the page", 15000, () -> !notice().isEmpty() || board() != null); shot("qr-banned"); log("app says " + notice()); }
     @Test public void c_plain() { open("img", SAY); words(SAY); piece(SAY); }
     @Test public void c_label() { open("label", SAY); words(SAY); }
@@ -61,6 +61,8 @@ public class QrStudyTest {
     @Test public void d_webPicture() { open("webimg", SAY); words(SAY); piece(SAY); }
     @Test public void d_webAlt() { open("webalt", SAY); words(SAY); }
     @Test public void d_webCanvas() { open("webcanvas", SAY); words(SAY); piece(SAY); }
+    /** A page whose app keeps it from other apps: the engine's picture is kept too, and that is right. */
+    @Test public void d_webKept() { Assume.assumeTrue(API >= 34); open("webimg,sens", SAY); words(SAY); piece(SAY); }
     @Test public void d_webSvg() { open("websvg", SAY); words(SAY); piece(SAY); }
     @Test public void d_webLink() { open("weblink", LINK); words(LINK); piece(LINK); }
 
@@ -72,5 +74,8 @@ public class QrStudyTest {
     @Test public void f_sharedPicture() { open("img,sendimg", SAY); pressThere("مشاركة الرمز"); frozen(); String got = read(shown(), "shared"); row("share", SAY, got, "the app's own share button, picture"); must("the code is named", 15000, () -> ui(() -> board0().getScene().getCodes().size()) == 1); shot("qr-shared"); }
     @Test public void f_sharedWords() { open("img,sendtext", LINK); pressThere("مشاركة"); frozen(); StringBuilder b = new StringBuilder(); ui(() -> { for (Box r : board0().getScene().getRows()) b.append(' '); return 0; }); String all = ui(() -> { StringBuilder s = new StringBuilder(); for (List<Match.Word> l : board0().getScene().known()) for (Match.Word w : l) s.append(w.getText()); return s.toString(); }); row("share", LINK, all, "the app's own share button, words"); shot("qr-shared-words"); }
     @Test public void f_sharedPaper() { open("img,sendpdf", SAY); pressThere("تصدير"); frozen(); String got = read(shown(), "paper"); row("share", SAY, got, "the app's own export, PDF"); shot("qr-paper"); }
-    @Test public void g_toldToTheAssistant() throws Exception { open("img,assist", SAY); Sess.Companion.setHanded(null); icon(); until(9000, () -> Sess.Companion.getHanded() != null && Sess.Companion.getHanded().getStructuredData() != null); android.app.assist.AssistContent c = Sess.Companion.getHanded(); String j = c == null ? null : c.getStructuredData(); row("assist", SAY, j == null ? null : new org.json.JSONObject(j).getString("identifier"), "words the app gives the assistant; asked=" + sh("logcat -d -s OTHERAPP:I -v raw").contains("ASSIST asked")); ClipData k = c == null ? null : c.getClipData(); String got = null, how = "picture the app gives the assistant"; if (k != null && k.getItemAt(0).getUri() != null) try { got = read(from(k.getItemAt(0).getUri()), "assist"); } catch (Exception e) { how += ", " + e.getClass().getSimpleName(); } row("assist", SAY, got, how); }
+    @Test public void g_toldToTheAssistant() throws Exception { told("icon"); }
+    /** The same, called by the phone's own side key: there Android 17 asks the app as well. */
+    @Test public void g_toldBySideKey() throws Exception { told("side key"); }
+    private static void told(String by) throws Exception { open("img,assist", SAY); Sess.Companion.setHanded(null); if (by.equals("icon")) icon(); else sh("input keyevent 219"); until(9000, () -> Sess.Companion.getHanded() != null && Sess.Companion.getHanded().getStructuredData() != null); android.app.assist.AssistContent c = Sess.Companion.getHanded(); String j = c == null ? null : c.getStructuredData(); row("assist", SAY, j == null ? null : new org.json.JSONObject(j).getString("identifier"), by + ": words the app gives the assistant; asked=" + sh("logcat -d -s OTHERAPP:I -v raw").contains("ASSIST asked")); ClipData k = c == null ? null : c.getClipData(); String got = null, how = by + ": picture the app gives the assistant"; if (k != null && k.getItemAt(0).getUri() != null) try { got = read(from(k.getItemAt(0).getUri()), "assist"); } catch (Exception e) { how += ", " + e.getClass().getSimpleName(); } row("assist", SAY, got, how); }
 }
