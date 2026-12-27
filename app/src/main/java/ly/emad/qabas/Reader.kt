@@ -149,14 +149,18 @@ object Reader {
     private fun third(c: Context, b: Bitmap): Pair<Look, Float> { val W = max(16, (b.width * 48f / b.height).roundToInt()); val P = (W + 7) / 8 * 8; val p = IntArray(W * 48); shrink(b, W, 48).getPixels(p, 0, W, 0, 0, W, 48); val g = IntArray(p.size) { ((p[it] shr 16 and 255) * 77 + (p[it] shr 8 and 255) * 150 + (p[it] and 255) * 29) shr 8 }
         val h = IntArray(256); for (v in g) h[v]++; fun at(q: Float): Int { var k = (g.size * q).toInt(); for (i in 0..255) { k -= h[i]; if (k < 0) return i }; return 255 }; val lo = at(.02f); val hi = at(.98f); val mid = (lo + hi) / 2f; val span = max(hi - lo, 10).toFloat(); val f = FloatArray(P * 48); for (y in 0 until 48) for (x in 0 until P) f[y * P + x] = ((g[y * W + min(x, W - 1)] - mid) / span).coerceIn(-1.5f, 1.5f)
         return use(c, Net.PEN) { s -> OnnxTensor.createTensor(env, FloatBuffer.wrap(f), longArrayOf(1, 1, 48, P.toLong())).use { t -> s.run(mapOf("image" to t)).use { r -> val o = r[0] as OnnxTensor; Look(pick(o.floatBuffer, o.info.shape[1].toInt(), 11, TEN, true)) to (r[1] as OnnxTensor).floatBuffer.get(0) } } } }
+    /** From here on it counts as written by hand: handwriting gave 12 and more, printed numbers, with and without words, 5 at most. */
+    private const val HAND = 8f
     private val TEN = listOf("0", "1", "2", "3", "4", "5", "6", "7", "8", "9")
     /** Only where the line may be a handwritten number: the readers hesitated over it, or it holds digits. */
     private fun pen(c: Context, im: Bitmap, z: Zone, read: List<Match.Word>): List<Match.Word>? {
-        val shaky = read.isEmpty() || read.sumOf { (it.p * it.text.length).toDouble() } / read.sumOf { it.text.length } < .93; val num = read.sumOf { Order.digits(it.text).length }; val mixed = !shaky && read.any { w -> w.text.any { !it.isDigit() } }; if (!shaky && (num < 5 || read.any { w -> w.text.any(Char::isLetter) }) || z.long < z.high * 1.6f) return null
+        val shaky = read.isEmpty() || read.sumOf { (it.p * it.text.length).toDouble() } / read.sumOf { it.text.length } < .93; val num = read.sumOf { Order.digits(it.text).length }; if (!shaky && (num < 5 || read.any { w -> w.text.any(Char::isLetter) }) || z.long < z.high * 1.6f) return null
         // clear words beside the number: that is a printed line, and all of it is wanted
         if (read.sumOf { w -> if (w.p < .8f) 0 else w.text.count { Order.rtl(it) && it.isLetter() } } >= 3) return null
         val first = straight(im, z, 0f, .1f, 0f); val a = latin(c, first).filter { it.c != ' ' }; val d = a.count { digit(it.c) != null }; if (d < 4 || d < a.size * .8f || a.count { it.c in '0'..'9' } < d * .6f) return null
-        val (own, hand) = third(c, first); if (hand < (if (mixed) 8f else 0f) || own.g.size < 4) return null
+        // the digits of one number stand side by side; words between or beside them leave a wide hole
+        val at = a.filter { digit(it.c) != null }.map { it.x }.zipWithNext { p, q -> kotlin.math.abs(q - p) }; if (at.max() > at.sorted()[at.size / 2] * 4.2f) return null
+        val (own, hand) = third(c, first); if (hand < HAND || own.g.size < 4) return null
         val looks = ArrayList<Look>(); fun add(g: List<Glyph>) { looks += Look(g.mapNotNull { x -> digit(x.c)?.let { Glyph(it, x.x, if (it == x.c) x.p else min(x.p, .7f)) } }) }; add(a); looks += own
         for ((t, x, y, s) in ANGLES) { val b = straight(im, z, t, x, y); add(latin(c, b, s)); looks += third(c, b).first }
         // the number that most looks agree on; whatever any of them saw otherwise is marked
