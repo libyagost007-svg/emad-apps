@@ -208,7 +208,7 @@ jobs:
       - name: Failure pictures to a branch (artifacts can't be read from where the work is checked)
         if: failure() || matrix.run == 'joint-a17'
         run: |
-          ls shot-otp-fail-*.png shot-otp-next-*.png >/dev/null 2>&1 || exit 0
+          ls shot-otp-fail-*.png shot-otp-next-*.png 2>/dev/null | grep -q . || exit 0   # either kind is enough
           b="ci-midad-otp-${{ matrix.run }}"
           mkdir out && cp shot-otp-fail-*.png shot-otp-next-*.png otp.log out/ 2>/dev/null; cd out
           git init -q && git checkout -q -b "$b" && git add . && git -c user.name=ci -c user.email=ci@local commit -qm "otp ${{ github.sha }}"

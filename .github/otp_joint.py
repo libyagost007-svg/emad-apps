@@ -429,6 +429,8 @@ def main():
     check(chip(2) is None, "and once typed it is gone from the bar")
     self_fill()
     set_auto(False)
+    # 5b. 3.1.17 the × on a code, and a code that is used leaves for good
+    close_code()
 
     # 6. expired: after 5 minutes the code leaves the bar by itself
     host()
@@ -438,7 +440,24 @@ def main():
     check(c is not None, "a new code shows (before it expires)")
     print("   waiting 5 minutes for the code to expire…", flush=True)
     time.sleep(305)
-    check(kb.wait_state(lambda s: not s.get("otp_chip"), 5) is not None, "after 5 minutes the code is gone from the bar")
+    st = kb.wait_state(lambda s: not s.get("otp_chip"), 5)
+    check(st is not None and not kb.state().get("code_chip"), "after 5 minutes the code is gone from the bar, its copy in the pill too (%r)"
+          % (code_in_bar(),))
+    # 6a. the phone sleeps with a code in the bar and its time ends meanwhile (the clock goes on 6 minutes, the timers don't)
+    host()
+    focus("plain")
+    sms(PLAIN_FROM, plain("918273"))
+    if check(chip(12) is not None, "a code shows before the phone sleeps"):
+        ui.sh("settings put global auto_time 0")
+        ui.sh("input keyevent 223")
+        time.sleep(1.5)
+        ui.sh("date @$(( $(date +%s) + 360 ))")
+        ui.sh("input keyevent 224; wm dismiss-keyguard")
+        time.sleep(3)
+        gone = code_in_bar() == []
+        focus("plain")
+        time.sleep(1.5)
+        check(gone and code_in_bar() == [], "the screen on again after its time: the code is gone (%r)" % (code_in_bar(),))
 
     # 6b. a message that is not a code: nothing is offered
     host()
@@ -573,6 +592,151 @@ def self_fill():
         kb.tap(c[1], c[2])
         time.sleep(0.8)
     set_auto(True)
+
+
+def code_in_bar(st=None):
+    """Which code the bar shows now: «otp» (from رسائلي) or «copy» (the copied one in the pill). [] = none."""
+    st = st or kb.state()
+    return (["otp"] if st.get("otp_chip") else []) + (["copy"] if st.get("code_chip") else [])
+
+
+def close_code():
+    """3.1.17 his words «رمز دفع قعد ثابت ضيفله إغلاق»: × on a code takes it away at once, for good, with nothing older in its
+    place; a code used by a tap, by his own keys or by a paste is gone too (رسائلي copies every new code by itself, and that copy
+    took the code's place in the bar). Made-up senders, texts and codes."""
+    print("=== the × on a code, and a used code ===", flush=True)
+    n = [0]
+
+    def cchk(ok, name, more=""):
+        st = kb.state()
+        return check(ok, "code ×: " + name, "%s | bar %r pill %r close %r show %r" % (more, code_in_bar(st), pill_now(st),
+                                                                                      st.get("otp_close"), st.get("show")))
+
+    def comes(code, money=False, f="plain"):
+        """A new code while field f is open → the state that shows it."""
+        host()
+        focus(f)
+        sms(*((MONEY_FROM, MONEY_TEXT.replace("731845", code)) if money else (PLAIN_FROM, plain(code))))
+        c = chip(12)
+        n[0] += 1
+        if not cchk(c is not None, "%d: the code shows" % n[0]):
+            return None
+        time.sleep(1.0)
+        return kb.state()
+
+    def close(why):
+        st = kb.wait_state(lambda s: s.xy("otp_close"), 3)
+        if not cchk(st is not None, "the code has its × (%s)" % why):
+            return False
+        kb.tap(*st.xy("otp_close"))
+        return True
+
+    def stays_gone(why, restart=False):
+        """Nothing of the code: at once, in another field and back, on a fresh screen, and after the keyboard restarts."""
+        st = kb.wait_state(lambda s: not code_in_bar(s), 2)
+        cchk(st is not None, why + ": the code leaves the bar")
+        time.sleep(1.5)
+        cchk(code_in_bar() == [], why + ": and doesn't come back by itself")
+        focus("code")
+        focus("plain")
+        time.sleep(1.5)
+        cchk(code_in_bar() == [], why + ": not in another field either")
+        ui.sh("input keyevent 4")                      # the keyboard closes, then opens again on a fresh screen
+        time.sleep(1.0)
+        host()
+        focus("plain")
+        time.sleep(2.0)
+        cchk(code_in_bar() == [], why + ": nor when the keyboard opens again")
+        if restart:
+            ui.sh("am force-stop " + MIDAD)
+            time.sleep(1.0)
+            ensure_ime("code × restart")
+            host()
+            focus("plain")
+            kb.wait_state(lambda s: s.get("bar_box"), 6)
+            time.sleep(2.0)
+            cchk(code_in_bar() == [], why + ": nor after the keyboard restarts")
+
+    # his picture: a payment code over a chat field. × closes it, types nothing, and the bar has its tools again
+    host()
+    copy_text("kilo1code")                              # an older copy: it must not take the code's place
+    st = comes("640218", money=True)
+    ui.shot("shot-otp-next-code-1.png")
+    if st and close("a payment code in a text field"):
+        time.sleep(0.8)
+        ui.shot("shot-otp-next-code-2.png")
+        cchk(pill_now() is None, "nothing older takes its place (%r)" % (pill_now(),))
+        cchk(text("plain") == "", "× types nothing (%r)" % text("plain"))
+        cchk(len(kb.state().all("bar_tool")) >= 4, "the bar's tools are back", repr(kb.state().all("bar_tool")))
+        stays_gone("closed with ×", restart=True)
+        cchk(pill_now() is None, "and the copy from before it stays out of the bar (%r)" % (pill_now(),))
+    # the emoji button beside the × still opens the emoji, and the code waits
+    st = comes("517392", money=True)
+    if st:
+        e = st.xy("bar_emoji")
+        if cchk(e, "the emoji button beside the ×"):
+            kb.tap(*e)
+            st = kb.wait_state(lambda s: s.panel == "emoji", 4)
+            cchk(st is not None, "a tap on the emoji button opens the emoji, it isn't the ×")
+            focus("code")
+            focus("plain")
+            cchk(chip(4) is not None, "and the code still waits")
+        # a tap on the code itself, not the ×, still types it: then it is gone from both of its places
+        c = chip(4)
+        if c:
+            kb.tap(c[1], c[2])
+            cchk(text_is("plain", "517392") == "517392", "a tap on the code itself types it (%r)" % text("plain"))
+            stays_gone("used by a tap", restart=True)
+    # a new code after a closed one shows
+    st = comes("286174")
+    if st:
+        close("a plain code")
+        time.sleep(0.6)
+        st = comes("903561")
+        # typed by hand, in one field
+        if st:
+            focus("code")
+            kb.type_text("903561")
+            cchk(text("code") == "903561", "typed by hand (%r)" % text("code"))
+            stays_gone("typed by hand")
+    # by hand into six one-digit boxes
+    st = comes("174825", f="box1")
+    if st:
+        for d in "174825":
+            kb.type_text(d)
+            time.sleep(0.5)
+        got = "".join(text("box%d" % i) for i in range(1, 7))
+        cchk(got == "174825", "typed by hand into the six boxes (%r)" % got)
+        stays_gone("typed into the boxes")
+    # put in the field by something else (a paste from the app's own menu, or the app that reads the message itself)
+    st = comes("365908", f="code")
+    if st:
+        ui.text_input("365908")
+        cchk(text("code") == "365908", "put in the field without the keyboard (%r)" % text("code"))
+        stays_gone("pasted")
+    # part of the code, or another number: the code still waits; and × while a word is typed closes it as well
+    st = comes("480617")
+    if st:
+        kb.type_text("4806")
+        ui.sh("input keycombination 113 29; input keyevent 67")
+        cchk(chip(4) is not None, "part of the code typed and deleted: the code still waits")
+        kb.type_text("سلام")
+        time.sleep(0.8)
+        x = kb.state().xy("clip_close")
+        if code_in_bar() == ["copy"] and x:
+            kb.tap(*x)
+            time.sleep(0.6)
+        else:
+            print("   while a word is typed the bar shows %r" % (code_in_bar(),), flush=True)
+        kb.type_text(" ")
+        time.sleep(1.2)
+        if x:
+            cchk(code_in_bar() == [], "× on the code's copy beside a word: the code doesn't come back after the word")
+            stays_gone("closed beside a word")
+        else:
+            c = chip(3)
+            if c and close("after a word"):
+                stays_gone("closed after a word")
 
 
 def tap_desc(desc):
