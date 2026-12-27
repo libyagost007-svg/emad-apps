@@ -1,0 +1,6 @@
+time f_lineSpacingFromThePanel 19.9 s
+time c_noLogYetAndEnglishDark 21.0 s
+time e_copyFormatOntoSeveralWords 24.7 s
+time b_aChangeFromOutsideIsShown 12.7 s
+time d_replaceFromTheFindBar 30.3 s
+time a_theLogStaysAfterClosingAndGoesBack 35.7 s
