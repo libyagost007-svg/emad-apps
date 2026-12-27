@@ -1,0 +1,13 @@
+CASE found only after a fresh look: BySelector [DESC='\Qصورة الورقة وزواياها\E']
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+SPEED paper screens: camera to corners 8127 ms, reading 14642 ms
+time a_from_camera_to_a_marked_pdf_and_back_after_closing 61.0 s
+CASE found only after a fresh look: BySelector [TEXT='\Qاختر الطريقة\E']
+CASE found only after a fresh look: BySelector [TEXT='\Qمراجعة القراءة\E']
+CASE review: 4 doubtful of 54
+CASE found only after a fresh look: BySelector [TEXT='\Qانتهت المراجعة\E']
+CASE clean text: إعلان إلى زبائننا الكرام/افتتاح الفرع الجديد لمتجر النسيم/يسرّنا دعوتكم إلى افتتاح فرعنا الثاني يوم السبت/الموافق 2027/01/16 في شارع الزيتون عمارة رقم 27 يبدأ الحفل عند الساعة كلمةمصححة مساءً ويستمر ثلاث ساعات تشمل عروض الافتتاح خصمًا قدره 15% على كل الأصناف وهدية لأول خمسين زائرًا من أصحاب البطاقات الذهبية/إدارة متجر النسيم
+time d_clean_document_with_review 33.4 s
+CASE found only after a fresh look: BySelector [TEXT='\QChoose how\E']
+CASE found only after a fresh look: BySelector [TEXT='\QTap the word you want to change\E']
+time m_english_dark 29.3 s
