@@ -1,0 +1,29 @@
+Success
+Success
+Performing Streamed Install
+Success
+Starting: Intent { cmp=ly.emad.idara/ly.emad.roam.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: ly.emad.idara/ly.emad.roam.MainActivity
+TotalTime: 3506
+WaitTime: 3512
+Complete
+Success
+    versionName=1.6
+Starting: Intent { cmp=ly.emad.idara/ly.emad.roam.MainActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: ly.emad.idara/ly.emad.roam.MainActivity
+TotalTime: 0
+WaitTime: 37
+Complete
+Starting: Intent { cmp=ly.emad.testbank/.Login }
+Status: ok
+LaunchState: COLD
+Activity: ly.emad.testbank/.Login
+TotalTime: 1437
+WaitTime: 1442
+Complete
+OK: 1.6 فوق 1.5 بلا مسح

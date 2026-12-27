@@ -1,0 +1,18 @@
+NOTE system page | trace= | 8:50 / Choose your preferred service to save data for sign-in and autofill suggestions / None / إدارة / Add / 
+NOTE autofill_service ly.emad.idara/ly.emad.idara.fill.FillService
+NOTE secure lit 0
+PASS VaultTest.a01_firstOpenAndTurnOn
+PASS VaultTest.a02_addPhone
+PASS VaultTest.a03_addPasswordShowAndHide
+PASS VaultTest.a04_noScreenshots
+PASS VaultTest.b01_firstUseFromTheField
+PASS VaultTest.b02_pickAnotherPasswordAsksFirst
+PASS VaultTest.b03_noLockNoPasswords
+PASS VaultTest.b04_deadPasswordsAreSaidPlainly
+PASS VaultTest.b05_brokenFileIsNeverOverwritten
+PASS VaultTest.b06_missingAppAndManyNumbers
+PASS VaultTest.c01_fitsSmallScreensAndBigText
+PASS VaultTest.c02_openFromButtonsTab
+PASS VaultTest.c03_onlyItsOwnPassword
+PASS VaultTest.c04_neverAskAndDuplicates
+DEVICE 14 tests, 14 passed, 0 failed, 0 skipped
