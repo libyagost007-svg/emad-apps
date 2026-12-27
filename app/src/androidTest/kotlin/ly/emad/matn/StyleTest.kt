@@ -41,7 +41,7 @@ class StyleTest {
     private fun snap(e: EditorEngine) = Snap(e.text.toString(), e.runsOf(0, e.text.length), e.stylesOf(0, e.text.length))
     private fun check(e: EditorEngine) { var s = 0; for ((i, p) in e.paragraphs.withIndex()) { assertEquals("format of paragraph $i", p.len, p.runs.length); if (s > 0 && e.text[s - 1] != '\n') assertEquals("pieces of one paragraph differ", e.paragraphs[i - 1].style, p.style); s += p.len }; assertEquals(s, e.text.length) }
     private class Store(start: List<Block>) { val rows = HashMap<Long, Block>().also { m -> start.forEach { m[it.id] = it } }; var rev = 1L
-        fun take(e: EditorEngine) { val c = e.changes(1, rev, false); c.removed.forEach { rows.remove(it) }; c.upserts.forEach { b -> val t = Codec.runs(b.runs); val y = Codec.style(b.style); rows[b.id] = b.copy(runs = Codec.runs(t, b.text.length + 1), style = Codec.style(y)) }; rev = c.revision; e.saved(rev) }
+        fun take(e: EditorEngine) { val c = e.changes(1, rev, false); c.removed.forEach { rows.remove(it) }; c.upserts.forEach { b -> val t = Codec.runs(b.runs); val y = Codec.style(b.style); rows[b.id] = b.copy(runs = Codec.runs(t, b.text.length + 1), style = Codec.style(y)) }; rev = c.revision; e.saved(c) }
         fun blocks() = rows.values.sortedBy { it.position } }
 
     @Test fun f01_randomFormattingSurvivesUndoRedoAndSaving() = ui {

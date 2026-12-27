@@ -246,7 +246,7 @@ internal class Art(private val e: EditorEngine) {
             }
             if (hint != null) { val q = e.paintOf(p.style.look); val color = q.color; q.color = k.hint.toArgb(); val w = q.measureText(hint); c.drawText(hint, if (p.rtl) l.width - w else 0f, l.getLineBaseline(0).toFloat(), q); q.color = color }
             if (p.style.list != ListKind.NONE) e.marker(i)?.let { mark(c, it, p, l) }
-            l.draw(c); c.restore(); y += p.height + inset; i++
+            e.drawText(c, p); c.restore(); y += p.height + inset; i++
         }
         fill.color = k.accent.toArgb()
         if (hi == lo) e.caretAt(hi)?.let { a ->

@@ -38,7 +38,7 @@ class EngineTest {
     private fun link(e: EditorEngine, said: (Int, ClipResult) -> Unit = { _, _ -> }) = EditorConnection(View(app), e, Clips(app, e), said)
     /** يحفظ التغييرات كما تفعل قاعدة البيانات، ثم يعيد بناء النص منها. */
     private class Store { val rows = HashMap<Long, Block>(); var rev = 0L
-        fun take(e: EditorEngine, fail: Boolean) { val c = e.changes(1, rev, false); if (fail) return; c.removed.forEach { rows.remove(it) }; c.upserts.forEach { rows[it.id] = it }; rev = c.revision; e.saved(rev) }
+        fun take(e: EditorEngine, fail: Boolean) { val c = e.changes(1, rev, false); if (fail) return; c.removed.forEach { rows.remove(it) }; c.upserts.forEach { rows[it.id] = it }; rev = c.revision; e.saved(c) }
         fun text() = buildString { rows.values.sortedBy { it.position }.forEachIndexed { i, b -> if (i > 0 && !b.joined) append('\n'); append(b.text) } } }
     private fun check(e: EditorEngine) {
         var s = 0; val t = e.text

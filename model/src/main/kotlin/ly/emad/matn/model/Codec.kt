@@ -25,12 +25,12 @@ object Codec {
         if (s.plain) return ""
         val f = ArrayList<String>()
         if (s.look != Look.BODY) f += "\"k\":\"${s.look.code}\""; if (s.align != Align.START) f += "\"a\":\"${s.align.code}\""; if (s.list != ListKind.NONE) f += "\"l\":\"${s.list.code}\""
-        if (s.level > 0) f += "\"n\":${s.level}"; if (s.direction != Direction.AUTO) f += "\"d\":\"${s.direction.code}\""
+        if (s.level > 0) f += "\"n\":${s.level}"; if (s.line > 0) f += "\"s\":${s.line}"; if (s.direction != Direction.AUTO) f += "\"d\":\"${s.direction.code}\""
         return f.joinToString(",", "{", "}")
     }
     fun style(t: String): ParaStyle {
         if (t.isEmpty()) return ParaStyle.PLAIN; val m = MiniJson.parse(t) as? Map<*, *> ?: return ParaStyle.PLAIN
-        return ParaStyle(Look.of(m["k"] as? String), Align.of(m["a"] as? String), ListKind.of(m["l"] as? String), (m["n"] as? Int ?: 0).coerceIn(0, ParaStyle.MAX_LEVEL), Direction.of(m["d"] as? String))
+        return ParaStyle(Look.of(m["k"] as? String), Align.of(m["a"] as? String), ListKind.of(m["l"] as? String), (m["n"] as? Int ?: 0).coerceIn(0, ParaStyle.MAX_LEVEL), Direction.of(m["d"] as? String), (m["s"] as? Int ?: 0).let { if (it in 100..300) it else 0 })
     }
     /** [[من، إلى، علامات، لون، تمييز، خط، حجم، خط لاتيني]]، والأخيرة تُحذف إن كانت فارغة. */
     fun runs(r: Runs): String {

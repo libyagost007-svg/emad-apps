@@ -79,7 +79,7 @@ class EditorConnection(private val view: View, internal val engine: EditorEngine
     override fun setComposingRegion(a: Int, b: Int) = edit(false) { super.setComposingRegion(a, b) }
     override fun finishComposingText() = edit(false) { super.finishComposingText() }
     override fun commitCorrection(c: CorrectionInfo?) = false
-    override fun setSelection(a: Int, b: Int) = edit { if (a != engine.selectionStart || b != engine.selectionEnd) engine.seal(); super.setSelection(a, b) }
+    override fun setSelection(a: Int, b: Int) = edit { if (a != engine.selectionStart || b != engine.selectionEnd) engine.seal(); val t = engine.text; if (a in 0..t.length && b in 0..t.length) super.setSelection(engine.whole(a), engine.whole(b)) else super.setSelection(a, b) }
     override fun deleteSurroundingText(a: Int, b: Int) = edit {
         // بعض اللوحات تطلب حذف خانة واحدة، ونصف الرمز التعبيري لا يُترك وحده
         if (a == 1 && b == 0 && !engine.hasSelection && getComposingSpanStart(engine.text) < 0) { engine.backspace(); true } else super.deleteSurroundingText(a, b)

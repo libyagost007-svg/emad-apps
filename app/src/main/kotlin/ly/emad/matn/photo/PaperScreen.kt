@@ -80,10 +80,6 @@ import ly.emad.matn.Messages
 import ly.emad.matn.BuildConfig
 import ly.emad.matn.R
 import ly.emad.matn.edit.RenameSheet
-import ly.emad.matn.model.Face
-import ly.emad.matn.fonts.OwnFontFiles
-import ly.emad.matn.edit.label
-import ly.emad.matn.paper.PaperFont
 import ly.emad.matn.paper.Change
 import ly.emad.matn.paper.CleanDoc
 import ly.emad.matn.paper.Flaw
@@ -115,12 +111,12 @@ import ly.emad.matn.ui.tones
     val context = LocalContext.current; val add = rememberPaperSources(messages) { vm.add(it) }; val retake = rememberPaperSources(messages) { vm.retake(it) }
     val savePdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { u -> if (u != null) vm.export(ExportKind.PDF, u) { _, _ -> } }
     val saveImage = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/jpeg")) { u -> if (u != null) vm.export(ExportKind.IMAGE, u) { _, _ -> } }
-    var exporting by rememberSaveable { mutableStateOf(false) }; var options by rememberSaveable { mutableStateOf(false) }; var naming by rememberSaveable { mutableStateOf(false) }; var deleting by rememberSaveable { mutableStateOf(false) }; var edges by rememberSaveable { mutableStateOf(false) }
+    var exporting by rememberSaveable { mutableStateOf(false) }; var options by rememberSaveable { mutableStateOf(false) }; var naming by rememberSaveable { mutableStateOf(false) }; var deleting by rememberSaveable { mutableStateOf(false) }; var edges by rememberSaveable { mutableStateOf(false) }; var trail by rememberSaveable { mutableStateOf(false) }
     val doc by vm.document.collectAsStateWithLifecycle()
     LaunchedEffect(vm.gone) { if (vm.gone) leave() }
     BackHandler { when { vm.picked != null -> vm.picked = null; vm.step == Step.REVIEW -> vm.leaveReview(); vm.step == Step.READING -> vm.halt(); else -> leave() } }
     val p = vm.page
-    Column(Modifier.fillMaxSize().background(tones.back)) {
+    if (trail) ly.emad.matn.trail.TrailScreen(vm.id, doc?.title.orEmpty(), vm.repo, { }, null) { trail = false } else Column(Modifier.fillMaxSize().background(tones.back)) {
         when (vm.step) {
             Step.LOADING -> Waiting(stringResource(R.string.paper_new), "", 0f, leave, null)
             Step.IMPORTING -> Waiting(stringResource(R.string.paper_importing), if (vm.of > 0) stringResource(R.string.paper_of, Format.number(vm.at), Format.number(vm.of)) else "", if (vm.of > 0) vm.at.toFloat() / vm.of else 0f, leave, null)
@@ -140,6 +136,7 @@ import ly.emad.matn.ui.tones
         SheetRow(Icons.plus, stringResource(R.string.page_add)) { pick { add.ask() } }
         SheetRow(Icons.whole, stringResource(R.string.edges_again)) { pick { if (p != null && p.changed > 0) edges = true else vm.again() } }
         SheetRow(Icons.pen, stringResource(R.string.rename)) { pick { naming = true } }
+        SheetRow(Icons.history, stringResource(R.string.trail)) { pick { trail = true } }
         if (vm.state.order.size > 1) SheetRow(Icons.trash, stringResource(R.string.page_delete), true) { pick { deleting = true } }
     }
     if (edges) Confirm(stringResource(R.string.edges_again), stringResource(R.string.edges_again_text), stringResource(R.string.cancel), stringResource(R.string.edges_again_go), { edges = false }) { edges = false; vm.again() }
@@ -189,10 +186,7 @@ import ly.emad.matn.ui.tones
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun ColumnScope.Edit(vm: PaperViewModel, p: PageState, title: String, back: () -> Unit, export: () -> Unit, options: () -> Unit) {
     val c = LocalContext.current; val at = vm.picked; var tuning by rememberSaveable { mutableStateOf(false) }; val typing = WindowInsets.isImeVisible; val changed = at != null && p.changes[at.first]?.containsKey(at.second) == true; LaunchedEffect(at, changed) { if (!changed) tuning = false }
-    val done = at?.let { (l, w) -> p.patches[l]?.done?.firstOrNull { it.word == w } }; val files = OwnFontFiles.of(c); val ui = LocalConfiguration.current.locales[0].language == "ar"
-    fun name(code: String, face: Int = 0) = "\u2068" + (Face.of(code)?.let { files.label(it, ui) } ?: Letters.faces[face / 2]) + "\u2069"
-    LaunchedEffect(at, p.n, done == null) { vm.recognise(if (done == null) at else null) }
-    val face = when { at == null -> ""; done?.own == true -> stringResource(R.string.font_own); done != null -> stringResource(if (done.fit < PaperFont.MATCH) R.string.font_match else R.string.font_near, name(done.font, done.face)); vm.seeking -> stringResource(R.string.font_seek); else -> vm.font?.let { stringResource(if (it.matched) R.string.font_match else R.string.font_near, name(it.font)) } ?: "" }
+    val done = at?.let { (l, w) -> p.patches[l]?.done?.firstOrNull { it.word == w } }; val face = done?.let { if (it.own) stringResource(R.string.font_own) else stringResource(if (it.fit < .125f) R.string.font_match else R.string.font_near, Letters.faces[it.face / 2]) } ?: ""
     val low = LocalConfiguration.current.screenHeightDp < 480
     if (!low || !typing) ScreenHead(title.ifBlank { stringResource(R.string.paper_untitled) }, if (p.changed == 0) stringResource(R.string.tap_word) else Format.plural(c, R.plurals.changes_count, p.changed), face, if (vm.unsaved) stringResource(R.string.not_saved) else "", back = back, backLabel = stringResource(R.string.back))
     Box(Modifier.weight(1f).fillMaxWidth()) { vm.flat?.let { PaperView(it, p, vm.images, at, vm.original, { s -> if (!vm.busy && !vm.original) vm.picked = s }, Modifier.fillMaxSize()) }; if (vm.busy) LinearProgressIndicator(Modifier.fillMaxWidth().height(3.dp), color = tones.primary, trackColor = Color.Transparent)

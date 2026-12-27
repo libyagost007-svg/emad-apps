@@ -40,6 +40,10 @@ data class DocumentChange(
     /** أول حفظ لمستند جديد. من غيرها لا يعود مستند حُذف وهو مفتوح. */
     val create: Boolean,
     val paper: Boolean = false,
+    /** صفوف سجل التغييرات التي لم تُحفظ بعد. تُحفظ مع النص في عملية واحدة. */
+    val trail: List<TrailEntry> = emptyList(),
+    /** علامة آخر ما أُخذ من السجل، ليُعرف بعد الحفظ ما حُفظ منه. */
+    val trailAt: Long = 0,
 )
 
 enum class SortBy { UPDATED, CREATED, NAME }

@@ -40,11 +40,13 @@ enum class Align(val code: String) { START(""), RIGHT("r"), CENTER("c"), LEFT("l
 enum class ListKind(val code: String) { NONE(""), BULLET("b"), NUMBER("n"); companion object { fun of(code: String?) = entries.firstOrNull { it.code == code } ?: NONE } }
 enum class Direction(val code: String) { AUTO(""), RTL("r"), LTR("l"); companion object { fun of(code: String?) = entries.firstOrNull { it.code == code } ?: AUTO } }
 
-data class ParaStyle(val look: Look = Look.BODY, val align: Align = Align.START, val list: ListKind = ListKind.NONE, val level: Int = 0, val direction: Direction = Direction.AUTO) {
+data class ParaStyle(val look: Look = Look.BODY, val align: Align = Align.START, val list: ListKind = ListKind.NONE, val level: Int = 0, val direction: Direction = Direction.AUTO,
+    /** تباعد السطور بالمئة من ارتفاع سطر الفقرة، والسطور متساوية. صفر يعني تلقائي: كل سطر بارتفاع حروفه. */
+    val line: Int = 0) {
     val plain get() = this == PLAIN
     /** نمط السطر الجديد بعد هذه الفقرة: بعد العنوان نص عادي، وما سواه يستمر. */
     fun next() = if (look == Look.BODY) this else copy(look = Look.BODY)
-    companion object { val PLAIN = ParaStyle(); const val MAX_LEVEL = 8 }
+    companion object { val PLAIN = ParaStyle(); const val MAX_LEVEL = 8; val LINES = listOf(0, 100, 115, 150, 200) }
 }
 
 object Sizes { val all = listOf(8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 48, 72)

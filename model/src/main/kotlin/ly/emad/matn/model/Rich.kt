@@ -26,7 +26,7 @@ object Html {
             while (open.size < depth) { append('<').append(tag(y.list)).append('>'); open += y.list }
             val t = if (depth > 0) "li" else when (y.look) { Look.TITLE -> "h1"; Look.HEADING -> "h2"; Look.BODY -> "p" }
             append('<').append(t).append(" dir=\"").append(if (rtl(i)) "rtl" else "ltr").append('"'); val a = when (y.align) { Align.START -> ""; Align.RIGHT -> "right"; Align.CENTER -> "center"; Align.LEFT -> "left"; Align.JUSTIFY -> "justify" }
-            if (a.isNotEmpty()) append(" style=\"text-align:").append(a).append('"'); append('>')
+            val css = listOfNotNull(a.takeIf { it.isNotEmpty() }?.let { "text-align:$it" }, if (y.line > 0) "line-height:${y.line / 100}.${(y.line % 100).toString().padStart(2, '0')}" else null); if (css.isNotEmpty()) append(" style=\"").append(css.joinToString(";")).append('"'); append('>')
             if (line.isEmpty()) append("<br>") else r.runs.slice(at, at + line.length).forEach { s, e, f ->
                 val css = ArrayList<String>(); f.ink?.let { css += "color:${hex(it.light)}" }; f.mark?.let { css += "background-color:${hex(it.light)}" }; if (f.size > 0) css += "font-size:${f.size}pt"; f.face?.let { css += "font-family:matn-${it.code}" }; f.latin?.let { css += "-matn-latin:${it.code}" }
                 if (f.bold) append("<b>"); if (f.italic) append("<i>"); if (f.underline) append("<u>"); if (css.isNotEmpty()) append("<span style=\"").append(css.joinToString(";")).append("\">")
@@ -66,7 +66,7 @@ object Html {
             if (name == "br") { val b = stack.last(); if (fresh) { fresh = false; style = b.style }; line(); continue }
             val up = stack.last(); if (name in BLOCKS) line(); if (name in VOID || raw.endsWith("/")) continue
             if (stack.size > 400) continue
-            stack += Box(name, fmt(name, attr(raw, "style"), attr(raw, "color"), up.fmt, own, name.length == 2 && name[0] == 'h' && name[1].isDigit() || name == "li" || name == "p"), para(name, raw, up.style), up.pre || name == "pre")
+            stack += Box(name, fmt(name, attr(raw, "style"), attr(raw, "color"), up.fmt, own, name.length == 2 && name[0] == 'h' && name[1].isDigit() || name == "li" || name == "p"), para(name, raw, up.style, own), up.pre || name == "pre")
         }
         while (out.isNotEmpty() && fresh && out.last() == '\n') { out.setLength(out.length - 1); fresh = false; val all = runs.build(); val r = all.slice(0, out.length); return finish(out, r, styles) }
         if (!fresh) styles += style
@@ -96,14 +96,15 @@ object Html {
         }
         return f
     }
-    private fun para(tag: String, raw: String, up: ParaStyle): ParaStyle {
+    private fun para(tag: String, raw: String, up: ParaStyle, own: Boolean): ParaStyle {
         var p = when (tag) {
             "h1" -> up.copy(look = Look.TITLE); "h2", "h3", "h4", "h5", "h6" -> up.copy(look = Look.HEADING)
             "ul" -> up.copy(list = ListKind.BULLET, level = if (up.list == ListKind.NONE) 0 else minOf(up.level + 1, ParaStyle.MAX_LEVEL)); "ol" -> up.copy(list = ListKind.NUMBER, level = if (up.list == ListKind.NONE) 0 else minOf(up.level + 1, ParaStyle.MAX_LEVEL))
             "center" -> up.copy(align = Align.CENTER)
             else -> up
         }
-        val a = css(attr(raw, "style"))["text-align"] ?: attr(raw, "align").lowercase()
+        val c = css(attr(raw, "style")); val a = c["text-align"] ?: attr(raw, "align").lowercase()
+        if (own) c["line-height"]?.toFloatOrNull()?.let { val n = Math.round(it * 100); if (n in 100..300) p = p.copy(line = n) }
         when (a) { "center" -> p = p.copy(align = Align.CENTER); "justify" -> p = p.copy(align = Align.JUSTIFY); "right" -> p = p.copy(align = if (attr(raw, "dir").lowercase() == "ltr") Align.RIGHT else Align.START); "left" -> p = p.copy(align = if (attr(raw, "dir").lowercase() == "rtl") Align.LEFT else Align.START); "start" -> p = p.copy(align = Align.START) }
         return p
     }
@@ -125,13 +126,30 @@ object Finder {
     class Found(val at: IntArray, val end: IntArray, val more: Boolean) { val size get() = at.size }
     private val NONE = Found(IntArray(0), IntArray(0), false)
     /** يبحث عن العبارة كما كُتبت بمسافاتها، لا عن كلمات متفرقة. */
-    fun find(text: String, query: String): Found {
+    /** [exact] الحروف كما كُتبت بهمزاتها وتشكيلها وحجمها، و[whole] كلمة كاملة لا جزء منها. [across] قد تبدأ الجملة في فقرة وتنتهي في التي بعدها. [max] حدّ ما يُعرض، والاستبدال بلا حد. */
+    fun find(text: String, query: String, exact: Boolean = false, whole: Boolean = false, across: Boolean = true, max: Int = MAX): Found {
+        if (exact) return literal(text, query, whole, max)
         val q = Arabic.key(query).trim(); if (q.isEmpty()) return NONE
         val f = Arabic.folded(text); val a = ArrayList<Int>(); val z = ArrayList<Int>(); var i = f.text.indexOf(q)
         while (i >= 0) {
-            if (a.size == MAX) return Found(a.toIntArray(), z.toIntArray(), true)
-            var e = f.map[i + q.length - 1] + 1; while (e < text.length && text[e] in '\u064B'..'\u065F') e++
+            var e = f.map[i + q.length - 1] + 1; while (e < text.length && marks(text[e])) e++
+            if (whole && !apart(text, f.map[i], e) || !across && ' ' in q && text.indexOf('\n', f.map[i]).let { it in 0 until e }) { i = f.text.indexOf(q, i + 1); continue }
+            if (a.size >= max) return Found(a.toIntArray(), z.toIntArray(), true)
             a += f.map[i]; z += e; i = f.text.indexOf(q, i + q.length)
+        }
+        return Found(a.toIntArray(), z.toIntArray(), false)
+    }
+    private fun marks(c: Char) = c in '\u064B'..'\u065F' || c == '\u0670' || c == '\u0640'
+    private fun letter(t: String, i: Int) = i in t.indices && (Character.isLetterOrDigit(if (t[i].isLowSurrogate() && i > 0) t.codePointAt(i - 1) else t.codePointAt(i)) || marks(t[i]))
+    private fun apart(t: String, a: Int, z: Int) = !(letter(t, a - 1) && letter(t, a)) && !(letter(t, z) && letter(t, z - 1))
+    private fun literal(text: String, q: String, whole: Boolean, max: Int): Found {
+        if (q.isBlank()) return NONE; val a = ArrayList<Int>(); val z = ArrayList<Int>(); var i = text.indexOf(q)
+        while (i >= 0) {
+            val e = i + q.length
+            // التشكيل بعد آخر حرف يعني كلمة أخرى مكتوبة بغير ما طُلب
+            if (e < text.length && marks(text[e]) || whole && !apart(text, i, e)) { i = text.indexOf(q, i + 1); continue }
+            if (a.size >= max) return Found(a.toIntArray(), z.toIntArray(), true)
+            a += i; z += e; i = text.indexOf(q, e)
         }
         return Found(a.toIntArray(), z.toIntArray(), false)
     }

@@ -31,6 +31,7 @@ import ly.emad.matn.editor.EditorSource
 import ly.emad.matn.model.Document
 import ly.emad.matn.model.DocumentChange
 import ly.emad.matn.model.Finder
+import ly.emad.matn.model.Fmt
 import ly.emad.matn.model.SaveState
 import java.io.File
 import javax.inject.Inject
@@ -44,16 +45,18 @@ sealed interface EditState {
 }
 
 /** البحث داخل المستند: [at] رقم النتيجة الحالية من صفر، أو -1. */
-data class FindState(val query: String, val count: Int = 0, val at: Int = -1, val more: Boolean = false, val searched: Boolean = false)
+data class FindState(val query: String, val count: Int = 0, val at: Int = -1, val more: Boolean = false, val searched: Boolean = false,
+    /** مطابقة الحروف كما كُتبت، وكلمة كاملة، وصف الاستبدال مفتوح، وآخر عدد استُبدل. */
+    val exact: Boolean = false, val whole: Boolean = false, val replacing: Boolean = false, val replaced: Int = 0)
 
-@HiltViewModel class EditorViewModel @Inject constructor(saved: SavedStateHandle, private val repo: DocumentRepository, private val closing: Closing, private val messages: Messages, val prefs: Prefs, @AppScope private val app: CoroutineScope) : ViewModel() {
+@HiltViewModel class EditorViewModel @Inject constructor(saved: SavedStateHandle, val repo: DocumentRepository, private val closing: Closing, private val messages: Messages, val prefs: Prefs, @AppScope private val app: CoroutineScope) : ViewModel() {
     private val route = saved.toRoute<EditRoute>(); val id = route.id
     private val _state = MutableStateFlow<EditState>(EditState.Loading); val state: StateFlow<EditState> = _state
     val document: StateFlow<Document?> = repo.watch(id).catch { emit(null) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val _counts = MutableStateFlow(EditorEngine.Counts(0, 0)); val counts: StateFlow<EditorEngine.Counts> = _counts
     private var engine: EditorEngine? = null; private var written = 0L; private var create = false; private var counting: Job? = null
 
-    private val saver = AutoSaver<DocumentChange>(app, SystemClock::elapsedRealtime, { engine?.changes(id, written, create) }, { try { repo.save(it) } catch (x: Exception) { repo.note(x); throw x } }, { written = it.revision; create = false; engine?.saved(it.revision) }, DocumentRepository::reason)
+    private val saver = AutoSaver<DocumentChange>(app, SystemClock::elapsedRealtime, { engine?.changes(id, written, create) }, { try { repo.save(it) } catch (x: Exception) { repo.note(x); throw x } }, { written = it.revision; create = false; engine?.saved(it) }, DocumentRepository::reason)
     val saving: StateFlow<SaveState> = saver.state
 
     init { open() }
@@ -67,9 +70,11 @@ data class FindState(val query: String, val count: Int = 0, val at: Int = -1, va
             val source = withContext(Dispatchers.Default) { EditorSource(c?.blocks ?: emptyList(), repo::newBlockId) }
             // حالة Compose داخل المحرك لا تُنشأ إلا في خيط الشاشة: غير ذلك يفشل فتح المستند أحيانًا
             val e = EditorEngine(source, repo::newBlockId, prefs.arabic); e.openKeyboard = c == null; create = c == null; written = if (c == null) 0 else e.revision
-            c?.document?.cursor?.let { e.select(it) }
+            e.trailFrom(c?.trail ?: 1); c?.document?.cursor?.let { e.select(it) }
             e.onEdit = ::edited; e.onFind = ::openFind; e.onLimit = { messages.show(R.string.limit_reached) }
             engine = e; _counts.value = e.counts(); closing.opened(id, ::flush); _state.value = EditState.Ready(e)
+            // التراجع يعود إلى ما قبل إغلاق المستند. يُقرأ بعد ظهور المستند، فلا يؤخر فتحه
+            if (c != null && c.trail > 1) try { val l = repo.steps(id, c.trail); if (engine === e) e.remember(l) } catch (x: CancellationException) { throw x } catch (x: Exception) { repo.note(x) }
         } catch (x: CancellationException) { throw x } catch (x: Exception) { repo.note(x); _state.value = EditState.Broken(DocumentRepository.code(x)) }
     } }
     private fun edited() {
@@ -80,20 +85,48 @@ data class FindState(val query: String, val count: Int = 0, val at: Int = -1, va
 
     private val _find = MutableStateFlow<FindState?>(null); val find: StateFlow<FindState?> = _find
     private var finding: Job? = null; private var from = 0
-    fun openFind() { val e = engine ?: return; if (_find.value != null) return; from = e.selectionStart; val picked = if (e.hasSelection && e.selectionEnd - e.selectionStart <= 60) e.text.substring(e.selectionStart, e.selectionEnd).takeIf { '\n' !in it } else null; _find.value = FindState(picked ?: ""); if (picked != null) search(picked, 0) }
+    fun openFind() { val e = engine ?: return; if (_find.value != null) return; from = e.selectionStart; val picked = if (e.hasSelection && e.selectionEnd - e.selectionStart <= 60) e.text.substring(e.selectionStart, e.selectionEnd).takeIf { '\n' !in it } else null; _find.value = FindState(picked ?: "", exact = how.exact, whole = how.whole); if (picked != null) search(picked, 0) }
+    private var how = FindState("")
+    /** يغيّر طريقة البحث، وتبقى كما اختيرت ما دام المستند مفتوحًا. */
+    fun findHow(exact: Boolean? = null, whole: Boolean? = null, replacing: Boolean? = null) { val s = _find.value ?: return; val n = s.copy(exact = exact ?: s.exact, whole = whole ?: s.whole, replacing = replacing ?: s.replacing, replaced = 0); how = n; _find.value = n; from = engine?.found?.let { f -> f.at.getOrNull(engine!!.foundAt) } ?: from; search(n.query, 0) }
     /** البحث على نسخة من النص خارج خيط الشاشة. إن تغيّر النص أثناءه أُعيد. */
     fun search(q: String, wait: Long = 150, keep: Boolean = false) {
-        _find.value = (_find.value ?: return).copy(query = q); finding?.cancel()
+        val s = _find.value ?: return; _find.value = s.copy(query = q, replaced = if (q == s.query) s.replaced else 0); finding?.cancel()
         finding = viewModelScope.launch {
             delay(wait); val e = engine ?: return@launch
             while (true) {
-                val rev = e.revision; val t = e.text.toString(); val f = withContext(Dispatchers.Default) { Finder.find(t, q) }; if (e.revision != rev) continue
+                val rev = e.revision; val t = e.text.toString(); val f = withContext(Dispatchers.Default) { Finder.find(t, q, s.exact, s.whole, across = !s.replacing) }; if (e.revision != rev) continue
                 val start = if (keep) e.selectionStart else from; val at = if (f.size == 0) -1 else f.at.indexOfFirst { it >= start }.let { if (it < 0) 0 else it }
-                if (keep) e.markFound(f, at) else e.showFound(f, at); _find.value = FindState(q, f.size, at, f.more, q.isNotBlank()); break
+                if (keep) e.markFound(f, at) else e.showFound(f, at); _find.value = _find.value?.copy(query = q, count = f.size, at = at, more = f.more, searched = q.isNotBlank()); break
             }
         }
     }
     fun step(by: Int) { val e = engine ?: return; val f = e.found ?: return; if (f.size == 0) return; val at = ((e.foundAt + by) % f.size + f.size) % f.size; from = f.at[at]; e.showFound(f, at); _find.value = _find.value?.copy(at = at) }
+    /** يستبدل النتيجة الحالية وينتقل إلى التي بعدها. ما وُضع الآن لا يُبحث فيه. */
+    fun replaceOne(with: String) { val e = engine ?: return; val f = e.found ?: return; val at = e.foundAt; val s = _find.value ?: return; if (at !in 0 until f.size) return; val was = e.text.length; val n = e.replace(f, with, s.query, at)
+        if (n < 0) { messages.show(R.string.limit_reached); return }
+        if (n == 0) { step(1); return }; from = f.end[at] + e.text.length - was; _find.value = _find.value?.copy(replaced = s.replaced + n); search(s.query, 0) }
+    /** يستبدل كل النتائج في المستند، ولو زادت عما يُعرض. خطوة تراجع واحدة. */
+    fun replaceAll(with: String) { val s = _find.value ?: return; if (s.query.isBlank()) return; finding?.cancel(); finding = viewModelScope.launch {
+        val e = engine ?: return@launch
+        while (true) { val rev = e.revision; val t = e.text.toString(); val f = withContext(Dispatchers.Default) { Finder.find(t, s.query, s.exact, s.whole, across = false, max = Int.MAX_VALUE) }; if (e.revision != rev) continue
+            val n = e.replace(f, with, s.query); if (n < 0) messages.show(R.string.limit_reached) else { _find.value = _find.value?.copy(replaced = n); messages.show(if (n == 0) R.string.replaced_none else R.string.replaced_all) }; from = e.selectionStart; search(s.query, 0, keep = true); break } } }
+
+    // ــ نسخ التنسيق ــ
+    /** التنسيق المنسوخ، ما دام المستخدم يطبّقه. */
+    private val _brush = MutableStateFlow<Fmt?>(null); val brush: StateFlow<Fmt?> = _brush
+    fun copyFormat() { val e = engine ?: return; _brush.value = e.formatHere() }
+    fun applyFormat() { val f = _brush.value ?: return; if (engine?.paint(f) == false) messages.show(R.string.brush_no_word) }
+    fun endBrush() { _brush.value = null }
+
+    // ــ سجل التغييرات ــ
+    /** يعيد المستند كما كان بعد هذا الصف. الرجوع نفسه خطوة في السجل ويمكن التراجع عنها. */
+    fun restoreTo(seq: Long, done: () -> Unit) { val e = engine ?: return; viewModelScope.launch {
+        try { if (!flush()) { messages.show(R.string.save_failed); return@launch }; val rev = e.revision; val r = repo.back(id, seq)
+            if (r == null || e.revision != rev) { messages.show(R.string.trail_cannot); return@launch }
+            done(); messages.show(if (e.restore(r, seq)) R.string.trail_restored else R.string.trail_same)
+        } catch (x: CancellationException) { throw x } catch (x: Exception) { repo.note(x); messages.show(R.string.action_failed) } } }
+
     /** النتيجة الحالية تبقى محددة بعد إغلاق البحث، فتُنسّق أو يُكتب فوقها مباشرة. */
     fun closeFind() { finding?.cancel(); _find.value = null; val e = engine ?: return; val f = e.found; val at = e.foundAt; e.showFound(null); if (f != null && at in 0 until f.size) e.select(f.at[at], f.end[at]) }
     /** كم مستندًا يستعمل هذا الخط، بعد حفظ ما كُتب الآن. */

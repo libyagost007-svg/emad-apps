@@ -35,6 +35,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -139,14 +140,14 @@ enum class Panel { FONT, COLOUR, PARA }
 }
 
 /** اللوحة تحل محل لوحة المفاتيح ولا تغطي المستند، فيُرى التغيير فيه مباشرة. [max] أعلى ارتفاع، وما زاد يُمرَّر داخلها. */
-@Composable fun PanelView(e: EditorEngine, panel: Panel, two: Boolean, max: Dp, prefs: Prefs, fonts: (FontTab) -> Unit) {
+@Composable fun PanelView(e: EditorEngine, panel: Panel, two: Boolean, max: Dp, prefs: Prefs, brush: () -> Unit, fonts: (FontTab) -> Unit) {
     val now by remember(e) { derivedStateOf { e.version.intValue; e.current() } }; val name = stringResource(when (panel) { Panel.FONT -> R.string.font; Panel.COLOUR -> R.string.colour; Panel.PARA -> R.string.para })
     Column(Modifier.fillMaxWidth().heightIn(max = max).background(tones.back).semantics { paneTitle = name }) { Rule()
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, top = if (gap < 8.dp) 4.dp else 8.dp, bottom = if (gap < 8.dp) 4.dp else 10.dp), Arrangement.spacedBy(gap)) {
             when (panel) {
-                Panel.FONT -> { Pair(two, { Faces(e, now, prefs, fonts) }, { Sizes(e, now) }); Pair(two, { Letters(e, now) }, { Clear(e) }, true) }
+                Panel.FONT -> { Pair(two, { Faces(e, now, prefs, fonts) }, { Sizes(e, now) }); Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(3f)) { Letters(e, now) }; Tool(Icons.brush, R.string.copy_format, Modifier.weight(1.7f), brush); Tool(Icons.clear, R.string.clear_format, Modifier.weight(1.7f)) { e.clearFormat() } } }
                 Panel.COLOUR -> Pair(two, { Inks(e, now) }, { Marks(e, now) })
-                Panel.PARA -> { Pair(two, { Looks(e, now) }, { Aligns(e, now) }); Pair(two, { Pair(true, { Lists(e, now) }, { Indents(e, now) }) }, { Directions(e, now) }) }
+                Panel.PARA -> { Pair(two, { Looks(e, now) }, { Aligns(e, now) }); Pair(two, { Pair(true, { Lists(e, now) }, { Indents(e, now) }) }, { Spacing(e, now) }); Directions(e, now) }
             }
         }
     }
@@ -189,7 +190,22 @@ private val SIZES = listOf(10, 12, 14, 16, 18, 22, 28, 36)
     Toggle(R.string.italic, now.italic, false, true, Modifier.weight(1f), TextStyle(fontStyle = FontStyle.Italic)) { e.italic(it) }
     Toggle(R.string.underline, now.underline, false, true, Modifier.weight(1f), TextStyle(textDecoration = TextDecoration.Underline)) { e.underline(it) }
 }
-@Composable private fun Clear(e: EditorEngine) = Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button) { e.clearFormat() }.padding(horizontal = 8.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { Icon(Icons.clear, null, Modifier.size(20.dp), tones.primary); Label(stringResource(R.string.clear_format), tones.ink, Type.small) }
+@Composable private fun Tool(icon: ImageVector, text: Int, modifier: Modifier, click: () -> Unit) = Column(modifier.heightIn(min = 54.dp).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = click).padding(vertical = 4.dp), Arrangement.Center, Alignment.CenterHorizontally) { Box(Modifier.height(24.dp), Alignment.Center) { Icon(icon, null, Modifier.size(20.dp), tones.primary) }; Label(stringResource(text), tones.ink, Type.tiny) }
+/** السطور متساوية مع كل رقم. «تلقائي» كما كان: كل سطر بارتفاع حروفه. */
+@Composable private fun Spacing(e: EditorEngine, now: Current) = Group(R.string.line_spacing) { Picks(ly.emad.matn.model.ParaStyle.LINES.map { n -> Pick(now.sameLine && now.style.line == n, if (n == 0) stringResource(R.string.dir_auto) else String.format(java.util.Locale.US, "%.2f", n / 100f).trimEnd('0').trimEnd('.')) { e.paragraph { it.copy(line = n) } } }) }
+
+/** التنسيق المنسوخ وزراه، فوق شريط الأدوات ما دام المستخدم يطبّقه على كلمات. */
+@Composable fun BrushStrip(f: ly.emad.matn.model.Fmt, apply: () -> Unit, end: () -> Unit) { val c = LocalContext.current; val dark = tones.dark; val name = stringResource(R.string.copy_format)
+    Column(Modifier.semantics { paneTitle = name }) { Rule()
+        Row(Modifier.fillMaxWidth().background(tones.soft).padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            val face = remember(f) { FontFamily(FontFiles.face(c, f.face ?: Face.AMIRI, f.bold)) }; val sample = stringResource(R.string.glyph)
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(f.mark?.let { Color(if (dark) it.dark else it.light) } ?: tones.surface).clearAndSetSemantics { }, Alignment.Center) { CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 1f)) { Text(sample, Modifier.wrapContentHeight(unbounded = true), color = f.ink?.let { Color(if (dark) it.dark else it.light) } ?: tones.ink, style = TextStyle(fontFamily = face, fontSize = f.size.coerceIn(13, 26).sp, fontStyle = if (f.italic) FontStyle.Italic else FontStyle.Normal, textDecoration = if (f.underline) TextDecoration.Underline else TextDecoration.None), maxLines = 1, overflow = TextOverflow.Visible) } }
+            Text(stringResource(R.string.brush_hint), Modifier.weight(1f), color = tones.ink, style = Type.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Small(stringResource(R.string.brush_apply), true, true, apply); Small(stringResource(R.string.brush_end), false, true, end)
+        }
+    }
+}
+@Composable private fun Small(text: String, main: Boolean, enabled: Boolean, click: () -> Unit) = Box(Modifier.heightIn(min = 48.dp).widthIn(min = 56.dp).clip(RoundedCornerShape(14.dp)).then(if (main) Modifier.background(if (enabled) tones.primary else tones.line) else Modifier.background(tones.surface).border(1.dp, tones.line, RoundedCornerShape(14.dp))).clickable(enabled, role = Role.Button, onClick = click).padding(horizontal = 12.dp), Alignment.Center) { Label(text, if (!enabled) tones.mute else if (main) tones.onPrimary else tones.ink, Type.small.copy(fontWeight = FontWeight.Bold)) }
 
 /** أربعة ألوان في الصف حتى يبقى كل زر بعرض الإصبع على أصغر هاتف. */
 @Composable private fun Dots(items: List<Triple<Color?, Int, Boolean>>, pick: (Int) -> Unit) = Column(Modifier.fillMaxWidth().selectableGroup()) { val across = if (items.size > 6) 4 else items.size
@@ -218,7 +234,7 @@ private val SIZES = listOf(10, 12, 14, 16, 18, 22, 28, 36)
 @Composable private fun Directions(e: EditorEngine, now: Current) = Group(R.string.direction) { Picks(listOf(Direction.AUTO to R.string.dir_auto, Direction.RTL to R.string.dir_rtl, Direction.LTR to R.string.dir_ltr).map { (d, t) -> Pick(now.sameDirection && now.style.direction == d, stringResource(t)) { e.paragraph { it.copy(direction = d) } } }) }
 
 /** شريط البحث داخل المستند، مكان شريط الأدوات. */
-@Composable fun FindBar(s: FindState, search: (String) -> Unit, step: (Int) -> Unit, close: () -> Unit) = Column { Rule()
+@Composable fun FindBar(s: FindState, slim: Boolean, search: (String) -> Unit, step: (Int) -> Unit, how: (Boolean?, Boolean?, Boolean?) -> Unit, one: (String) -> Unit, all: (String) -> Unit, close: () -> Unit) = Column { Rule()
     val focus = remember { FocusRequester() }; var v by remember { mutableStateOf(TextFieldValue(s.query, TextRange(0, s.query.length))) }
     Row(Modifier.fillMaxWidth().background(tones.surface).padding(start = 12.dp, end = 4.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).background(tones.back).border(1.dp, tones.line, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
@@ -231,13 +247,29 @@ private val SIZES = listOf(10, 12, 14, 16, 18, 22, 28, 36)
             if (s.searched) Text(if (s.count == 0) stringResource(R.string.find_none) else stringResource(R.string.find_of, Format.number(s.at + 1), Format.number(s.count) + if (s.more) "+" else ""), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = if (s.count == 0) tones.error else tones.mute, style = Type.tiny, maxLines = 1)
         }
         IconBtn(Icons.up, stringResource(R.string.find_prev), if (s.count > 0) tones.ink else tones.line, enabled = s.count > 0) { step(-1) }; IconBtn(Icons.down, stringResource(R.string.find_next), if (s.count > 0) tones.ink else tones.line, enabled = s.count > 0) { step(1) }; IconBtn(Icons.close, stringResource(R.string.find_close), tones.ink, click = close)
+        if (slim) IconBtn(Icons.swap, stringResource(R.string.replace), if (s.replacing) tones.primary else tones.ink) { how(null, null, !s.replacing) }
+    }
+    if (!slim) Row(Modifier.fillMaxWidth().background(tones.surface).padding(start = 12.dp, end = 12.dp, bottom = 5.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        Chip(stringResource(R.string.replace), s.replacing, Modifier.weight(1f)) { how(null, null, !s.replacing) }; Chip(stringResource(R.string.find_whole), s.whole, Modifier.weight(1f)) { how(null, !s.whole, null) }; Chip(stringResource(R.string.find_exact), s.exact, Modifier.weight(1f)) { how(!s.exact, null, null) }
+    }
+    if (s.replacing) { var with by rememberSaveable { mutableStateOf("") }; val hint = stringResource(R.string.replace_hint)
+        Row(Modifier.fillMaxWidth().background(tones.surface).padding(start = 12.dp, end = 12.dp, bottom = 6.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).background(tones.back).border(1.dp, tones.line, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp), Alignment.CenterStart) {
+                if (with.isEmpty()) Text(hint, Modifier.clearAndSetSemantics { }, color = tones.mute, style = Type.small, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicTextField(with, { if (it.length <= 500) with = it.replace('\n', ' ') }, Modifier.fillMaxWidth().semantics { contentDescription = hint }, textStyle = Type.body.copy(color = tones.ink, textDirection = TextDirection.Content, textAlign = TextAlign.Start), singleLine = true, cursorBrush = SolidColor(tones.primary), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { one(with) }))
+            }
+            Small(stringResource(R.string.replace_one), true, s.count > 0) { one(with) }; Small(stringResource(R.string.replace_all), false, s.count > 0) { all(with) }
+        }
+        if (s.replaced > 0) Text(Format.plural(LocalContext.current, R.plurals.replaced_places, s.replaced), Modifier.fillMaxWidth().background(tones.surface).padding(start = 16.dp, end = 16.dp, bottom = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }, color = tones.ok, style = Type.small)
     }
     LaunchedEffect(Unit) { focus.requestFocus() }
 }
 
+@Composable private fun Chip(text: String, on: Boolean, modifier: Modifier, click: () -> Unit) = Box(modifier.heightIn(min = 48.dp).padding(vertical = 5.dp).clip(RoundedCornerShape(12.dp)).background(if (on) tones.primary else tones.back).border(1.dp, if (on) tones.primary else tones.line, RoundedCornerShape(12.dp)).toggleable(on, role = Role.Checkbox) { click() }.padding(horizontal = 6.dp, vertical = 8.dp), Alignment.Center) { Label(text, if (on) tones.onPrimary else tones.ink, Type.small) }
+
 /** ما يخص المستند كله. */
-@Composable fun OptionsSheet(doc: Document?, close: () -> Unit, name: () -> Unit, favorite: (Boolean) -> Unit, share: () -> Unit, copy: () -> Unit, delete: () -> Unit) = Sheet(close) {
+@Composable fun OptionsSheet(doc: Document?, close: () -> Unit, name: () -> Unit, favorite: (Boolean) -> Unit, share: () -> Unit, copy: () -> Unit, trail: () -> Unit, delete: () -> Unit) = Sheet(close) {
     val on = doc?.favorite == true; fun go(f: () -> Unit) { close(); f() }
     SheetTitle(stringResource(R.string.more)); SheetRow(Icons.pen, stringResource(R.string.rename)) { go(name) }; SheetRow(if (on) Icons.starFull else Icons.star, stringResource(if (on) R.string.fav_remove else R.string.fav_add)) { go { favorite(!on) } }
-    SheetRow(Icons.share, stringResource(R.string.share)) { go(share) }; SheetRow(Icons.copy, stringResource(R.string.duplicate)) { go(copy) }; SheetRow(Icons.trash, stringResource(R.string.delete), danger = true) { go(delete) }
+    SheetRow(Icons.share, stringResource(R.string.share)) { go(share) }; SheetRow(Icons.copy, stringResource(R.string.duplicate)) { go(copy) }; SheetRow(Icons.history, stringResource(R.string.trail)) { go(trail) }; SheetRow(Icons.trash, stringResource(R.string.delete), danger = true) { go(delete) }
 }
