@@ -55,7 +55,10 @@ if any(re.search("(?i)restricted",w) for w in words(l)) or not press("(?i)use .*
     for _ in range(4):
         if ".Listen" in front(): break
         sh("input keyevent 4"); time.sleep(1.3)
-    ok("back on our page",".Listen" in front()); time.sleep(1); print("   our help:",words(page())[:12]); shot("help"); ok("the app's page of the phone",press("معلومات التطبيق") and "settings" in front().lower()); ok("the three dots",press("(?i)more options")); print("   menu:",words(page())[:8]); shot("menu"); ok("allow restricted settings",press("(?i)allow restricted settings")); time.sleep(1.5); shot("allowed"); print("   restricted now:",sh(f"appops get {P} ACCESS_RESTRICTED_SETTINGS").strip())
+    ok("back on our page",".Listen" in front()); time.sleep(1); print("   our help:",words(page())[:12]); shot("help"); ok("the app's page of the phone",press("معلومات التطبيق") and "settings" in front().lower()); dots=press("(?i)more options")
+    if not dots: # a slow phone draws that page before it knows what stands in its menu: opened once more, as he would
+        sh("input keyevent 4"); time.sleep(2); press("معلومات التطبيق"); time.sleep(3); dots=press("(?i)more options")
+    ok("the three dots",dots); print("   menu:",words(page())[:8]); shot("menu"); ok("allow restricted settings",press("(?i)allow restricted settings")); time.sleep(1.5); shot("allowed"); print("   restricted now:",sh(f"appops get {P} ACCESS_RESTRICTED_SETTINGS").strip())
     for _ in range(4):
         if ".Listen" in front(): break
         sh("input keyevent 4"); time.sleep(1.3)

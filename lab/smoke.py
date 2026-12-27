@@ -64,9 +64,8 @@ def translate():
     sh("'"+";".join(f"input motionevent {'DOWN' if k==0 else 'MOVE'} {v} {y+h//4+k//3}" for k,v in enumerate(X))+f";input motionevent UP {X[-1]} {y+h//4+3}'"); time.sleep(5); press("ترجمة"); ok("translated inside the shrunk file",seen(["الخميس","شحن"],45)); sh("input keyevent 4"); time.sleep(1); sh("input keyevent 4"); time.sleep(1)
 def byhand():
     import glob
-    f=sorted(glob.glob("app/src/androidTest/assets/pen/02-*.jpg"))[0]; adb(f"push {f} /sdcard/Pictures/qabas-hand.jpg"); sh("content call --method scan_volume --uri content://media --arg external_primary"); time.sleep(3)
-    i=re.findall(r"_id=(\d+)",sh("content query --uri content://media/external/images/media --projection _id:_display_name")); print("   pictures:",i[-3:]); u=f"content://media/external/images/media/{i[-1] if i else 0}"
-    sh(f"am start -n {P}/.Ask -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM {u} --grant-read-uri-permission"); until(up,20); time.sleep(6); shot("hand-picture"); press("النص كله"); n=f.split("-")[-1][:-4]; ok("handwriting read by the shrunk file",seen(["بخطّ اليد",n],30)); sh("input keyevent 4"); time.sleep(1)
+    f=sorted(glob.glob("app/src/androidTest/assets/pen/02-*.jpg"))[0]; adb(f"push {f} /data/local/tmp/qabas-hand.jpg"); sh("chmod 644 /data/local/tmp/qabas-hand.jpg")
+    print("  ",subprocess.run(f"adb shell am start -n {P}/.Ask -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM file:///data/local/tmp/qabas-hand.jpg",shell=True,capture_output=True,text=True).stderr[:300]); until(up,20); time.sleep(6); shot("hand-picture"); press("النص كله"); n=f.split("-")[-1][:-4]; ok("handwriting read by the shrunk file",seen(["بخطّ اليد",n],30)); sh("input keyevent 4"); time.sleep(1)
 translate(); byhand()
 restart(); copy("after a restart")
 adb("root"); time.sleep(3); adb("wait-for-device"); pid=sh(f"pidof {P}").strip(); sh(f"kill -9 {pid}"); time.sleep(3); copy("after being killed")
