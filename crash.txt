@@ -1,0 +1,21 @@
+12-27 14:35:05.533  4144  4144 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 14:35:05.539  4144  4144 I AndroidRuntime: Using default boot image
+12-27 14:35:05.539  4144  4144 I AndroidRuntime: Leaving lock profiling enabled
+12-27 14:35:05.839  4144  4144 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-27 14:35:20.887   295   295 I lowmemorykiller: lmkd data connection established
+12-27 14:35:20.922   295   295 I lowmemorykiller: Wakeup counter is reset from 0 to 0
+12-27 14:35:20.922   295   295 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-27 14:35:20.922   295   295 I lowmemorykiller: Properties reinitilized
+12-27 14:35:20.925  4853  4853 I lowmemorykiller: lmkd updated properties successfully
+12-27 14:35:20.925   295   295 I lowmemorykiller: lmkd data connection dropped
+12-27 14:35:20.925   295   295 I lowmemorykiller: closing lmkd data connection
+12-27 14:35:27.541   295   295 I lowmemorykiller: lmkd data connection established
+12-27 14:35:27.568   295   295 I lowmemorykiller: Wakeup counter is reset from 0 to 0
+12-27 14:35:27.568   295   295 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-27 14:35:27.568   295   295 I lowmemorykiller: Properties reinitilized
+12-27 14:35:27.568  5012  5012 I lowmemorykiller: lmkd updated properties successfully
+12-27 14:35:27.568   295   295 I lowmemorykiller: lmkd data connection dropped
+12-27 14:35:27.568   295   295 I lowmemorykiller: closing lmkd data connection
+12-27 14:36:02.642   295   295 W lowmemorykiller: Failed to open /proc/2502/oom_score_adj; errno=2: process 2502 might have been killed
+12-27 14:36:02.644   295   295 W lowmemorykiller: Failed to open /proc/2502/oom_score_adj; errno=2: process 2502 might have been killed
+12-27 14:37:05.741  4144  4144 I AndroidRuntime: VM exiting with result code 0.

@@ -1,0 +1,52 @@
+VIEW on the screen, points of blue, red, green: [3543, 1897, 2009]
+time i_onTheScreen 9.1 s
+VIEW dark mode recolours part of a word, layouts 0
+time h_darkModeRecoloursPartOfAWord 0.5 s
+VIEW dots left in the old colour: 0 of 196 []
+time j_noDotStaysBehind 7.1 s
+time z_sheet 0.2 s
+VIEW slant lateef moved: 0, left 735.1172 then 735.1172
+VIEW slant almarai moved: 0, left 625.22266 then 625.22266
+VIEW slant vibes moved: 0, left 700.2539 then 700.2539
+VIEW slanted words against a slanted picture of them, % off: 49 cases, middle 0.05, mean 0.06, worst 0.20, over 12.0: 0 · vibes 0.2, handjet 0.1, noto-nastaliq-urdu 0.1, beiruti 0.1, amiri 0.1, amiri-quran 0.1, blaka-hollow 0.1, ruwudu 0.1, cairo 0.1, mada 0.1, vazirmatn 0.1, tajawal 0.1, fustat 0.1, noto-sans-arabic 0.1
+time d_slantKeepsLettersJoined 1.8 s
+VIEW random colours over a mixed paragraph, % of ink moved: 15 cases, middle 0.92, mean 0.98, worst 1.49, over 1.0: 4 · amiri CENTER 1.5, ruqaa START 1.4, amiri JUSTIFY 1.3, cairo JUSTIFY 1.0, amiri START 1.0, noto-nastaliq-urdu CENTER 0.9, ruqaa JUSTIFY 0.9, ruqaa CENTER 0.9, gulzar START 0.9, cairo START 0.9, noto-nastaliq-urdu START 0.9, cairo CENTER 0.9, gulzar CENTER 0.8, gulzar JUSTIFY 0.8
+VIEW colours asked for 90, not seen 0
+time g_randomColoursMoveNothing 6.9 s
+VIEW half a word in colour (ink), % of ink moved: 112 cases, middle 0.00, mean 0.00, worst 0.00, over 1.0: 0 · amiri 0.0, noto-naskh-arabic 0.0, scheherazade-new 0.0, markazi 0.0, mirza 0.0, harmattan 0.0, lateef 0.0, alkalami 0.0, ruwudu 0.0, parastoo 0.0, katibeh 0.0, amiri-quran 0.0, plex 0.0, cairo 0.0
+VIEW half a word in colour (line), % of ink moved: 112 cases, middle 0.00, mean 0.00, worst 0.00, over 1.0: 0 · amiri 0.0, noto-naskh-arabic 0.0, scheherazade-new 0.0, markazi 0.0, mirza 0.0, harmattan 0.0, lateef 0.0, alkalami 0.0, ruwudu 0.0, parastoo 0.0, katibeh 0.0, amiri-quran 0.0, plex 0.0, cairo 0.0
+time a_colourLeavesTheLettersAlone 73.2 s
+VIEW width against size, % off: 112 cases, middle 0.06, mean 0.06, worst 0.09, over 0.5: 0 · amiri 0.1, lateef 0.1, blaka 0.1, blaka-hollow 0.1, amiri-quran 0.1, badeen-display 0.1, harmattan 0.1, rubik 0.1, katibeh 0.1, vazirmatn 0.1, estedad 0.1, allura 0.1, shadows-into-light 0.1, bebas-neue 0.1
+VIEW edges against a finer drawing, % off, as shown now: 112 cases, middle 4.31, mean 3.37, worst 11.14, over 12.0: 0 · sacramento 11.1, parisienne 10.9, allura 10.7, great-vibes 9.6, dancing-script 9.4, cinzel 8.0, shadows-into-light 7.9, cormorant-garamond 7.8, quicksand 7.8, caveat 7.6, old-standard-tt 7.4, bodoni-moda 7.2, eb-garamond 7.1, raleway 6.9
+VIEW the same with no hinting: 112 cases, middle 4.31, mean 3.37, worst 11.14, over 12.0: 0 · sacramento 11.1, parisienne 10.9, allura 10.7, great-vibes 9.6, dancing-script 9.4, cinzel 8.0, shadows-into-light 7.9, cormorant-garamond 7.8, quicksand 7.8, caveat 7.6, old-standard-tt 7.4, bodoni-moda 7.2, eb-garamond 7.1, raleway 6.9
+time b_sizesAndEdges 5.5 s
+VIEW line under amiri+tinos is 2 thick, its font asks for 2.34375
+VIEW line under amiri+arimo is 4 thick, its font asks for 3.515625
+VIEW line under amiri+roboto is 2 thick, its font asks for 2.34375
+VIEW line under amiri+lora is 2 thick, its font asks for 2.4
+VIEW line under cairo+tinos is 2 thick, its font asks for 2.34375
+VIEW line under cairo+arimo is 4 thick, its font asks for 3.515625
+VIEW line under cairo+roboto is 2 thick, its font asks for 2.34375
+VIEW line under cairo+lora is 2 thick, its font asks for 2.4
+VIEW line under plex+tinos is 3 thick, its font asks for 2.34375
+VIEW line under plex+arimo is 4 thick, its font asks for 3.515625
+VIEW line under plex+roboto is 3 thick, its font asks for 2.34375
+VIEW line under plex+lora is 3 thick, its font asks for 2.4
+VIEW line under markazi+tinos is 2 thick, its font asks for 2.34375
+VIEW line under markazi+arimo is 4 thick, its font asks for 3.515625
+VIEW line under markazi+roboto is 2 thick, its font asks for 2.34375
+VIEW line under markazi+lora is 2 thick, its font asks for 2.4
+VIEW line under lateef+tinos is 2 thick, its font asks for 2.34375
+VIEW line under lateef+arimo is 4 thick, its font asks for 3.515625
+VIEW line under lateef+roboto is 2 thick, its font asks for 2.34375
+VIEW line under lateef+lora is 2 thick, its font asks for 2.4
+VIEW line under tajawal+tinos is 2 thick, its font asks for 2.34375
+VIEW line under tajawal+arimo is 4 thick, its font asks for 3.515625
+VIEW line under tajawal+roboto is 2 thick, its font asks for 2.34375
+VIEW line under tajawal+lora is 2 thick, its font asks for 2.4
+VIEW underline jump between two languages, px at 48: 24 cases, middle 0.00, mean 0.00, worst 0.00, over 1.0: 0 · amiri+tinos(1) 0.0, amiri+arimo(1) 0.0, amiri+roboto(1) 0.0, amiri+lora(1) 0.0, cairo+tinos(1) 0.0, cairo+arimo(1) 0.0, cairo+roboto(1) 0.0, cairo+lora(1) 0.0, plex+tinos(1) 0.0, plex+arimo(1) 0.0, plex+roboto(1) 0.0, plex+lora(1) 0.0, markazi+tinos(1) 0.0, markazi+arimo(1) 0.0
+time c_oneLineUnderTwoLanguages 0.3 s
+VIEW an unchanged line shown over itself, % off: 4 cases, middle 1.67, mean 1.52, worst 2.43, over 2.0: 1 · zoom 0.46 (max 13 of 255) 2.4, zoom 0.27 (max 11 of 255) 1.7, zoom 0.37 (max 9 of 255) 1.1, zoom 0.20 (max 4 of 255) 0.9
+time f_aLineOverItselfLooksTheSame 10.8 s
+VIEW line spacing with one word in another font, % spread: 448 cases, middle 0.00, mean 6.63, worst 125.00, over 15.0: 64 · tajawal+noto-nastaliq-urdu 125.0, tajawal+amiri-quran 116.7, tajawal+gulzar 85.4, tajawal+noto-sans-arabic 72.9, tajawal+lemonada 70.8, tajawal+scheherazade-new 68.8, tajawal+cairo 66.7, tajawal+noto-kufi-arabic 64.6, tajawal+changa 58.3, tajawal+ruqaa 58.3, plex+noto-nastaliq-urdu 54.2, plex+gulzar 52.8, tajawal+alkalami 50.0, tajawal+badeen-display 50.0
+time e_evenLines 0.4 s
