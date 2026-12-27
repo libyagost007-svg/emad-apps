@@ -255,6 +255,9 @@ public class MidadIME extends InputMethodService {
             boolean first = clipSeen < 0;
             clipSeen = Math.max(clipSeen, stamp);
             if (first && !notice && System.currentTimeMillis() - stamp > 120_000L) return;
+            // 3.1.14 round: after a restart the first look took the copy he had closed with × as a new copy, and the pill showed
+            // it again. A clip from before the pill was closed was taken in already: it stays in the clipboard, not in the pill
+            if (stamp > 0 && stamp <= ly.emad.midad.kb.ChipClosed.get(this)) return;
             ClipDescription desc = d.getDescription();
             if (desc != null && Build.VERSION.SDK_INT >= 33) {
                 PersistableBundle ex = desc.getExtras();

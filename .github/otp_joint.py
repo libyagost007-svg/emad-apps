@@ -769,6 +769,12 @@ def pill_now(st=None):
     return None
 
 
+def prc(ok, name):
+    """check() with what the pill looked at: the newest copy's and picture's times, the closed mark and the clock."""
+    st = kb.state()
+    return check(ok, name, "chip_seen %r | pic_last %r | show %r" % (st.get("chip_seen"), st.get("pic_last"), st.get("show")))
+
+
 def pill_gone(why, field="pic", wait=1.5):
     """After × or a use: nothing at all in the pill, now, after typing, and after the field opens again."""
     st = kb.wait_state(lambda s: pill_now(s) is None, 3)
@@ -777,12 +783,12 @@ def pill_gone(why, field="pic", wait=1.5):
     focus(field)
     time.sleep(wait)
     left = pill_now()
-    check(ok and left is None, "pill rule: %s: nothing older takes its place (%r)" % (why, left))
+    prc(ok and left is None, "pill rule: %s: nothing older takes its place (%r)" % (why, left))
 
 
 def close_pill(why):
     st = kb.wait_state(lambda s: s.xy("clip_close"), 3)
-    if not check(st, "pill rule: the pill's × (%s)" % why, repr(pill_now())):
+    if not prc(st, "pill rule: the pill's × (%s)" % why, repr(pill_now())):
         return False
     kb.tap(*st.xy("clip_close"))
     return True
@@ -799,10 +805,10 @@ def chip_close():
     # his recording: a copied text, then a screenshot; × on the screenshot
     copy_text("lima1pill")
     time.sleep(1.2)
-    check(screenshot(), "pill rule: a new screenshot")
+    prc(screenshot(), "pill rule: a new screenshot")
     focus("pic")
     st = kb.wait_state(lambda s: pill_now(s) == ("pic", "shot"), 8)
-    if check(st, "pill rule: the screenshot (newer than the text) is in the pill (%r)" % (pill_now(),)) and close_pill("screenshot"):
+    if prc(st, "pill rule: the screenshot (newer than the text) is in the pill (%r)" % (pill_now(),)) and close_pill("screenshot"):
         pill_gone("× on the screenshot: the text before it")
     # the keyboard restarts: still closed
     ui.sh("am force-stop " + MIDAD)
@@ -812,40 +818,45 @@ def chip_close():
     focus("pic")
     st = kb.wait_state(lambda s: s.get("bar_box"), 6)
     time.sleep(1.5)
-    check(st and pill_now() is None, "pill rule: after the keyboard restarts, the closed pill stays closed (%r)" % (pill_now(),))
+    prc(st and pill_now() is None, "pill rule: after the keyboard restarts, the closed pill stays closed (%r)" % (pill_now(),))
     # the other order: a screenshot, then a copied text; × on the text
+    host()
     screenshot()
     time.sleep(1.2)
     copy_text("mike2pill")
     focus("pic")
     st = kb.wait_state(lambda s: pill_now(s) == ("text", "mike2pill"), 6)
-    if check(st, "pill rule: the text (newer than the screenshot) is in the pill (%r)" % (pill_now(),)) and close_pill("text"):
+    if prc(st, "pill rule: the text (newer than the screenshot) is in the pill (%r)" % (pill_now(),)) and close_pill("text"):
         pill_gone("× on the text: the screenshot before it")
     # used, not closed: a screenshot then a text; the text is pasted
+    host()
     screenshot()
     time.sleep(1.2)
     copy_text("nova3pill")
     st = kb.wait_state(lambda s: pill_now(s) == ("text", "nova3pill"), 6)
-    if check(st, "pill rule: the newest text before it is used (%r)" % (pill_now(),)):
+    if prc(st, "pill rule: the newest text before it is used (%r)" % (pill_now(),)):
         p = pill_line(st, "clip_chip")
         kb.tap(p[1], p[2])
         time.sleep(0.6)
-        check(text("plain") == "nova3pill", "pill rule: a tap pastes it (%r)" % text("plain"))
+        prc(text("plain") == "nova3pill", "pill rule: a tap pastes it (%r)" % text("plain"))
         ui.sh("input keycombination 113 29; input keyevent 67")
         pill_gone("the text used: the screenshot before it", field="plain")
     # used: a text then a screenshot; the screenshot is sent
+    host()
     copy_text("oscar4pill")
     time.sleep(1.2)
     screenshot()
     focus("pic")
     st = kb.wait_state(lambda s: pill_now(s) == ("pic", "shot"), 8)
-    if check(st, "pill rule: the newest screenshot before it is used (%r)" % (pill_now(),)):
+    if prc(st, "pill rule: the newest screenshot before it is used (%r)" % (pill_now(),)):
         p = pill_line(st, "pic_chip")
         kb.tap(p[1], p[2])
-        check(kb.wait_state(lambda s: (s.get("pic_last") or "").startswith("sent s"), 6), "pill rule: a tap sends the screenshot",
+        prc(kb.wait_state(lambda s: (s.get("pic_last") or "").startswith("sent s"), 6), "pill rule: a tap sends the screenshot",
               repr(kb.state().get("pic_last")))
         pill_gone("the screenshot used: the text before it")
     # a copied picture, both orders
+    host()
+    b = ui.find("desc:copy_pic") or b
     if b is not None:
         copy_text("papa5pill")
         time.sleep(1.2)
@@ -853,23 +864,25 @@ def chip_close():
         ui.tap_xy((b.x1 + b.x2) // 2, (b.y1 + b.y2) // 2)
         focus("pic")
         st = kb.wait_state(lambda s: pill_now(s) == ("pic", "copied"), 8)
-        if check(st, "pill rule: the copied picture (newer than the text) is in the pill (%r)" % (pill_now(),)) and close_pill("copied picture"):
+        if prc(st, "pill rule: the copied picture (newer than the text) is in the pill (%r)" % (pill_now(),)) and close_pill("copied picture"):
             pill_gone("× on the copied picture: the text before it")
+        host()
         focus("plain")
         ui.tap_xy((b.x1 + b.x2) // 2, (b.y1 + b.y2) // 2)
         time.sleep(1.2)
         copy_text("quebec6pill")
         focus("pic")
         st = kb.wait_state(lambda s: pill_now(s) == ("text", "quebec6pill"), 6)
-        if check(st, "pill rule: the text (newer than the copied picture) is in the pill (%r)" % (pill_now(),)) and close_pill("text after a picture"):
+        if prc(st, "pill rule: the text (newer than the copied picture) is in the pill (%r)" % (pill_now(),)) and close_pill("text after a picture"):
             pill_gone("× on the text: the copied picture before it")
     # a secret code: × and use both leave nothing older behind
+    host()
     copy_text("romeo7pill")
     time.sleep(1.2)
     focus("plain")
     if tap_desc("copy_secret"):
         st = kb.wait_state(lambda s: s.get("code_chip"), 6)
-        if check(st, "pill rule: the copied code is in the pill") and close_pill("code"):
+        if prc(st, "pill rule: the copied code is in the pill") and close_pill("code"):
             pill_gone("× on the code: the text before it", field="plain")
         copy_text("sierra8pill")
         time.sleep(1.2)
@@ -877,15 +890,16 @@ def chip_close():
         tap_desc("copy_secret")
         st = kb.wait_state(lambda s: s.get("code_chip"), 6)
         p = pill_line(st, "code_chip")
-        if check(p, "pill rule: the code again, to use it"):
+        if prc(p, "pill rule: the code again, to use it"):
             kb.tap(p[1], p[2])
             time.sleep(0.8)
-            check(text("code") == "735190", "pill rule: a tap types the code (%r)" % text("code"))
+            prc(text("code") == "735190", "pill rule: a tap types the code (%r)" % text("code"))
             pill_gone("the code used: the text before it", field="code")
     # something new comes back at once
+    host()
     copy_text("tango9pill")
     st = kb.wait_state(lambda s: pill_now(s) == ("text", "tango9pill"), 6)
-    check(st, "pill rule: a new copy shows in the pill again (%r)" % (pill_now(),))
+    prc(st, "pill rule: a new copy shows in the pill again (%r)" % (pill_now(),))
     # the clipboard keeps what was closed; «الصور» keeps the closed screenshot
     st = kb.wait_state(lambda s: any(v.split()[0] == "الحافظة" for v in s.all("bar_tool")), 5)
     xy = None
@@ -893,19 +907,19 @@ def chip_close():
         q = v.split()
         if q[0] == "الحافظة":
             xy = (int(q[-2]), int(q[-1]))
-    if check(xy, "pill rule: the bar's clipboard tool"):
+    if prc(xy, "pill rule: the bar's clipboard tool"):
         kb.tap(*xy)
         st = kb.wait_state(lambda s: s.panel == "clipboard" and s.named_xy("clip_tab").get("clip"), 5)
-        if check(st, "pill rule: the clipboard opens"):
+        if prc(st, "pill rule: the clipboard opens"):
             if st.get("clip_tab_on") != "clip":
                 kb.tap(*st.named_xy("clip_tab")["clip"])
-            st = kb.wait_state(lambda s: s.get("clip_tab_on") == "clip" and s.clip("mike2pill"), 5) or kb.state()
-            check(st.clip("lima1pill") and st.clip("mike2pill") and st.clip("quebec6pill"),
+            st = kb.wait_state(lambda s: s.get("clip_tab_on") == "clip" and s.clip("quebec6pill"), 5) or kb.state()
+            prc(st.clip("lima1pill") and st.clip("mike2pill") and st.clip("quebec6pill"),
                   "pill rule: the texts closed with × are still in the clipboard", repr([c.get("text") for c in st.clips][:8]))
             kb.tap(*st.named_xy("clip_tab")["pics"])
             st = kb.wait_state(lambda s: s.get("clip_tab_on") == "pics" and s.all("pic_tile"), 6)
             tl = st.all("pic_tile") if st else []
-            check([t for t in tl if t.split()[4].startswith("s")] and [t for t in tl if t.split()[4].startswith("c")],
+            prc([t for t in tl if t.split()[4].startswith("s")] and [t for t in tl if t.split()[4].startswith("c")],
                   "pill rule: «الصور» still has the closed screenshot and the closed copied picture", repr([t.split()[4] for t in tl]))
             st = kb.state()
             if st.named_xy("clip_tab").get("clip"):

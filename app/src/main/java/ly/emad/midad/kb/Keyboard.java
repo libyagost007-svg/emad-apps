@@ -571,6 +571,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private ly.emad.midad.clip.Pics.Pic chipPic;
     /** The time of the copy or picture in the pill now (what × closes up to). */
     private long chipTime;
+    /** For the test file: the times of the newest copy and picture the pill looked at, shown or not. */
+    private long seenText, seenPic;
 
     /** 3.1.9 his words «ليش بعد نكتب نس منسوخ يعقد يختفي»: in 3.1.8 the pill showed only while no word was being typed (a
      *  letter brought the suggestions or the tools without it), so it came and went between words. Now it is its own part of
@@ -588,11 +590,13 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         // 3.1.14: × closes the pill as a whole: nothing up to the closed item's time comes back in it (was one closed id,
         // so closing the text brought the picture back and closing the picture brought the text back)
         long closed = ChipClosed.get(ctx);
+        seenText = it == null ? 0 : it.time;
         if (it != null && !ChipClosed.shows(it.time, closed)) it = null;
         ly.emad.midad.clip.Pics.Pic p = null;
         if (!screenLocked()) {
             try { p = ly.emad.midad.clip.Pics.newest(ctx, src); } catch (Throwable ignored) { }
         }
+        seenPic = p == null ? 0 : p.time;
         if (p != null && !ChipClosed.shows(p.time, closed)) p = null;
         if (p != null && (it == null || p.time > it.time)) {
             chipPic = p;
@@ -1601,10 +1605,13 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                 s.append("chip_box ").append(Math.round(ch.width())).append(' ').append(Math.round(ch.left)).append(' ')
                         .append(Math.round(ch.right)).append(' ').append(bar.getWidth()).append('\n');
             }
-            s.append("pic_last ").append(picLast).append('\n');
             RectF cc = bar.closeCell();
             if (cc != null) s.append("clip_close ").append(Math.round(loc[0] + cc.centerX())).append(' ').append(Math.round(loc[1] + cc.centerY())).append('\n');
         }
+        // 3.1.14: written whatever the bar shows (a sent picture leaves the bar empty now, and the line went with it)
+        s.append("pic_last ").append(picLast).append('\n');
+        s.append("chip_seen ").append(seenText).append(' ').append(seenPic).append(' ').append(ChipClosed.get(ctx)).append(' ')
+                .append(System.currentTimeMillis()).append('\n');
         for (int i = 0; i < SugBar.TOOLS.length; i++) {
             RectF r = bar.toolCell(i);
             if (r == null) continue;
