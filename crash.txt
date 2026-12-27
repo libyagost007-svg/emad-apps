@@ -1,0 +1,8 @@
+12-27 13:54:10.871  4313  4313 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 13:54:10.873  4313  4313 I AndroidRuntime: Using default boot image
+12-27 13:54:10.873  4313  4313 I AndroidRuntime: Leaving lock profiling enabled
+12-27 13:54:11.093  4313  4313 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-27 13:54:12.522  1964  1992 E ActivityManager: ANR in com.google.android.ims
+12-27 13:54:12.812  1752  1752 W lowmemorykiller: Failed to open /proc/3819/oom_score_adj; errno=2: process 3819 might have been killed
+12-27 13:54:12.816  1752  1752 W lowmemorykiller: Failed to open /proc/3819/oom_score_adj; errno=2: process 3819 might have been killed
+12-27 13:56:27.863  4313  4313 D AndroidRuntime: Shutting down VM
