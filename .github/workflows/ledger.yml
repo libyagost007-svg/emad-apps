@@ -54,6 +54,56 @@ jobs:
         run: |
           PW=/tmp/fb/node_modules/playwright-core CH=$(which google-chrome) SHARD=$((${{ matrix.part }} - 1)) OF=3 node ci/receipts/receipts.mjs app/src/main/assets
 
+  unified:
+    name: نسخة واحدة بدورين ووسائط المحادثة (${{ matrix.part }} من 4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2, 3, 4] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: bash ci/receipts/servers.sh /tmp/fb firebase/firestore.rules
+      - name: Manager and holder phones, a holder who tries the manager's acts, pictures, files and voice both ways
+        run: |
+          PW=/tmp/fb/node_modules/playwright-core CH=$(which google-chrome) SHARD=$((${{ matrix.part }} - 1)) OF=4 node ci/unified/unified.mjs app/src/main/assets
+
+  both:
+    name: النسختان معًا على هاتف واحد (Android API ${{ matrix.api }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { api: [34, 36] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v4
+        with: { name: apks, path: apks }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: bash ci/receipts/servers.sh /tmp/fb firebase/firestore.rules
+      - name: The app as the manager and the trial copy as a holder
+        env: { PW: /tmp/fb/node_modules/playwright-core }
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash ci/unified/device.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "shots-both-${{ matrix.api }}", path: "shots/", if-no-files-found: ignore }
+
   build:
     name: البناء والتوقيع
     runs-on: ubuntu-latest
@@ -223,7 +273,7 @@ jobs:
           V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
           mkdir out
           cp "$(find apks -name app-manager-release.apk)" "out/Ledger-$V.apk"
-          cp "$(find apks -name app-owner-release.apk)" "out/Ledger-Owner-$V.apk"
+          cp "$(find apks -name app-owner-release.apk)" "out/Ledger-Trial-$V.apk"
       - name: Installs over the previous release (same key, higher version)
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
@@ -240,7 +290,7 @@ jobs:
 
   shots:
     name: حفظ الصور والسجلات
-    needs: [emulator]
+    needs: [emulator, both]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -260,7 +310,7 @@ jobs:
           git push -fq origin ledger-shots
 
   release:
-    needs: [web, signin, receipts, emulator, battery, release-prep]
+    needs: [web, signin, receipts, unified, emulator, both, battery, release-prep]
     if: github.ref == 'refs/heads/ledger' && contains(github.event.head_commit.message, '[release]')
     runs-on: ubuntu-latest
     steps:
@@ -274,4 +324,4 @@ jobs:
         run: |
           V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
           gh release delete "ledger-v$V" -y --cleanup-tag || true
-          gh release create "ledger-v$V" "out/Ledger-$V.apk" "out/Ledger-Owner-$V.apk" battery.json --target ledger --title "دفتر الحسابات $V" --notes "اجتاز كل الاختبارات (منطق الصفحة، المحاكي لنسختين المدير وصاحب الحساب)، واستهلاك البطارية لا يزيد على نسخة 1.0.28. Ledger-$V.apk نسخة المدير، Ledger-Owner-$V.apk نسخة صاحب الحساب للتجربة." --latest=false
+          gh release create "ledger-v$V" "out/Ledger-$V.apk" "out/Ledger-Trial-$V.apk" battery.json --target ledger --title "دفتر الحسابات $V" --notes "اجتاز كل الاختبارات (منطق الصفحة، الأدوار على السيرفر التجريبي، المحاكي)، واستهلاك البطارية لا يزيد على نسخة 1.0.28. Ledger-$V.apk التطبيق الموحّد للمدير وأصحاب الحسابات. Ledger-Trial-$V.apk نسخة تجربة من نفس الكود تُثبَّت بجانبه." --latest=false

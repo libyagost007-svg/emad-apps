@@ -174,6 +174,13 @@ t('receipts: the accounts list and the nightly backup leave them out', () => { a
 t('choosing a file is not leaving the app, for 5 minutes at most', () => { assert.match(fnBody('lockPrivate'), /if\(picking\(\)\)/); assert.match(all, /PICK_HOLD=5\*60000/); assert.match(java, /ACTION_MAIN\.equals\(i\.getAction\(\)\)\) js\("window\.pickLeft/); });
 t('locking and the back button close an open receipt first', () => { assert.match(fnBody('lockPrivate'), /rcViewClose\(\);closePrivateSheet\(\)/); assert.match(all, /onBack=function\(\)\{ if\(rcViewClose\(\)\)return true;/); });
 
+// 2.2: one app with two roles, and the chat's pictures, files and voice (the whole way is in ci/unified).
+t('chat files need no file storage, and "uploaded" is said only after the message reached the server', () => { assert.doesNotMatch(all, /fb\.storage\.ref/); const b = fnBody('cmUp'); assert.ok(b.indexOf('await step(ref.set(msg))') > b.indexOf('await step(cmPart(')); assert.ok(b.indexOf("toast('تم رفع '") > b.indexOf('await step(ref.set(msg))')); });
+t('the parts of a file have no time, so no list of messages loads them', () => { assert.doesNotMatch(all.match(/cmPart\(j\.accountId,j\.id,i\)\.set\(\{[^}]*\}/)[0], /ts:/); });
+t('a holder never adds or changes a transaction, whatever the account says', () => { assert.match(fnBody('accountPerm'), /return v\?\{view:true,in:false,out:false/); assert.doesNotMatch(all, /<input[^>]*name="(uIn|uOut|eIn|eOut)"/); });
+t('server rules: only the manager writes accounts, users and the log, and no collection is open to everyone', () => { const r = fs.readFileSync('firebase/firestore.rules', 'utf8'); for (const c of ['users/{uid}', 'accounts/{id}', 'audit/{id}']) assert.match(r.slice(r.indexOf('match /' + c)).split('match /')[1], /allow (read, )?write: if isAdmin\(\);/, c); assert.doesNotMatch(r, /if true|allow [a-z, ]+;/); assert.doesNotMatch(r, /\{document=\*\*\}/); });
+t('both copies are the same code: only the id, the name and the icon differ', () => { for (const f of ['manager', 'owner']) assert.deepEqual(fs.readdirSync('app/src/' + f).filter(x => x !== 'res'), []); });
+
 // Pure helpers
 const pureSrc = html.slice(html.indexOf('/*PURE-BEGIN*/'), html.indexOf('/*PURE-END*/'));
 const ctx = { module: { exports: null }, TextEncoder, Uint8Array, Uint32Array, Math, Date, String, Number, Set, Object, Array, JSON };

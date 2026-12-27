@@ -6,11 +6,12 @@ android {
         applicationId "ly.ledger.app"
         minSdk 29
         targetSdk 34
-        versionCode 40
-        versionName "2.1.7"
+        versionCode 41
+        versionName "2.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     flavorDimensions "role"
+    // One app: the role comes from who signs in. "owner" is the very same code under another id, so he can keep both on one phone and see what a holder sees.
     productFlavors {
         manager { dimension "role" }
         owner { dimension "role"; applicationIdSuffix ".owner" }

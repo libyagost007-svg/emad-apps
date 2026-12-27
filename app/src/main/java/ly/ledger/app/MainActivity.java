@@ -575,7 +575,7 @@ public class MainActivity extends FragmentActivity {
                     Uri u = saveToDownloads(bytes, name, mime);
                     runOnUiThread(() -> {
                         jsToast("تم الحفظ في التنزيلات › دفتر الحسابات");
-                        if (mime.equals("application/pdf") || mime.contains("spreadsheet")) {
+                        if (!mime.startsWith("image/") && !mime.equals("application/octet-stream")) {   // documents from the chat open too; the page passes only the types it knows
                             try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); } catch (Exception ignored) { }
                         }
                     });

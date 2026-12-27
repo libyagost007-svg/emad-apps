@@ -1,0 +1,107 @@
+rules_version = '2';
+// دفتر الحسابات: the whole text to publish in Firebase (Firestore Database > Rules). One app for everyone; the role is decided here, not on the phone.
+// Manager = the one uid in meta/admin. Everyone else is an account holder: reads only what the manager gave them and changes nothing of it.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/meta/admin)
+        && get(/databases/$(database)/documents/meta/admin).data.uid == request.auth.uid;
+    }
+    function userDoc(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function sectionOn(uid, name) { return !exists(userDoc(uid)) || get(userDoc(uid)).data.get(name, true) == true; }
+    function holds(account) { return account.get('viewerUid', null) == request.auth.uid || request.auth.uid in account.get('viewerUids', []); }
+
+    match /meta/settings {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    match /meta/admin {
+      allow read: if signedIn();
+      allow create: if signedIn() && !exists(/databases/$(database)/documents/meta/admin) && request.resource.data.uid == request.auth.uid;
+      allow update: if isAdmin() && request.resource.data.uid == resource.data.uid;
+      allow delete: if false;
+    }
+
+    // who may use calls, the private section and the chat: the manager writes it, each holder reads his own
+    match /users/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow write: if isAdmin();
+    }
+
+    // accounts, their transactions and the receipts beside them
+    match /accounts/{id} {
+      allow read: if isAdmin() || (signedIn() && sectionOn(request.auth.uid, 'private') && holds(resource.data));
+      allow write: if isAdmin();
+    }
+
+    // log of changes and the deleted transactions
+    match /audit/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    // withdrawal requests: created by the notification server only; only the manager decides
+    match /requests/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.byUid == request.auth.uid);
+      allow update, delete: if isAdmin();
+      allow create: if false;
+    }
+
+    match /fcmTokens/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // one chat per account, between the manager and the holders of that account; "~m~" documents are the parts of a picture, file or voice message
+    match /chats/{accountId} {
+      function inChat() {
+        return isAdmin() || (signedIn() && sectionOn(request.auth.uid, 'chat')
+          && holds(get(/databases/$(database)/documents/accounts/$(accountId)).data));
+      }
+      allow read, create, update: if inChat();
+      allow delete: if isAdmin();
+
+      match /messages/{messageId} {
+        allow read: if inChat();
+        // nobody writes in another person's name, and a holder cannot pose as the manager
+        allow create: if inChat() && request.resource.data.from == request.auth.uid
+          && (request.resource.data.get('fromAdmin', false) == false || isAdmin());
+        // my own message: anything but its sender. The other side's message: only the delivered and read marks.
+        allow update: if inChat() && request.resource.data.from == resource.data.from
+          && ((resource.data.from == request.auth.uid && request.resource.data.get('fromAdmin', false) == resource.data.get('fromAdmin', false))
+            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt', 'deliveredAt']));
+        allow delete: if inChat() && resource.data.from == request.auth.uid;
+      }
+    }
+
+    match /calls/{callId} {
+      function isCallParty(data) { return signedIn() && (data.callerUid == request.auth.uid || data.calleeUid == request.auth.uid); }
+      allow create: if signedIn()
+        && request.resource.data.callerUid == request.auth.uid
+        && request.resource.data.calleeUid is string
+        && request.resource.data.calleeUid != ''
+        && request.resource.data.calleeUid != request.auth.uid
+        && request.resource.data.status in ['preparing', 'ringing']
+        && sectionOn(request.auth.uid, 'calls')
+        && sectionOn(request.resource.data.calleeUid, 'calls');
+      allow read: if signedIn() && (resource == null || isCallParty(resource.data));
+      allow update: if isCallParty(resource.data)
+        && request.resource.data.callerUid == resource.data.callerUid
+        && request.resource.data.calleeUid == resource.data.calleeUid;
+      allow delete: if isCallParty(resource.data);
+
+      match /{candidateCollection}/{candidateId} {
+        function validCandidates() { return candidateCollection == 'callerCandidates' || candidateCollection == 'calleeCandidates'; }
+        function parentCallParty() {
+          return exists(/databases/$(database)/documents/calls/$(callId))
+            && isCallParty(get(/databases/$(database)/documents/calls/$(callId)).data);
+        }
+        allow create, update: if validCandidates() && parentCallParty()
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.candidate != null;
+        allow read, delete: if validCandidates() && parentCallParty();
+      }
+    }
+  }
+}

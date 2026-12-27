@@ -210,7 +210,7 @@ let callLogExpanded=false,hiddenCallIds=new Set();
 let managerLabels={name:'عماد',subtitle:''},managerLabelUnsub=null;
 function logFirestoreError(path,operation,e){const detail=(e&&e.message)||String(e||'unknown');callDebugError(operation+' '+path+': '+detail);console.error('[Firestore]',operation,path,e);}
 
-const ICON_PATHS={finger:'<path d="M12 11v3a9 9 0 0 1-1.2 4.5"/><path d="M8 11a4 4 0 0 1 8 0v2.5c0 2-.3 3.900-1 5.700"/><path d="M5 14.500V11a7 7 0 0 1 14 0v2"/><path d="M7.500 19c.4-1 .5-2 .5-3.200"/><path d="M18.800 16.500c-.1 1-.3 2-.6 2.900"/>',list:'<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>',send:'<path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9 22 2z"/>',chat:'<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5z"/>',phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.62 2.63a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.29 1.73.5 2.63.62A2 2 0 0 1 22 16.92z"/>',phoneOff:'<path d="M10.7 5.1A20 20 0 0 1 13 5.7"/><path d="M17.5 14.5 22 19"/><path d="M3 3l18 18"/><path d="M8.3 8.3 5.2 11.4a19.5 19.5 0 0 0 6 6l1.5-1.5"/><path d="M2.1 4.2A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.5.2 1 .3 1.5"/>',video:'<path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/>',videoOff:'<path d="m10.7 7.2 1.3.8 4-2v12l-4-2-1.3.8"/><path d="M22 8l-6 4 6 4V8Z"/><path d="m3 3 18 18"/><rect x="2" y="6" width="8" height="12" rx="2"/>',mic:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/>',micOff:'<path d="m3 3 18 18"/><path d="M9 9v3a3 3 0 0 0 5.1 2.1M15 9V5a3 3 0 0 0-5.8-1"/><path d="M19 10v2a7 7 0 0 1-11.3 5.5M12 19v3M8 22h8"/>',volume:'<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M19.1 9a5 5 0 0 1 0 6M22 6.8a10 10 0 0 1 0 11.4"/>',ear:'<path d="M20 13a8 8 0 1 0-16 0c0 3 2 4 3 6 1 2 4 2 5 0l1-2"/><path d="M12 13c0-2 3-2 3-5a3 3 0 0 0-6 0"/>',switch:'<path d="m16 3 4 4-4 4"/><path d="M4 7h16M8 21l-4-4 4-4"/><path d="M20 17H4"/>',lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',history:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/>',chevron:'<path d="m6 9 6 6 6-6"/>',chevronUp:'<path d="m18 15-6-6-6 6"/>'};
+const ICON_PATHS={shield:'<path d="M12 2.500 20 5.500v6c0 5-3.400 8.700-8 10-4.600-1.300-8-5-8-10v-6z"/><path d="m8.500 12 2.500 2.500 4.500-5"/>',finger:'<path d="M12 11v3a9 9 0 0 1-1.2 4.5"/><path d="M8 11a4 4 0 0 1 8 0v2.5c0 2-.3 3.900-1 5.700"/><path d="M5 14.500V11a7 7 0 0 1 14 0v2"/><path d="M7.500 19c.4-1 .5-2 .5-3.200"/><path d="M18.800 16.500c-.1 1-.3 2-.6 2.900"/>',list:'<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>',send:'<path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9 22 2z"/>',chat:'<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5z"/>',phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.62 2.63a2 2 0 0 1-.45 2.11L8 9.73a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.85.29 1.73.5 2.63.62A2 2 0 0 1 22 16.92z"/>',phoneOff:'<path d="M10.7 5.1A20 20 0 0 1 13 5.7"/><path d="M17.5 14.5 22 19"/><path d="M3 3l18 18"/><path d="M8.3 8.3 5.2 11.4a19.5 19.5 0 0 0 6 6l1.5-1.5"/><path d="M2.1 4.2A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.5.2 1 .3 1.5"/>',video:'<path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/>',videoOff:'<path d="m10.7 7.2 1.3.8 4-2v12l-4-2-1.3.8"/><path d="M22 8l-6 4 6 4V8Z"/><path d="m3 3 18 18"/><rect x="2" y="6" width="8" height="12" rx="2"/>',mic:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/>',micOff:'<path d="m3 3 18 18"/><path d="M9 9v3a3 3 0 0 0 5.1 2.1M15 9V5a3 3 0 0 0-5.8-1"/><path d="M19 10v2a7 7 0 0 1-11.3 5.5M12 19v3M8 22h8"/>',volume:'<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M19.1 9a5 5 0 0 1 0 6M22 6.8a10 10 0 0 1 0 11.4"/>',ear:'<path d="M20 13a8 8 0 1 0-16 0c0 3 2 4 3 6 1 2 4 2 5 0l1-2"/><path d="M12 13c0-2 3-2 3-5a3 3 0 0 0-6 0"/>',switch:'<path d="m16 3 4 4-4 4"/><path d="M4 7h16M8 21l-4-4 4-4"/><path d="M20 17H4"/>',lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',history:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/>',chevron:'<path d="m6 9 6 6 6-6"/>',chevronUp:'<path d="m18 15-6-6-6 6"/>'};
 function svgIcon(name,size=24){return `<svg class="svg-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]||''}</svg>`;}
 
 function lockHeaderButton(){return '<button class="circle" onclick="openPrivateSection()" title="القسم الخاص">'+svgIcon('lock',24)+'</button>'; }
@@ -291,7 +291,7 @@ function stopRinging(callId,reason){
   try{const id=callId||activeCallId;if(id&&window.Android?.cancelCallNotification)Android.cancelCallNotification(id);}catch(e){}
   if(reason)callDebugStep('ringing stopped ('+reason+')');
 }
-const APP_BUILD_VERSION='2.1.7',APP_BUILD_TIME='2026-12-27';
+const APP_BUILD_VERSION='2.2',APP_BUILD_TIME='2026-12-27';
 let callStream=null,callAudioOn=true,callVideoOn=true,callSpeakerOn=true,callModeVideo=false,callConnectedAt=0,mediaPermissionReady=false,callIceQueue=[],activeCallId=null,callDocId='—',callCallerUid='—',callCalleeUid='—',callRole='—',answerApplied=false,callInProgress=false,incomingPromptId=null,callSignalUnsubs=[],callAttemptTimer=null,firstCandidateWriteLogged=false;
 try{['callInProgress','activeCallId','ledger_callInProgress','ledger_activeCallId'].forEach(k=>{localStorage.removeItem(k);sessionStorage.removeItem(k);});}catch(e){}
 const FORCE_RELAY=localStorage.getItem('ledger_force_relay')==='1';
@@ -532,7 +532,7 @@ function pubOpen(){return view.name==='pub'||(view.name==='acc'&&isPublic(acc(vi
 function accountPerm(a){
   if(!RO) return {view:true,in:true,out:true};
   const v=(a.viewerUsers||[]).find(x=>x.uid===me.uid);
-  return v?{view:true,in:!!v.in,out:!!v.out,callVoice:v.callVoice!==false,callVideo:v.callVideo!==false}:{view:true,in:false,out:false,callVoice:false,callVideo:false};
+  return v?{view:true,in:false,out:false,callVoice:v.callVoice!==false,callVideo:v.callVideo!==false}:{view:true,in:false,out:false,callVoice:false,callVideo:false};
 }
 function canAdd(a){const p=accountPerm(a);return p.in||p.out;}
 function balance(a){ return a.tx.reduce((s,t)=>s+(t.type==='in'?t.amount:-t.amount),0); }
@@ -625,6 +625,9 @@ function toggleCallLog(){callLogExpanded=!callLogExpanded;render();}
 function clearLocalCallLog(e){if(e)e.stopPropagation();if(!myCalls.length)return;if(!confirm('مسح سجل المكالمات من هذا الهاتف فقط؟'))return;myCalls.forEach(x=>hiddenCallIds.add(x.id));saveHiddenCallIds();callLogExpanded=false;render();toast('تم مسح السجل من هذا الهاتف');}
 function callLogGroups(items){const sorted=items.filter(x=>!hiddenCallIds.has(x.id)).sort((a,b)=>(b.created||0)-(a.created||0));const groups=[];for(const x of sorted){const person=x.callerUid===me?.uid?x.calleeUid:x.callerUid;const prev=groups[groups.length-1];if(prev&&prev.person===person&&Math.abs((prev.latest.created||0)-(x.created||0))<=300000){prev.items.push(x);}else groups.push({person,latest:x,items:[x]});}return groups;}
 
+/* 2.2: one app for everyone; what opens depends on who signed in, and the server refuses the rest. */
+function appVariant(){try{return JSON.parse(window.Android?.appInfo?.()||'{}').variant||'';}catch(e){return '';}}
+function roleBanner(){return `<div class="role-line" id="roleLine"><span class="role-ic">${svgIcon(me?.admin?'shield':'lock',18)}</span><div><b>${me?.admin?'مدير الحسابات':'صاحب حساب'}</b><small>${me?.admin?'كل الصلاحيات':'عرض حسابك فقط'}</small></div>${appVariant()==='owner'?'<em>نسخة التجربة</em>':''}</div>`;}
 function callsHTML(){
   hiddenCallIds=loadHiddenCallIds();
   const admin=!!me?.admin;
@@ -635,7 +638,7 @@ function callsHTML(){
   const groups=callLogGroups(myCalls);
   const logs=groups.length?groups.map(g=>{const x=g.latest;const a=(db.accounts||[]).find(z=>z.id===x.accountId);const name=admin?(a?callLabel(a):'جهة اتصال'):managerCallLabel();const missedNow=x.status==='missed';const direction=missedNow?'فائتة':(x.callerUid===me.uid?'صادرة':'واردة');const type=x.mode==='video'?'🎥':'📞';const duration=x.duration||((x.status==='missed'||x.status==='ringing')?'لم يتم الرد':'—');return `<div class="row" onclick="openMediaCallPanel('${x.accountId||a?.id||''}','${x.mode||'audio'}','${x.callerUid===me.uid?x.calleeUid||'':x.callerUid||''}')"><div class="ic ${missedNow?'out':'in'}">${type}</div><div class="mid"><div class="t ${missedNow?'neg':''}">${esc(name)}${g.items.length>1?' ('+g.items.length+')':''}</div><div class="s ${missedNow?'neg':''}">${direction} · ${fmtDate(x.created||Date.now())} · ${esc(String(duration))}</div></div></div>`;}).join(''):'<div class="empty">لا توجد مكالمات بعد</div>';
   const logOpen=callLogExpanded?'open':'';
-  return `<div class="calls-shell"><div class="bar"><span class="circle ghost"></span><h1>المكالمات ${missed?`<small style="background:#C43D4B;color:#fff;border-radius:12px;padding:3px 8px">${missed}</small>`:''}</h1>${holderCanPrivate()?lockHeaderButton():'<span class="circle ghost"></span>'}</div><main class="calls-content"><h3>جهات الاتصال</h3><div class="call-list">${contacts||'<div class="empty">لا توجد جهات اتصال</div>'}</div><button class="call-log-toggle" onclick="toggleCallLog()"><span>${svgIcon('history',22)}</span><span class="log-title">سجل المكالمات</span>${missed?`<span class="call-log-badge">${missed}</span>`:''}<span class="chev">${callLogExpanded?'▴':'▾'}</span></button><section class="call-log-panel ${logOpen}">${callLogExpanded?`<button class="call-log-clear" onclick="clearLocalCallLog(event)">مسح السجل</button>`:''}<div class="call-list">${callLogExpanded?logs:''}</div></section></main>${bottomNav('calls')}</div>`;
+  return `<div class="calls-shell"><div class="bar"><span class="circle ghost"></span><h1>المكالمات ${missed?`<small style="background:#C43D4B;color:#fff;border-radius:12px;padding:3px 8px">${missed}</small>`:''}</h1>${holderCanPrivate()?lockHeaderButton():'<span class="circle ghost"></span>'}</div><main class="calls-content">${roleBanner()}<h3>جهات الاتصال</h3><div class="call-list">${contacts||'<div class="empty">لا توجد جهات اتصال</div>'}</div><button class="call-log-toggle" onclick="toggleCallLog()"><span>${svgIcon('history',22)}</span><span class="log-title">سجل المكالمات</span>${missed?`<span class="call-log-badge">${missed}</span>`:''}<span class="chev">${callLogExpanded?'▴':'▾'}</span></button><section class="call-log-panel ${logOpen}">${callLogExpanded?`<button class="call-log-clear" onclick="clearLocalCallLog(event)">مسح السجل</button>`:''}<div class="call-list">${callLogExpanded?logs:''}</div></section></main>${bottomNav('calls')}</div>`;
 }
 function bottomNav(tab){return `<nav class="calls-bottom">${holderCanCalls()?`<button class="btn ${tab==='calls'?'main':'sec'}" onclick="goCalls()"><span class="tab-icon">${svgIcon('phone',22)}</span><span class="tab-label">المكالمات</span></button>`:''}${!RO&&me?.admin?`<button class="btn ${tab==='pub'?'main':'sec'}" onclick="goPublic()"><span class="tab-icon">${svgIcon('list',22)}</span><span class="tab-label">الحسابات</span></button>`:''}${holderCanPrivate()?`<button class="btn ${tab==='private'?'main':'sec'}" onclick="openPrivateSection()"><span class="tab-icon">${svgIcon('lock',22)}</span><span class="tab-label">القسم الخاص</span></button>`:''}</nav>`;}
 function privateLanding(){if(RO&&db.accounts.length===1){view={name:'acc',id:db.accounts[0].id,q:''};}else{view={name:'home',id:null,q:''};}render();rcResume();}
@@ -724,7 +727,7 @@ function openUserForm(){
   if(RO) return;
   if(!CLOUD) return toast('فعّل Firebase أولًا لإنشاء صلاحية المستخدم');
   if(!db.accounts.length) return toast('أضف حسابًا أولًا من زر +');
-  const opts=db.accounts.map(a=>`<div style="border-bottom:1px solid #eee;padding:8px 0"><label style="display:flex;align-items:center;gap:8px;margin:2px 0;font-weight:700"><input type="checkbox" name="uPerm" value="${a.id}"><span>${esc(a.name)} (عرض)</span></label><div style="display:flex;gap:14px;font-size:13px;color:#666;flex-wrap:wrap"><label><input type="checkbox" name="uIn" value="${a.id}"> إضافة إيداع</label><label><input type="checkbox" name="uOut" value="${a.id}"> إضافة سحب</label><label><input type="checkbox" name="uVoice" value="${a.id}" checked> اتصال صوت</label><label><input type="checkbox" name="uVideo" value="${a.id}" checked> اتصال فيديو</label></div></div>`).join('');
+  const opts=db.accounts.map(a=>`<div style="border-bottom:1px solid #eee;padding:8px 0"><label style="display:flex;align-items:center;gap:8px;margin:2px 0;font-weight:700"><input type="checkbox" name="uPerm" value="${a.id}"><span>${esc(a.name)} (عرض)</span></label><div style="display:flex;gap:14px;font-size:13px;color:#666;flex-wrap:wrap"><label><input type="checkbox" name="uVoice" value="${a.id}" checked> اتصال صوت</label><label><input type="checkbox" name="uVideo" value="${a.id}" checked> اتصال فيديو</label></div></div>`).join('');
   openSheet(`<h2>إضافة صلاحية مستخدم</h2>
     <div class="hint">أنشئ بيانات دخول وحدد الحسابات التي يراها المستخدم. الحسابات والحركات تُضاف منفصلة من زر +.</div>
     <label>رقم الهاتف (7 إلى 15 رقمًا)</label><input id="uPhone" inputmode="tel" style="direction:ltr" placeholder="09XXXXXXXX">
@@ -772,7 +775,7 @@ function openUsersPermissions(){
   });
   const list=Object.values(users);
   if(!list.length) return openSheet(`<h2>المستخدمون والصلاحيات</h2>${managerLabelsForm()}<div class="empty">لا يوجد مستخدمون بصلاحيات حاليًا</div><button class="btn sec" onclick="closeSheet()">إغلاق</button>`);
-  const html=list.map(u=>{const perms=userPermissions[u.uid]||u.permissions||{calls:true,private:true};return `<div style="border:1px solid #eee;border-radius:14px;padding:12px;margin:10px 0"><div style="font-weight:700;direction:ltr;text-align:right">${esc(u.name)}</div>${permissionToggles('p'+u.uid,perms)}<button class="btn main" style="margin-top:8px" onclick="saveSectionPermissions('${u.uid}')">حفظ صلاحيات الأقسام</button><button class="btn main" style="margin-top:8px" onclick="saveUserLabels('${u.uid}')">حفظ أسماء وأوصاف الحسابات</button><div class="hint">الأسماء والأوصاف:</div>${u.accounts.map(a=>labelFields(u.uid,a)).join('')}<div class="hint">الحسابات والصلاحيات:</div>${u.accounts.map(a=>{const v=(a.viewerUsers||[]).find(x=>x.uid===u.uid);const rights=v?[v.in?'إضافة إيداع':'',v.out?'إضافة سحب':'',v.callVoice!==false?'اتصال صوت':'',v.callVideo!==false?'اتصال فيديو':''].filter(Boolean).join(' و ')||'عرض فقط':'عرض فقط';return `<div style="display:flex;justify-content:space-between;align-items:center;margin:7px 0;gap:8px"><span>${esc(a.name)}<small style="display:block;color:#888">${rights}</small></span><button class="btn danger" style="padding:6px 10px;margin:0" onclick="removeUserAccess('${u.uid}','${a.id}')">سحب الصلاحية</button></div>`}).join('')}<button class="btn main" style="margin-top:10px" onclick="openEditUserPermissions('${u.uid}')">تعديل الصلاحية</button><button class="btn sec" style="margin-top:8px" onclick="openResetUserPassword('${u.uid}','${esc(u.name)}')">إعادة ضبط كلمة المرور</button><button class="btn danger" style="margin-top:8px" onclick="deleteUserAccess('${u.uid}')">حذف المستخدم</button></div>`}).join('');
+  const html=list.map(u=>{const perms=userPermissions[u.uid]||u.permissions||{calls:true,private:true};return `<div style="border:1px solid #eee;border-radius:14px;padding:12px;margin:10px 0"><div style="font-weight:700;direction:ltr;text-align:right">${esc(u.name)}</div>${permissionToggles('p'+u.uid,perms)}<button class="btn main" style="margin-top:8px" onclick="saveSectionPermissions('${u.uid}')">حفظ صلاحيات الأقسام</button><button class="btn main" style="margin-top:8px" onclick="saveUserLabels('${u.uid}')">حفظ أسماء وأوصاف الحسابات</button><div class="hint">الأسماء والأوصاف:</div>${u.accounts.map(a=>labelFields(u.uid,a)).join('')}<div class="hint">الحسابات والصلاحيات:</div>${u.accounts.map(a=>{const v=(a.viewerUsers||[]).find(x=>x.uid===u.uid);const rights=v?[v.callVoice!==false?'اتصال صوت':'',v.callVideo!==false?'اتصال فيديو':''].filter(Boolean).join(' و ')||'عرض فقط':'عرض فقط';return `<div style="display:flex;justify-content:space-between;align-items:center;margin:7px 0;gap:8px"><span>${esc(a.name)}<small style="display:block;color:#888">${rights}</small></span><button class="btn danger" style="padding:6px 10px;margin:0" onclick="removeUserAccess('${u.uid}','${a.id}')">سحب الصلاحية</button></div>`}).join('')}<button class="btn main" style="margin-top:10px" onclick="openEditUserPermissions('${u.uid}')">تعديل الصلاحية</button><button class="btn sec" style="margin-top:8px" onclick="openResetUserPassword('${u.uid}','${esc(u.name)}')">إعادة ضبط كلمة المرور</button><button class="btn danger" style="margin-top:8px" onclick="deleteUserAccess('${u.uid}')">حذف المستخدم</button></div>`}).join('');
   openSheet(`<h2>المستخدمون والصلاحيات</h2>${managerLabelsForm()}<div class="hint">هذه القائمة تعرض المستخدمين الحاليين والحسابات التي يمكن لكل واحد رؤيتها.</div>${html}<button class="btn sec" onclick="closeSheet()">إغلاق</button>`);
 }
 async function saveSectionPermissions(uid){const calls=!!document.getElementById('p'+uid+'Calls')?.checked,priv=!!document.getElementById('p'+uid+'Private')?.checked;const perms={calls,private:priv};userPermissions[uid]=perms;db.accounts.forEach(a=>{let v=(a.viewerUsers||[]).find(x=>x.uid===uid);if(v)v.permissions=perms;if(a.viewerUid===uid)a.permissions=perms;});try{await syncUserPermission(uid,perms);save();openUsersPermissions();toast('تم حفظ صلاحيات الأقسام');}catch(e){toast('تعذّر حفظ الصلاحيات: '+authErr(e));}}
@@ -781,7 +784,7 @@ function openEditUserPermissions(uid){
   const known=db.accounts.flatMap(a=>a.viewerUsers||[]).find(v=>v.uid===uid);
   const name=known?.username||'مستخدم';
   const section=userPermissions[uid]||known?.permissions||{calls:true,private:true};
-  const opts=db.accounts.map(a=>{const v=(a.viewerUsers||[]).find(x=>x.uid===uid);const old=a.viewerUid===uid;const checked=v||old;return `<div style="border-bottom:1px solid #eee;padding:8px 0"><label style="display:flex;align-items:center;gap:8px;margin:2px 0;font-weight:700"><input type="checkbox" name="ePerm" value="${a.id}" ${checked?'checked':''}><span>${esc(a.name)} (عرض)</span></label><div style="display:flex;gap:14px;font-size:13px;color:#666;flex-wrap:wrap"><label><input type="checkbox" name="eIn" value="${a.id}" ${v?.in?'checked':''}> إضافة إيداع</label><label><input type="checkbox" name="eOut" value="${a.id}" ${v?.out?'checked':''}> إضافة سحب</label><label><input type="checkbox" name="eVoice" value="${a.id}" ${v?.callVoice!==false?'checked':''}> اتصال صوت</label><label><input type="checkbox" name="eVideo" value="${a.id}" ${v?.callVideo!==false?'checked':''}> اتصال فيديو</label></div></div>`}).join('');
+  const opts=db.accounts.map(a=>{const v=(a.viewerUsers||[]).find(x=>x.uid===uid);const old=a.viewerUid===uid;const checked=v||old;return `<div style="border-bottom:1px solid #eee;padding:8px 0"><label style="display:flex;align-items:center;gap:8px;margin:2px 0;font-weight:700"><input type="checkbox" name="ePerm" value="${a.id}" ${checked?'checked':''}><span>${esc(a.name)} (عرض)</span></label><div style="display:flex;gap:14px;font-size:13px;color:#666;flex-wrap:wrap"><label><input type="checkbox" name="eVoice" value="${a.id}" ${v?.callVoice!==false?'checked':''}> اتصال صوت</label><label><input type="checkbox" name="eVideo" value="${a.id}" ${v?.callVideo!==false?'checked':''}> اتصال فيديو</label></div></div>`}).join('');
   openSheet(`<h2>تعديل صلاحية ${esc(name)}</h2><div class="hint">حدد الحسابات والصلاحيات الجديدة ثم احفظ.</div>${permissionToggles('e'+uid,section)}${opts}<button class="btn main" onclick="saveUserPermissions('${uid}')">حفظ التعديلات</button><button class="btn sec" onclick="openUsersPermissions()">رجوع</button>`);
 }
 function saveUserPermissions(uid){
@@ -943,7 +946,7 @@ function openTxForm(tid){
     ${t?`<button class="btn danger" onclick="delTx('${t.id}')">حذف الحركة</button>`:''}
     <button class="btn sec" onclick="closeSheet()">إلغاء</button>`);
   setType(txType);rcDraw();
-  if(!t) setTimeout(()=>document.getElementById('fAmt').focus(),50);
+  if(!t) setTimeout(()=>document.getElementById('fAmt')?.focus(),50);
 }
 function setType(k){txType=k;const o=document.getElementById('sOut'),i=document.getElementById('sIn');if(o)o.classList.toggle('on',k==='out');if(i)i.classList.toggle('on',k==='in')}
 function saveTx(tid){
@@ -1236,7 +1239,7 @@ async function onUser(u){
   roleReady=false;
   const heal=!u&&hasPhoneLogin();   // 2.1.3: signed out without the logout button: sign in again by ourselves, never ask him
   if(heal){healSignIn();if(liveCall())return;}
-  if(!u){ if(!heal){diagExplain().catch(()=>{});localStorage.removeItem('ledger_last_uid');} booting=heal; stopSessionTimer();try{closeChat(true);if(chatState.metaUnsub){chatState.metaUnsub();chatState.metaUnsub=null;}chatState.metaKey=null;}catch(e){}if(requestUnsub){try{requestUnsub();}catch(e){}requestUnsub=null;}if(callUnsub){try{callUnsub();}catch(e){}callUnsub=null;}if(myCallsUnsub){try{myCallsUnsub();}catch(e){}myCallsUnsub=null;}if(userPermUnsub){try{userPermUnsub();}catch(e){}userPermUnsub=null;}if(managerLabelUnsub){try{managerLabelUnsub();}catch(e){}managerLabelUnsub=null;}if(incomingOverlayUnsub){try{incomingOverlayUnsub();}catch(e){}incomingOverlayUnsub=null;}callInProgress=false;incomingPromptId=null;me=null;RO=false;roleReady=false;pendingRequests=[];approvedRequests=[];db={accounts:[]};synced={};pendingCloud={};view={name:'login',q:''};render();return; }
+  if(!u){ if(!heal){diagExplain().catch(()=>{});localStorage.removeItem('ledger_last_uid');} booting=heal; stopSessionTimer();try{closeChat(true);if(chatState.metaUnsub){chatState.metaUnsub();chatState.metaUnsub=null;}chatState.metaKey=null;chatOut.clear();chatState.outFor=null;}catch(e){}if(requestUnsub){try{requestUnsub();}catch(e){}requestUnsub=null;}if(callUnsub){try{callUnsub();}catch(e){}callUnsub=null;}if(myCallsUnsub){try{myCallsUnsub();}catch(e){}myCallsUnsub=null;}if(userPermUnsub){try{userPermUnsub();}catch(e){}userPermUnsub=null;}if(managerLabelUnsub){try{managerLabelUnsub();}catch(e){}managerLabelUnsub=null;}if(incomingOverlayUnsub){try{incomingOverlayUnsub();}catch(e){}incomingOverlayUnsub=null;}callInProgress=false;incomingPromptId=null;me=null;RO=false;roleReady=false;pendingRequests=[];approvedRequests=[];db={accounts:[]};synced={};pendingCloud={};view={name:'login',q:''};render();return; }
   // 2.0.2: the role is remembered on this phone, so the app opens at once; the server check runs behind it.
   const roleKey='ledger_role_'+u.uid,cachedRole=localStorage.getItem(roleKey);
   accountLoadError=null;holderUserDoc=null;
@@ -1259,7 +1262,9 @@ async function onUser(u){
   resetIdleCallState();cleanupStaleCallDocs(me.uid).catch(callDebugError);registerFcmToken();prefetchCallIce();startSessionTimer();privateUnlocked=false;hiddenCallIds=loadHiddenCallIds();callLogExpanded=false;view={name:'home',q:''};watchMyCalls();retryPendingReceipts();maybeShowReadiness();localStorage.setItem('ledger_last_uid',u.uid);booting=false;try{diagSignedIn();}catch(e){}render();if(RO&&!holderCanCalls()&&holderCanPrivate())openPrivateSection();
   const applySnap=snap=>{accountLoadError=null;db.accounts=snap.docs.map(d=>{const x=pendingCloud[d.id]?JSON.parse(pendingCloud[d.id]):d.data();x.id=d.id;x.tx=x.tx||[];return x;}).sort((a,b)=>(b.created||0)-(a.created||0));synced={};db.accounts.forEach(a=>synced[a.id]=JSON.stringify(a));if(RO&&privateUnlocked&&db.accounts.length===1&&view.name==='home')view={name:'acc',id:db.accounts[0].id,q:''};ensureChatMeta();if(isSheetOpen())pendingRender=true;else render();rcResume();};
   if(admin){watchIncomingCalls();unsub=accountDocs().onSnapshot(applySnap,e=>firestoreFailure('/accounts','onSnapshot/listen',e));let firstRequests=true;requestUnsub=fb.db.collection('requests').onSnapshot(s=>{firstRequests=false;const all=s.docs.map(d=>{const x=d.data();x.id=d.id;return x;});pendingRequests=all.filter(x=>x.status==='pending').sort((a,b)=>(b.created||0)-(a.created||0));approvedRequests=all.filter(x=>x.status==='approved').sort((a,b)=>(b.created||0)-(a.created||0));if(!isSheetOpen())render();},e=>firestoreFailure('/requests','onSnapshot/listen',e));}
-  else {const q=fb.db.collection('accounts').where('viewerUid','==',u.uid).onSnapshot(s=>{applySnap(s);},e=>{accountLoadError={code:e?.code||'firestore/error',path:'/accounts where viewerUid == '+u.uid, message:e?.message||String(e)};firestoreFailure(accountLoadError.path,'onSnapshot/listen',e);render();});unsub=()=>q();let initial=true;requestUnsub=fb.db.collection('requests').where('byUid','==',u.uid).onSnapshot(s=>{userRequests=s.docs.map(d=>{const x=d.data();x.id=d.id;return x;});s.docChanges().forEach(ch=>{const x=ch.doc.data();if(!initial&&ch.type==='modified'&&(x.status==='approved'||x.status==='rejected'||x.status==='transferred'))toast(x.status==='approved'?'تمت الموافقة على طلب السحب وإضافة الحركة':x.status==='transferred'?'تم التحويل':('تم رفض سحب'+(x.rejectionNote?' — '+x.rejectionNote:'')));});initial=false;if(!isSheetOpen())render();},e=>firestoreFailure('/requests where byUid == '+u.uid,'onSnapshot/listen',e));}
+  else {const one={},put=(k,s)=>{one[k]=s.docs;const by=new Map();for(const d of [...(one.a||[]),...(one.b||[])])by.set(d.id,d);if(k==='a'||one.a)applySnap({docs:[...by.values()]});};
+    const q2=fb.db.collection('accounts').where('viewerUids','array-contains',u.uid).orderBy(firebase.firestore.FieldPath.documentId()).endBefore('~').onSnapshot(s=>put('b',s),e=>logFirestoreError('/accounts where viewerUids has '+u.uid,'onSnapshot',e));
+    const q=fb.db.collection('accounts').where('viewerUid','==',u.uid).onSnapshot(s=>put('a',s),e=>{accountLoadError={code:e?.code||'firestore/error',path:'/accounts where viewerUid == '+u.uid, message:e?.message||String(e)};firestoreFailure(accountLoadError.path,'onSnapshot/listen',e);render();});unsub=()=>{q();q2();};let initial=true;requestUnsub=fb.db.collection('requests').where('byUid','==',u.uid).onSnapshot(s=>{userRequests=s.docs.map(d=>{const x=d.data();x.id=d.id;return x;});s.docChanges().forEach(ch=>{const x=ch.doc.data();if(!initial&&ch.type==='modified'&&(x.status==='approved'||x.status==='rejected'||x.status==='transferred'))toast(x.status==='approved'?'تمت الموافقة على طلب السحب وإضافة الحركة':x.status==='transferred'?'تم التحويل':('تم رفض سحب'+(x.rejectionNote?' — '+x.rejectionNote:'')));});initial=false;if(!isSheetOpen())render();},e=>firestoreFailure('/requests where byUid == '+u.uid,'onSnapshot/listen',e));}
   if(!admin&&holderCanCalls())watchIncomingCalls();
 }
 async function login(){
@@ -1593,7 +1598,7 @@ function rcDraw(){const b=document.getElementById('rcBox');if(!b)return;const ac
   b.innerHTML=h;const c=document.getElementById('rcClose');if(c)c.textContent=rcHas(t)||job?'تم':'تخطي';}
 
 /* What the file really is, from its first bytes: phones often name the type wrongly. */
-async function rcRead(file){let head;try{head=new Uint8Array(await file.slice(0,16).arrayBuffer());}catch(e){return {err:'تعذّرت قراءة الملف. احفظ نسخة منه على الهاتف ثم اخترها'};}
+async function rcRead(file,side){let head;try{head=new Uint8Array(await file.slice(0,16).arrayBuffer());}catch(e){return {err:'تعذّرت قراءة الملف. احفظ نسخة منه على الهاتف ثم اخترها'};}
   if(!file.size||!head.length)return {err:'الملف فارغ'};const tx=String.fromCharCode(...head);const base=String(file.name||'receipt').slice(-80);
   try{if(tx.startsWith('%PDF')){if(file.size>PDF_MAX)return {err:'ملف PDF أكبر من 5 ميغابايت، صغّره ثم أرفقه'};return {file:new File([await file.arrayBuffer()],base,{type:'application/pdf'}),pdf:true};}}catch(e){return {err:'تعذّرت قراءة الملف. احفظ نسخة منه على الهاتف ثم اخترها'};}
   const image=/^\xff\xd8\xff|^\x89PNG|^GIF8|^RIFF[^]{4}WEBP|^BM|^[^]{4}ftyp(hei|hev|mif|msf|avif)/.test(tx);
@@ -1601,7 +1606,7 @@ async function rcRead(file){let head;try{head=new Uint8Array(await file.slice(0,
   let img;try{img=await createImageBitmap(file);}catch(e){return {err:'لا يستطيع الهاتف فتح هذه الصورة. اختر صورة JPG أو PNG أو ملف PDF'};}
   const draw=(side,q)=>{const sc=Math.min(1,side/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*sc));c.height=Math.max(1,Math.round(img.height*sc));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);return q===undefined?c.toDataURL('image/jpeg',.7):new Promise(r=>c.toBlob(r,'image/jpeg',q));};
   let blob=null;for(const [side,q] of [[1600,.8],[1600,.6],[1280,.55],[1000,.5]]){blob=await draw(side,q);if(blob&&blob.size<=RC_PART)break;}
-  const thumb=draw(160);img.close();if(!blob)return {err:'لا يستطيع الهاتف فتح هذه الصورة. اختر صورة JPG أو PNG أو ملف PDF'};
+  const thumb=draw(side||160);img.close();if(!blob)return {err:'لا يستطيع الهاتف فتح هذه الصورة. اختر صورة JPG أو PNG أو ملف PDF'};
   return {file:new File([blob],base.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}),thumb};}
 async function rcB64(file){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(r.error);r.readAsDataURL(file);});}
 /* PDF pages drawn by the phone: null when the file is damaged or has a password, or outside the app. */
@@ -1634,30 +1639,38 @@ async function retryPendingReceipts(){if(!isManager()||!fb.ready)return;try{cons
 let rcFirst=true;
 window.addEventListener('online',()=>retryPendingReceipts());
 
+/* The file Android kept for a rebuilt screen: a File, {err}, or null when there is none. */
+function pickedFile(){const raw=Android.takePicked();if(!raw)return null;let r={};try{r=JSON.parse(raw);}catch(e){}if(!r.b64)return {err:'تعذّرت قراءة الملف. احفظ نسخة منه على الهاتف ثم اخترها'};return new File([Uint8Array.from(atob(r.b64),c=>c.charCodeAt(0))],r.name||'file',{type:r.type||''});}
 /* Android rebuilt this screen while he was choosing (memory, font or window size changed): go back to the same form with the file. */
 window.rcResume=function(){if(rcFirst&&me&&!RO&&db.accounts.length){rcFirst=false;retryPendingReceipts();}
-  let p=null;try{p=JSON.parse(localStorage.getItem(PICK_KEY)||'null');}catch(e){}if(!p||pickAt||locked||!me||RO||!roleReady||!window.Android?.takePicked)return;
-  if(Date.now()-p.at>15*60000){localStorage.removeItem(PICK_KEY);return;}const a=acc(p.a);if(!a||isSheetOpen())return;
+  let p=null;try{p=JSON.parse(localStorage.getItem(PICK_KEY)||'null');}catch(e){}if(!p||pickAt||locked||!me||!roleReady||!window.Android?.takePicked)return;
+  if(Date.now()-p.at>15*60000){localStorage.removeItem(PICK_KEY);return;}
+  if(p.chat){if(!acc(p.chat)||isSheetOpen())return;const f=pickedFile();if(!f)return;localStorage.removeItem(PICK_KEY);openChat(p.chat);if(f.err)return cmRefused(f.err);sendChatFile(f);return;}
+  if(RO)return;const a=acc(p.a);if(!a||isSheetOpen())return;
   if(!isPublic(a)&&!privateUnlocked){if(!rcAsked){rcAsked=true;toast('افتح القسم الخاص لإكمال إرفاق الإيصال');}return;}
-  const raw=Android.takePicked();if(!raw)return;localStorage.removeItem(PICK_KEY);let r={};try{r=JSON.parse(raw);}catch(e){}
+  const f=pickedFile();if(!f)return;localStorage.removeItem(PICK_KEY);
   view={name:'acc',id:a.id,q:''};render();openTxForm(p.t||undefined);if(p.f){for(const [id,k] of [['fAmt','amt'],['fNote','note'],['fTs','ts']]){const e=document.getElementById(id);if(e&&p.f[k]!=null)e.value=p.f[k];}setType(p.f.type);}
-  if(!r.b64){rcPick={err:'تعذّرت قراءة الملف. احفظ نسخة منه على الهاتف ثم اخترها'};return rcDraw();}
-  rcTake(new File([Uint8Array.from(atob(r.b64),c=>c.charCodeAt(0))],r.name||'receipt',{type:r.type||''}));};
+  if(f.err){rcPick={err:f.err};return rcDraw();}rcTake(f);};
 
 /* The receipt opens over the form, so closing it leaves him exactly where he was. */
 function rcViewClose(){const e=document.getElementById('rcView');if(!e)return false;if(e._url)URL.revokeObjectURL(e._url);e.remove();return true;}
-async function openReceipt(accountId,txId){const a=acc(accountId),t=a&&a.tx.find(x=>x.id===txId);if(!rcHas(t))return toast('لا يوجد إيصال لهذه الحركة');rcViewClose();
-  const el=document.createElement('div');el.id='rcView';el.innerHTML=`<div class="rc-top"><b>إيصال التحويل</b><div>${rcName(t.receipt?.name||t.receiptName,t.receipt?.size)}</div></div><div class="rc-body"><div class="rc-msg">جارٍ فتح الإيصال…</div></div><button class="btn main" onclick="rcViewClose()">إغلاق</button>`;document.body.appendChild(el);
+/* The shared viewer: pictures and PDF pages inside the app. load() returns {file,type,url} or {msg}. */
+function viewOpen(title,name,size,load,denied,save){rcViewClose();
+  const el=document.createElement('div');el.id='rcView';el.innerHTML=`<div class="rc-top"><b>${title}</b><div>${rcName(name,size)}</div></div><div class="rc-body"><div class="rc-msg">جارٍ الفتح…</div></div><div class="rc-two">${save&&window.Android?.saveFile?`<button class="btn sec" id="rcSave" disabled>حفظ على الهاتف</button>`:''}<button class="btn main" onclick="rcViewClose()">إغلاق</button></div>`;document.body.appendChild(el);
   const body=el.querySelector('.rc-body'),say=m=>{body.innerHTML=`<div class="rc-msg">${m}</div>`;};
-  try{let file,url=t.receiptUrl,type=t.receiptType||'';
-    if(t.receipt){const r=t.receipt,docs=await Promise.all(Array.from({length:r.n},(_,i)=>rcRef(accountId,txId,r.rev,i).get()));if(!el.isConnected)return;if(docs.some(d=>!d.exists))return say('الإيصال غير موجود على السيرفر');
-      type=r.type;file=new Blob(docs.map(d=>d.data().data.toUint8Array()),{type});url=el._url=URL.createObjectURL(file);}
-    else if(/^data:/.test(url)){file=await (await fetch(url)).blob();type=type||file.type;}
-    if(/^image\//.test(type)||/^data:image\//.test(url)){body.className='rc-body one';body.innerHTML='<img alt="الإيصال">';body.firstChild.src=url;body.onclick=()=>body.classList.toggle('one');return;}   // a tap shows it in full width, another fits it again
-    if(!file){rcViewClose();return openReceiptInApp(url,type);}
+  return (async()=>{try{const r=await load();if(!el.isConnected)return;if(r.msg)return say(r.msg);if(r.leave){rcViewClose();return r.leave();}
+    const type=r.type||'',file=r.file,url=r.url||(el._url=URL.createObjectURL(file)),sv=el.querySelector('#rcSave');if(sv&&file){sv.disabled=false;sv.onclick=()=>save(file);}
+    if(/^image\//.test(type)||/^data:image\//.test(url)){body.className='rc-body one';body.innerHTML='<img alt="'+title+'">';body.firstChild.src=url;body.onclick=()=>body.classList.toggle('one');return;}   // a tap shows it in full width, another fits it again
     const g=await rcPdfPages(file,12);if(!el.isConnected)return;if(!g||!g.pages.length)return say('تعذّر عرض ملف PDF: قد يكون تالفًا أو محميًا بكلمة مرور');
     body.innerHTML=g.pages.map(()=>'<img alt="صفحة">').join('')+(g.count>g.pages.length?`<div class="rc-msg">تظهر أول ${g.pages.length} صفحة من ${g.count}</div>`:'');[...body.querySelectorAll('img')].forEach((x,i)=>x.src=g.pages[i]);
-  }catch(e){if(el.isConnected)say(permDenied(e)?'ليست لديك صلاحية فتح هذا الإيصال':'تعذّر فتح الإيصال، تحقق من الإنترنت ثم حاول مرة أخرى');}}
+  }catch(e){if(el.isConnected)say(denied(e));}})();}
+async function openReceipt(accountId,txId){const a=acc(accountId),t=a&&a.tx.find(x=>x.id===txId);if(!rcHas(t))return toast('لا يوجد إيصال لهذه الحركة');
+  return viewOpen('إيصال التحويل',t.receipt?.name||t.receiptName,t.receipt?.size,async()=>{const url=t.receiptUrl,type=t.receiptType||'';
+    if(t.receipt){const r=t.receipt,docs=await Promise.all(Array.from({length:r.n},(_,i)=>rcRef(accountId,txId,r.rev,i).get()));if(docs.some(d=>!d.exists))return {msg:'الإيصال غير موجود على السيرفر'};
+      return {type:r.type,file:new Blob(docs.map(d=>d.data().data.toUint8Array()),{type:r.type})};}
+    if(/^data:/.test(url)){const f=await (await fetch(url)).blob();return {file:f,type:type||f.type,url};}
+    if(/^image\//.test(type))return {type,url};return {leave:()=>openReceiptInApp(url,type)};
+  },e=>permDenied(e)?'ليست لديك صلاحية فتح هذا الإيصال':'تعذّر فتح الإيصال، تحقق من الإنترنت ثم حاول مرة أخرى');}
 
 /* ---------- account limit ---------- */
 function limitHTML(a){const L=P2.limitState(balance(a),a.limit,a.alertPct);if(!L.on)return '';const col=L.over?'var(--red)':L.near?'#D98A00':'var(--green)';
@@ -1740,7 +1753,7 @@ function maybeShowReadiness(){if(locked){afterUnlock.push(maybeShowReadiness);re
 const _onAppVisible=window.onAppVisible;window.onAppVisible=function(v){try{_onAppVisible&&_onAppVisible(v);}catch(e){}if(v)window.onReadinessChanged();if(v&&chatState.id)markChatRead();};
 
 /* ===================== chat (WhatsApp style) ===================== */
-const chatState={id:null,unsub:null,msgs:[],metaUnsub:null,meta:{},replyTo:null,typingAt:0,rec:null,recChunks:[],recStart:0,recTimer:null,pendingFiles:{}};
+const chatState={id:null,unsub:null,msgs:[],metaUnsub:null,meta:{},replyTo:null,typingAt:0,rec:null,recChunks:[],recStart:0,recTimer:null,outFor:null};
 function holderCanChat(){return !RO||(holderPermissions.chat!==false&&holderUserDoc?.chat!==false);}
 function chatPeers(a){if(!a)return [];if(RO)return currentAdminUid?[currentAdminUid]:[];const u=new Set();if(a.viewerUid)u.add(a.viewerUid);(a.viewerUsers||[]).forEach(v=>v.uid&&u.add(v.uid));return [...u];}
 function chatUnread(accountId){const m=chatState.meta[accountId];return m&&me?Number((m.unread||{})[me.uid]||0):0;}
@@ -1755,7 +1768,7 @@ function openChat(accountId){const a=acc(accountId);if(!a)return toast('الحس
   chatState.unsub=fb.db.collection('chats').doc(accountId).collection('messages').orderBy('ts','desc').limit(150).onSnapshot({includeMetadataChanges:true},s=>{
     chatState.msgs=s.docs.map(d=>Object.assign({id:d.id,_pending:d.metadata.hasPendingWrites},d.data())).reverse();renderChatMessages();markChatRead();
   },e=>{const l=document.getElementById('chatList');if(l)l.innerHTML=`<div class="empty">${permDenied(e)?'المحادثة تحتاج إلى تحديث قواعد Firebase':'تعذّر تحميل المحادثة'}</div>`;});}
-function closeChat(silent){if(chatState.unsub){try{chatState.unsub();}catch(e){}chatState.unsub=null;}if(chatState.rec)cancelVoice();chatState.id=null;try{window.Android?.setChatOpen?.('');}catch(e){}if(!silent&&view.name==='chat'){const a=view.id;view=RO?{name:'home',q:''}:{name:'acc',id:a,q:''};render();}}
+function closeChat(silent){if(chatState.unsub){try{chatState.unsub();}catch(e){}chatState.unsub=null;}if(chatState.rec)cancelVoice();voiceStop();chatState.id=null;try{window.Android?.setChatOpen?.('');}catch(e){}if(!silent&&view.name==='chat'){const a=view.id;view=RO?{name:'home',q:''}:{name:'acc',id:a,q:''};render();}}
 window.openChatFromNotification=function(id){if(locked){afterUnlock.push(()=>window.openChatFromNotification(id));return;}let n=0;const go=()=>{if(!me||!roleReady||!acc(id)){if(n++<60)setTimeout(go,500);return;}if(!privateUnlocked&&RO&&!holderCanCalls()){}openChat(id);};go();};
 function markChatRead(){const id=chatState.id;if(!id||!me||document.hidden)return;const unreadDocs=chatState.msgs.filter(m=>m.from!==me.uid&&!m.readAt&&!m._pending);
   if(unreadDocs.length){const b=fb.db.batch(),now=Date.now();unreadDocs.slice(0,400).forEach(m=>b.update(fb.db.collection('chats').doc(id).collection('messages').doc(m.id),{readAt:now,deliveredAt:m.deliveredAt||now}));b.commit().catch(()=>{});}
@@ -1765,49 +1778,140 @@ function chatHTML(a){const name=RO?managerCallLabel():callLabel(a);
   <main id="chatList" class="chat-list"><div class="empty">جاري التحميل…</div></main>
   <div id="chatReply"></div><div class="chat-compose" id="chatCompose">${composeHTML()}</div></div>`;}
 function composeHTML(){if(chatState.rec)return `<button class="cbtn" onclick="cancelVoice()" aria-label="إلغاء">✕</button><div class="rec-live"><span class="rec-dot"></span><span id="recTime">0:00</span> جارٍ التسجيل…</div><button class="cbtn send" onclick="stopVoice(true)" aria-label="إرسال">${svgIcon('send',22)}</button>`;
-  return `<label class="cbtn" aria-label="إرفاق">+<input type="file" id="chatFile" accept="image/*,application/pdf,*/*" style="display:none" onchange="sendChatFile(this.files[0]);this.value=''"></label><textarea id="chatText" rows="1" placeholder="اكتب رسالة…" oninput="chatTyping(this)"></textarea><button class="cbtn send" id="chatSend" onclick="chatSendOrRecord()" aria-label="إرسال">${svgIcon('mic',22)}</button>`;}
+  return `<label class="cbtn" aria-label="إرفاق">+<input type="file" id="chatFile" accept="image/*,application/pdf,*/*" style="display:none" onclick="chatPicking()" onchange="const f=this.files[0];this.value='';sendChatFile(f)"></label><textarea id="chatText" rows="1" placeholder="اكتب رسالة…" oninput="chatTyping(this)"></textarea><button class="cbtn send" id="chatSend" onclick="chatSendOrRecord()" aria-label="إرسال">${svgIcon('mic',22)}</button>`;}
 function chatTyping(el){el.style.height='auto';el.style.height=Math.min(120,el.scrollHeight)+'px';const b=document.getElementById('chatSend');if(b)b.innerHTML=svgIcon(el.value.trim()?'send':'mic',22);
   const now=Date.now();if(el.value.trim()&&now-chatState.typingAt>3000&&chatState.id){chatState.typingAt=now;fb.db.collection('chats').doc(chatState.id).set({typing:{[me.uid]:now}},{merge:true}).catch(()=>{});}}
 function renderChatHeader(){const el=document.getElementById('chatTyping');if(!el)return;const m=chatState.meta[chatState.id]||{},t=m.typing||{};const other=Object.keys(t).some(u=>u!==me.uid&&Date.now()-t[u]<6000);el.textContent=other?'يكتب…':'';if(other)setTimeout(renderChatHeader,6000);}
 function ticks(m){if(m.from!==me.uid)return '';if(m._pending)return '<span class="tick">🕓</span>';if(m.readAt)return '<span class="tick read">✓✓</span>';if(m.deliveredAt)return '<span class="tick">✓✓</span>';return '<span class="tick">✓</span>';}
 function msgBody(m){if(m.deleted)return '<i class="deleted">تم حذف الرسالة</i>';const q=m.replyTo?`<div class="quote"><b>${m.replyTo.from===me.uid?'أنت':'هو'}</b>${esc(String(m.replyTo.text||'').slice(0,90))}</div>`:'';
-  if(m.kind==='image')return q+(m.url?`<img src="${esc(m.url)}" onclick="openReceiptInApp('${esc(m.url)}','image/jpeg')">`:'<div class="uploading">جاري الرفع…</div>')+(m.text?`<div>${esc(m.text)}</div>`:'');
-  if(m.kind==='voice')return q+(m.url?`<audio controls preload="none" src="${esc(m.url)}"></audio>`:'<div class="uploading">جاري رفع الصوت…</div>');
-  if(m.kind==='file')return q+(m.url?`<a class="file" onclick="Android?.openUrl?Android.openUrl('${esc(m.url)}'):window.open('${esc(m.url)}')">📄 ${esc(m.name||'ملف')}</a>`:'<div class="uploading">جاري رفع الملف…</div>');
+  if(m.kind==='image'||m.kind==='voice'||m.kind==='file')return q+mediaBody(m);
   return q+`<div>${esc(m.text||'').replace(/\n/g,'<br>')}</div>`;}
-function renderChatMessages(){const l=document.getElementById('chatList');if(!l)return;if(!chatState.msgs.length){l.innerHTML='<div class="empty">لا توجد رسائل بعد<br>ابدأ المحادثة</div>';return;}
+function renderChatMessages(){const l=document.getElementById('chatList');if(!l)return;const out=[...chatOut.values()].filter(j=>j.accountId===chatState.id&&!chatState.msgs.some(m=>m.id===j.id));if(!chatState.msgs.length&&!out.length){l.innerHTML='<div class="empty">لا توجد رسائل بعد<br>ابدأ المحادثة</div>';return;}
   let lastDay='';const html=chatState.msgs.map(m=>{const day=new Date(m.ts).toDateString();const sep=day!==lastDay?`<div class="day-sep">${fmtDate(m.ts).split(' ')[0]}</div>`:'';lastDay=day;const mine=m.from===me.uid;const t=new Date(m.ts);
-    return sep+`<div class="msg ${mine?'mine':'theirs'}" data-m="${m.id}" onclick="msgActions('${m.id}')">${msgBody(m)}<div class="meta">${pad(t.getHours())}:${pad(t.getMinutes())}${ticks(m)}</div></div>`;}).join('');
-  const atBottom=l.scrollHeight-l.scrollTop-l.clientHeight<80;l.innerHTML=html;fxChat(l);if(atBottom||!l.dataset.init){l.scrollTop=l.scrollHeight;l.dataset.init='1';}renderChatHeader();}
+    return sep+`<div class="msg ${mine?'mine':'theirs'}" data-m="${m.id}" onclick="msgActions('${m.id}')">${msgBody(m)}<div class="meta">${pad(t.getHours())}:${pad(t.getMinutes())}${ticks(m)}</div></div>`;}).join('')+out.map(outBubble).join('');
+  const atBottom=l.scrollHeight-l.scrollTop-l.clientHeight<80;l.innerHTML=html;fxChat(l);if(atBottom||!l.dataset.init){l.scrollTop=l.scrollHeight;l.dataset.init='1';}voiceDraw();renderChatHeader();}
 function msgActions(id){const m=chatState.msgs.find(x=>x.id===id);if(!m||m.deleted)return;const mine=m.from===me.uid;
   openSheet(`<h2>رسالة</h2><button class="btn sec" onclick="setReply('${id}')">رد</button>${m.text?`<button class="btn sec" onclick="copyMsg('${id}')">نسخ</button>`:''}${mine?`<button class="btn danger" onclick="deleteForAll('${id}')">حذف لدى الجميع</button>`:''}<button class="btn sec" onclick="closeSheet()">إلغاء</button>`);}
 function setReply(id){const m=chatState.msgs.find(x=>x.id===id);closeSheet();if(!m)return;chatState.replyTo={id:m.id,from:m.from,text:m.text||(m.kind==='voice'?'رسالة صوتية':m.kind==='image'?'صورة':m.name||'ملف')};
   const r=document.getElementById('chatReply');if(r)r.innerHTML=`<div class="reply-bar"><div><b>رد على</b> ${esc(chatState.replyTo.text.slice(0,80))}</div><button onclick="chatState.replyTo=null;document.getElementById('chatReply').innerHTML=''">✕</button></div>`;document.getElementById('chatText')?.focus();}
 function copyMsg(id){const m=chatState.msgs.find(x=>x.id===id);closeSheet();try{navigator.clipboard.writeText(m.text);toast('تم النسخ');}catch(e){}}
-function deleteForAll(id){closeSheet();const m=chatState.msgs.find(x=>x.id===id);if(m?.url&&/^https:\/\/firebasestorage/.test(m.url)){try{fb.storage.refFromURL(m.url).delete().catch(()=>{});}catch(e){}}
-  fb.db.collection('chats').doc(chatState.id).collection('messages').doc(id).update({deleted:true,text:'',url:null,deletedAt:Date.now()}).catch(()=>toast('تعذّر المسح'));}
+function deleteForAll(id){closeSheet();const m=chatState.msgs.find(x=>x.id===id),chat=chatState.id;if(VP.id===id)voiceStop();
+  fb.db.collection('chats').doc(chat).collection('messages').doc(id).update({deleted:true,text:'',url:null,media:null,thumb:null,deletedAt:Date.now()}).then(()=>{if(m&&m.media)cmDrop(chat,id,m.media.n);}).catch(()=>toast('تعذّر الحذف'));}
 function chatSendOrRecord(){const el=document.getElementById('chatText');const text=(el?.value||'').trim();if(!text)return startVoice();el.value='';chatTyping(el);sendChatMessage({kind:'text',text});}
-async function sendChatMessage(fields,uploadFile){const id=chatState.id,a=acc(id);if(!id||!a)return;const peers=chatPeers(a);
-  const ref=fb.db.collection('chats').doc(id).collection('messages').doc();const msg=Object.assign({from:me.uid,fromAdmin:!RO,ts:Date.now(),deliveredAt:null,readAt:null,deleted:false},fields);
-  if(chatState.replyTo){msg.replyTo=chatState.replyTo;chatState.replyTo=null;const r=document.getElementById('chatReply');if(r)r.innerHTML='';}
+async function sendChatMessage(fields){const id=chatState.id,a=acc(id);if(!id||!a)return;
+  const ref=fb.db.collection('chats').doc(id).collection('messages').doc();const msg=Object.assign({from:me.uid,fromAdmin:!RO,ts:Date.now(),deliveredAt:null,readAt:null,deleted:false},fields);const q=takeReply();if(q)msg.replyTo=q;
   ref.set(msg).catch(e=>toast(permDenied(e)?'المحادثة تحتاج إلى تحديث قواعد Firebase':'الرسالة في انتظار الإنترنت'));
-  const preview=fields.kind==='text'?fields.text:fields.kind==='voice'?'🎤 رسالة صوتية':fields.kind==='image'?'📷 صورة':'📄 '+(fields.name||'ملف');
+  chatSent(a,ref.id,msg);}
+function takeReply(){const q=chatState.replyTo;chatState.replyTo=null;const r=document.getElementById('chatReply');if(r)r.innerHTML='';return q;}
+/* The chat's own line (last message, unread count) and the notification on the other phone. */
+function chatSent(a,messageId,msg){const peers=chatPeers(a),preview=msg.kind==='text'?msg.text:msg.kind==='voice'?'🎤 رسالة صوتية':msg.kind==='image'?'📷 صورة':'📄 '+(msg.name||'ملف');
   const unread={};peers.forEach(u=>unread[u]=firebase.firestore.FieldValue.increment(1));
-  fb.db.collection('chats').doc(id).set({lastText:preview,lastTs:msg.ts,lastFrom:me.uid,unread,typing:{[me.uid]:0}},{merge:true}).catch(()=>{});
-  if(uploadFile){try{const sref=fb.storage.ref('chat-files/'+id+'/'+ref.id+'-'+(uploadFile.name||'file').replace(/[^\w.\-]/g,'_'));await sref.put(uploadFile);const url=await sref.getDownloadURL();await ref.update({url});}catch(e){toast('تعذّر رفع الملف، حاول مرة أخرى');ref.update({deleted:true,text:'',url:null}).catch(()=>{});return;}}
-  pushChat(a,ref.id,preview,peers);}
+  fb.db.collection('chats').doc(a.id).set({lastText:preview,lastTs:msg.ts,lastFrom:me.uid,unread,typing:{[me.uid]:0}},{merge:true}).catch(()=>{});
+  pushChat(a,messageId,preview,peers);}
 function pushChat(a,messageId,preview,peers){const senderName=RO?callLabel(a):managerCallLabel();
   notifyWorker({type:'chat',accountId:a.id,messageId,text:preview,senderName,targetUids:peers}).then(r=>{if(r&&r.ok===false)throw 0;}).catch(()=>{ if(!RO)notifyWorker({type:'tx',accountId:a.id,title:'رسالة من '+managerCallLabel(),body:preview}).catch(()=>{}); });}
-async function sendChatFile(file){if(!file)return;if(file.size>FILE_MAX&&!/^image\//.test(file.type))return toast('الملف أكبر من 10 ميغابايت');let f=file;if(/^image\//.test(file.type)){try{f=await compressImage(file);}catch(e){}return sendChatMessage({kind:'image',text:''},f);}
-  sendChatMessage({kind:'file',name:file.name,size:file.size,mime:file.type},f);}
-async function startVoice(){try{if(!window.MediaRecorder)return toast('تسجيل الصوت غير متاح هنا');const stream=await navigator.mediaDevices.getUserMedia({audio:true});const type=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'';
-  const r=new MediaRecorder(stream,type?{mimeType:type,audioBitsPerSecond:24000}:{});chatState.rec=r;chatState.recChunks=[];chatState.recStart=Date.now();r.ondataavailable=e=>e.data.size&&chatState.recChunks.push(e.data);r.start();
-  document.getElementById('chatCompose').innerHTML=composeHTML();chatState.recTimer=setInterval(()=>{const s=Math.floor((Date.now()-chatState.recStart)/1000),el=document.getElementById('recTime');if(el)el.textContent=Math.floor(s/60)+':'+pad(s%60);if(s>=300)stopVoice(true);},500);}catch(e){toast('اسمح باستخدام الميكروفون لتسجيل رسالة صوتية');}}
-function stopVoice(send){const r=chatState.rec;if(!r)return;clearInterval(chatState.recTimer);const dur=Math.round((Date.now()-chatState.recStart)/1000);
-  r.onstop=()=>{r.stream.getTracks().forEach(t=>t.stop());const blob=new Blob(chatState.recChunks,{type:r.mimeType||'audio/webm'});chatState.rec=null;const c=document.getElementById('chatCompose');if(c)c.innerHTML=composeHTML();
-    if(send&&dur>=1)sendChatMessage({kind:'voice',dur},new File([blob],'voice.webm',{type:blob.type}));};r.stop();}
+/* ---------- pictures, files and voice in the chat (2.2) ----------
+   The project has no Firebase file storage, so none of these ever arrived. The file is now kept in the database itself, beside the messages:
+   documents "~m~message~part" with no time of their own, so no list of messages ever loads them; whoever can read the chat can open them, nobody else.
+   The phone keeps the file until the server has all of it, and only then the message appears on the other phone. */
+const DOC_TYPES={docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',doc:'application/msword',xls:'application/vnd.ms-excel',ppt:'application/vnd.ms-powerpoint',txt:'text/plain',csv:'text/csv',pdf:'application/pdf'};
+const DOC_ICON={docx:'Word',doc:'Word',xlsx:'Excel',xls:'Excel',pptx:'PPT',ppt:'PPT',txt:'TXT',csv:'CSV',pdf:'PDF'},VOICE_MAX=300;
+const chatOut=new Map();let cmBusy=false;
+const cmDo=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open('ledger-chat-out',1);o.onupgradeneeded=()=>o.result.createObjectStore('out',{keyPath:'id'});o.onerror=()=>no(o.error);o.onsuccess=()=>{const d=o.result,t=d.transaction('out',mode),r=fn(t.objectStore('out'));t.oncomplete=()=>{d.close();ok(r&&r.result);};t.onerror=t.onabort=()=>{d.close();no(t.error);};};});
+function cmMsgs(chat){return fb.db.collection('chats').doc(chat).collection('messages');}
+function cmPart(chat,id,i){return cmMsgs(chat).doc('~m~'+id+'~'+i);}
+function cmDrop(chat,id,n){for(let i=0;i<(n||0);i++)cmPart(chat,id,i).delete().catch(()=>{});}
+function docExt(name){const x=(/\.([a-z0-9]{2,5})$/i.exec(String(name||''))||[])[1];return x?x.toLowerCase():'';}
+function voiceTime(s){s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+pad(s%60);}
+function cmKind(k){return k==='image'?'الصورة':k==='voice'?'الرسالة الصوتية':'الملف';}
+function cmRefused(why){openSheet(`<h2>لم يُرسل الملف</h2>${rcLine('bad','!','تعذّر إرسال هذا الملف',esc(why))}<button class="btn main" style="margin-top:18px" onclick="closeSheet();document.getElementById('chatFile')?.click()">اختيار ملف آخر</button><button class="btn sec" onclick="closeSheet()">إغلاق</button>`);}
+function chatPicking(){try{localStorage.setItem(PICK_KEY,JSON.stringify({chat:chatState.id,at:Date.now()}));}catch(e){}}
+
+/* What may be sent: pictures, PDF, Word, Excel, PowerPoint and plain text. The first bytes must agree with the name. */
+async function cmRead(file){const x=docExt(file.name);
+  if(DOC_TYPES[x]&&x!=='pdf'){let h;try{h=new Uint8Array(await file.slice(0,512).arrayBuffer());}catch(e){return {err:'تعذّرت قراءة الملف. احفظ نسخة منه على الهاتف ثم اخترها'};}
+    if(!file.size)return {err:'الملف فارغ'};const zip=h[0]===0x50&&h[1]===0x4B,ole=h[0]===0xD0&&h[1]===0xCF,ok=x.length===4?zip:x==='txt'||x==='csv'?!h.includes(0):ole;
+    if(ok){if(file.size>PDF_MAX)return {err:'الملف أكبر من 5 ميغابايت'};try{return {kind:'file',file:new File([await file.arrayBuffer()],String(file.name).slice(-80),{type:DOC_TYPES[x]})};}catch(e){return {err:'تعذّرت قراءة الملف. احفظ نسخة منه على الهاتف ثم اخترها'};}}
+  }
+  const r=await rcRead(file,320);if(r.err)return {err:/غير مدعوم/.test(r.err)?'نوع الملف غير مدعوم. يمكن إرسال الصور وملفات PDF وWord وExcel وPowerPoint والنصوص':r.err};
+  if(r.pdf)return {kind:'file',file:docExt(r.file.name)==='pdf'?r.file:new File([r.file],r.file.name+'.pdf',{type:'application/pdf'})};return {kind:'image',file:r.file,thumb:r.thumb};}
+async function sendChatFile(file){const chat=chatState.id;if(!file||!chat)return;const job={id:cmMsgs(chat).doc().id,uid:me.uid,accountId:chat,kind:/^image\//.test(file.type)?'image':'file',name:file.name,size:file.size,ts:Date.now(),state:'read',replyTo:takeReply()||null};chatOut.set(job.id,job);cmShow(true);
+  const r=await cmRead(file);if(chatOut.get(job.id)!==job)return;if(r.err){chatOut.delete(job.id);renderChatMessages();if(chatState.id===chat)cmRefused(r.err);return;}
+  Object.assign(job,{kind:r.kind,file:r.file,name:r.file.name,size:r.file.size,mime:r.file.type,thumb:r.thumb||null});cmQueue(job);}
+async function cmQueue(job){job.state='wait';if(!chatOut.has(job.id))chatOut.set(job.id,job);cmShow(true);const {state,stop,done,n,...keep}=job;try{await cmDo('readwrite',s=>s.put(keep));}catch(e){}
+  if(chatOut.get(job.id)===job)cmRun();else cmDo('readwrite',s=>s.delete(job.id)).catch(()=>{});}
+function cmShow(bottom){if(view.name!=='chat')return;renderChatMessages();const l=document.getElementById('chatList');if(bottom&&l)l.scrollTop=l.scrollHeight;}
+/* One file after another, part after part: a text written meanwhile does not wait behind a large file. */
+async function cmRun(){if(cmBusy)return;cmBusy=true;try{for(;;){if(!me||!fb.ready||navigator.onLine===false)break;const j=[...chatOut.values()].find(x=>x.uid===me.uid&&x.state==='wait'&&x.file);if(!j)break;await cmUp(j);}}finally{cmBusy=false;}}
+async function cmUp(j){const uid0=me.uid,ref=cmMsgs(j.accountId).doc(j.id),gone=()=>chatOut.get(j.id)!==j||!me||me.uid!==uid0,halt=new Promise((_,no)=>{j.stop=()=>no({code:'stopped'});});halt.catch(()=>{});const step=p=>Promise.race([p,halt]);
+  j.state='up';j.done=0;j.n=1;cmShow();const slow=setTimeout(()=>{if(j.state==='up'&&!j.done){j.late=true;cmProgress(j);}},20000);
+  try{const a=acc(j.accountId);if(!a)throw {code:'permission-denied'};
+    let sent=null;if(j.again){const s=await step(ref.get({source:'server'}));if(s.exists)sent=s.data();}   // it had arrived, only the answer was lost
+    if(!sent){const bytes=new Uint8Array(await j.file.arrayBuffer());j.n=Math.max(1,Math.ceil(bytes.length/RC_PART));
+      for(let i=0;i<j.n;i++){await step(cmPart(j.accountId,j.id,i).set({part:true,of:j.id,i,from:uid0,data:firebase.firestore.Blob.fromUint8Array(bytes.slice(i*RC_PART,(i+1)*RC_PART))}));j.done=i+1;j.late=false;cmProgress(j);}
+      const now=Date.now(),msg={from:uid0,fromAdmin:!RO,ts:now-j.ts<120000?j.ts:now,deliveredAt:null,readAt:null,deleted:false,kind:j.kind,text:'',name:j.name||'',size:j.size,mime:j.mime,media:{n:j.n,type:j.mime,size:j.size}};if(j.dur)msg.dur=j.dur;if(j.thumb)msg.thumb=j.thumb;if(j.replyTo)msg.replyTo=j.replyTo;
+      await step(ref.set(msg));chatSent(a,j.id,msg);}
+    clearTimeout(slow);chatOut.delete(j.id);cmDo('readwrite',s=>s.delete(j.id)).catch(()=>{});cmShow();if(chatState.id===j.accountId)toast('تم رفع '+cmKind(j.kind));
+  }catch(e){clearTimeout(slow);if(e&&e.code==='stopped'||gone())return;j.again=true;
+    if(e&&e.code==='unavailable'){j.state='hold';cmShow();setTimeout(cmWake,20000);return;}
+    j.state='bad';j.msg=permDenied(e)?'المحادثة تحتاج إلى تحديث قواعد Firebase':e&&e.code==='resource-exhausted'?'امتلأت الحصة اليومية لقاعدة البيانات، حاول غدًا':'انقطع الاتصال أثناء الرفع';cmShow();}}
+/* The server could not be reached: again in 20 seconds while the app is on the screen, when the internet returns, and when he opens the app. */
+function cmWake(){if(document.hidden)return;for(const j of chatOut.values())if(j.state==='hold'||j.state==='bad'&&/انقطع/.test(j.msg||''))j.state='wait';cmRun();}
+function cmRetry(id){closeSheet();const j=chatOut.get(id);if(!j)return;j.state='wait';j.msg='';cmShow();cmRun();}
+function cmRemove(id){closeSheet();const j=chatOut.get(id);if(!j)return;chatOut.delete(id);if(j.stop)j.stop();cmDo('readwrite',s=>s.delete(id)).catch(()=>{});if(j.done||j.again||j.state==='up'){cmDrop(j.accountId,id,j.n||1);if(j.again||j.done===j.n)cmMsgs(j.accountId).doc(id).delete().catch(()=>{});}cmShow();}
+function cmActions(id){const j=chatOut.get(id);if(!j||j.state==='read')return;openSheet(`<h2>${j.state==='bad'?'لم يتم الإرسال':'قيد الإرسال'}</h2>${j.msg?`<div class="hint" style="text-align:center;font-size:15px">${esc(j.msg)}</div>`:''}${j.state==='bad'?`<button class="btn main" onclick="cmRetry('${id}')">إعادة المحاولة</button>`:''}<button class="btn danger" onclick="cmRemove('${id}')">إلغاء الإرسال</button><button class="btn sec" onclick="closeSheet()">إغلاق</button>`);}
+/* Files kept on the phone from before (no internet, app closed): once per sign-in, and whenever the internet returns. */
+async function cmRestore(){if(!me||!fb.ready||chatState.outFor===me.uid)return;const u=chatState.outFor=me.uid;let all=[];try{all=await cmDo('readonly',s=>s.getAll())||[];}catch(e){}if(!me||me.uid!==u)return;
+  for(const j of all.sort((a,b)=>a.ts-b.ts))if(j.uid===u&&!chatOut.has(j.id))chatOut.set(j.id,Object.assign(j,{state:'wait',again:true}));if(all.length)cmShow();cmRun();}
+window.addEventListener('online',cmWake);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&chatOut.size)cmWake();});
+window.addEventListener('offline',()=>cmShow());
+
+/* ---------- what a bubble shows ---------- */
+const THUMB_OK=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
+function mediaBody(m){const img=THUMB_OK.test(m.thumb||'')?m.thumb:'',job=!!m.accountId;
+  if(!job&&!m.media)return `<div class="m-lost">${m.from===me.uid?'لم يصل هذا المرفق إلى السيرفر، أرسله من جديد':'لم يصل هذا المرفق، اطلب إرساله من جديد'}</div>`;
+  const tap=fn=>job?'':` onclick="event.stopPropagation();${fn}('${m.id}')"`;
+  if(m.kind==='image')return `<div class="m-img"${tap('openMedia')}>${img?`<img src="${img}" alt="صورة">`:'<div class="m-row" style="padding:12px"><span class="m-ic">🖼</span><small>صورة</small></div>'}</div>`;
+  if(m.kind==='voice')return `<div class="m-row" data-v="${m.id}"${tap('voicePlay')}><button class="v-play" aria-label="تشغيل">▶</button><div class="mid"><div class="v-line"><i></i></div><small class="v-t">${voiceTime(m.dur)}</small></div></div>`;
+  return `<div class="m-row"${tap('openMedia')}><span class="m-ic">${DOC_ICON[docExt(m.name)]||'ملف'}</span><div class="mid"><b><bdi>${esc(m.name||'ملف')}</bdi></b><small>${rcSize(m.size||0)}</small></div></div>`;}
+function cmStatus(j){if(j.state==='read')return 'جارٍ تجهيز الملف…';if(j.state==='bad')return '⚠ لم يتم الإرسال · اضغط للخيارات';
+  if(j.state==='hold'||j.state==='wait'&&navigator.onLine===false||j.late)return '🕓 محفوظ على الهاتف، يُرفع عند عودة الإنترنت';if(j.state==='wait')return '🕓 في الانتظار…';
+  const p=Math.round(100*(j.done||0)/((j.n||1)+.2));return `جارٍ الرفع… <span class="v-line"><i style="width:${Math.max(6,p)}%"></i></span>${p}%`;}
+function outBubble(j){return `<div class="msg mine out ${j.state}" data-m="${j.id}" onclick="cmActions('${j.id}')">${j.replyTo?`<div class="quote"><b>${j.replyTo.from===me.uid?'أنت':'هو'}</b>${esc(String(j.replyTo.text||'').slice(0,90))}</div>`:''}${mediaBody(j)}<div class="m-st">${cmStatus(j)}</div></div>`;}
+function cmProgress(j){const e=chatState.id===j.accountId&&document.querySelector(`.msg.out[data-m="${j.id}"] .m-st`);if(e)e.innerHTML=cmStatus(j);}
+
+/* ---------- opening ---------- */
+const cmCache=new Map();
+function cmBlob(m){const chat=chatState.id;if(!cmCache.has(m.id)){if(cmCache.size>11)cmCache.delete(cmCache.keys().next().value);
+    const p=(async()=>{const docs=await Promise.all(Array.from({length:Math.min(12,m.media.n)},(_,i)=>cmPart(chat,m.id,i).get()));if(docs.some(d=>!d.exists))throw {code:'gone'};return new Blob(docs.map(d=>d.data().data.toUint8Array()),{type:m.media.type});})();
+    p.catch(()=>cmCache.delete(m.id));cmCache.set(m.id,p);}return cmCache.get(m.id);}
+function cmWhy(e){return e&&e.code==='gone'?'لم يعد هذا المرفق موجودًا على السيرفر':permDenied(e)?'ليست لديك صلاحية فتح هذا المرفق':'تعذّر فتح المرفق، تحقق من الإنترنت ثم حاول مرة أخرى';}
+async function cmSave(file,m){const x=m.kind==='image'?'jpg':docExt(m.name),type=m.kind==='image'?'image/jpeg':DOC_TYPES[x];if(!type)return toast('نوع الملف غير مدعوم');   // never saves anything else, whatever the sender called it
+  const name=(m.kind==='image'?'صورة-'+toLocalInput(m.ts).replace(/[:T]/g,'-')+'.jpg':String(m.name).replace(/[\\/:*?"<>|\u0000-\u001f]/g,' '));Android.saveFile(await rcB64(file),name,type);}
+async function openMedia(id){const m=chatState.msgs.find(x=>x.id===id);if(!m||m.deleted||!m.media)return;const x=docExt(m.name);
+  if(m.kind==='image'||x==='pdf')return viewOpen(m.kind==='image'?'صورة':'ملف PDF',m.kind==='image'?(m.from===me.uid?'أنت':chatWho()):m.name,m.size,async()=>({file:await cmBlob(m),type:m.kind==='image'?'image/jpeg':'application/pdf'}),cmWhy,f=>cmSave(f,m));
+  if(!window.Android?.saveFile)return toast('يُفتح هذا الملف من التطبيق على الهاتف');toast('جارٍ تنزيل الملف…');try{await cmSave(await cmBlob(m),m);}catch(e){toast(cmWhy(e));}}
+function chatWho(){const a=acc(chatState.id);return RO?managerCallLabel():callLabel(a);}
+/* One player for the whole chat, outside the list, so a new message does not cut the voice that is playing. */
+const VP={a:null,id:null,url:null,wait:false};
+async function voicePlay(id){if(liveCall())return toast('لا يمكن تشغيل الصوت أثناء المكالمة');if(VP.id===id){if(VP.a)VP.a.paused?VP.a.play().catch(()=>{}):VP.a.pause();return;}
+  const m=chatState.msgs.find(x=>x.id===id);if(!m||!m.media)return;voiceStop();VP.id=id;VP.wait=true;voiceDraw();
+  try{const b=await cmBlob(m);if(VP.id!==id)return;VP.url=URL.createObjectURL(b);const a=VP.a=new Audio(VP.url);a.ontimeupdate=a.onplay=a.onpause=voiceDraw;a.onended=voiceStop;a.onerror=()=>{if(VP.id===id){voiceStop();toast('تعذّر تشغيل الصوت');}};VP.wait=false;await a.play();}catch(e){if(VP.id===id){voiceStop();toast(e&&e.name==='AbortError'?'تعذّر تشغيل الصوت':cmWhy(e));}}}
+function voiceStop(){const a=VP.a;VP.a=null;VP.id=null;VP.wait=false;if(a){a.onended=a.onerror=a.onpause=a.ontimeupdate=null;try{a.pause();}catch(e){}}if(VP.url)URL.revokeObjectURL(VP.url);VP.url=null;voiceDraw();}
+function voiceDraw(){document.querySelectorAll('#chatList [data-v]').forEach(el=>{const on=el.dataset.v===VP.id,m=chatState.msgs.find(x=>x.id===el.dataset.v),d=m&&m.dur||1,t=on&&VP.a?VP.a.currentTime:0;
+  el.querySelector('.v-play').textContent=on&&VP.wait?'…':on&&VP.a&&!VP.a.paused?'❚❚':'▶';el.querySelector('.v-line i').style.width=Math.min(100,100*t/d)+'%';el.querySelector('.v-t').textContent=on&&VP.a?voiceTime(t)+' / '+voiceTime(d):voiceTime(d);});}
+
+async function startVoice(){if(liveCall())return toast('لا يمكن تسجيل رسالة أثناء المكالمة');const chat=chatState.id;voiceStop();
+  try{if(!window.MediaRecorder)return toast('تسجيل الصوت غير متاح هنا');const stream=await navigator.mediaDevices.getUserMedia({audio:true});if(chatState.id!==chat||chatState.rec||document.hidden){stream.getTracks().forEach(t=>t.stop());return;}
+  const type=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'';
+  const r=new MediaRecorder(stream,type?{mimeType:type,audioBitsPerSecond:24000}:{audioBitsPerSecond:32000});r._chat=chat;chatState.rec=r;chatState.recChunks=[];chatState.recStart=Date.now();r.ondataavailable=e=>e.data.size&&chatState.recChunks.push(e.data);r.start();
+  document.getElementById('chatCompose').innerHTML=composeHTML();chatState.recTimer=setInterval(()=>{const s=Math.floor((Date.now()-chatState.recStart)/1000),el=document.getElementById('recTime');if(el)el.textContent=voiceTime(s)+(s>=VOICE_MAX-30?' · يُرسل تلقائيًا عند '+voiceTime(VOICE_MAX):'');if(s>=VOICE_MAX)stopVoice(true);},500);}catch(e){toast('اسمح باستخدام الميكروفون لتسجيل رسالة صوتية');}}
+function stopVoice(send){const r=chatState.rec;if(!r)return;clearInterval(chatState.recTimer);const dur=Math.round((Date.now()-chatState.recStart)/1000),chunks=chatState.recChunks;
+  r.onstop=()=>{r.stream.getTracks().forEach(t=>t.stop());if(chatState.rec===r)chatState.rec=null;const c=document.getElementById('chatCompose');if(c)c.innerHTML=composeHTML();if(!send)return;
+    const type=(r.mimeType||'audio/webm').split(';')[0],blob=new Blob(chunks,{type});if(dur<1||!blob.size)return toast('التسجيل أقصر من ثانية، فلم يُرسل');if(!me)return;
+    cmQueue({id:cmMsgs(r._chat).doc().id,uid:me.uid,accountId:r._chat,kind:'voice',name:'',size:blob.size,mime:type,dur,file:blob,ts:Date.now(),replyTo:takeReply()||null});};r.stop();}
 function cancelVoice(){stopVoice(false);}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&chatState.rec)stopVoice(true);if(!document.hidden&&chatState.id)markChatRead();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&chatState.rec)stopVoice(true);if(document.hidden&&VP.a&&!VP.a.paused)VP.a.pause();if(!document.hidden&&chatState.id)markChatRead();});
 
 /* ---------- styles for 2.0 ---------- */
 (()=>{const st=document.createElement('style');st.textContent=`
@@ -1826,7 +1930,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&chatState.
 #rcView .rc-top{color:#fff;text-align:center;padding:4px 0 12px;border-bottom:1px solid rgba(215,175,69,.55)}#rcView .rc-top b{font-size:19px}#rcView .rc-top div{font-size:13px;color:#C9D3E4;margin-top:4px;overflow-wrap:anywhere}
 #rcView .rc-body{flex:1;min-height:0;overflow:auto;padding:14px 0;touch-action:pan-x pan-y pinch-zoom}#rcView .rc-body img{display:block;width:100%;height:auto;border-radius:12px;margin-bottom:10px;background:#fff}
 #rcView .rc-body.one{display:flex;align-items:center;justify-content:center;overflow:hidden}#rcView .rc-body.one img{width:auto;max-width:100%;max-height:100%;margin:0;object-fit:contain}
-#rcView .rc-msg{color:#E7EEF8;text-align:center;padding:30px 10px;line-height:1.8}#rcView .btn{margin-top:0;flex:none}
+#rcView .rc-msg{color:#E7EEF8;text-align:center;padding:30px 10px;line-height:1.8}#rcView .btn{margin-top:0}#rcView .rc-two{flex:none}#rcView .rc-two .btn{font-size:16px;padding:13px 6px}#rcView .btn[disabled]{opacity:.5}
 .opt-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:12px 14px;border:1px solid var(--yellow-mid);background:var(--yellow-soft);border-radius:16px}
 .opt-row b{font-size:15px}.opt-row .hint{margin-top:2px}
 .switch{position:relative;width:52px;height:30px;flex:none;margin:0}.switch input{opacity:0;width:0;height:0}.switch span{position:absolute;inset:0;border-radius:15px;background:#CBD3DE;transition:.2s}
@@ -1845,12 +1949,19 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&chatState.
 .chip{font-size:12px;font-weight:800;padding:4px 10px;border-radius:12px;flex:none}.audit-actions{display:flex;flex-direction:column;gap:6px}.audit-actions .btn{margin:0;padding:7px 10px;font-size:13px;width:auto}
 .ready-row{display:flex;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line)}.ready-row .mid{flex:1}.ready-row .btn{width:auto;margin:0;padding:9px 16px}
 .ready-dot{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;flex:none}.ready-dot.ok{background:var(--green-soft);color:var(--green)}.ready-dot.bad{background:#FFF1DC;color:#D98A00}
+.role-line{display:flex;align-items:center;gap:12px;margin:2px 12px 12px;padding:11px 14px;border-radius:17px;color:#fff;background:linear-gradient(135deg,#17243B,#2B3F61);border:1px solid rgba(215,175,69,.55)}.role-line .role-ic{width:36px;height:36px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:rgba(215,175,69,.18);color:#F3DDA6}.role-line b{display:block;font-size:16px;color:#F3DDA6}.role-line small{font-size:12.5px;color:#C9D3E4}.role-line em{margin-right:auto;font-style:normal;font-size:12px;font-weight:800;color:#17243B;background:#F3DDA6;border-radius:10px;padding:4px 10px}
 .chat-badge{display:inline-block;min-width:20px;padding:1px 6px;border-radius:10px;background:#25A244;color:#fff;font-size:12px;font-weight:800;text-align:center;margin-right:6px}
 .chat-shell{height:100dvh;display:flex;flex-direction:column;background:#EFE9DD}.chat-title{display:flex;flex-direction:column;align-items:center;color:#fff}.chat-title b{font-size:18px}.chat-title span{font-size:12px;color:#BFF2C9;min-height:15px}
 .chat-list{flex:1;overflow-y:auto;padding:10px 10px 6px}.msg{max-width:80%;margin:4px 0;padding:7px 10px 4px;border-radius:14px;font-size:16px;line-height:1.5;box-shadow:0 1px 1px rgba(0,0,0,.08);word-wrap:break-word}
 .msg.mine{background:#DCF7C5;margin-right:auto;border-top-left-radius:4px}.msg.theirs{background:#fff;margin-left:auto;border-top-right-radius:4px}
 .msg .meta{font-size:11px;color:#7A8A7A;text-align:left;direction:ltr;margin-top:2px}.tick{margin-left:4px;color:#8C9A8C}.tick.read{color:#34B7F1}
-.msg img{display:block;max-width:100%;border-radius:10px;margin:2px 0}.msg audio{width:220px;max-width:100%}.msg .deleted{color:#8C8C8C}.msg .file{display:block;padding:8px;background:rgba(0,0,0,.05);border-radius:8px;cursor:pointer}
+.msg img{display:block;max-width:100%;border-radius:10px;margin:2px 0}.msg .deleted{color:#8C8C8C}.msg .file{display:block;padding:8px;background:rgba(0,0,0,.05);border-radius:8px;cursor:pointer}
+.m-img{display:block;min-width:120px;min-height:80px;border-radius:12px;overflow:hidden;background:rgba(0,0,0,.06);cursor:pointer}.m-img img{width:100%;max-height:320px;object-fit:cover;margin:0;border-radius:12px}
+.m-row{display:flex;align-items:center;gap:10px;min-width:210px;cursor:pointer}label.cbtn{margin:0}.m-ic{width:46px;height:46px;border-radius:13px;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#F3DDA6;background:linear-gradient(145deg,#17243B,#304568);border:0;padding:0}
+.m-row .mid{flex:1;min-width:0}.m-ic{letter-spacing:-.3px}.m-row b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:1.4;overflow-wrap:anywhere}.m-row small{font-size:12px;color:#6B7A6B}
+.v-play{width:46px;height:46px;border-radius:50%;flex:none;border:0;padding:0;font-size:17px;color:#17243B;background:linear-gradient(145deg,#F3DDA6,#D7AF45);display:flex;align-items:center;justify-content:center}.v-line{height:5px;border-radius:4px;background:rgba(23,36,59,.18);overflow:hidden}.v-line i{display:block;height:100%;width:0;background:#B98927}
+.m-lost{font-size:13.5px;color:#8C6A00;line-height:1.6}.m-st{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12.5px;font-weight:700;color:#7A5E00}.m-st .v-line{flex:1;min-width:70px}.m-st .v-line i{background:linear-gradient(90deg,#D7AF45,#B98927);transition:width .3s}
+.msg.out{background:#F1F6E9;border:1px dashed #B9CBA4}.msg.out.bad{background:#FDF1F1;border-color:#E3A5AB}.msg.out.bad .m-st{color:var(--red)}
 .quote{border-right:4px solid #25A244;background:rgba(0,0,0,.05);border-radius:8px;padding:4px 8px;margin-bottom:4px;font-size:13px;color:#555}.quote b{display:block;color:#25A244;font-size:12px}
 .day-sep{text-align:center;margin:10px auto;font-size:12px;color:#556;background:#E1F0F7;border-radius:8px;padding:3px 10px;width:fit-content}.uploading{color:#888;font-size:13px}
 .chat-compose{display:flex;align-items:flex-end;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#F0F2F5}
@@ -1861,7 +1972,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&chatState.
 #stmtSeg{display:flex;gap:8px;margin-top:6px}#stmtSeg button{flex:1;padding:10px;border-radius:12px;border:2px solid #eee;background:#fff;font-size:14px}#stmtSeg button.on{border-color:var(--yellow);background:var(--yellow-soft)}
 `;document.head.appendChild(st);})();
 
-function ensureChatMeta(){const key=(db.accounts||[]).map(a=>a.id).join(',');if(chatState.metaKey===key&&chatState.metaUnsub)return;chatState.metaKey=key;watchChatMeta();}
+function ensureChatMeta(){cmRestore();const key=(db.accounts||[]).map(a=>a.id).join(',');if(chatState.metaKey===key&&chatState.metaUnsub)return;chatState.metaKey=key;watchChatMeta();}
 
 /* ===================== 2.1 effects (light: only while the app is on screen, none with reduced motion) ===================== */
 const FX={prev:{},view:'',dir:'',unlocked:false,newTx:null,seenMsgs:null,ticks:{},chatKey:''};

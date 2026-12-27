@@ -17,8 +17,9 @@ export function lab(PROJ,dir){
     await put('meta/admin',{uid:um,managerCallName:'مدير تجريبي',managerCallSubtitle:''});await put('users/'+uo,{calls:true,private:true});
     const acc='acc'+um.slice(0,8);await put('accounts/'+acc,{name:'حساب تجريبي',created:1,tx:[],viewerUid:uo,viewerUids:[uo],username:no,viewerUsers:[{uid:uo,username:no,in:true,out:true}],permissions:{calls:true,private:true}});
     return {nm,no,um,uo,acc};}
+  const open=[];
   async function chrome(num,saved){const d=saved||fs.mkdtempSync('/tmp/pl-');const ctx=await chromium.launchPersistentContext(d,{executablePath:process.env.CH||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-gpu','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
-    const page=ctx.pages()[0]||await ctx.newPage();page.on('pageerror',e=>(page.__e=page.__e||[]).push(String(e)));return {d,ctx,page,num};}
+    open.push(ctx);const page=ctx.pages()[0]||await ctx.newPage();page.on('pageerror',e=>(page.__e=page.__e||[]).push(String(e)));return {d,ctx,page,num};}
   const boot=async(p,unlocked)=>{await p.page.addInitScript(INIT,{num:p.num,pass:PASS,unlocked});await p.page.goto(`http://localhost:${srv.address().port}/assets/index.html`);};
   const isIn=p=>p.page.waitForFunction(()=>typeof me!=='undefined'&&me&&me.uid&&roleReady,null,{timeout:30000});
   async function signIn(p){await boot(p,true);await p.page.waitForFunction(()=>typeof fb!=='undefined'&&fb.ready,null,{timeout:30000});
@@ -28,7 +29,7 @@ export function lab(PROJ,dir){
     await caller.page.evaluate(([a,u,m])=>{try{closeSheet()}catch(e){}openMediaCallPanel(a,m,u)},[w.acc,caller.num===w.nm?w.uo:undefined,mode]);
     await caller.page.waitForFunction(n=>__worker.slice(n).some(x=>x.type==='call'),n,{timeout:25000});return caller.page.evaluate(()=>__worker.filter(x=>x.type==='call').pop());}
   const sees=p=>p.page.evaluate(()=>({live:liveCall(),conn:callPc?callPc.connectionState:'none',notice:(document.getElementById('sheet').innerText||'').split('\n')[0]}));
-  return {put,get,world,chrome,boot,isIn,signIn,call,sees,close:()=>srv.close()};
+  return {open,put,get,world,chrome,boot,isIn,signIn,call,sees,close:()=>srv.close()};
 }
 // runs in the Chrome "phone" before the page: test servers instead of the real ones, and a stand-in for the Android bridge
 const INIT=(cfg)=>{
