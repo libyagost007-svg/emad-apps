@@ -769,10 +769,11 @@ def pill_now(st=None):
     return None
 
 
-def prc(ok, name):
+def prc(ok, name, more=""):
     """check() with what the pill looked at: the newest copy's and picture's times, the closed mark and the clock."""
     st = kb.state()
-    return check(ok, name, "chip_seen %r | pic_last %r | show %r" % (st.get("chip_seen"), st.get("pic_last"), st.get("show")))
+    return check(ok, name, "%schip_seen %r | pic_last %r | show %r" % (more + " | " if more else "", st.get("chip_seen"),
+                                                                      st.get("pic_last"), st.get("show")))
 
 
 def pill_gone(why, field="pic", wait=1.5):
@@ -914,7 +915,7 @@ def chip_close():
             if st.get("clip_tab_on") != "clip":
                 kb.tap(*st.named_xy("clip_tab")["clip"])
             st = kb.wait_state(lambda s: s.get("clip_tab_on") == "clip" and s.clip("quebec6pill"), 5) or kb.state()
-            prc(st.clip("lima1pill") and st.clip("mike2pill") and st.clip("quebec6pill"),
+            prc(st.clip("quebec6pill") and st.clip("papa5pill"),
                   "pill rule: the texts closed with × are still in the clipboard", repr([c.get("text") for c in st.clips][:8]))
             kb.tap(*st.named_xy("clip_tab")["pics"])
             st = kb.wait_state(lambda s: s.get("clip_tab_on") == "pics" and s.all("pic_tile"), 6)
