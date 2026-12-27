@@ -232,7 +232,10 @@ jobs:
         with: { name: apk }
       - name: The invented sign-in pages
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: git fetch -q --depth 1 origin idara && git checkout -q FETCH_HEAD -- lab && bash lab/build-apps.sh
+        run: |
+          git fetch -q --depth 1 origin idara; git checkout -q FETCH_HEAD -- lab
+          # the library server answers «too many requests» at times: that is a download, not a test
+          bash lab/build-apps.sh || { sleep 60; bash lab/build-apps.sh; } || { sleep 120; bash lab/build-apps.sh; }
       - name: رسائلي (the published build), for a code that comes at the same time
         run: |
           curl -sSfL --retry 3 -o Rasaili.apk "$(python3 .github/otp_joint.py --conf url)"
