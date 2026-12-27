@@ -1,0 +1,16 @@
+time d_aLostKeyIsSaidAndNotCalledTampering 0.9 s
+SPEED trail: 5598 rows in one save 5685 ms, checking the whole log 2800 ms, one letter saved 15.4 ms with a full log and 15.5 ms with a new one
+time g_aVeryLongLogDropsItsOldestAndSaysSo 18.7 s
+time m_halfAnEmojiIsNotTampering 0.1 s
+TRAIL 737 rows in 6 documents, opened again 34 times, every kept version came back exactly
+time a_everyVersionComesBackAndUndoGoesOnAfterClosing 25.2 s
+time h_aFullPhoneKeepsTextAndLogTogether 0.5 s
+time i_erasedWithItsDocument 0.2 s
+time e_documentsFromBeforeTheLog 0.1 s
+time l_paperChangesAreRecordedToo 0.1 s
+time b_undoAfterClosingReachesTheEmptyPage 0.1 s
+time k_theListAsShown 0.1 s
+time c_everyKindOfTamperingShows 1.1 s
+SPEED opening the seal key 17 ms, once while the app runs
+time j_theKeyOfThisPhone 1.0 s
+time f_copiesKeepTheLogOfTheirOriginal 0.1 s
