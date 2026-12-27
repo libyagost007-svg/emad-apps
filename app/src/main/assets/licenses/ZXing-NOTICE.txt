@@ -1,0 +1,1 @@
+ZXing core 3.5.3 (com.google.zxing:core), Copyright the ZXing authors, Apache License 2.0: see Apache-2.0.txt. Reads QR codes.

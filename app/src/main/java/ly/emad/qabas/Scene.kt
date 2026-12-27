@@ -56,7 +56,9 @@ class Scene(private val c: Context, shown: Bitmap, private val told: Told? = nul
         private val eyes: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "codes").apply { priority = Thread.MIN_PRIORITY + 1 } }
         val ui = Handler(Looper.getMainLooper())
         /** A picture that shows nothing: the app keeps its screen to itself. */
-        fun dark(b: Bitmap) = black(b) >= .985f
+        fun dark(b: Bitmap) = black(b) >= .985f || message(b)
+        /** All black but for one small message low on the screen, as the phone lays its own there. */
+        private fun message(b: Bitmap): Boolean { if (black(b) < .88f) return false; val s = Bitmap.createScaledBitmap(Reader.soft(b), 54, 120, false); val y = (8 until 112).filter { y -> (2 until 52).any { x -> s.getPixel(x, y) and 0xffffff != 0 } }; return y.isNotEmpty() && y.first() >= 80 && y.last() - y.first() <= 13 }
         /** Black for the most part: a small message or the keyboard may lie over an app that keeps its screen to itself. */
         fun nearly(b: Bitmap) = black(b) >= .55f
         /** Words the app gives for a place where the picture is pure black: there the picture was kept back. */
