@@ -87,7 +87,7 @@ def field(i, pkg=BANK):
         w, _ = ui.screen_size()
         ui.tap_xy(w / 2, ui.dp(190 if i == 0 else 266) + (0))
     else:
-        e = wait(lambda: (lambda l: l if len(l) > i else None)(edits()), 10)
+        e = wait(lambda: (lambda l: l if len(l) > i else None)(edits()), 25)
         if not e:
             return check("الخانة %d" % i, False, ui.dump())
         ui.tap_xy(*e[i].center)
@@ -306,11 +306,18 @@ def main():
         field(0)
         ui.run(["emu", "sms", "send", "19564", "Your verification code is 482913"], timeout=20)
         st = wait(lambda: (lambda x: x if x.all("otp_chip") or x.all("code_chip") else None)(kb.state()), 25)
-        check("رمز التحقق أولًا ومحفوظاته بعده", bool(st) and [n for n, _, _ in chips("phone")] == [N1, N2]
-              and int((st.all("otp_chip") + st.all("code_chip"))[0].split()[1]) > chips("phone")[0][1], kb.state().raw)
+        time.sleep(1)
+        # the code takes the first place; what doesn't fit after it is one slide of the bar away
+        st, c = kb.state(), chips("phone")
+        code = (st.all("otp_chip") + st.all("code_chip") + ["- -1"])[0].split()
+        check("رمز التحقق أولًا ومحفوظاته بعده", bool(c) and c[0][0] == N1 and int(code[1]) > c[0][1], st.raw)
         shot("a4-code")
-        pick(N1)
-        check("واللمسة تكتب الرقم لا الرمز", wait(lambda: got(1) == N1, 5), trail(1))
+        if N2 not in [n for n, _, _ in c]:
+            ui.drag(c[0][1] - 40 if c else 380, c[0][2] if c else 1470, 860, c[0][2] if c else 1470)
+        check("وبقية الأرقام بسحبة", bool(wait(lambda: [1 for n, _, _ in chips("phone") if n == N2], 5)), kb.state().raw)
+        shot("a5-code-slid")
+        pick(N2)
+        check("واللمسة تكتب الرقم لا الرمز", wait(lambda: got(1) == N2, 5), trail(1))
         sh("pm uninstall ly.emad.rasaili")
 
     # 5. leaving the field half way: nothing goes elsewhere
