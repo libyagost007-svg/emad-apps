@@ -1,0 +1,23 @@
+12-27 15:57:04.348  3231  3231 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 15:57:04.356  3231  3231 I AndroidRuntime: Using default boot image
+12-27 15:57:04.356  3231  3231 I AndroidRuntime: Leaving lock profiling enabled
+12-27 15:57:04.642  3231  3231 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-27 15:57:35.415   166   166 I lowmemorykiller: Kill 'com.google.android.googlesdksetup' (1636), uid 10171, oom_score_adj 999 to free 99288kB rss, 21504kB swap; reason: low watermark is breached
+12-27 15:57:35.442   166   174 E lowmemorykiller: process_mrelease 1636 failed: No such process
+12-27 15:57:35.459   166   166 I lowmemorykiller: Kill 'com.android.printspooler' (1528), uid 10127, oom_score_adj 999 to free 86900kB rss, 20096kB swap; reason: low watermark is breached
+12-27 15:57:35.492   166   166 I lowmemorykiller: Kill 'com.android.cellbroadcastreceiver' (2260), uid 10108, oom_score_adj 999 to free 84084kB rss, 20480kB swap; reason: low watermark is breached
+12-27 15:57:35.493   166   174 E lowmemorykiller: process_mrelease 2260 failed: No such process
+12-27 15:57:35.530   166   166 I lowmemorykiller: Kill 'com.android.carrierconfig' (1987), uid 10178, oom_score_adj 999 to free 84980kB rss, 21504kB swap; reason: low watermark is breached
+12-27 15:57:45.584   166   166 I lowmemorykiller: lmkd data connection established
+12-27 15:57:45.638   166   166 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-27 15:57:45.638   166   166 I lowmemorykiller: Properties reinitilized
+12-27 15:57:45.638  4370  4370 I lowmemorykiller: lmkd updated properties successfully
+12-27 15:57:45.638   166   166 I lowmemorykiller: lmkd data connection dropped
+12-27 15:57:45.638   166   166 I lowmemorykiller: closing lmkd data connection
+12-27 15:57:53.604   166   166 I lowmemorykiller: lmkd data connection established
+12-27 15:57:53.634   166   166 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-27 15:57:53.634   166   166 I lowmemorykiller: Properties reinitilized
+12-27 15:57:53.634  4449  4449 I lowmemorykiller: lmkd updated properties successfully
+12-27 15:57:53.634   166   166 I lowmemorykiller: lmkd data connection dropped
+12-27 15:57:53.634   166   166 I lowmemorykiller: closing lmkd data connection
+12-27 16:00:29.512  3231  3231 I AndroidRuntime: VM exiting with result code 0.
