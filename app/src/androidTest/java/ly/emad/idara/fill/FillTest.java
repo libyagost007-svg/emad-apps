@@ -267,6 +267,21 @@ public class FillTest {
         assertEquals("", got(2));
     }
 
+    /** «ثابت الرقم»: الخانة فيها رقم من قبل (تذكرني)، والقائمة تبقى تُعرض وتُبدّله. */
+    @Test(timeout = 150000) public void a04_fieldAlreadyHasANumber() {
+        phone(N1, "رقمي", true);
+        phone(N2, "المتجر", false);
+        bank("full");
+        tapField(BANK, 1);
+        SystemClock.sleep(900);
+        tapField(BANK, 0);
+        assertTrue(dump(), see(N1, 9000));
+        assertNotNull(text(N2));
+        shot("a04-full");
+        tap(text(N1));
+        assertTrue(got(1), until(() -> got(1).equals(N1), 4000));
+    }
+
     @Test(timeout = 400000) public void b01_everyKindOfNativeField() {
         phone(N1, "", true);
         secret("حسابي", P1, BANK);

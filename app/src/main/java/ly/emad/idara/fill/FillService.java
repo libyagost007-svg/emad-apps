@@ -87,7 +87,7 @@ public class FillService extends AutofillService {
             if (n >= 12) break;
             String value = Fields.forField(x.number, f.maxLen, f.around);
             RemoteViews row = row(this, x.number, x.fixed ? (x.name.isEmpty() ? "الرقم الثابت" : x.name + " · ثابت") : x.name.isEmpty() ? "رقم محفوظ" : x.name, R.drawable.fill_phone, true);
-            b.addDataset(new Dataset.Builder(row).setValue(f.id, AutofillValue.forText(value)).build());
+            b.addDataset(new Dataset.Builder(row).setValue(f.id, AutofillValue.forText(value), java.util.regex.Pattern.compile(Fields.stays(value))).build());
             n++;
         }
         if (n == 0) b.addDataset(door(f, p, "احفظ رقم هاتفك", "ليظهر هنا في كل مرة", R.drawable.fill_add, GateActivity.ADD_PHONE));

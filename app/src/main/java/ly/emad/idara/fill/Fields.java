@@ -91,6 +91,15 @@ public final class Fields {
         return maxLen > 0 && n.length() > maxLen && local.length() <= maxLen ? local : n;
     }
 
+    /**
+     * متى يبقى الرقم في القائمة والخانة فيها كتابة: وأنت تكتب أوله، أو والخانة فيها رقم كامل من قبل («تذكرني») وتريد تبديله.
+     */
+    public static String stays(String value) {
+        StringBuilder a = new StringBuilder(), z = new StringBuilder();
+        for (int i = 0; i < value.length(); i++) { a.append('(').append(value.charAt(i) == '+' ? "\\+" : value.substring(i, i + 1)); z.append(")?"); }
+        return a.toString() + z + "|[+0-9 ()-]{9,}";
+    }
+
     /** رقم ليبي بأي صيغة ← 09XXXXXXXX، وغيره null. */
     public static String local(String n) {
         String d = digits(n);

@@ -22,7 +22,7 @@ import android.widget.TextView;
 /**
  * صفحة دخول مصرف مخترع. mode:
  * std (خانات بتلميح) · label (الاسم في نص فوقها، بلا تلميح) · hints (autofillHints) · nine (خانة 9 أرقام) · digits (كلمة مرور أرقام) ·
- * user (اسم مستخدم) · secure (لقطة الشاشة ممنوعة) · no (التطبيق يقول: لا تملأ خاناتي) · noall (لا تملأ الصفحة كلها) ·
+ * user (اسم مستخدم) · full (رقم مكتوب من قبل) · secure (لقطة الشاشة ممنوعة) · no (التطبيق يقول: لا تملأ خاناتي) · noall (لا تملأ الصفحة كلها) ·
  * otp (رمز تحقق) · card (رقم بطاقة) · mail (بريد) · search (بحث) · blank (خانتان بلا أي كلام) · web (صفحة ويب) · canvas (خانة مرسومة).
  */
 public class Login extends Activity {
@@ -77,6 +77,7 @@ public class Login extends Activity {
             case "blank": a = field("", "", InputType.TYPE_CLASS_TEXT); c = field("", "", InputType.TYPE_CLASS_TEXT); break;
             default: a = field("phone", "رقم الهاتف", phone); c = field("password", "كلمة المرور", pass);
         }
+        if (m.equals("full")) a.setText("0990000009");
         if (m.equals("no")) { a.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO); c.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO); }
         if (m.equals("noall")) root.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         a.setContentDescription(null);

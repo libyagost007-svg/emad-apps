@@ -44,6 +44,14 @@ public class FieldsTest {
         assertEquals(Fields.UNKNOWN, Fields.kind(f("", "", TEXT)));
         assertEquals(Fields.UNKNOWN, Fields.kind(f("a1", "", NUM)));
     }
+    @Test public void theNumberStaysOffered() {
+        for (String v : new String[]{"0910000001", "+218910000001"}) {
+            java.util.regex.Pattern p = java.util.regex.Pattern.compile(Fields.stays(v));
+            for (String t : new String[]{"", v.substring(0, 1), v.substring(0, 4), v, "0920000002", "+218 92 000 0002"}) assertTrue(v + " <- " + t, p.matcher(t).matches());
+            assertFalse(p.matcher("5").matches());
+            assertFalse(p.matcher("0955").matches());
+        }
+    }
     @Test public void numberShapes() {
         assertEquals("910000001", Fields.forField("0910000001", 9, ""));
         assertEquals("0910000001", Fields.forField("0910000001", 10, ""));
