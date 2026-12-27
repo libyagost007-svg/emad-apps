@@ -37,6 +37,8 @@ public final class SugBar extends View {
         default void onSugLong(Suggester.Sug s) { }
         /** The words moved (a slide, a fling, its end) or a touch ended: the test state is written again (test mode only). */
         default void onBarMoved() { }
+        /** 3.1.17: the screen came back on while the bar shows. */
+        default void onBarWake() { }
     }
 
     private void moved() { if (listener != null) listener.onBarMoved(); }
@@ -115,10 +117,20 @@ public final class SugBar extends View {
 
     private boolean toolsShown() { return items.isEmpty(); }
 
-    /** The × of the copy pill or of the emoji strip, or null. */
+    /** 3.1.17 his words «رمز دفع قعد ثابت ضيفله إغلاق»: a code handed over by رسائلي fills the bar, and has its own ×. */
+    boolean codeShown() { return !items.isEmpty() && items.get(0).kind == Suggester.Sug.OTP; }
+
+    /** The × of the copy pill, of the emoji strip or of a code from رسائلي, or null. */
     RectF closeCell() {
         if (clipShown()) return chipClose;
-        return emojiShown() && !closeCell.isEmpty() ? closeCell : null;
+        return (emojiShown() || codeShown()) && !closeCell.isEmpty() ? closeCell : null;
+    }
+
+    /** 3.1.17: Android's timers stand still while the phone sleeps, so a code's five minutes can end with the screen off: the
+     *  bar is worked out again when it comes back on. */
+    @Override public void onScreenStateChanged(int state) {
+        super.onScreenStateChanged(state);
+        if (state == SCREEN_STATE_ON && listener != null) listener.onBarWake();
     }
 
     /** 3.1.9: the pill's cell and its item, or null. */
@@ -244,6 +256,9 @@ public final class SugBar extends View {
         // place at the bar's reading end whenever words (or a code) show, so it is one tap away and the words never move
         float ew = look.dp(EMOJI_DP);
         float area = w - used - pad - ew;
+        // 3.1.17: the × of a code, between the code and the emoji button (the place of the copied pill's ×: the reading end)
+        float cxw = codeShown() ? look.dp(CLOSE_DP) : 0;
+        area -= cxw;
         // 3.1.12: each word at its own width (the first drawn bold), whole; a word wider than the whole row (a link, an e-mail)
         // takes the row and is the one thing cut. When they all fit, the room left is shared out.
         text.setTextSize(look.dp(17));
@@ -278,9 +293,12 @@ public final class SugBar extends View {
         wordsArea.set(al, 0, al + area, h);
         if (fixedLast) { float fl = startX(w, used + area, fw); fixedCell.set(fl, 0, fl + fw, h); } else fixedCell.setEmpty();
         placeWords(w, h);
-        float l = startX(w, used + area + fw, ew);
+        if (cxw > 0) { float cl = startX(w, used + area + fw, cxw); closeCell.set(cl, 0, cl + cxw, h); }
+        float l = startX(w, used + area + fw + cxw, ew);
         toolCells[0] = new RectF(l, 0, l + ew, h);
     }
+
+    static final float CLOSE_DP = 48;
 
     static final float EMOJI_DP = 46;
     static final float MIN_WORD_DP = 52;
@@ -375,7 +393,12 @@ public final class SugBar extends View {
             for (int i = 0; i < items.size() && i < cells.size(); i++) if (isFixed(i)) drawItem(c, i, ts);
         }
         if (emojiKey() != null) drawTools(c);
-        if (emojiShown() && !closeCell.isEmpty()) {
+        if ((emojiShown() || codeShown()) && !closeCell.isEmpty()) {
+            if (codeShown()) {
+                // a quiet round button, so it reads as «close», apart from the emoji button beside it
+                fill.setColor((look.barText & 0x00FFFFFF) | 0x24000000);
+                c.drawCircle(closeCell.centerX(), closeCell.centerY(), look.dp(13), fill);
+            }
             if (pressedClose) {
                 tmp.set(closeCell.left + look.dp(4), closeCell.top + look.dp(6), closeCell.right - look.dp(4), closeCell.bottom - look.dp(6));
                 fill.setColor(look.pressed & 0x66FFFFFF);

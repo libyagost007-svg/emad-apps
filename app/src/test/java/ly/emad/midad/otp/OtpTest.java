@@ -78,6 +78,46 @@ public class OtpTest {
         assertEquals(null, Otp.pastableCode(null));
     }
 
+    /** 3.1.17: the code is in the field already (invented codes). */
+    @Test public void endsWithCode() {
+        assertTrue(Otp.endsWithCode("482913", "482913"));
+        assertTrue(Otp.endsWithCode("رمزي 482913", "482913"));
+        assertTrue(Otp.endsWithCode("482913 ", "482913"));
+        assertTrue(Otp.endsWithCode("482 913", "482913"));
+        assertTrue(Otp.endsWithCode("482-913", "482913"));
+        assertTrue(Otp.endsWithCode("\u0664\u0668\u0662\u0669\u0661\u0663", "482913"));   // typed with Arabic-Indic digits
+        assertFalse(Otp.endsWithCode("7482913", "482913"));       // the tail of a longer number
+        assertFalse(Otp.endsWithCode("82913", "482913"));
+        assertFalse(Otp.endsWithCode("4829130", "482913"));
+        assertFalse(Otp.endsWithCode("", "482913"));
+        assertFalse(Otp.endsWithCode(null, "482913"));
+        assertFalse(Otp.endsWithCode("482913", ""));
+        assertFalse(Otp.endsWithCode("482913", null));
+    }
+
+    private static boolean typed(String code, String keys) {
+        int n = 0;
+        for (int i = 0; i < keys.length(); i++) {
+            n = Otp.typedNext(code, n, keys.substring(i, i + 1));
+            if (n == code.length()) return true;
+        }
+        return false;
+    }
+
+    /** 3.1.17: the whole code typed by hand, digit by digit (one-digit boxes show no field the whole of it). */
+    @Test public void typedByHand() {
+        assertTrue(typed("482913", "482913"));
+        assertTrue(typed("482913", "\u0664\u0668\u0662\u0669\u0661\u0663"));
+        assertTrue(typed("482913", "15482913"));
+        assertTrue(typed("482913", "4482913"));                   // a digit pressed twice, then the code
+        assertFalse(typed("482913", "48291"));
+        assertFalse(typed("482913", "482931"));
+        assertFalse(typed("482913", "48a2913"));
+        assertEquals(0, Otp.typedNext("482913", 3, "سلام"));
+        assertEquals(0, Otp.typedNext(null, 0, "4"));
+        assertEquals(4, Otp.typedNext("482913", 3, "9"));
+    }
+
     /** 3.1.11: a field named for a code is a code field (the self-fill's target); words, not pieces of words. */
     @Test public void fieldNames() {
         int N = InputType.TYPE_CLASS_NUMBER, T = InputType.TYPE_CLASS_TEXT;
