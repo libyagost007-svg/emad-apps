@@ -484,7 +484,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private void setOtpTimed(ly.emad.midad.otp.Otp o) {
         long now = System.currentTimeMillis();
         ly.emad.midad.otp.Otp was = otp;
-        otp = o != null && o.fresh(now) ? o : null;
+        // 3.1.17: one he closed with × or used is never taken again, whatever رسائلي still answers
+        otp = o != null && o.fresh(now) && !(o.id.length() > 0 && o.id.equals(otpDoneId)) ? o : null;
         if (otp != null) {
             CharSequence b0 = editor.before(40), a0 = editor.after(40);
             otpAutoLine = "kind " + otpKind + " on " + (src.b(Prefs.OTP_AUTO, true) ? 1 : 0) + " money " + (otp.money ? 1 : 0)
@@ -514,7 +515,9 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     /** True when text is the code رسائلي just handed over: it never goes into the clipboard history. */
     public boolean isOtp(String text) {
         ly.emad.midad.otp.Otp o = otp;
-        return o != null && text != null && text.trim().equals(o.code);
+        if (text == null) return false;
+        String t = text.trim();
+        return o != null && t.equals(o.code) || t.equals(doneCode);
     }
 
     private boolean otpOn() { return src.b(Prefs.OTP_STRIP, true) && !live; }
@@ -535,11 +538,9 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private void fillOtp() {
         ly.emad.midad.otp.Otp o = otp;
         if (o == null || !o.fresh(System.currentTimeMillis())) { otp = null; requestSuggestions(); return; }
-        otp = null;
-        h.removeCallbacks(otpExpire);
+        codeGone(o.code);
         smartUndo = null;
         typeCodePart(o.code);
-        if (onOtpUsed != null) try { onOtpUsed.accept(o.id); } catch (Throwable ignored) { }
         afterEdit();
     }
 
@@ -622,6 +623,81 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private void say(String s) {
         try { android.widget.Toast.makeText(ctx, s, android.widget.Toast.LENGTH_LONG).show(); } catch (Throwable ignored) { }
     }
+
+    // ------------------------------------------------------------------ 3.1.17 a code leaves for good
+    /** The code (its id, never its digits) that was used or closed last. */
+    private String otpDoneId;
+    /** The digits of the code just used or closed, for DONE_MS only: رسائلي copies each new code by itself, and that copy can
+     *  reach the keyboard a moment after the code was typed. */
+    private String doneCode;
+    static final long DONE_MS = 5_000;
+    private final Runnable doneForget = () -> doneCode = null;
+    /** Fields seen without the code since it came, so a code already in the field before that isn't read as «typed now». */
+    private final java.util.HashSet<String> codeMissing = new java.util.HashSet<>();
+    private int typedOtp, typedSecret;
+
+    /** Used (by a tap, by his own keys, by a paste or by the app itself) or closed: the code goes from both of its places, the
+     *  one handed over by رسائلي and its copy in the pill, and رسائلي forgets it. Before, the copy رسائلي makes of each code
+     *  took its place in the bar once it was used, for the rest of the five minutes. */
+    private void codeGone(String code) {
+        if (code == null) return;
+        if (otp != null && code.equals(otp.code)) {
+            String id = otp.id;
+            otp = null;
+            otpDoneId = id;
+            h.removeCallbacks(otpExpire);
+            if (onOtpUsed != null) try { onOtpUsed.accept(id); } catch (Throwable ignored) { }
+        }
+        if (code.equals(secretCode)) {
+            ChipClosed.close(ctx, secretAt > 0 ? secretAt : System.currentTimeMillis());
+            secretCode = null;
+            h.removeCallbacks(secretExpire);
+        }
+        codeMissing.clear();
+        typedOtp = typedSecret = 0;
+        doneCode = code;
+        h.removeCallbacks(doneForget);
+        h.postDelayed(doneForget, DONE_MS);
+    }
+
+    /** × on the code: it goes at once and types nothing. Whatever was copied until now stays out of the bar too (his rule of
+     *  27 Dec: nothing older takes its place); the clipboard and «الصور» keep it. A code that comes later shows. */
+    private void closeOtp() {
+        ly.emad.midad.otp.Otp o = otp;
+        if (o != null) codeGone(o.code);
+        secretCode = null;
+        h.removeCallbacks(secretExpire);
+        ChipClosed.close(ctx, System.currentTimeMillis());
+        afterEdit();
+    }
+
+    /** The code is in the field now and wasn't before: he typed or pasted it, or the app read it from the message. */
+    private void seeCode() {
+        if (otp == null && secretCode == null) { if (!codeMissing.isEmpty()) codeMissing.clear(); return; }
+        if (live || passwordField || otpKind == ly.emad.midad.otp.Otp.NONE || searching()) return;
+        CharSequence b = editor.before(40);
+        for (String c : new String[]{otp == null ? null : otp.code, secretCode}) {
+            if (c == null) continue;
+            String key = fieldIdWas + "/" + fieldPkgWas + "/" + c;
+            if (!ly.emad.midad.otp.Otp.endsWithCode(b, c)) codeMissing.add(key);
+            else if (codeMissing.contains(key)) { codeGone(c); return; }
+        }
+    }
+
+    /** One of his keys: the whole code typed by hand, also one digit to a box. */
+    private void codeKey(String text) {
+        if (otp != null) {
+            typedOtp = ly.emad.midad.otp.Otp.typedNext(otp.code, typedOtp, text);
+            if (typedOtp == otp.code.length()) { codeGone(otp.code); return; }
+        } else typedOtp = 0;
+        if (secretCode != null) {
+            typedSecret = ly.emad.midad.otp.Otp.typedNext(secretCode, typedSecret, text);
+            if (typedSecret == secretCode.length()) codeGone(secretCode);
+        } else typedSecret = 0;
+    }
+
+    /** 3.1.17: the screen is on again: a code whose time ended meanwhile goes. */
+    @Override public void onBarWake() { if (!destroyed && (otp != null || secretCode != null)) requestSuggestions(); }
 
     private int startSeq;
 
@@ -785,7 +861,13 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         String code = ly.emad.midad.otp.Otp.pastableCode(text);
         long now = System.currentTimeMillis();
         long t = at > 0 && at <= now + 5_000 ? Math.min(at, now) : now;
-        if (code == null || now - t >= ly.emad.midad.otp.Otp.FIVE_MIN) { secretCode = null; secretAt = 0; }
+        typedSecret = 0;
+        if (code != null && code.equals(doneCode)) {
+            // 3.1.17: رسائلي's own copy of the code just used or closed, arriving after it
+            secretCode = null;
+            ChipClosed.close(ctx, t);
+        }
+        else if (code == null || now - t >= ly.emad.midad.otp.Otp.FIVE_MIN) { secretCode = null; secretAt = 0; }
         else {
             secretCode = code;
             secretAt = t;
@@ -808,6 +890,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         h.removeCallbacks(secretExpire);
         if (c == null) { updateSuggestions(); return; }
         ChipClosed.close(ctx, secretAt > 0 ? secretAt : System.currentTimeMillis());   // used: nothing older takes its place
+        codeGone(c);
         smartUndo = null;
         typeCodePart(c);
         afterEdit();
@@ -826,6 +909,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         editRow.setRtl(barRtl());
         List<Suggester.Sug> l = null;
         sugFor = "";
+        seeCode();
         List<Suggester.Sug> code = lensActive || searching() ? null : otpItems();
         List<Suggester.Sug> keep = lensActive || searching() ? null : keepItems();
         // several at once: the code that just came, then his saved numbers or passwords; the pill of a copied code stays first
@@ -893,6 +977,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (otpLeft != null) trace("U text");
         otpLeft = null;                         // he types himself: a code still waiting for the next box is dropped
         if (text == null || text.isEmpty()) return;
+        codeKey(text);
         if (TextLogic.isEndPunct(text)) {
             // 3.1.15: a word ended by a full stop, a comma or a question mark is finished like one ended by a space
             if (typing) {
@@ -1028,6 +1113,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     }
 
     private void doDelete() {
+        if (typedOtp > 0) typedOtp--;
+        if (typedSecret > 0) typedSecret--;
         lastDeleteAt = SystemClock.uptimeMillis();
         String[] su = smartUndo;
         smartUndo = null;
@@ -1334,9 +1421,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     @Override public void onClipClose(Suggester.Sug s) {
         if (s == null) return;
         if (s.kind == Suggester.Sug.EMOJI_X) { emojiOne = null; afterEdit(); return; }
+        if (s.kind == Suggester.Sug.OTP) { closeOtp(); return; }
         if (s.kind == Suggester.Sug.SECRET) {
             // the code goes, and so does what it covered: an older copy or picture doesn't take its place
             ChipClosed.close(ctx, secretAt > 0 ? secretAt : System.currentTimeMillis());
+            codeGone(s.data);           // 3.1.17: also the same code from رسائلي, which came back once a word was ended
             secretCode = null;
             h.removeCallbacks(secretExpire);
             afterEdit();
@@ -1794,7 +1883,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                         .append(Math.round(ch.right)).append(' ').append(bar.getWidth()).append('\n');
             }
             RectF cc = bar.closeCell();
-            if (cc != null) s.append("clip_close ").append(Math.round(loc[0] + cc.centerX())).append(' ').append(Math.round(loc[1] + cc.centerY())).append('\n');
+            if (cc != null) s.append(bar.codeShown() ? "otp_close " : "clip_close ").append(Math.round(loc[0] + cc.centerX())).append(' ').append(Math.round(loc[1] + cc.centerY())).append('\n');
         }
         // 3.1.14: written whatever the bar shows (a sent picture leaves the bar empty now, and the line went with it)
         s.append("pic_last ").append(picLast).append('\n');

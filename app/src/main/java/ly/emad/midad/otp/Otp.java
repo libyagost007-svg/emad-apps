@@ -47,6 +47,33 @@ public final class Otp {
         return d.length() >= 4 && d.length() <= 24 ? d.toString() : null;
     }
 
+    /** 3.1.17: the text before the cursor ends with the code, on its own (not the tail of a longer number), with or without
+     *  spaces and dashes between its digits: the code is in the field already. */
+    public static boolean endsWithCode(CharSequence before, String code) {
+        if (before == null || code == null || code.isEmpty()) return false;
+        int i = before.length() - 1, k = code.length() - 1;
+        while (i >= 0 && before.charAt(i) == ' ') i--;
+        while (k >= 0) {
+            if (i < 0) return false;
+            char c = plain(before.charAt(i));
+            if (c == plain(code.charAt(k))) { i--; k--; }
+            else if (k < code.length() - 1 && (c == ' ' || c == '-' || c == '\u00a0')) i--;
+            else return false;
+        }
+        return i < 0 || !Character.isLetterOrDigit(before.charAt(i));
+    }
+
+    private static char plain(char c) { return c >= '\u0660' && c <= '\u0669' ? (char) ('0' + (c - '\u0660')) : c; }
+
+    /** 3.1.17: how many of the code's characters he has typed in a row with the keys, after one more key (six one-digit boxes
+     *  hold one each, so no field ever shows the whole code). Only the count is kept. */
+    public static int typedNext(String code, int n, String key) {
+        if (code == null || code.isEmpty() || key == null || key.length() != 1) return 0;
+        char c = plain(key.charAt(0));
+        if (n >= 0 && n < code.length() && c == plain(code.charAt(n))) return n + 1;
+        return c == plain(code.charAt(0)) ? 1 : 0;
+    }
+
     /** The bar's words: «الرمز 4821 · Libyana». */
     public String label() {
         String s = sender.trim();
