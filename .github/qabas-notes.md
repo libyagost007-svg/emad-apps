@@ -20,3 +20,4 @@
 - Pictures from the gallery: the phone's own picker, so no permission. Several can be picked; each keeps its own turn.
 - Handwriting: a sloping line is laid straight before it is read, several looks vote, a small net of its own (pen.onnx) gives a vote and says whether a hand wrote it. Such a number is always shown beside its picture; it is never copied by the quick copy.
 - His own apps: only those on the phone are shown (`<queries>`); none of them there means the phone's own list at once.
+- A printed line beside a number (clear Arabic words, or separators with no strong sign of a hand) is never handed to the handwriting reader: it once swallowed a printed date. A number among Latin words is mended by itself (O910000123).
