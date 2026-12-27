@@ -1,0 +1,6 @@
+12-27 14:13:25.793  4522  4522 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 14:13:25.812  4522  4522 I AndroidRuntime: Using default boot image
+12-27 14:13:25.813  4522  4522 I AndroidRuntime: Leaving lock profiling enabled
+12-27 14:13:25.920  4522  4522 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-27 14:14:01.325  1746  1746 W lowmemorykiller: Failed to open /proc/5415/oom_score_adj; errno=2: process 5415 might have been killed
+12-27 14:15:47.860  4522  4522 D AndroidRuntime: Shutting down VM
