@@ -1,0 +1,565 @@
+install Midad-3.1.16.apk: Performing Streamed Install
+Success
+PASS: install Midad-3.1.16.apk
+install Rasaili.apk: Performing Streamed Install
+Success
+PASS: install Rasaili.apk
+install OtpHost.apk: Performing Streamed Install
+Success
+PASS: install OtpHost.apk
+   device: 0dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1080-v37 | Android 17
+PASS: رسائلي is the SMS app on the emulator
+PASS: the test screen's code field
+PASS: the code shows first in مِداد's bar (1.7 s after the SMS)
+PASS: a plain code is not marked as a payment code (plain)
+PASS: one tap fills the code field ('482913')
+PASS: after the tap the code leaves the bar
+PASS: a used code is not offered again (رسائلي cleared it)
+PASS: the code shows for the one-digit boxes
+PASS: the six one-digit boxes get one digit each ('593716')
+PASS: the code shows for the slow boxes
+PASS: with the focus moving 2 s after each digit, all six boxes still get theirs ('274185')
+PASS: in a text field the code shows while nothing is typed
+PASS: and steps aside while a word is typed
+PASS: nothing was typed by itself in the text field ('مرحبا')
+PASS: a payment code shows, marked as one (('money', 600, 1470))
+PASS: a payment code is never typed by itself ('')
+PASS: his tap fills the payment code ('731845')
+PASS: with the setting on, a plain code fills the empty code field by itself ('135792')
+PASS: and nothing was sent: the test screen is still open
+PASS: and once typed it is gone from the bar
+PASS: self-fill: a code that comes while a text field is open shows in the bar
+PASS: self-fill: a text field is never filled by itself ('')
+PASS: self-fill: the code field opened after the code came: it waits in the bar ('')
+PASS: self-fill: his tap still fills it
+PASS: self-fill: a field with something typed keeps it, the code waits ('9')
+PASS: self-fill: two codes close together: the first typed once, the second waits in the bar ('468035', 'plain')
+PASS: self-fill: six one-digit boxes for a code get one digit each by themselves ('680257')
+PASS: self-fill off: the code waits in the bar ('')
+=== the × on a code, and a used code ===
+PASS: code ×: 1: the code shows
+FAIL: code ×: the code has its × (a payment code in a text field)  [ | bar ['otp'] pill None close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 3 | otp money | lang ar | page ar | shift 0 | lens 0 | touch_root 0 - | touch_bar 0 | touch_keys 0 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:1083 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:131 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:126 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:120 | timing suggest:30/13 setOtp:61/4 | otp_next - | otp_auto kind 
+   state file age: 1798407030 1798407041 
+   top: topResumedActivity=ActivityRecord{149356090 u0 ly.emad.otphost/.CodeActivity t23}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   window: Window #0 Window{6ded35e u0 ScreenDecorOverlayBottom}:
+   window: Window #1 Window{c91fbba u0 ScreenDecorOverlay}:
+   window: Window #2 Window{5704d82 u0 DisplayBackGestureHandler 0}:
+   window: Window #3 Window{2a570d1 u0 Taskbar}:
+   window: Window #4 Window{811431c u0 NotificationShade}:
+   window: Window #5 Window{b906118 u0 StatusBar}:
+   window: Window #6 Window{37be32e u0 ShellDropTarget}:
+   window: Window #7 Window{3311f6 u0 InputMethod}:
+   window: Window #8 Window{c42089e u0 ly.emad.otphost/ly.emad.otphost.CodeActivity}:
+   window: Window #9 Window{35cd92a u0 ly.emad.rasaili/ly.emad.rasaili.MainActivity}:
+   probe: keyboard finger-downs 0 → 1 after one tap on the keys
+   probe2: key م at (911, 1898) from keys.tsv (1 s old): finger-downs 1 → 2; screen (1080, 2400)
+   input:  
+   touch: FocusedWindows:
+   touch: displayId=0, name='c42089e ly.emad.otphost/ly.emad.otphost.CodeActivity'
+   touch: FocusRequests:
+   touch: --
+   touch: TouchStatesByDisplay: <no displays touched>
+   touch: CursorStatesByDisplay: <no displays touched by cursor>
+   touch: Display: 0
+   touch: --
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_E, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_EMAIL'}], allowCaptureByFocusedWindow = true }
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_U, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALCULATOR'}], allowCaptureByFocusedWindow = t
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_B, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=RoleData{mRole='android.app.role.BROWSER'}], allowCaptureByFocusedWindow = true }
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_C, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALENDAR'}], allowCaptureByFocusedWindow = tru
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_P, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CONTACTS'}], allowCaptureByFocusedWindow = tru
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_M, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_MAPS'}], allowCaptureByFocusedWindow = true }
+   ims: mImeWindowVis=3
+   ims: mCurClient=ClientState{3cfd54e mUid=10236 mPid=8127 mSelfReportedDisplayId=0}
+   ims: mInputShown=true
+   ims: mDecorViewVisible=true mDecorViewWasVisible=true mWindowVisible=true mInShowWindow=false
+   ims: mInputStarted=true mInputViewStarted=true mCandidatesViewStarted=false
+   ims: mInputEditorInfo:
+   ims: mShowInputRequested=true mLastShowInputRequested=true mShowInputFlags=0x1
+   ims: mCandidatesVisibility=4 mFullscreenApplied=true mIsFullscreen=false mExtractViewHidden=false
+   ims: mIsInputViewShown=true mStatusIcon=0
+   ims: contentTopInsets=1168 visibleTopInsets=1168 touchableInsets=3 touchableRegion=SkRegion((0,1168,1080,2146))
+   cfg: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h914dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1080-v37
+   cfg: abi: x86_64,arm64-v8a
+   cfg: show_ime_with_hard_keyboard=1
+   cfg: release=17
+   ilog: V/InlineSuggestionRenderService( 4314): handleDestroySuggestionViews called for 0:701658817
+   ilog: I/ImeTracker(  622): system_server:252817e6: onTimeout at PHASE_SERVER_GET_CONTROL_WITH_LEASH
+   ilog: I/AconfigPackage( 8174): android.uprobestats.mainline.flags is mapped to com.android.uprobestats
+   ilog: I/AconfigPackage( 8174): com.android.media.mainline.flags is mapped to com.android.media
+   ilog: I/AconfigPackage( 8174): com.android.tethering.mainline.beta is mapped to com.android.tethering
+   ilog: I/AutofillManager( 8127): showAutofillDialog() return false due to improve fill dialog
+   ilog: I/ImeTracker( 8127): ly.emad.otphost:1c0ef555: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser true userId 0 displayId 0
+   ilog: I/ImeTracker( 8127): ly.emad.otphost:1c0ef555: onShown
+   ilog: I/ImeTracker(  622): system_server:5fc60662: onRequestShow at ORIGIN_SERVER reason CONTROLS_CHANGED fromUser false displayId 0
+   ilog: I/ImeTracker( 8127): system_server:5fc60662: onCancelled at PHASE_CLIENT_ON_CONTROLS_CHANGED
+   ilog: I/ImeTracker(  622): system_server:1d75c52c: onTimeout at PHASE_SERVER_GET_CONTROL_WITH_LEASH
+   ilog: I/ImeTracker(  622): system_server:460c6843: onRequestShow at ORIGIN_SERVER reason CONTROLS_CHANGED fromUser false displayId 0
+   ilog: I/ImeTracker( 8127): system_server:460c6843: onCancelled at PHASE_CLIENT_ON_CONTROLS_CHANGED
+   ilog: I/ImeTracker(  622): system_server:4cb974c: onRequestShow at ORIGIN_SERVER reason CONTROLS_CHANGED fromUser false displayId 0
+   ilog: I/adbd    ( 2618): adbd service requested 'shell,v2,raw:logcat -d -t 2000 -v brief | grep -iE 'inline|autofill|InputMethodService|ImeTracker' | tail -15'
+   main: "main" prio=5 tid=1 Native
+   main: | group="main" sCount=1 ucsCount=0 flags=1 obj=0x7201ef70 self=0x78e62ce04010
+   main: | sysTid=7891 nice=-10 cgrp=top-app sched=0/0 handle=0x78e8b1182038
+   main: | state=S schedstat=( 119174178 572625766 673 ) utm=6 stm=5 core=0 HZ=100
+   main: | stack=0x7ffe2792b000-0x7ffe2792d000 stackSize=8188KB
+   main: | held mutexes=
+   main: native: #00 pc 0005dfea  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+10) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+   main: native: #01 pc 00017780  /system/lib64/libutils.so (android::Looper::pollOnce+352) (BuildId: b7a1c04525d0c043cfcd4ee3f13e4762)
+   main: native: #02 pc 00207056  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce +38) (BuildId: e2564b9361f25203d4d8bb218bfef57e)
+   main: at android.os.MessageQueue.nativePollOnce(Native method)
+   main: at android.os.MessageQueue.nextLegacy(MessageQueue.java:871)
+   main: at android.os.MessageQueue.next(MessageQueue.java:773)
+   main: at android.os.Looper.loopOnce(Looper.java:232)
+   main: at android.os.Looper.loop(Looper.java:397)
+   main: at android.app.ActivityThread.main(ActivityThread.java:9523)
+   main: at java.lang.reflect.Method.invoke(Native method)
+   main: at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+   main: at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:939)
+   main: DumpLatencyMs: 0.553987
+   main: 
+   main: "ReferenceQueueDaemon" daemon prio=5 tid=5 Waiting
+   main: | group="system" sCount=1 ucsCount=0 flags=1 obj=0x2000290 self=0x78e62ce0e6f0
+   main: | sysTid=7896 nice=4 cgrp=top-app sched=0/0 handle=0x78e5bf2140c0
+   main: | state=S schedstat=( 29174809 380167401 30 ) utm=2 stm=0 core=1 HZ=100
+   main: | stack=0x78e5bf111000-0x78e5bf113000 stackSize=1036KB
+   main: | held mutexes=
+   main: at java.lang.Object.wait(Native method)
+   main: - waiting on <0x0e4b1e9c> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+PASS: code ×: 2: the code shows
+PASS: code ×: the emoji button beside the ×
+PASS: code ×: a tap on the emoji button opens the emoji, it isn't the ×
+PASS: code ×: and the code still waits
+PASS: code ×: a tap on the code itself types it ('517392')
+FAIL: code ×: used by a tap: the code leaves the bar  [ | bar ['copy'] pill ('code', '6') close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 4 600 1470 1 | touch_bar 2 | touch_keys 2 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:1083 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:131 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:127 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:126 | timing suggest:63/23 setOtp:61/9 | otp_next - | otp_auto kind 3 o
+   state file age: 1798407066 1798407072 
+   top: topResumedActivity=ActivityRecord{105909282 u0 ly.emad.otphost/.CodeActivity t24}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   window: Window #0 Window{6ded35e u0 ScreenDecorOverlayBottom}:
+   window: Window #1 Window{c91fbba u0 ScreenDecorOverlay}:
+   window: Window #2 Window{5704d82 u0 DisplayBackGestureHandler 0}:
+   window: Window #3 Window{2a570d1 u0 Taskbar}:
+   window: Window #4 Window{811431c u0 NotificationShade}:
+   window: Window #5 Window{b906118 u0 StatusBar}:
+   window: Window #6 Window{37be32e u0 ShellDropTarget}:
+   window: Window #7 Window{3311f6 u0 InputMethod}:
+   window: Window #8 Window{636fcc4 u0 ly.emad.otphost/ly.emad.otphost.CodeActivity}:
+   window: Window #9 Window{35cd92a u0 ly.emad.rasaili/ly.emad.rasaili.MainActivity}:
+   probe: keyboard finger-downs 4 → 5 after one tap on the keys
+   probe2: key م at (911, 1898) from keys.tsv (1 s old): finger-downs 5 → 6; screen (1080, 2400)
+   input:  
+   touch: FocusedWindows:
+   touch: displayId=0, name='636fcc4 ly.emad.otphost/ly.emad.otphost.CodeActivity'
+   touch: FocusRequests:
+   touch: --
+   touch: TouchStatesByDisplay: <no displays touched>
+   touch: CursorStatesByDisplay: <no displays touched by cursor>
+   touch: Display: 0
+   touch: --
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_E, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_EMAIL'}], allowCaptureByFocusedWindow = true }
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_U, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALCULATOR'}], allowCaptureByFocusedWindow = t
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_B, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=RoleData{mRole='android.app.role.BROWSER'}], allowCaptureByFocusedWindow = true }
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_C, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALENDAR'}], allowCaptureByFocusedWindow = tru
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_P, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CONTACTS'}], allowCaptureByFocusedWindow = tru
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_M, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_MAPS'}], allowCaptureByFocusedWindow = true }
+   ims: mImeWindowVis=3
+   ims: mCurClient=ClientState{2ff23de mUid=10236 mPid=8454 mSelfReportedDisplayId=0}
+   ims: mInputShown=true
+   ims: mDecorViewVisible=true mDecorViewWasVisible=true mWindowVisible=true mInShowWindow=false
+   ims: mInputStarted=true mInputViewStarted=true mCandidatesViewStarted=false
+   ims: mInputEditorInfo:
+   ims: mShowInputRequested=true mLastShowInputRequested=true mShowInputFlags=0x1
+   ims: mCandidatesVisibility=4 mFullscreenApplied=true mIsFullscreen=false mExtractViewHidden=false
+   ims: mIsInputViewShown=true mStatusIcon=0
+   ims: contentTopInsets=1168 visibleTopInsets=1168 touchableInsets=3 touchableRegion=SkRegion((0,1168,1080,2146))
+   cfg: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h914dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1080-v37
+   cfg: abi: x86_64,arm64-v8a
+   cfg: show_ime_with_hard_keyboard=1
+   cfg: release=17
+   ilog: I/AconfigPackage( 8623): android.uprobestats.mainline.flags is mapped to com.android.uprobestats
+   ilog: I/AconfigPackage( 8623): com.android.media.mainline.flags is mapped to com.android.media
+   ilog: I/AconfigPackage( 8623): com.android.tethering.mainline.beta is mapped to com.android.tethering
+   ilog: I/AutofillManager( 8454): showAutofillDialog() return false due to improve fill dialog
+   ilog: I/ImeTracker( 8454): ly.emad.otphost:be815306: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser true userId 0 displayId 0
+   ilog: I/ImeTracker( 8454): ly.emad.otphost:be815306: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+   ilog: I/ImeTracker(  622): ly.emad.otphost:78c2ad77: onRequestShow at ORIGIN_SERVER reason ATTACH_NEW_INPUT fromUser false userId 0 displayId 0
+   ilog: I/AconfigPackage( 8667): android.uprobestats.mainline.flags is mapped to com.android.uprobestats
+   ilog: I/AconfigPackage( 8667): com.android.media.mainline.flags is mapped to com.android.media
+   ilog: I/AconfigPackage( 8667): com.android.tethering.mainline.beta is mapped to com.android.tethering
+   ilog: I/AconfigPackage( 8695): android.uprobestats.mainline.flags is mapped to com.android.uprobestats
+   ilog: I/AconfigPackage( 8695): com.android.media.mainline.flags is mapped to com.android.media
+   ilog: I/AconfigPackage( 8695): com.android.tethering.mainline.beta is mapped to com.android.tethering
+   ilog: I/ImeTracker(  622): ly.emad.otphost:78c2ad77: onTimeout at PHASE_SERVER_GET_CONTROL_WITH_LEASH
+   ilog: I/adbd    ( 2618): adbd service requested 'shell,v2,raw:logcat -d -t 2000 -v brief | grep -iE 'inline|autofill|InputMethodService|ImeTracker' | tail -15'
+   main: "main" prio=5 tid=1 Native
+   main: | group="main" sCount=1 ucsCount=0 flags=1 obj=0x7201ef70 self=0x78e62ce04010
+   main: | sysTid=7891 nice=-10 cgrp=top-app sched=0/0 handle=0x78e8b1182038
+   main: | state=S schedstat=( 165390780 761028809 1024 ) utm=9 stm=7 core=0 HZ=100
+   main: | stack=0x7ffe2792b000-0x7ffe2792d000 stackSize=8188KB
+   main: | held mutexes=
+   main: native: #00 pc 0005dfea  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+10) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+   main: native: #01 pc 00017780  /system/lib64/libutils.so (android::Looper::pollOnce+352) (BuildId: b7a1c04525d0c043cfcd4ee3f13e4762)
+   main: native: #02 pc 00207056  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce +38) (BuildId: e2564b9361f25203d4d8bb218bfef57e)
+   main: at android.os.MessageQueue.nativePollOnce(Native method)
+   main: at android.os.MessageQueue.nextLegacy(MessageQueue.java:871)
+   main: at android.os.MessageQueue.next(MessageQueue.java:773)
+   main: at android.os.Looper.loopOnce(Looper.java:232)
+   main: at android.os.Looper.loop(Looper.java:397)
+   main: at android.app.ActivityThread.main(ActivityThread.java:9523)
+   main: at java.lang.reflect.Method.invoke(Native method)
+   main: at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+   main: at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:939)
+   main: DumpLatencyMs: 0.181471
+   main: 
+   main: "ReferenceQueueDaemon" daemon prio=5 tid=5 Waiting
+   main: | group="system" sCount=1 ucsCount=0 flags=1 obj=0x20001f8 self=0x78e62ce0e6f0
+   main: | sysTid=7896 nice=4 cgrp=top-app sched=0/0 handle=0x78e5bf2140c0
+   main: | state=S schedstat=( 32485378 42582157061 47 ) utm=2 stm=0 core=0 HZ=100
+   main: | stack=0x78e5bf111000-0x78e5bf113000 stackSize=1036KB
+   main: | held mutexes=
+   main: at java.lang.Object.wait(Native method)
+   main: - waiting on <0x0e4b1e9c> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+FAIL: code ×: used by a tap: and doesn't come back by itself  [ | bar ['copy'] pill ('code', '6') close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 6 911 1898 1 | touch_bar 2 | touch_keys 4 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:1083 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:131 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:127 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:126 | timing suggest:63/25 setOtp:61/9 | otp_next - | otp_auto kind 3 o
+   state file age: 1798407074 1798407079 
+   top: topResumedActivity=ActivityRecord{105909282 u0 ly.emad.otphost/.CodeActivity t24}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   window: Window #0 Window{6ded35e u0 ScreenDecorOverlayBottom}:
+   window: Window #1 Window{c91fbba u0 ScreenDecorOverlay}:
+   window: Window #2 Window{5704d82 u0 DisplayBackGestureHandler 0}:
+   window: Window #3 Window{2a570d1 u0 Taskbar}:
+   window: Window #4 Window{811431c u0 NotificationShade}:
+   window: Window #5 Window{b906118 u0 StatusBar}:
+   window: Window #6 Window{37be32e u0 ShellDropTarget}:
+   window: Window #7 Window{3311f6 u0 InputMethod}:
+   window: Window #8 Window{636fcc4 u0 ly.emad.otphost/ly.emad.otphost.CodeActivity}:
+   window: Window #9 Window{35cd92a u0 ly.emad.rasaili/ly.emad.rasaili.MainActivity}:
+   probe: keyboard finger-downs 6 → 7 after one tap on the keys
+   probe2: key م at (911, 1898) from keys.tsv (1 s old): finger-downs 7 → 8; screen (1080, 2400)
+   input:  
+   touch: FocusedWindows:
+   touch: displayId=0, name='636fcc4 ly.emad.otphost/ly.emad.otphost.CodeActivity'
+   touch: FocusRequests:
+   touch: --
+   touch: TouchStatesByDisplay: <no displays touched>
+   touch: CursorStatesByDisplay: <no displays touched by cursor>
+   touch: Display: 0
+   touch: --
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_E, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_EMAIL'}], allowCaptureByFocusedWindow = true }
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_U, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALCULATOR'}], allowCaptureByFocusedWindow = t
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_B, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=RoleData{mRole='android.app.role.BROWSER'}], allowCaptureByFocusedWindow = true }
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_C, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALENDAR'}], allowCaptureByFocusedWindow = tru
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_P, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CONTACTS'}], allowCaptureByFocusedWindow = tru
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_M, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_MAPS'}], allowCaptureByFocusedWindow = true }
+   ims: mImeWindowVis=3
+   ims: mCurClient=ClientState{2ff23de mUid=10236 mPid=8454 mSelfReportedDisplayId=0}
+   ims: mInputShown=true
+   ims: mDecorViewVisible=true mDecorViewWasVisible=true mWindowVisible=true mInShowWindow=false
+   ims: mInputStarted=true mInputViewStarted=true mCandidatesViewStarted=false
+   ims: mInputEditorInfo:
+   ims: mShowInputRequested=true mLastShowInputRequested=true mShowInputFlags=0x1
+   ims: mCandidatesVisibility=4 mFullscreenApplied=true mIsFullscreen=false mExtractViewHidden=false
+   ims: mIsInputViewShown=true mStatusIcon=0
+   ims: contentTopInsets=1168 visibleTopInsets=1168 touchableInsets=3 touchableRegion=SkRegion((0,1168,1080,2146))
+   cfg: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h914dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1080-v37
+   cfg: abi: x86_64,arm64-v8a
+   cfg: show_ime_with_hard_keyboard=1
+   cfg: release=17
+   ilog: I/AconfigPackage( 8623): com.android.tethering.mainline.beta is mapped to com.android.tethering
+   ilog: I/AutofillManager( 8454): showAutofillDialog() return false due to improve fill dialog
+   ilog: I/ImeTracker( 8454): ly.emad.otphost:be815306: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser true userId 0 displayId 0
+   ilog: I/ImeTracker( 8454): ly.emad.otphost:be815306: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+   ilog: I/ImeTracker(  622): ly.emad.otphost:78c2ad77: onRequestShow at ORIGIN_SERVER reason ATTACH_NEW_INPUT fromUser false userId 0 displayId 0
+   ilog: I/AconfigPackage( 8667): android.uprobestats.mainline.flags is mapped to com.android.uprobestats
+   ilog: I/AconfigPackage( 8667): com.android.media.mainline.flags is mapped to com.android.media
+   ilog: I/AconfigPackage( 8667): com.android.tethering.mainline.beta is mapped to com.android.tethering
+   ilog: I/AconfigPackage( 8695): android.uprobestats.mainline.flags is mapped to com.android.uprobestats
+   ilog: I/AconfigPackage( 8695): com.android.media.mainline.flags is mapped to com.android.media
+   ilog: I/AconfigPackage( 8695): com.android.tethering.mainline.beta is mapped to com.android.tethering
+   ilog: I/ImeTracker(  622): ly.emad.otphost:78c2ad77: onTimeout at PHASE_SERVER_GET_CONTROL_WITH_LEASH
+   ilog: I/adbd    ( 2618): adbd service requested 'shell,v2,raw:logcat -d -t 2000 -v brief | grep -iE 'inline|autofill|InputMethodService|ImeTracker' | tail -15'
+   ilog: I/ImeTracker(  622): system_server:4e1d1117: onRequestShow at ORIGIN_SERVER reason CONTROLS_CHANGED fromUser false displayId 0
+   ilog: I/adbd    ( 2618): adbd service requested 'shell,v2,raw:logcat -d -t 2000 -v brief | grep -iE 'inline|autofill|InputMethodService|ImeTracker' | tail -15'
+   main: "main" prio=5 tid=1 Native
+   main: | group="main" sCount=1 ucsCount=0 flags=1 obj=0x7201ef70 self=0x78e62ce04010
+   main: | sysTid=7891 nice=-10 cgrp=top-app sched=0/0 handle=0x78e8b1182038
+   main: | state=S schedstat=( 173394659 799077327 1091 ) utm=9 stm=7 core=1 HZ=100
+   main: | stack=0x7ffe2792b000-0x7ffe2792d000 stackSize=8188KB
+   main: | held mutexes=
+   main: native: #00 pc 0005dfea  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+10) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+   main: native: #01 pc 00017780  /system/lib64/libutils.so (android::Looper::pollOnce+352) (BuildId: b7a1c04525d0c043cfcd4ee3f13e4762)
+   main: native: #02 pc 00207056  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce +38) (BuildId: e2564b9361f25203d4d8bb218bfef57e)
+   main: at android.os.MessageQueue.nativePollOnce(Native method)
+   main: at android.os.MessageQueue.nextLegacy(MessageQueue.java:871)
+   main: at android.os.MessageQueue.next(MessageQueue.java:773)
+   main: at android.os.Looper.loopOnce(Looper.java:232)
+   main: at android.os.Looper.loop(Looper.java:397)
+   main: at android.app.ActivityThread.main(ActivityThread.java:9523)
+   main: at java.lang.reflect.Method.invoke(Native method)
+   main: at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+   main: at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:939)
+   main: DumpLatencyMs: 0.175522
+   main: 
+   main: "ReferenceQueueDaemon" daemon prio=5 tid=5 Waiting
+   main: | group="system" sCount=1 ucsCount=0 flags=1 obj=0x20001f8 self=0x78e62ce0e6f0
+   main: | sysTid=7896 nice=4 cgrp=top-app sched=0/0 handle=0x78e5bf2140c0
+   main: | state=S schedstat=( 32485378 42582157061 47 ) utm=2 stm=0 core=0 HZ=100
+   main: | stack=0x78e5bf111000-0x78e5bf113000 stackSize=1036KB
+   main: | held mutexes=
+   main: at java.lang.Object.wait(Native method)
+   main: - waiting on <0x0e4b1e9c> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+FAIL: code ×: used by a tap: not in another field either  [ | bar ['copy'] pill ('code', '6') close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 8 911 1898 1 | touch_bar 2 | touch_keys 6 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:1083 Handler/ly.emad.midad.kb.Keyboard$$ExternalSyntheticLambda7:_0:153 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:131 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:127 | timing suggest:153/29 setOtp:61/11 | otp_next - | otp_auto kind 3 on 0 money 1 before
+   state file age: 1798407089 1798407092 
+   top: topResumedActivity=ActivityRecord{105909282 u0 ly.emad.otphost/.CodeActivity t24}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+FAIL: code ×: used by a tap: nor when the keyboard opens again  [ | bar ['copy'] pill ('code', '6') close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 8 911 1898 1 | touch_bar 2 | touch_keys 6 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:1083 Handler/ly.emad.midad.kb.Keyboard$$ExternalSyntheticLambda7:_0:153 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:131 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:127 | timing suggest:153/30 setOtp:61/12 | otp_next - | otp_auto kind 3 on 0 money 1 before
+   state file age: 1798407098 1798407101 
+   top: topResumedActivity=ActivityRecord{123341802 u0 ly.emad.otphost/.CodeActivity t25}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   the active keyboard was 'com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME' at code × restart; setting مِداد again
+FAIL: code ×: used by a tap: nor after the keyboard restarts  [ | bar ['copy'] pill ('code', '6') close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 0 - | touch_bar 0 | touch_keys 0 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:862 HandlerCaller$MyHandler/null:_10:92 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:61 | timing keysDraw:47/3 | otp_next - | otp_auto - | bar_box 0 1412 1080 1528 | cursor 0 | sug_for  | press dark 90 | keys_area 0 1528 1080 746
+   state file age: 1798407109 1798407112 
+   top: topResumedActivity=ActivityRecord{138401517 u0 ly.emad.otphost/.CodeActivity t26}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+PASS: code ×: 3: the code shows
+FAIL: code ×: the code has its × (a plain code)  [ | bar ['otp'] pill None close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 3 | otp plain | lang ar | page ar | shift 0 | lens 0 | touch_root 0 - | touch_bar 0 | touch_keys 0 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:862 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:99 HandlerCaller$MyHandler/null:_10:92 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:61 | timing keysDraw:47/5 | otp_next - | otp_auto kind 3 on 0 money 0 before 0 after 0 seq 9 open 1 | bar_box 0 1412 1080
+   state file age: 1798407118 1798407129 
+   top: topResumedActivity=ActivityRecord{129029389 u0 ly.emad.otphost/.CodeActivity t27}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+PASS: code ×: 4: the code shows
+PASS: code ×: typed by hand ('903561')
+FAIL: code ×: typed by hand: the code leaves the bar  [ | bar ['otp'] pill None close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 1 | otp plain | lang ar | page numpad | shift 0 | lens 0 | touch_root 6 143 1632 1 | touch_bar 0 | touch_keys 6 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:862 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:99 HandlerCaller$MyHandler/null:_10:92 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:64 | timing keysDraw:47/17 setOtp:26/7 | otp_next - | otp_auto kind 1 on 0 money 0 before 0 after 0 seq 14 o
+   state file age: 1798407147 1798407154 
+   top: topResumedActivity=ActivityRecord{194214580 u0 ly.emad.otphost/.CodeActivity t28}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+FAIL: code ×: typed by hand: and doesn't come back by itself  [ | bar ['otp'] pill None close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 1 | otp plain | lang ar | page numpad | shift 0 | lens 0 | touch_root 6 143 1632 1 | touch_bar 0 | touch_keys 6 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:862 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:99 HandlerCaller$MyHandler/null:_10:92 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:64 | timing keysDraw:47/17 setOtp:26/7 | otp_next - | otp_auto kind 1 on 0 money 0 before 0 after 0 seq 14 o
+   state file age: 1798407147 1798407155 
+   top: topResumedActivity=ActivityRecord{194214580 u0 ly.emad.otphost/.CodeActivity t28}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+FAIL: code ×: typed by hand: not in another field either  [ | bar ['otp'] pill None close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 3 | otp plain | lang ar | page ar | shift 0 | lens 0 | touch_root 6 143 1632 1 | touch_bar 0 | touch_keys 6 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:862 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:99 HandlerCaller$MyHandler/null:_10:92 Handler/ly.emad.midad.otp.OtpSource$$ExternalSyntheticLambda1:_0:71 | timing keysDraw:47/18 setOtp:71/8 | otp_next - | otp_auto kind 3 on 0 money 0 before 0 after 0 seq 16 open 0 | bar_box 0 1412
+   state file age: 1798407161 1798407163 
+   top: topResumedActivity=ActivityRecord{194214580 u0 ly.emad.otphost/.CodeActivity t28}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+FAIL: code ×: typed by hand: nor when the keyboard opens again  [ | bar ['otp'] pill None close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 3 | otp plain | lang ar | page ar | shift 0 | lens 0 | touch_root 6 143 1632 1 | touch_bar 0 | touch_keys 6 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:862 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:99 HandlerCaller$MyHandler/null:_10:92 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:84 | timing keysDraw:47/20 setOtp:71/9 | otp_next - | otp_auto kind 3 on 0 money 0 before 0 after 0 seq 19 open 
+   state file age: 1798407169 1798407172 
+   top: topResumedActivity=ActivityRecord{146530777 u0 ly.emad.otphost/.CodeActivity t29}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+PASS: code ×: 5: the code shows
+PASS: code ×: typed by hand into the six boxes ('174825')
+FAIL: code ×: typed into the boxes: the code leaves the bar  [ | bar ['otp'] pill None close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 2 | otp plain | lang ar | page numpad | shift 0 | lens 0 | touch_root 12 408 1810 1 | touch_bar 0 | touch_keys 12 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:862 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:120 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:99 HandlerCaller$MyHandler/null:_10:92 | timing keysDraw:47/29 setOtp:71/16 | otp_next - | otp_auto kind 2 on 0 money 0 before 0 after 0 seq 
+   state file age: 1798407189 1798407204 
+   top: topResumedActivity=ActivityRecord{258023918 u0 ly.emad.otphost/.CodeActivity t30}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+FAIL: code ×: typed into the boxes: and doesn't come back by itself  [ | bar ['otp'] pill None close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 2 | otp plain | lang ar | page numpad | shift 0 | lens 0 | touch_root 12 408 1810 1 | touch_bar 0 | touch_keys 12 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:862 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:120 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:99 HandlerCaller$MyHandler/null:_10:92 | timing keysDraw:47/29 setOtp:71/16 | otp_next - | otp_auto kind 2 on 0 money 0 before 0 after 0 seq 
+   state file age: 1798407189 1798407206 
+   top: topResumedActivity=ActivityRecord{258023918 u0 ly.emad.otphost/.CodeActivity t30}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+FAIL: code ×: typed into the boxes: not in another field either  [ | bar ['otp'] pill None close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 3 | otp plain | lang ar | page ar | shift 0 | lens 0 | touch_root 12 408 1810 1 | touch_bar 0 | touch_keys 12 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:862 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:120 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:99 HandlerCaller$MyHandler/null:_10:92 | timing keysDraw:47/31 setOtp:71/18 | otp_next - | otp_auto kind 3 on 0 money 0 before 0 after 0 seq 36 o
+   state file age: 1798407211 1798407213 
+   top: topResumedActivity=ActivityRecord{258023918 u0 ly.emad.otphost/.CodeActivity t30}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+FAIL: code ×: typed into the boxes: nor when the keyboard opens again  [ | bar ['otp'] pill None close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 3 | otp plain | lang ar | page ar | shift 0 | lens 0 | touch_root 12 408 1810 1 | touch_bar 0 | touch_keys 12 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:862 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:120 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:99 HandlerCaller$MyHandler/null:_10:92 | timing keysDraw:47/33 setOtp:71/19 | otp_next - | otp_auto kind 3 on 0 money 0 before 0 after 0 seq 40 o
+   state file age: 1798407219 1798407222 
+   top: topResumedActivity=ActivityRecord{265460700 u0 ly.emad.otphost/.CodeActivity t31}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+PASS: code ×: 6: the code shows
+PASS: code ×: put in the field without the keyboard ('365908')
+FAIL: code ×: pasted: the code leaves the bar  [ | bar ['otp'] pill None close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 1 | otp plain | lang ar | page numpad | shift 0 | lens 0 | touch_root 12 408 1810 1 | touch_bar 0 | touch_keys 12 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:862 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:120 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:99 HandlerCaller$MyHandler/null:_10:92 | timing keysDraw:47/35 setOtp:71/21 | otp_next - | otp_auto kind 1 on 0 money 0 before 0 after 0 seq 
+   state file age: 1798407236 1798407242 
+   top: topResumedActivity=ActivityRecord{9515879 u0 ly.emad.otphost/.CodeActivity t32}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+FAIL: code ×: pasted: and doesn't come back by itself  [ | bar ['otp'] pill None close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 1 | otp plain | lang ar | page numpad | shift 0 | lens 0 | touch_root 12 408 1810 1 | touch_bar 0 | touch_keys 12 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:862 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:120 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:99 HandlerCaller$MyHandler/null:_10:92 | timing keysDraw:47/35 setOtp:71/21 | otp_next - | otp_auto kind 1 on 0 money 0 before 0 after 0 seq 
+   state file age: 1798407236 1798407243 
+   top: topResumedActivity=ActivityRecord{9515879 u0 ly.emad.otphost/.CodeActivity t32}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+FAIL: code ×: pasted: not in another field either  [ | bar ['otp'] pill None close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 3 | otp plain | lang ar | page ar | shift 0 | lens 0 | touch_root 12 408 1810 1 | touch_bar 0 | touch_keys 12 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:862 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:120 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:99 HandlerCaller$MyHandler/null:_10:92 | timing keysDraw:47/36 setOtp:71/22 | otp_next - | otp_auto kind 3 on 0 money 0 before 0 after 0 seq 46 o
+   state file age: 1798407248 1798407251 
+   top: topResumedActivity=ActivityRecord{9515879 u0 ly.emad.otphost/.CodeActivity t32}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+FAIL: code ×: pasted: nor when the keyboard opens again  [ | bar ['otp'] pill None close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 3 | otp plain | lang ar | page ar | shift 0 | lens 0 | touch_root 12 408 1810 1 | touch_bar 0 | touch_keys 12 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:862 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:120 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:99 HandlerCaller$MyHandler/null:_10:92 | timing keysDraw:47/38 setOtp:71/23 | otp_next - | otp_auto kind 3 on 0 money 0 before 0 after 0 seq 49 o
+   state file age: 1798407257 1798407259 
+   top: topResumedActivity=ActivityRecord{114550021 u0 ly.emad.otphost/.CodeActivity t33}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+PASS: code ×: 7: the code shows
+PASS: code ×: part of the code typed and deleted: the code still waits
+FAIL: code ×: × on the code's copy beside a word: the code doesn't come back after the word  [ | bar ['otp'] pill None close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 3 | otp plain | lang ar | page ar | shift 0 | lens 0 | touch_root 22 577 2182 1 | touch_bar 1 | touch_keys 21 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:862 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:120 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:99 HandlerCaller$MyHandler/null:_10:92 | timing keysDraw:47/52 setOtp:71/25 | otp_next - | otp_auto kind 3 on 0 money 0 before 0 after 0 seq 53 o
+   state file age: 1798407278 1798407279 
+   top: topResumedActivity=ActivityRecord{224158425 u0 ly.emad.otphost/.CodeActivity t34}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   log: --------- beginning of main
+   log: W/InputDispatcher(  622): channel '[Gesture Monitor] clipboard overlay' ~ Consumer closed input channel or an error occurred.  events=0x9
+   log: E/InputDispatcher(  622): channel '[Gesture Monitor] clipboard overlay' ~ Channel is unrecoverably broken and will be disposed!
+FAIL: code ×: closed beside a word: the code leaves the bar  [ | bar ['otp'] pill None close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 3 | otp plain | lang ar | page ar | shift 0 | lens 0 | touch_root 22 577 2182 1 | touch_bar 1 | touch_keys 21 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:862 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:120 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:99 HandlerCaller$MyHandler/null:_10:92 | timing keysDraw:47/52 setOtp:71/25 | otp_next - | otp_auto kind 3 on 0 money 0 before 0 after 0 seq 53 o
+   state file age: 1798407278 1798407281 
+   top: topResumedActivity=ActivityRecord{224158425 u0 ly.emad.otphost/.CodeActivity t34}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   log: --------- beginning of main
+   log: W/InputDispatcher(  622): channel '[Gesture Monitor] clipboard overlay' ~ Consumer closed input channel or an error occurred.  events=0x9
+   log: E/InputDispatcher(  622): channel '[Gesture Monitor] clipboard overlay' ~ Channel is unrecoverably broken and will be disposed!
+FAIL: code ×: closed beside a word: and doesn't come back by itself  [ | bar ['otp'] pill None close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 3 | otp plain | lang ar | page ar | shift 0 | lens 0 | touch_root 22 577 2182 1 | touch_bar 1 | touch_keys 21 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:862 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:120 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:99 HandlerCaller$MyHandler/null:_10:92 | timing keysDraw:47/52 setOtp:71/25 | otp_next - | otp_auto kind 3 on 0 money 0 before 0 after 0 seq 53 o
+   state file age: 1798407278 1798407283 
+   top: topResumedActivity=ActivityRecord{224158425 u0 ly.emad.otphost/.CodeActivity t34}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   log: --------- beginning of main
+   log: W/InputDispatcher(  622): channel '[Gesture Monitor] clipboard overlay' ~ Consumer closed input channel or an error occurred.  events=0x9
+   log: E/InputDispatcher(  622): channel '[Gesture Monitor] clipboard overlay' ~ Channel is unrecoverably broken and will be disposed!
+FAIL: code ×: closed beside a word: not in another field either  [ | bar ['otp'] pill None close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 3 | otp plain | lang ar | page ar | shift 0 | lens 0 | touch_root 22 577 2182 1 | touch_bar 1 | touch_keys 21 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:862 Handler/ly.emad.midad.otp.OtpSource$$ExternalSyntheticLambda1:_0:142 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:120 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:99 | timing keysDraw:47/54 setOtp:142/27 | otp_next - | otp_auto kind 3 on 0
+   state file age: 1798407288 1798407291 
+   top: topResumedActivity=ActivityRecord{224158425 u0 ly.emad.otphost/.CodeActivity t34}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+FAIL: code ×: closed beside a word: nor when the keyboard opens again  [ | bar ['otp'] pill None close None show '1 kb 2 hkh 1']
+   state: panel keyboard | otp_field 3 | otp plain | lang ar | page ar | shift 0 | lens 0 | touch_root 22 577 2182 1 | touch_bar 1 | touch_keys 21 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:862 Handler/ly.emad.midad.otp.OtpSource$$ExternalSyntheticLambda1:_0:142 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:120 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:99 | timing keysDraw:47/56 setOtp:142/28 | otp_next - | otp_auto kind 3 on 0
+   state file age: 1798407297 1798407299 
+   top: topResumedActivity=ActivityRecord{67791701 u0 ly.emad.otphost/.CodeActivity t35}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+PASS: a new code shows (before it expires)
+   waiting 5 minutes for the code to expire…
+PASS: after 5 minutes the code is gone from the bar, its copy in the pill too ([])
+PASS: a code shows before the phone sleeps
+PASS: the screen on again after its time: the code is gone ([])
+PASS: a message without a code offers nothing
+PASS: رسائلي's «تمرير الرمز إلى لوحة مِداد» set off for the check
+PASS: with رسائلي's «تمرير الرمز إلى لوحة مِداد» off, no code reaches مِداد
+PASS: without رسائلي the keyboard types as usual ('سلام')
+PASS: and shows no code
+PASS: the test screen's text field
+PASS: pill: a copied text shows in the bar (('kilo9', 940, 1470))
+PASS: the test screen's password field
+PASS: pill: a password field shows no copy at all (None None)
+PASS: the test screen's «انسخ رمزًا» button
+PASS: copied code: it shows in the pill of the code field (('6', 917, 1470))
+PASS: copied code: one tap types it ('735190')
+PASS: copied code: once used it leaves the pill
+PASS: copied code: it is not kept in the clipboard history (pill now '')
+PASS: copied code: a password field shows no code (None)
+PASS: copied code: it shows in a text field too
+PASS: copied code: × drops it and types nothing ('')
+PASS: the test screen's «انسخ صورة» button
+PASS: pill: a copied picture shows in the bar's pill (('copied', 928, 1470))
+PASS: pill: a field that takes no pictures keeps it, it wasn't used ('refused c1798408097786')
+PASS: pill: nothing was typed into the text field ('')
+PASS: pill: the picture still waits in the field that takes pictures
+PASS: pill: a tap sends the copied picture into the field ('sent c1798408097786', 'got1')
+PASS: pill: once sent the picture leaves the bar
+PASS: pill: and it doesn't come back (None)
+PASS: two new screenshots in the gallery
+PASS: pill: a new screenshot shows in the bar's pill (('shot', 928, 1470))
+PASS: pill: a tap sends the newest screenshot ('sent s21', 'got2')
+PASS: pill: once sent the screenshot leaves the bar
+PASS: pill: the screenshot before it doesn't take its place (None)
+PASS: pill: both screenshots are still in the gallery (0 → 2)
+PASS: «الصور»: the clipboard opens with the tab «الصور»
+PASS: «الصور»: the new copied picture shows there, the one already sent doesn't (['c1798408146709', 's20'])
+PASS: «الصور»: a tap sends the picture into the field (None, 'got3')
+PASS: «الصور»: once sent the picture leaves the tab
+PASS: pill rule: a new screenshot
+PASS: pill rule: the screenshot (newer than the text) is in the pill (('pic', 'shot'))
+PASS: pill rule: the pill's × (screenshot, pill ('pic', 'shot'))
+PASS: pill rule: × on the screenshot: the text before it: nothing older takes its place (None)
+   the active keyboard was 'com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME' at pill rule restart; setting مِداد again
+PASS: pill rule: after the keyboard restarts, the closed pill stays closed (None)
+PASS: pill rule: the text (newer than the screenshot) is in the pill (('text', 'mike2pill'))
+PASS: pill rule: the pill's × (text, pill ('text', 'mike2pill'))
+PASS: pill rule: × on the text: the screenshot before it: nothing older takes its place (None)
+PASS: pill rule: the newest text before it is used (('text', 'nova3pill'))
+PASS: pill rule: a tap pastes it ('nova3pill')
+PASS: pill rule: the text used: the screenshot before it: nothing older takes its place (None)
+PASS: pill rule: the newest screenshot before it is used (('pic', 'shot'))
+PASS: pill rule: a tap sends the screenshot
+PASS: pill rule: the screenshot used: the text before it: nothing older takes its place (None)
+PASS: pill rule: the copied picture (newer than the text) is in the pill (('pic', 'copied'))
+PASS: pill rule: the pill's × (copied picture, pill ('pic', 'copied'))
+PASS: pill rule: × on the copied picture: the text before it: nothing older takes its place (None)
+PASS: pill rule: the text (newer than the copied picture) is in the pill (('text', 'quebec6pill'))
+PASS: pill rule: the pill's × (text after a picture, pill ('text', 'quebec6pill'))
+PASS: pill rule: × on the text: the copied picture before it: nothing older takes its place (None)
+PASS: pill rule: the copied code is in the pill
+PASS: pill rule: the pill's × (code, pill ('code', '6'))
+PASS: pill rule: × on the code: the text before it: nothing older takes its place (None)
+PASS: pill rule: the code again, to use it
+PASS: pill rule: a tap types the code ('735190')
+PASS: pill rule: the code used: the text before it: nothing older takes its place (None)
+PASS: pill rule: a new copy shows in the pill again (('text', 'tango9pill'))
+PASS: pill rule: the bar's clipboard tool
+PASS: pill rule: the clipboard opens
+PASS: pill rule: the texts closed with × are still in the clipboard
+PASS: pill rule: «الصور» still has the closed screenshot and the closed copied picture
+=== the next word from his sentences ===
+PASS: next word: «السلام عليكم ورحمة الله» offers «وبركاته» first (his video)
+PASS: next word: one tap types it
+PASS: next word: the message is sent and the field is empty
+PASS: next word: a sentence sent once comes back word by word, first in the bar, the last word too
+PASS: next word: written again with four taps
+PASS: next word: Enter sends it
+PASS: next word: a message sent with Enter teaches its last word
+PASS: next word: a number he wrote is never offered
+PASS: next word: after another number the same word comes
+   missing key 'ء' for 'سيارة حمراء سريعة '; have: 1 2 3 4 5 6 7 8 9 0 ض ص ق ف غ ع ه خ ح ج ش س ي ب ل ا ت ن م ك ظ ط ذ د ز ر و ة ث حذف الرموز التشكيل - المد مسافة . ؟ إدخال
+PASS: next word: a card-number field teaches nothing
+PASS: next word: a card-number field gets no words of his
+   missing key 'ء' for 'سيارة حمراء سريعة '; have: 1 2 3 4 5 6 7 8 9 0 ض ص ق ف غ ع ه خ ح ج ش س ي ب ل ا ت ن م ك ظ ط ذ د ز ر و ة ث حذف الرموز التشكيل - المد مسافة . ؟ إدخال
+PASS: next word: a field in private mode teaches nothing
+   missing key 'ء' for 'سيارة حمراء '; have: 1 2 3 4 5 6 7 8 9 0 ض ص ق ف غ ع ه خ ح ج ش س ي ب ل ا ت ن م ك ظ ط ذ د ز ر و ة ث حذف الرموز التشكيل - المد مسافة . ؟ إدخال
+PASS: next word: a password field teaches nothing and gets no words
+PASS: next word: what was written in those three fields is not known
+PASS: next word: after the keyboard restarts the sentence is still known
+   next.bin: -rw------- 1 u0_a234 u0_a234 570 2026-12-27 21:54 /data/data/ly.emad.midad/files/next.bin
+PASS: next word: with the setting off nothing is offered after a space
+PASS: next word: switched on again, what he taught it is back
+PASS: next word: the settings have «مسح ما تعلّمه»
+PASS: next word: it asks which: the sentences, or the words too
+PASS: next word: after «مسح الجمل فقط» his sentence is gone
+PASS: next word: and the greeting is still there (his saved phrase)
+=== the word stays as he typed it ===
+PASS: only offers: «الحوالة» + space stays «الحوالة», nothing else is offered for it
+PASS: only offers: a right word gets no offer
+PASS: only offers: the right spelling shows while he types the slip
+PASS: only offers: space leaves the slip as he typed it
+PASS: only offers: and the right spelling is still offered after the space
+PASS: only offers: one tap swaps it, with one space
+PASS: only offers: and nothing more is offered
+PASS: only offers: going on writing changes nothing behind him
+PASS: only offers: «.» leaves the word as he typed it
+PASS: only offers: one tap swaps it and the full stop stays
+PASS: only offers: «؟» leaves the word as he typed it
+PASS: only offers: right before sending the text is his
+PASS: only offers: Enter sends it
+PASS: only offers: written a second time it is his word
+PASS: only offers: and it is offered from its first letters
+PASS: only offers: the next word still comes («وبركاته»)
+PASS: only offers: and one tap types it
+PASS: only offers: the English letters open
+PASS: only offers: English: «recieve» + space stays as typed
+PASS: only offers: English: one tap on «receive» swaps it
+PASS: only offers: English: right words get no offer
+PASS: only offers: mail field: no spelling is offered
+PASS: only offers: pass field: no spelling is offered
+PASS: only offers: back to the Arabic letters
+PASS: only offers: with the setting off nothing is offered and nothing changes
+PASS: only offers: the settings have «اقتراح التصحيح في الشريط»
+PASS: no crash of مِداد
+
+24 failed
+   Android switched the active keyboard away from مِداد 2 time(s): code × restart: com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME; pill rule restart: com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME
