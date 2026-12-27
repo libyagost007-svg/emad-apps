@@ -1,0 +1,5 @@
+time b_deletingTheOpenDocumentClosesIt 12.4 s
+time c_copyFromTheListHasTheLastLetters 14.4 s
+time d_turningKeepsTheDocument 13.3 s
+time e_everythingInOneBar 14.4 s
+time a_listAndDocumentTogether 13.7 s
