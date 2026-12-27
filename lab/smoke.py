@@ -65,6 +65,7 @@ def translate():
 def byhand():
     import glob
     f=sorted(glob.glob("app/src/androidTest/assets/pen/02-*.jpg"))[0]; adb(f"push {f} /data/local/tmp/qabas-hand.jpg"); sh("chmod 644 /data/local/tmp/qabas-hand.jpg")
+    sh("settings put secure immersive_mode_confirmations confirmed") # the phone's own hint about full screens, once in its life, would lie over the page
     print("  ",subprocess.run(f"adb shell am start -n {P}/.Ask -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM file:///data/local/tmp/qabas-hand.jpg",shell=True,capture_output=True,text=True).stderr[:300]); until(up,20); time.sleep(6); shot("hand-picture"); press("النص كله"); n=f.split("-")[-1][:-4]; ok("handwriting read by the shrunk file",seen(["بخطّ اليد",n],30)); sh("input keyevent 4"); time.sleep(1)
 translate(); byhand()
 restart(); copy("after a restart")
