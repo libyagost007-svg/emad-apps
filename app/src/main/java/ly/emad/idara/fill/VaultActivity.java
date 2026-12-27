@@ -149,10 +149,17 @@ public class VaultActivity extends Activity {
 
     private void enable() {
         try { startActivityForResult(new Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE, Uri.parse("package:" + getPackageName())), 7); }
-        catch (RuntimeException e) {
-            show(Look.message(this, "فعّلها من إعدادات الهاتف", "افتح الإعدادات ← الإدارة العامة ← كلمات المرور ومفاتيح المرور والملء التلقائي، ثم اختر «إدارة».", "فتح الإعدادات",
-                    () -> { try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (RuntimeException ignored) { } }));
-        }
+        catch (RuntimeException e) { byHand(); }
+    }
+
+    /** رجعت من صفحة الهاتف: نقول لك لو لم يحفظ الهاتف اختيارك (اشتكى منها أصحاب هواتف سامسونج مع تطبيقات أخرى). */
+    @Override protected void onActivityResult(int q, int r, Intent d) {
+        if (q == 7) col.postDelayed(() -> { if (!isFinishing()) { build(); if (r == RESULT_OK && !on(this)) byHand(); } }, 500);
+    }
+
+    private void byHand() {
+        show(Look.message(this, "فعّلها من إعدادات الهاتف", "الإعدادات ← الأمان والخصوصية ← إعدادات أمان أخرى ← كلمات المرور ومفاتيح المرور والملء التلقائي. اضغط الترس بجانب الخدمة المفضلة واختر «إدارة». وإن كانت مختارة ولا تظهر القائمة، فاختر خدمة أخرى ثم ارجع إلى «إدارة».", "فتح الإعدادات",
+                () -> { try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (RuntimeException ignored) { } }));
     }
 
     private void startOver(Vault v) {
