@@ -53,6 +53,10 @@ adm "projects/legal-9ff40/accounts:update" "{\"localId\":\"$UID_\",\"password\":
 step password-only-again still m2_passwordOnly "-e mode pass"
 adm "projects/legal-9ff40/accounts:update" "{\"localId\":\"$UID_\",\"disableUser\":true}" > /dev/null; sleep 1
 step account-disabled card m4_refused
+# 2.1.7: the nightly backup leaves the receipts out (test Firestore with the published rules: 205 invented accounts, 3 receipts beside them).
+adm "projects/legal-9ff40/accounts:update" "{\"localId\":\"$UID_\",\"disableUser\":false,\"password\":\"482913\"}" > /dev/null
+python3 ci/receipts/seed.py "$UID_"; adb reverse tcp:8080 tcp:8080
+step backup-without-receipts backup n4_backupWithoutReceipts
 adb logcat -d -s LedgerTest:I | grep PROOF | tail -12 | tee "shots/$F/signin-proof.txt"
 adb pull "/sdcard/Android/data/$PKG/files/shots/." "shots/$F/" > /dev/null 2>&1 || true
 adb reverse --remove-all

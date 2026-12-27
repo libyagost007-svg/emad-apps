@@ -6,8 +6,8 @@ android {
         applicationId "ly.ledger.app"
         minSdk 29
         targetSdk 34
-        versionCode 39
-        versionName "2.1.6"
+        versionCode 40
+        versionName "2.1.7"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     flavorDimensions "role"

@@ -38,6 +38,22 @@ jobs:
           for i in 0 1 2 3 4 5 6 7; do PW=/tmp/fb/node_modules/playwright-core CH=$(which google-chrome) SHARD=$i OF=8 node ci/signin-e2e.mjs app/src/main/assets > out.$i 2>&1 & done; wait
           cat out.? | sort -k2; [ "$(cat out.? | grep -c '^PASS')" = "$(cat out.? | grep -cE '^(PASS|FAIL)')" ] && [ "$(cat out.? | grep -c '^PASS')" -ge 55 ]
 
+  receipts:
+    name: الإيصالات من الاختيار إلى الفتح (${{ matrix.part }} من 3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2, 3] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: bash ci/receipts/servers.sh /tmp/fb
+      - name: The app's page, a test database with the published rules, invented files
+        run: |
+          PW=/tmp/fb/node_modules/playwright-core CH=$(which google-chrome) SHARD=$((${{ matrix.part }} - 1)) OF=3 node ci/receipts/receipts.mjs app/src/main/assets
+
   build:
     name: البناء والتوقيع
     runs-on: ubuntu-latest
@@ -88,12 +104,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Test sign-in server (Firebase's own auth emulator)
-        run: |
-          mkdir -p /tmp/fb && cd /tmp/fb && npm i --no-fund --no-audit firebase-tools@13 > npm.txt 2>&1
-          echo '{"emulators":{"auth":{"port":9099,"host":"127.0.0.1"},"ui":{"enabled":false},"singleProjectMode":false}}' > firebase.json
-          nohup npx firebase emulators:start --only auth --project legal-9ff40 > emu.txt 2>&1 &
-          for i in $(seq 60); do curl -sf http://127.0.0.1:9099/ > /dev/null && break; sleep 1; done; curl -sf http://127.0.0.1:9099/ || { cat /tmp/fb/emu.txt; exit 1; }
+      - name: Test servers (Firebase's own sign-in and database emulators, with the published rules)
+        run: bash ci/receipts/servers.sh /tmp/fb
       - name: Instrumented tests on Android 14
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -248,7 +260,7 @@ jobs:
           git push -fq origin ledger-shots
 
   release:
-    needs: [web, signin, emulator, battery, release-prep]
+    needs: [web, signin, receipts, emulator, battery, release-prep]
     if: github.ref == 'refs/heads/ledger' && contains(github.event.head_commit.message, '[release]')
     runs-on: ubuntu-latest
     steps:

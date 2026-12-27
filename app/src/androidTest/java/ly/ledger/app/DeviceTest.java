@@ -754,4 +754,118 @@ public class DeviceTest {
         assertTrue(Session.pinUnlock(c, "7391").getBoolean("ok")); assertTrue(Session.setPin(c, "2580"));
         Log.i(TAG, "PROOF five wrong tries over two openings: full password, new digits");
     }
+
+    // ---------- 2.1.7 receipts: his video of 2026-12-27, with the phone's real file screen ----------
+    /** An invented picture in Downloads, so the file screen has something to choose. */
+    Uri testPicture(String name) throws Exception {
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.Downloads.DISPLAY_NAME, name); v.put(MediaStore.Downloads.MIME_TYPE, "image/png");
+        Uri u = c.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+        Bitmap b = Bitmap.createBitmap(600, 800, Bitmap.Config.ARGB_8888); b.eraseColor(0xFFD7AF45);
+        try (java.io.OutputStream o = c.getContentResolver().openOutputStream(u)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        return u;
+    }
+    /** A manager on an open form of a private account, invented numbers, and a server that lives in the page. */
+    String RECEIPT_WORLD = "locked=false;booting=false;me={uid:'test-manager',email:'t@ledger-users.app'};RO=false;roleReady=true;privateUnlocked=true;window.__srv=window.__srv||{};"
+        + "rcRef=(a,t,r,i)=>{const k=[a,t,r,i].join('~');return {set:async d=>{__srv[k]=d.data.toUint8Array()},delete:async()=>{delete __srv[k]},update:async()=>{},get:async()=>({exists:!!__srv[k],data:()=>({data:{toUint8Array:()=>__srv[k]}})})}};"
+        + "db.accounts=[{id:'a1',name:'حساب تجريبي',accountName:'حساب تجريبي',created:1,tx:[{id:'t1',type:'out',amount:2000,note:'حركة تجريبية',ts:Date.now()-86400000,created:1}]}];";
+    void receiptForm(ActivityScenario<MainActivity> s) throws Exception { js(s, STUBS); js(s, "(function(){" + RECEIPT_WORLD + "view={name:'acc',id:'a1',q:''};render();openTxForm('t1');return ''})()"); }
+    /** A finger on a button of the page (a script click is not allowed to open the file screen). */
+    void tapOn(ActivityScenario<MainActivity> s, String css) throws Exception {
+        js(s, "document.querySelector('" + css + "').scrollIntoView({block:'center'});''"); SystemClock.sleep(700);
+        String r = js(s, "(function(){const b=document.querySelector('" + css + "').getBoundingClientRect();return Math.round((b.left+b.width/2)*devicePixelRatio)+','+Math.round((b.top+b.height/2)*devicePixelRatio)})()").replace("\"", "");
+        int[] at = new int[2]; s.onActivity(a -> a.web.getLocationOnScreen(at));
+        dev.click(at[0] + Integer.parseInt(r.split(",")[0]), at[1] + Integer.parseInt(r.split(",")[1]));
+    }
+    void fileScreen(ActivityScenario<MainActivity> s) throws Exception {
+        tapOn(s, "#rcBox .rc-choose");
+        assertTrue("the phone's file screen opens", dev.wait(Until.hasObject(By.pkg(java.util.regex.Pattern.compile(".*documentsui.*"))), 15_000));
+        SystemClock.sleep(1500);
+    }
+    void chooseFile(String name) throws Exception {
+        androidx.test.uiautomator.UiObject2 f = dev.wait(Until.findObject(By.textStartsWith(name)), 15_000);
+        shot("20-file-screen");
+        assertNotNull("the test picture is listed", f);
+        f.click();
+    }
+    String receiptState(ActivityScenario<MainActivity> s) throws Exception {
+        return js(s, "JSON.stringify({form:isSheetOpen(),priv:privateUnlocked,view:view.name,amt:document.getElementById('fAmt')?.value,box:document.getElementById('rcBox')?.innerText||'',errs:window.__errs})");
+    }
+
+    @Test public void n1_receiptWithTheRealFileScreen() throws Exception {
+        String name = "ledger-receipt-" + System.currentTimeMillis(); Uri pic = testPicture(name + ".png");
+        ActivityScenario<MainActivity> s = openPage(); SystemClock.sleep(3000);
+        try {
+            receiptForm(s); shot("21-form");
+            js(s, "document.getElementById('fAmt').value='2345';''");
+            fileScreen(s); SystemClock.sleep(3000); chooseFile(name);
+            assertEquals("the chosen file reached the form: " + receiptState(s), "true", waitJs(s, "!!(rcPick&&rcPick.file)", 20_000));
+            String st = receiptState(s); Log.i(TAG, "after choosing " + st);
+            assertTrue("same form, still open, nothing typed is lost: " + st, st.contains("form\\\":true") && st.contains("priv\\\":true") && st.contains("2345"));
+            shot("22-chosen");
+            tapOn(s, "#rcUp");
+            assertEquals("uploaded shows: " + receiptState(s), "true", waitJs(s, "document.getElementById('rcBox').innerText.includes('تم رفع الإيصال')", 20_000));
+            assertEquals("the server has it", "true", js(s, "Object.keys(__srv).length===1&&Object.values(__srv)[0][0]===255&&!!db.accounts[0].tx[0].receipt"));
+            SystemClock.sleep(2500); shot("23-uploaded");
+            js(s, "openReceipt('a1','t1');''");
+            assertEquals("the receipt opens inside the app", "true", waitJs(s, "(document.querySelector('#rcView img')||{}).naturalWidth>0", 15_000)); shot("24-open");
+            js(s, "rcViewClose();''");
+            fileScreen(s); dev.pressBack(); SystemClock.sleep(2500);                 // choosing cancelled
+            st = receiptState(s); assertTrue("cancel changes nothing: " + st, st.contains("form\\\":true") && st.contains("تم رفع الإيصال") && st.contains("2345"));
+            fileScreen(s); dev.pressHome(); SystemClock.sleep(1500);                 // he left the app from the file screen, then its icon
+            c.startActivity(c.getPackageManager().getLaunchIntentForPackage(c.getPackageName())); SystemClock.sleep(3500);
+            st = receiptState(s); Log.i(TAG, "home then icon " + st);
+            assertTrue("leaving the app for real still locks the private section: " + st, st.contains("priv\\\":false") && st.contains("form\\\":false"));
+            assertTrue("no script error: " + st, st.contains("errs\\\":[]"));
+            Log.i(TAG, "PROOF receipt chosen on the real file screen, uploaded, form kept; cancel and leaving behave");
+        } finally { c.getContentResolver().delete(pic, null, null); try { s.close(); } catch (RuntimeException ignored) { } }
+    }
+
+    @Test public void n2_screenRebuiltWhileChoosing() throws Exception {
+        String name = "ledger-rebuilt-" + System.currentTimeMillis(); Uri pic = testPicture(name + ".png");
+        ActivityScenario<MainActivity> s = openPage(); SystemClock.sleep(3000);
+        try {
+            receiptForm(s); js(s, "document.getElementById('fAmt').value='3456';window.__old=1;''");
+            fileScreen(s); SystemClock.sleep(3000);
+            dev.executeShellCommand("settings put system font_scale 1.15"); SystemClock.sleep(2500);   // Android throws the page away and builds the screen again
+            chooseFile(name); SystemClock.sleep(4000);
+            assertEquals("true", waitJs(s, "typeof __bootLog!=='undefined'&&typeof window.__old==='undefined'&&fb.ready", 40_000)); SystemClock.sleep(2500);
+            js(s, STUBS); js(s, "(function(){" + RECEIPT_WORLD + "rcFirst=false;privateLanding();return ''})()");
+            assertEquals("same form with the chosen file: " + receiptState(s), "true", waitJs(s, "!!(rcPick&&rcPick.file)&&document.getElementById('fAmt').value==='3456'", 20_000));
+            shot("25-rebuilt");
+            Log.i(TAG, "PROOF screen rebuilt while choosing: the file comes back to the same form");
+        } finally { dev.executeShellCommand("settings put system font_scale 1.0"); c.getContentResolver().delete(pic, null, null); try { s.close(); } catch (RuntimeException ignored) { } }
+    }
+
+    @Test public void n3_pdfOpensInside() throws Exception {
+        android.graphics.pdf.PdfDocument d = new android.graphics.pdf.PdfDocument();
+        for (int k = 1; k <= 3; k++) { android.graphics.pdf.PdfDocument.Page g = d.startPage(new android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, k).create());
+            android.graphics.Paint t = new android.graphics.Paint(); t.setTextSize(40); g.getCanvas().drawText("TEST PAGE " + k, 60, 120, t); d.finishPage(g); }
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); d.writeTo(o); d.close();
+        String b64 = android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP);
+        ActivityScenario<MainActivity> s = openPage(); SystemClock.sleep(3000);
+        receiptForm(s);
+        js(s, "rcTake(new File([Uint8Array.from(atob('" + b64 + "'),c=>c.charCodeAt(0))],'receipt.pdf',{type:'application/octet-stream'}));''");
+        assertEquals("small picture of the PDF: " + receiptState(s), "true", waitJs(s, "!!(rcPick&&rcPick.pdf&&rcPick.thumb)", 20_000)); shot("26-pdf-chosen");
+        js(s, "rcSend();''"); assertEquals("true", waitJs(s, "!!db.accounts[0].tx[0].receipt", 20_000));
+        js(s, "openReceipt('a1','t1');''");
+        assertEquals("three pages inside the app", "true", waitJs(s, "document.querySelectorAll('#rcView img').length===3&&[...document.querySelectorAll('#rcView img')].every(i=>i.naturalWidth===1080)", 20_000)); shot("27-pdf-open");
+        js(s, "window.__bad=0;rcPdfPages(new File(['%PDF-1.4 damaged'],'x.pdf'),1).then(v=>window.__bad=v===null?'null':'pages');''");
+        assertEquals("a damaged PDF is refused quietly", "true", waitJs(s, "window.__bad==='null'", 15_000));
+        assertEquals("no copy stays on the phone", 0, c.getCacheDir().listFiles((x, n) -> n.startsWith("receipt")).length);
+        s.close();
+    }
+
+    /** The nightly backup against a real test Firestore with the published rules: every account, none of the receipts. Run by ci/device.sh. */
+    @Test public void n4_backupWithoutReceipts() throws Exception {
+        org.junit.Assume.assumeTrue("run by ci/device.sh", "backup".equals(signinArg()));
+        Session.testUrl = u -> u.replace("https://firestore.googleapis.com/", "http://127.0.0.1:8080/").replace("https://securetoken.googleapis.com/", "http://127.0.0.1:9099/securetoken.googleapis.com/");
+        JSONObject r = new JSONObject(Session.http("POST", "http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=k", "application/json", "{\"email\":\"0917776655@ledger-users.app\",\"password\":\"482913\",\"returnSecureToken\":true}", null));
+        Session.save(c, new JSONObject().put("refreshToken", r.getString("refreshToken")).put("uid", r.getString("localId")).put("apiKey", "k").put("projectId", "legal-9ff40").put("admin", true));
+        JSONArray a = Session.accounts(c); java.util.Set<String> ids = new java.util.HashSet<>();
+        for (int i = 0; i < a.length(); i++) { JSONObject x = a.getJSONObject(i); ids.add(x.getString("id")); assertFalse("a receipt in the backup", x.getString("id").startsWith("~")); assertEquals("transactions kept", 7, x.getJSONArray("tx").getJSONObject(0).getInt("amount")); }
+        Session.testUrl = null; Session.clearAll(c);
+        assertEquals("every account once, over more than one page", 205, ids.size()); assertEquals(205, a.length());
+        Log.i(TAG, "PROOF backup holds " + a.length() + " accounts and no receipts");
+    }
 }

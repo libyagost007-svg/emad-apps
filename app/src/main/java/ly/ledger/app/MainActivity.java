@@ -49,6 +49,7 @@ import androidx.webkit.WebViewAssetLoader;
 
 import com.google.firebase.messaging.FirebaseMessaging;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -75,6 +76,7 @@ public class MainActivity extends FragmentActivity {
     static String pageStartScript;   // only the test build sets this
     private Intent pendingIntent;
     private ValueCallback<Uri[]> fileCallback;
+    private Uri pickedUri;                 // a file chosen while Android had rebuilt this screen: the page asks for it when it is ready
     private PermissionRequest pendingMediaRequest;
     private String mediaPermissionCallback;
     private Ringtone inAppRingtone; private Vibrator inAppVibrator;
@@ -161,7 +163,7 @@ public class MainActivity extends FragmentActivity {
                 List<String> mimes = new ArrayList<>();
                 if (types != null) for (String t : types) if (t != null && t.contains("/")) mimes.add(t);
                 if (!mimes.isEmpty()) i.putExtra(Intent.EXTRA_MIME_TYPES, mimes.toArray(new String[0]));
-                try { startActivityForResult(i, REQ_RECEIPT); } catch (ActivityNotFoundException e) { fileCallback = null; return false; }
+                try { startActivityForResult(i, REQ_RECEIPT); } catch (ActivityNotFoundException e) { fileCallback = null; jsToast("لا يوجد تطبيق ملفات على الهاتف"); return false; }
                 return true;
             }
         });
@@ -227,6 +229,7 @@ public class MainActivity extends FragmentActivity {
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         setIntent(i); applyCallWindow(i);
+        if (i != null && Intent.ACTION_MAIN.equals(i.getAction())) js("window.pickLeft && pickLeft()");   // opened from its icon while the file screen was up
         if (i != null && i.hasExtra("callAction")) RingService.stop(this, i.getStringExtra("callId"));
         pendingIntent = i;
         dispatch(i);
@@ -288,6 +291,7 @@ public class MainActivity extends FragmentActivity {
         Uri u = data == null ? null : data.getData();
         if (req == REQ_RECEIPT) {
             if (fileCallback != null) fileCallback.onReceiveValue(res == RESULT_OK && u != null ? new Uri[]{u} : null);
+            else if (res == RESULT_OK && u != null) { pickedUri = u; js("window.rcResume && rcResume()"); }
             fileCallback = null;
         } else if (req == REQ_BACKUP && res == RESULT_OK && u != null) {
             new Thread(() -> readBackup(u)).start();
@@ -301,6 +305,40 @@ public class MainActivity extends FragmentActivity {
                 } catch (Exception e) { jsToast("تعذّر استخدام هذا الملف، حاول اختياره من درايف"); }
             } else js("window.onDriveChanged && onDriveChanged(false)");
         }
+    }
+
+    /** The file chosen while this screen was rebuilt: {name, type, b64}, once. Empty when there is none. */
+    private String takePicked() {
+        Uri u = pickedUri; pickedUri = null;
+        if (u == null) return "";
+        String name = "receipt";
+        try (android.database.Cursor q = getContentResolver().query(u, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) { if (q != null && q.moveToFirst() && q.getString(0) != null) name = q.getString(0); }
+        catch (Exception ignored) { }
+        try (InputStream in = getContentResolver().openInputStream(u)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream(); byte[] buf = new byte[65536]; int n;
+            while ((n = in.read(buf)) > 0) { out.write(buf, 0, n); if (out.size() > 41 * 1024 * 1024) break; }
+            return new JSONObject().put("name", name).put("type", String.valueOf(getContentResolver().getType(u))).put("b64", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)).toString();
+        } catch (Exception | OutOfMemoryError e) { return "{\"error\":true}"; }
+    }
+
+    /** Draws the first pages of a PDF inside the app, so a receipt opens without leaving it. */
+    private JSONObject drawPdf(byte[] bytes, int max) throws Exception {
+        File f = File.createTempFile("receipt", ".pdf", getCacheDir());
+        try {
+            Files.write(f.toPath(), bytes);
+            JSONArray pages = new JSONArray(); int count;
+            try (android.os.ParcelFileDescriptor fd = android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY); android.graphics.pdf.PdfRenderer r = new android.graphics.pdf.PdfRenderer(fd)) {
+                count = r.getPageCount();
+                for (int k = 0; k < Math.min(max, count); k++) try (android.graphics.pdf.PdfRenderer.Page g = r.openPage(k)) {
+                    int w = max == 1 ? 240 : 1080, h = Math.max(1, Math.min(w * 4, Math.round(w * (float) g.getHeight() / g.getWidth())));
+                    android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888); b.eraseColor(0xFFFFFFFF);
+                    g.render(b, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+                    ByteArrayOutputStream o = new ByteArrayOutputStream(); b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, o); b.recycle();
+                    pages.put("data:image/jpeg;base64," + Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP));
+                }
+            }
+            return new JSONObject().put("count", count).put("pages", pages);
+        } finally { f.delete(); }
     }
 
     private void readBackup(Uri u) {
@@ -547,6 +585,14 @@ public class MainActivity extends FragmentActivity {
         @JavascriptInterface public void shareFile(String b64, String name, String mime, String phone, boolean whatsapp) {
             byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
             runOnUiThread(() -> { try { MainActivity.this.shareFile(bytes, name, mime, phone, whatsapp); } catch (Exception e) { jsToast("تعذّرت المشاركة"); } });
+        }
+        @JavascriptInterface public String takePicked() { return MainActivity.this.takePicked(); }
+        @JavascriptInterface public void pdfPages(String b64, int max, String cb) {
+            new Thread(() -> {
+                String out = "null";
+                try { out = drawPdf(Base64.decode(b64, Base64.DEFAULT), Math.max(1, Math.min(12, max))).toString(); } catch (Exception | OutOfMemoryError ignored) { }   // damaged or locked with a password
+                String r = out; runOnUiThread(() -> js(cb + "(" + r + ")"));
+            }).start();
         }
         @JavascriptInterface public void share(String text) {
             runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "مشاركة")));

@@ -167,6 +167,13 @@ t('the opening screens show no technical code', () => { assert.doesNotMatch(fnBo
 t('5 wrong passwords wait a minute, also after reopening', () => assert.match(fnBody('lockWrong'), /n>=5;try\{localStorage\.setItem\(LOCK_KEY/));
 t('the page never gets the kept password to compare it', () => { assert.match(fnBody('lockSubmit'), /Android\?\.checkPassword\?\.\(p\)/); assert.doesNotMatch(fnBody('lockSubmit') + fnBody('lockInfo'), /savedLogin/); });
 
+// 2.1.7 receipts (the whole way is in ci/receipts/receipts.mjs and DeviceTest n1..n4).
+t('receipts: no file storage is needed, and the file never goes inside the account document', () => { const b = fnBody('uploadReceiptFile'); assert.doesNotMatch(b, /fb\.storage/); assert.match(b, /Blob\.fromUint8Array/); assert.doesNotMatch(b, /t\.(data|b64)=/); });
+t('receipts: "uploaded" is said only after the server answered', () => { const b = fnBody('uploadReceiptFile'); assert.ok(b.indexOf('await Promise.all(') > 0 && b.indexOf('await Promise.all(') < b.indexOf("toast('تم رفع الإيصال')")); assert.equal((all.match(/toast\('تم رفع الإيصال'\)/g) || []).length, 1); });
+t('receipts: the accounts list and the nightly backup leave them out', () => { assert.match(all, /unsub=accountDocs\(\)\.onSnapshot\(applySnap/); assert.match(fnBody('accountDocs'), /endBefore\('~'\)/); const b = fs.readFileSync('app/src/main/java/ly/ledger/app/BackupWorker.java', 'utf8'); assert.match(b, /Session\.accounts\(c\)/); });
+t('choosing a file is not leaving the app, for 5 minutes at most', () => { assert.match(fnBody('lockPrivate'), /if\(picking\(\)\)/); assert.match(all, /PICK_HOLD=5\*60000/); assert.match(java, /ACTION_MAIN\.equals\(i\.getAction\(\)\)\) js\("window\.pickLeft/); });
+t('locking and the back button close an open receipt first', () => { assert.match(fnBody('lockPrivate'), /rcViewClose\(\);closePrivateSheet\(\)/); assert.match(all, /onBack=function\(\)\{ if\(rcViewClose\(\)\)return true;/); });
+
 // Pure helpers
 const pureSrc = html.slice(html.indexOf('/*PURE-BEGIN*/'), html.indexOf('/*PURE-END*/'));
 const ctx = { module: { exports: null }, TextEncoder, Uint8Array, Uint32Array, Math, Date, String, Number, Set, Object, Array, JSON };

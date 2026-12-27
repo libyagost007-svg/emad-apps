@@ -214,19 +214,28 @@ public final class Session {
     }
 
     /** Lists a collection as plain JSON objects, each with its document id under "id". */
-    public static JSONArray list(Context c, String collection) throws Exception {
-        JSONArray out = new JSONArray(); String page = null;
-        do {
-            String u = docUrl(c, collection) + "?pageSize=300" + (page != null ? "&pageToken=" + URLEncoder.encode(page, "UTF-8") : "");
-            JSONObject r = new JSONObject(http("GET", u, null, null, token(c)));
-            JSONArray docs = r.optJSONArray("documents");
-            if (docs != null) for (int i = 0; i < docs.length(); i++) {
-                JSONObject d = docs.getJSONObject(i); JSONObject o = fromFields(d.optJSONObject("fields"));
-                String n = d.getString("name"); o.put("id", n.substring(n.lastIndexOf('/') + 1)); out.put(o);
+    /** All accounts for the backup. The receipts are kept beside them under names that start with "~", and stay out of it. */
+    public static JSONArray accounts(Context c) throws Exception {
+        JSONArray out = new JSONArray(); String base = docUrl(c, ""), after = null; final int page = 100;
+        base = base.substring(0, base.length() - 1);                                             // …/documents
+        String ref = base.substring(base.indexOf("projects/")) + "/accounts/";
+        while (true) {
+            JSONObject q = new JSONObject().put("from", new JSONArray().put(new JSONObject().put("collectionId", "accounts")))
+                    .put("orderBy", new JSONArray().put(new JSONObject().put("field", new JSONObject().put("fieldPath", "__name__"))))
+                    .put("endAt", cursor(ref + "~", true)).put("limit", page);
+            if (after != null) q.put("startAt", cursor(ref + after, false));
+            JSONArray r = new JSONArray(http("POST", base + ":runQuery", "application/json", new JSONObject().put("structuredQuery", q).toString(), token(c), 30000));
+            int n = 0;
+            for (int i = 0; i < r.length(); i++) {
+                JSONObject d = r.getJSONObject(i).optJSONObject("document"); if (d == null) continue;
+                String name = d.getString("name"); after = name.substring(name.lastIndexOf('/') + 1); n++;
+                out.put(fromFields(d.optJSONObject("fields")).put("id", after));
             }
-            page = r.optString("nextPageToken", null); if (page != null && page.isEmpty()) page = null;
-        } while (page != null);
-        return out;
+            if (n < page) return out;
+        }
+    }
+    private static JSONObject cursor(String ref, boolean before) throws Exception {
+        return new JSONObject().put("before", before).put("values", new JSONArray().put(new JSONObject().put("referenceValue", ref)));
     }
 
     /** Updates only the given fields of a document. */

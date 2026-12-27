@@ -59,7 +59,7 @@ public class BackupWorker extends Worker {
         if (prefs(c).getString("uri", null) == null) return Result.success();
         try {
             if (!Session.has(c) || !Session.admin(c)) return Result.success();
-            JSONObject all = new JSONObject().put("accounts", Session.list(c, "accounts")).put("backupAt", System.currentTimeMillis());
+            JSONObject all = new JSONObject().put("accounts", Session.accounts(c)).put("backupAt", System.currentTimeMillis());
             String err = write(c, "LEDGER1:" + all);
             warnIfStale(c);
             return err == null ? Result.success() : Result.retry();

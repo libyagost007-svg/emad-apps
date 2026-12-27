@@ -1,0 +1,21 @@
+rules_version = '2';
+// The same rules as the published ones for accounts, users, meta, requests (his text of 2026-12-17), so the tests are refused where the real server refuses.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/meta/admin) && get(/databases/$(database)/documents/meta/admin).data.uid == request.auth.uid; }
+    function userDoc(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function userPrivateEnabled(uid) { return !exists(userDoc(uid)) || get(userDoc(uid)).data.get('private', true) == true; }
+    match /meta/admin { allow read: if signedIn(); allow update: if isAdmin() && request.resource.data.uid == resource.data.uid; }
+    match /users/{uid} { allow read: if isAdmin() || (signedIn() && request.auth.uid == uid); allow write: if isAdmin(); }
+    match /accounts/{id} {
+      allow read: if isAdmin() || (signedIn() && userPrivateEnabled(request.auth.uid)
+        && (resource.data.viewerUid == request.auth.uid || request.auth.uid in resource.data.get('viewerUids', [])));
+      allow write: if isAdmin();
+    }
+    match /requests/{id} { allow read: if isAdmin() || (signedIn() && resource.data.byUid == request.auth.uid); allow update, delete: if isAdmin(); }
+    match /fcmTokens/{uid} { allow read, write: if signedIn() && request.auth.uid == uid; }
+    match /audit/{id} { allow read, write: if isAdmin(); }
+    match /calls/{id} { allow read, write: if signedIn(); }
+  }
+}
