@@ -85,8 +85,38 @@ final class Ui {
         if (v instanceof ViewGroup) { ViewGroup g = (ViewGroup) v; for (int i = 0; i < g.getChildCount(); i++) fontTree(g.getChildAt(i)); }
     }
 
+    /** 3.1.18: a text that is never cut. With the line height taken from the Latin face, an Arabic letter can reach past the line
+     *  (the dots under the last ي of «أهلًا بك في مِداد» were cut on his phone): only what its own letters need is added. */
+    static final class Whole extends TextView {
+        private String was;
+        private float size;
+        private Object face;
+        private int up, down;
+
+        Whole(Context c) { super(c); }
+
+        private boolean fit() {
+            android.graphics.Paint p = getPaint();
+            if (p == null || isFallbackLineSpacing()) return false;        // p is null while the view is being made
+            String s = String.valueOf(getText());
+            if (!s.equals(was) || p.getTextSize() != size || p.getTypeface() != face) {
+                was = s; size = p.getTextSize(); face = p.getTypeface();
+                android.graphics.Rect r = new android.graphics.Rect();
+                p.getTextBounds(s, 0, s.length(), r);
+                android.graphics.Paint.FontMetricsInt m = p.getFontMetricsInt();
+                boolean pad = getIncludeFontPadding();
+                up = Math.max(0, (pad ? m.top : m.ascent) - r.top + 1);
+                down = Math.max(0, r.bottom - (pad ? m.bottom : m.descent) + 1);
+            }
+            return true;
+        }
+
+        @Override public int getCompoundPaddingTop() { return super.getCompoundPaddingTop() + (fit() ? up : 0); }
+        @Override public int getCompoundPaddingBottom() { return super.getCompoundPaddingBottom() + (fit() ? down : 0); }
+    }
+
     static TextView text(Context c, CharSequence s, float sp, int weight, int color) {
-        TextView t = new TextView(c);
+        TextView t = new Whole(c);
         t.setText(s);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         t.setTypeface(font(weight));

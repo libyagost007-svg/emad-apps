@@ -176,6 +176,23 @@ def setup():
 
 def main():
     setup()
+    # 0. his picture of 27 Dec: the dots under the last ي of the welcome line were cut. The line's own ink must end inside its box
+    sh("am start -W -n ly.emad.midad/.app.MainActivity")
+    n = ui.wait("text:أهلًا بك في مِداد", 12) or ui.wait("desc:أهلًا بك في مِداد", 3)
+    time.sleep(1.5)
+    r = ui.raw_screen()
+    if n and r.ok:
+        x1, y1, x2, y2 = n.rect
+        ink = [y for y in range(y1 - 6, y2 + 6) if any((lambda c: c[2] > 150 and c[2] - c[0] > 70)(r.rgb(x, y)) for x in range(x1 + 1, x2 - 1))]
+        check("سطر الترحيب كامل غير مقصوص", bool(ink) and min(ink) > y1 and max(ink) < y2 - 1, (n.rect, ink[:1], ink[-1:]))
+        print("NOTE welcome line box", n.rect, "ink", ink[0] if ink else None, ink[-1] if ink else None)
+    else:
+        check("سطر الترحيب كامل غير مقصوص", False, (bool(n), r.ok))
+    shot("h1-home")
+    a = ui.wait("text:المحفوظات", 6)
+    b = ui.wait("text:السمات", 6)
+    check("«المحفوظات» أول الإعدادات فوق «السمات»", bool(a and b) and a.center[1] < b.center[1], (a and a.center, b and b.center))
+    sh("input keyevent 3")
     # 1. the page, behind the phone's lock
     bank("std")
     field(0)
