@@ -53,6 +53,8 @@ public final class ClipStore {
         synchronized (ClipStore.class) {
             ClipRules r = rules(c);
             String before = r.latest;
+            ClipRules.Item used = r.byId(itemId != null ? itemId : r.latest);   // null: the paste key pasted the newest copy
+            if (used != null) ly.emad.midad.kb.ChipClosed.close(c, used.time);
             r.pasted(itemId);
             if (before == null || r.latest != null) return;
             save();

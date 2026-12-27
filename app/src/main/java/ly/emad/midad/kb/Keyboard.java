@@ -373,7 +373,6 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private int multN;
     private boolean emojiAdd;                   // 3.1.2: the ×n strip stays after a tap, and the next tap adds n more
     // the newest copy in the bar (his words: «يظهر اخر نص منسوخ ف تبويب مقترحات ك ايقونة وجنبها علامة اكس لاغلاقها»)
-    static String clipClosed;                   // id of the copy he closed with ×: hidden until a new copy
     static final long CLIP_FRESH_MS = 10 * 60_000L;
 
     @Override public void typedEmoji(String e) {
@@ -570,6 +569,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     /** 3.1.9: the newest picture shown in the pill (kept for the tap). */
     private ly.emad.midad.clip.Pics.Pic chipPic;
+    /** The time of the copy or picture in the pill now (what × closes up to). */
+    private long chipTime;
 
     /** 3.1.9 his words «ليش بعد نكتب نس منسوخ يعقد يختفي»: in 3.1.8 the pill showed only while no word was being typed (a
      *  letter brought the suggestions or the tools without it), so it came and went between words. Now it is its own part of
@@ -578,22 +579,28 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
      *  password field (noSuggest), with the clipboard locked, or (a picture) on the lock screen. */
     private Suggester.Sug chipItem() {
         chipPic = null;
+        chipTime = 0;
         Suggester.Sug sec = secretItem();
         if (sec != null) return sec;
         if (!src.b(Prefs.CLIP_CHIP, true) || noSuggest || ly.emad.midad.clip.ClipTabs.locked(ctx)) return null;
         ly.emad.midad.clip.ClipRules.Item it = null;
         try { it = ly.emad.midad.clip.ClipStore.latest(ctx); } catch (Throwable ignored) { }
-        if (it != null && it.id.equals(clipClosed)) it = null;
+        // 3.1.14: × closes the pill as a whole: nothing up to the closed item's time comes back in it (was one closed id,
+        // so closing the text brought the picture back and closing the picture brought the text back)
+        long closed = ChipClosed.get(ctx);
+        if (it != null && !ChipClosed.shows(it.time, closed)) it = null;
         ly.emad.midad.clip.Pics.Pic p = null;
         if (!screenLocked()) {
             try { p = ly.emad.midad.clip.Pics.newest(ctx, src); } catch (Throwable ignored) { }
         }
-        if (p != null && p.id.equals(clipClosed)) p = null;
+        if (p != null && !ChipClosed.shows(p.time, closed)) p = null;
         if (p != null && (it == null || p.time > it.time)) {
             chipPic = p;
+            chipTime = p.time;
             return new Suggester.Sug(p.isShot() ? "لقطة شاشة" : "صورة", Suggester.Sug.PIC, p.id, null, 0);
         }
         if (it == null) return null;
+        chipTime = it.time;
         return new Suggester.Sug(it.text.replace('\n', ' ').trim(), Suggester.Sug.CLIP, it.id, it.text, 0);
     }
 
@@ -623,7 +630,6 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         else {
             secretCode = code;
             secretAt = t;
-            clipClosed = null;
             h.postDelayed(secretExpire, ly.emad.midad.otp.Otp.FIVE_MIN - (now - t) + 100);
         }
         if (!destroyed) updateSuggestions();
@@ -642,6 +648,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         secretCode = null;
         h.removeCallbacks(secretExpire);
         if (c == null) { updateSuggestions(); return; }
+        ChipClosed.close(ctx, secretAt > 0 ? secretAt : System.currentTimeMillis());   // used: nothing older takes its place
         acArmed = false;
         smartUndo = null;
         typeCodePart(c);
@@ -1150,8 +1157,15 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     @Override public void onClipClose(Suggester.Sug s) {
         if (s == null) return;
         if (s.kind == Suggester.Sug.EMOJI_X) { emojiOne = null; afterEdit(); return; }
-        if (s.kind == Suggester.Sug.SECRET) { secretCode = null; h.removeCallbacks(secretExpire); afterEdit(); return; }
-        clipClosed = s.data;
+        if (s.kind == Suggester.Sug.SECRET) {
+            // the code goes, and so does what it covered: an older copy or picture doesn't take its place
+            ChipClosed.close(ctx, secretAt > 0 ? secretAt : System.currentTimeMillis());
+            secretCode = null;
+            h.removeCallbacks(secretExpire);
+            afterEdit();
+            return;
+        }
+        ChipClosed.close(ctx, chipTime > 0 ? chipTime : System.currentTimeMillis());
         afterEdit();
     }
 
@@ -1225,6 +1239,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (s.kind == Suggester.Sug.CLIP) {
             editor.commit(s.full == null ? s.text : s.full);
             try { ly.emad.midad.clip.ClipStore.onPasted(ctx, s.data); } catch (Throwable ignored) { }
+            ChipClosed.close(ctx, chipTime > 0 ? chipTime : System.currentTimeMillis());
             acArmed = false;
             afterEdit();
             return;

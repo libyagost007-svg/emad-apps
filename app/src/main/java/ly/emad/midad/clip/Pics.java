@@ -274,6 +274,7 @@ public final class Pics {
             Set<String> u = set(c, P_USED_IDS);
             u.add(p.id);
             Prefs.get(c).edit().putLong(P_USED, Math.max(usedUntil(c), p.time)).putStringSet(P_USED_IDS, u).apply();
+            ly.emad.midad.kb.ChipClosed.close(c, p.time);   // 3.1.14: once used, nothing older takes its place in the pill
         } catch (Throwable ignored) { }
         if (p.shot != null) Screens.markUsed(c, p.shot);
         tell();

@@ -30,7 +30,7 @@ public class MidadIME extends InputMethodService {
         // seen, the copied picture) change nothing about how it is set up: no reload, which closed and reopened the
         // clipboard on every tab change and cut a key held at that moment
         if (k != null && (k.startsWith("pic_") && !k.equals(ly.emad.midad.core.Prefs.PIC_KEEP)
-                || k.equals(ly.emad.midad.core.Prefs.CLIP_LAST_TAB) || k.equals("clip_used_shot"))) return;
+                || k.equals(ly.emad.midad.core.Prefs.CLIP_LAST_TAB) || k.equals("clip_used_shot") || k.equals("chip_closed_at"))) return;
         h.removeCallbacks(reload);
         h.postDelayed(reload, 150);
     };
