@@ -31,7 +31,7 @@ interface PaperFiles { fun erase(ids: List<Long>); fun eraseAll(); fun copy(from
 
 /** كل ما تفعله الشاشات بالمستندات يمر من هنا. لا يخرج نص أي مستند إلى سجل ولا إلى ملف إلا بطلب المستخدم. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class DocumentRepository(private val context: Context, private val name: String = "matn.db", private val files: PaperFiles = PaperFiles.None, private val clock: () -> Long = System::currentTimeMillis, makeSeal: () -> Seal = { Seal.Key("matn-test".toByteArray()) }) {
+class DocumentRepository(private val context: Context, private val name: String = "matn.db", private val files: PaperFiles = PaperFiles.None, makeSeal: () -> Seal = { Seal.Key("matn-test".toByteArray()) }, private val clock: () -> Long = System::currentTimeMillis) {
     /** يُفتح مفتاحه عند أول حفظ، مرة واحدة ما دام التطبيق يعمل. */
     private val seal by lazy(makeSeal)
     private val db = MutableStateFlow(open())
