@@ -345,24 +345,24 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
      * لا يتسع سطر عن ذلك إلا إذا كان رسم حروفه نفسه سيلمس السطر المجاور. الزيادة تحت السطر، فلا يتحرك أول المستند.
      */
     private fun spaced(p: Paragraph, y: ParaStyle, w: Int, rtl: Boolean): StaticLayout {
-        val l = p.layout!!; val t = SpannableString(l.text); val natural = LineSizes(); t.setSpan(natural, 0, t.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
-        build(t, y, w, rtl); t.removeSpan(natural); val n = l.lineCount; if (natural.at.size != n) return l
-        val up = IntArray(n); val down = IntArray(n)
-        for (k in 0 until n) { val m = natural.at[l.getLineStart(k)] ?: return l; up[k] = m[0]; down[k] = m[1] }
+        val l = p.layout!!; val t = SpannableString(l.text); val n = l.lineCount; val up = IntArray(n) { rise(l, it) }; val down = IntArray(n) { fall(l, it) }
         val same = up.all { it == up[0] } && down.all { it == down[0] }; val base = if (same) null else most(t, y, rtl); val a = base?.get(0) ?: up[0]; val b = base?.get(1) ?: down[0]; val tall = Math.round((a + b) * y.line / 100f); val d = tall - a
         val top = IntArray(n) { a }; val low = IntArray(n) { d }; val air = max(1, Math.round(size * .04f)); val ink = arrayOfNulls<IntArray>(n); fun drawn(k: Int) = ink[k] ?: ink(l, t, k).also { ink[k] = it }
         top[0] = max(a, up[0]); low[n - 1] = max(d, down[n - 1])
         for (k in 1 until n) if (down[k - 1] > d || up[k] > a) { val under = drawn(k - 1)[1]; val over = drawn(k)[0]; val apart = max(tall, under + over + air); val free = apart - under - over; low[k - 1] = under + free / 2; top[k] = apart - low[k - 1] }
         val starts = HashMap<Int, Int>(); for (k in 0 until n) starts[l.getLineStart(k)] = k
-        t.setSpan(LineFit(starts, top, low, tall - a - b), 0, t.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE); val out = build(t, y, w, rtl)
+        t.setSpan(LineFit(starts, top, low, -l.getLineAscent(0), l.getLineDescent(n - 1) + tall - a - b), 0, t.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE); val out = build(t, y, w, rtl)
         if (out.lineCount != n) return l; for (k in 0 until n) if (out.getLineStart(k) != l.getLineStart(k)) return l
-        p.face = IntArray(2 * n) { val k = it / 2; if (it % 2 == 0) l.getLineBaseline(k) - l.getLineTop(k) else l.getLineBottom(k) - l.getLineBaseline(k) }; return out
+        p.face = IntArray(2 * n) { val k = it / 2; if (it % 2 == 0) -l.getLineAscent(k) else l.getLineDescent(k) }; return out
     }
+    // أول سطر وآخره يحملان فراغًا زائدًا فوق الفقرة وتحتها، ولا يدخل في المسافة بين السطور
+    private fun rise(l: Layout, k: Int) = -l.getLineAscent(k) + if (k == 0) l.topPadding else 0
+    private fun fall(l: Layout, k: Int) = l.getLineDescent(k) - if (k == l.lineCount - 1) l.bottomPadding else 0
     /** ارتفاع سطر كُتب كله بالخط والحجم اللذين كُتبت بهما أكثر حروف الفقرة. */
     private fun most(t: SpannableString, y: ParaStyle, rtl: Boolean): IntArray? {
         class Part(var letters: Int, var from: Int, var to: Int); val parts = HashMap<Pair<Any?, Float>, Part>(); var a = 0; val q = TextPaint(); val metric = android.text.style.MetricAffectingSpan::class.java
         while (a < t.length) { val z = t.nextSpanTransition(a, t.length, metric); q.set(paintOf(y.look)); for (s in t.getSpans(a, z, metric)) s.updateMeasureState(q); val n = (a until z).count { !t[it].isWhitespace() }; val p = parts.getOrPut(q.typeface to q.textSize) { Part(0, a, a) }; p.letters += n; if (z - a > p.to - p.from) { p.from = a; p.to = z }; a = z }
-        val p = parts.values.maxByOrNull { it.letters } ?: return null; val one = SpannableString(t.subSequence(p.from, min(p.to, p.from + 200))); val sizes = LineSizes(); one.setSpan(sizes, 0, one.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE); build(one, y, 1_000_000, rtl); return sizes.at[0]
+        val p = parts.values.maxByOrNull { it.letters } ?: return null; val one = build(SpannableString(t.subSequence(p.from, min(p.to, p.from + 200))), y, 1_000_000, rtl); return intArrayOf(rise(one, 0), fall(one, 0))
     }
     /** كم يعلو رسم حروف السطر وكم ينزل، من خطوطها كما تُرسم. */
     private fun ink(l: Layout, t: Spanned, k: Int): IntArray {

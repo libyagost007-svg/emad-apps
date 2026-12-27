@@ -45,14 +45,12 @@ internal class RunSpan(private val e: EditorEngine, private val f: Fmt, private 
     }
     override fun updateDrawState(p: TextPaint) = updateMeasureState(p)
 }
-/** يقرأ ارتفاع كل سطر كما يحسبه النظام ولا يغيّره. */
-internal class LineSizes : android.text.style.LineHeightSpan {
-    val at = HashMap<Int, IntArray>()
-    override fun chooseHeight(t: CharSequence?, start: Int, end: Int, from: Int, v: Int, f: Paint.FontMetricsInt) { at[start] = intArrayOf(-f.ascent, f.descent) }
-}
-/** يضع لكل سطر ما فوق خطه وما تحته. أعلى أول سطر وأسفل آخر سطر يبقيان على الأقل كما كانا، فلا يُقص حرف. */
-internal class LineFit(private val lines: Map<Int, Int>, private val top: IntArray, private val low: IntArray, /** ما يُضاف تحت آخر سطر، فتتباعد الفقرات القصيرة أيضًا. */ private val more: Int) : android.text.style.LineHeightSpan {
-    override fun chooseHeight(t: CharSequence?, start: Int, end: Int, from: Int, v: Int, f: Paint.FontMetricsInt) { val k = lines[start] ?: return; f.ascent = -top[k]; f.descent = low[k]; f.top = min(f.top, f.ascent); if (k == low.lastIndex) f.bottom += more; f.bottom = max(f.bottom, f.descent) }
+/**
+ * يضع لكل سطر ما فوق خطه وما تحته. [head] ما فوق أول سطر و[foot] ما تحت آخر سطر، ومعهما فراغ الفقرة، فلا يُقص حرف.
+ * تُكتب القيم كلها هنا: النظام يحمل ارتفاع السطر إلى الذي بعده ما دامت للفقرة مسافة خاصة.
+ */
+internal class LineFit(private val lines: Map<Int, Int>, private val top: IntArray, private val low: IntArray, private val head: Int, private val foot: Int) : android.text.style.LineHeightSpan {
+    override fun chooseHeight(t: CharSequence?, start: Int, end: Int, from: Int, v: Int, f: Paint.FontMetricsInt) { val k = lines[start] ?: return; f.ascent = -top[k]; f.descent = low[k]; f.top = if (k == 0) min(-head, f.ascent) else f.ascent; f.bottom = if (k == low.lastIndex) max(foot, f.descent) else f.descent }
 }
 /** يرسم الحرف بشكله داخل الكلمة: أولها أو وسطها أو آخرها. */
 internal class FormSpan(private val form: String) : MetricAffectingSpan() {
