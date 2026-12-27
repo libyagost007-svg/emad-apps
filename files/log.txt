@@ -1,0 +1,92 @@
+time a_writeLeaveAndComeBack 13.8 s
+time b_nameStarCopy 25.5 s
+time c_deleteUndoRestoreErase 21.1 s
+time d_sortAndSearch 12.2 s
+time e_selectCopyCutPaste 19.2 s
+time f_settingsStay 9.4 s
+time g_eraseAllNeedsTheWord 8.0 s
+time h_scrollAndTypeAtTheEnd 11.3 s
+time i_quickTypingInSearchLosesNothing 5.3 s
+time a_theBarFormatsWhatIsSelected 15.6 s
+time b_panelsTakeThePlaceOfTheKeyboard 18.6 s
+time c_listsFromThePanel 12.6 s
+time d_undoAndRedoButtons 9.9 s
+time e_typingAfterChoosingAFormat 9.0 s
+time f_findInside 13.0 s
+time g_editingWhileSearching 11.9 s
+time h_turningKeepsSelectionUndoAndPanel 19.4 s
+CASE found only after a fresh look: BySelector [TEXT='\Qمحفوظ\E']
+time i_storageFullWhileFormatting 10.2 s
+CASE faults in i_storageFullWhileFormatting: [SQLException 13]
+CASE 100 pages made bold: on screen within 1566 ms, saved within 2207 ms
+time j_aHundredPagesAtOnce 8.6 s
+time k_pastingFromAPageAndWithoutFormat 7.1 s
+time l_shortcutsOnARealKeyboard 11.4 s
+time m_aScreenReaderCanDoItAll 10.4 s
+time n_oldDocumentsOpenAsTheyWere 7.2 s
+LOOK ar home: 16 touchable, problems []
+LOOK ar menu: 7 touchable, problems []
+LOOK ar editor: 9 touchable, problems []
+LOOK ar keyboard: 9 touchable, problems []
+LOOK ar font panel: 27 touchable, problems []
+LOOK ar para panel: 9 touchable, problems []
+LOOK ar selection: 10 touchable, problems []
+LOOK ar colour panel: 22 touchable, problems []
+LOOK ar find: 10 touchable, problems []
+LOOK ar options: 8 touchable, problems []
+LOOK ar trash: 3 touchable, problems []
+LOOK ar settings: 3 touchable, problems []
+time a_arabicLight 31.7 s
+LOOK dark home: 16 touchable, problems []
+LOOK dark menu: 7 touchable, problems []
+LOOK dark editor: 9 touchable, problems []
+LOOK dark keyboard: 9 touchable, problems []
+LOOK dark font panel: 27 touchable, problems []
+LOOK dark para panel: 9 touchable, problems []
+LOOK dark selection: 6 touchable, problems []
+LOOK dark colour panel: 22 touchable, problems []
+LOOK dark find: 10 touchable, problems []
+LOOK dark options: 8 touchable, problems []
+LOOK dark trash: 4 touchable, problems []
+LOOK dark settings: 3 touchable, problems []
+time b_arabicDark 32.2 s
+LOOK en home: 16 touchable, problems []
+LOOK en menu: 7 touchable, problems []
+LOOK en editor: 9 touchable, problems []
+LOOK en keyboard: 9 touchable, problems []
+LOOK en font panel: 27 touchable, problems []
+LOOK en para panel: 9 touchable, problems []
+LOOK en selection: 10 touchable, problems []
+LOOK en colour panel: 22 touchable, problems []
+LOOK en find: 10 touchable, problems []
+LOOK en options: 8 touchable, problems []
+LOOK en trash: 3 touchable, problems []
+LOOK en settings: 3 touchable, problems []
+time c_english 32.1 s
+LOOK big home: 16 touchable, problems []
+LOOK big menu: 7 touchable, problems []
+LOOK big editor: 9 touchable, problems []
+LOOK big keyboard: 9 touchable, problems []
+LOOK big font panel: 27 touchable, problems []
+LOOK big para panel: 9 touchable, problems []
+LOOK big selection: 10 touchable, problems []
+LOOK big colour panel: 22 touchable, problems []
+LOOK big find: 10 touchable, problems []
+LOOK big options: 8 touchable, problems []
+LOOK big trash: 3 touchable, problems []
+LOOK big settings: 3 touchable, problems []
+time d_doubleText 33.7 s
+LOOK small home: 16 touchable, problems []
+LOOK small menu: 7 touchable, problems []
+LOOK small editor: 9 touchable, problems []
+LOOK small keyboard: 9 touchable, problems []
+LOOK small font panel: 27 touchable, problems []
+LOOK small para panel: 9 touchable, problems []
+LOOK small selection: 8 touchable, problems []
+LOOK small colour panel: 22 touchable, problems []
+LOOK small find: 10 touchable, problems []
+LOOK small options: 8 touchable, problems []
+LOOK small trash: 3 touchable, problems []
+LOOK small settings: 3 touchable, problems []
+time e_smallPhone 32.8 s
+time f_contrast 1.6 s
