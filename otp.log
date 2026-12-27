@@ -1,0 +1,265 @@
+install Midad-3.1.18.apk: Performing Streamed Install
+Success
+PASS: install Midad-3.1.18.apk
+install Rasaili.apk: Performing Streamed Install
+Success
+PASS: install Rasaili.apk
+install OtpHost.apk: Performing Streamed Install
+Success
+PASS: install OtpHost.apk
+   device: 0dpi-finger-keysexposed-qwerty-navhidden-nonav-2209x1080-v34 | Android 14
+PASS: رسائلي is the SMS app on the emulator
+PASS: the test screen's code field
+FAIL: the code shows first in مِداد's bar (12.2 s after the SMS)
+   state: panel keyboard | otp_field 0 | lang ar | page ar | shift 0 | lens 0 | touch_root 0 - | touch_bar 0 | touch_keys 0 | insets - | show - | slow - | timing - | otp_next - | otp_auto - | cursor -1 | sug_for  | press dark 90
+   state file age: 1798414058 1798414086 
+   top: topResumedActivity=ActivityRecord{88035d3 u0 ly.emad.otphost/.CodeActivity t9}
+   ime shown: True | active keyboard: com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME
+   window: Window #0 Window{f1c6761 u0 ScreenDecorOverlayBottom}:
+   window: Window #1 Window{865c29 u0 ScreenDecorOverlay}:
+   window: Window #2 Window{8a232fa u0 SecondaryHomeHandle0}:
+   window: Window #3 Window{d3820fd u0 EdgeBackGestureHandler0}:
+   window: Window #4 Window{89cff87 u0 NavigationBar0}:
+   window: Window #5 Window{e1b7cfa u0 NotificationShade}:
+   window: Window #6 Window{c97ae87 u0 StatusBar}:
+   window: Window #7 Window{cd28597 u0 ShellDropTarget}:
+   window: Window #8 Window{5815dc7 u0 InputMethod}:
+   window: Window #9 Window{4f43266 u0 ly.emad.otphost/ly.emad.otphost.CodeActivity}:
+   probe: keyboard finger-downs 0 → 0 after one tap on the keys
+   input: frame=[0,128][1080,2400], globalScale=1. touchableRegion=[0,1517][1080,2400], ownerPid=1560, ownerUid
+   input:  
+   touch: FocusedWindows:
+   touch: displayId=0, name='4f43266 ly.emad.otphost/ly.emad.otphost.CodeActivity'
+   touch: FocusRequests:
+   ims: mCurClient=ClientState{2a44150 mUid=10194 mPid=4734 mSelfReportedDisplayId=0} mCurSeq=9
+   ims: mInputShown=true
+   ims: mDecorViewVisible=true mDecorViewWasVisible=true mWindowVisible=true mInShowWindow=false
+   ims: mInputStarted=true mInputViewStarted=true mCandidatesViewStarted=false
+   ims: mInputEditorInfo:
+   ims: mShowInputRequested=true mLastShowInputRequested=true mShowInputFlags=0x1
+   ims: mCandidatesVisibility=4 mFullscreenApplied=true mIsFullscreen=false mExtractViewHidden=false
+   ims: mIsInputViewShown=true mStatusIcon=0
+   ims: contentTopInsets=1389 visibleTopInsets=1389 touchableInsets=3 touchableRegion=SkRegion((0,1389,1080,2146))
+   cfg: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h842dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2209x1080-v34
+   cfg: abi: x86_64,arm64-v8a
+   cfg: show_ime_with_hard_keyboard=1
+   cfg: release=14
+   ilog: W/FillRequestEventLogger(  520): Shouldn't be logging AutofillFillRequestReported again for same event
+   ilog: W/FillResponseEventLogger(  520): Shouldn't be logging AutofillFillRequestReported again for same event
+   ilog: D/AutofillSession(  520): clearPendingIntentLocked
+   ilog: D/AutofillInlineSuggestionsRequestSession(  520): onInlineSuggestionsResponseLocked called for:1073741824@191859318
+   ilog: D/AutofillUI(  520): destroySaveUiUiThread(): already destroyed
+   ilog: V/InlineSuggestionRenderService( 1578): handleDestroySuggestionViews called for 0:191859318
+   ilog: I/AiAiEcho( 1628): Settings changed for uri: content://settings/secure/autofill_user_data_max_category_count
+   ilog: I/AiAiEcho( 1628): Settings changed for uri: content://settings/secure/autofill_service_search_uri
+   ilog: I/AiAiEcho( 1628): Settings changed for uri: content://settings/secure/autofill_field_classification
+   ilog: I/GoogleInputMethodService( 1560): GoogleInputMethodService.setKeyboardViewShown():3483 setKeyboardViewShown() : type = HEADER, shownType = SHOW_MANDATORY
+   ilog: I/GoogleInputMethodService( 1560): GoogleInputMethodService.setKeyboardViewShown():3530 setKeyboardViewShown() : shouldShow = true
+   ilog: D/InteractionJankMonitor( 4734): 	at android.view.inputmethod.ImeTracker$ImeJankTracker.onRequestAnimation(ImeTracker.java:717)
+   ilog: I/ImeTracker( 4734): ly.emad.otphost:a5bd16d: onShown
+   ilog: I/GoogleInputMethodService( 1560): GoogleInputMethodService.setKeyboardViewShown():3483 setKeyboardViewShown() : type = HEADER, shownType = SHOW_MANDATORY
+   ilog: I/GoogleInputMethodService( 1560): GoogleInputMethodService.setKeyboardViewShown():3530 setKeyboardViewShown() : shouldShow = true
+   log: --------- beginning of main
+   log: E/ActivityManager(  520): Cannot find package for uid: 1013
+   the active keyboard was 'com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME' at section start; setting مِداد again
+PASS: the code shows for the one-digit boxes
+PASS: the six one-digit boxes get one digit each ('593716')
+PASS: the code shows for the slow boxes
+PASS: with the focus moving 2 s after each digit, all six boxes still get theirs ('274185')
+PASS: in a text field the code shows while nothing is typed
+PASS: and steps aside while a word is typed
+PASS: nothing was typed by itself in the text field ('مرحبا')
+PASS: a payment code shows, marked as one (('money', 663, 1470))
+PASS: a payment code is never typed by itself ('')
+PASS: his tap fills the payment code ('731845')
+PASS: with the setting on, a plain code fills the empty code field by itself ('135792')
+PASS: and nothing was sent: the test screen is still open
+PASS: and once typed it is gone from the bar
+PASS: self-fill: a code that comes while a text field is open shows in the bar
+PASS: self-fill: a text field is never filled by itself ('')
+PASS: self-fill: the code field opened after the code came: it waits in the bar ('')
+PASS: self-fill: his tap still fills it
+PASS: self-fill: a field with something typed keeps it, the code waits ('9')
+PASS: self-fill: two codes close together: the first typed once, the second waits in the bar ('468035', 'plain')
+PASS: self-fill: six one-digit boxes for a code get one digit each by themselves ('680257')
+PASS: self-fill off: the code waits in the bar ('')
+=== the × on a code, and a used code ===
+PASS: code ×: 1: the code shows
+PASS: code ×: the code has its × (a payment code in a text field)
+PASS: code ×: nothing older takes its place (None)
+PASS: code ×: × types nothing ('')
+PASS: code ×: the bar's tools are back
+PASS: code ×: closed with ×: the code leaves the bar
+PASS: code ×: closed with ×: and doesn't come back by itself
+PASS: code ×: closed with ×: not in another field either
+PASS: code ×: closed with ×: nor when the keyboard opens again
+   the active keyboard was 'com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME' at code × restart; setting مِداد again
+PASS: code ×: closed with ×: nor after the keyboard restarts
+PASS: code ×: and the copy from before it stays out of the bar (None)
+PASS: code ×: 2: the code shows
+PASS: code ×: the emoji button beside the ×
+PASS: code ×: a tap on the emoji button opens the emoji, it isn't the ×
+PASS: code ×: and the code still waits
+PASS: code ×: a tap on the code itself types it ('517392')
+PASS: code ×: used by a tap: the code leaves the bar
+PASS: code ×: used by a tap: and doesn't come back by itself
+PASS: code ×: used by a tap: not in another field either
+PASS: code ×: used by a tap: nor when the keyboard opens again
+   the active keyboard was 'com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME' at code × restart; setting مِداد again
+PASS: code ×: used by a tap: nor after the keyboard restarts
+PASS: code ×: 3: the code shows
+PASS: code ×: the code has its × (a plain code)
+PASS: code ×: 4: the code shows
+PASS: code ×: typed by hand ('903561')
+PASS: code ×: typed by hand: the code leaves the bar
+PASS: code ×: typed by hand: and doesn't come back by itself
+PASS: code ×: typed by hand: not in another field either
+PASS: code ×: typed by hand: nor when the keyboard opens again
+PASS: code ×: 5: the code shows
+PASS: code ×: typed by hand into the six boxes ('174825')
+PASS: code ×: typed into the boxes: the code leaves the bar
+PASS: code ×: typed into the boxes: and doesn't come back by itself
+PASS: code ×: typed into the boxes: not in another field either
+PASS: code ×: typed into the boxes: nor when the keyboard opens again
+PASS: code ×: 6: the code shows
+PASS: code ×: put in the field without the keyboard ('365908')
+PASS: code ×: pasted: the code leaves the bar
+PASS: code ×: pasted: and doesn't come back by itself
+PASS: code ×: pasted: not in another field either
+PASS: code ×: pasted: nor when the keyboard opens again
+PASS: code ×: 7: the code shows
+PASS: code ×: part of the code typed and deleted: the code still waits
+PASS: code ×: × on the code's copy beside a word: the code doesn't come back after the word
+PASS: code ×: closed beside a word: the code leaves the bar
+PASS: code ×: closed beside a word: and doesn't come back by itself
+PASS: code ×: closed beside a word: not in another field either
+PASS: code ×: closed beside a word: nor when the keyboard opens again
+PASS: a new code shows (before it expires)
+   waiting 5 minutes for the code to expire…
+PASS: after 5 minutes the code is gone from the bar, its copy in the pill too ([])
+PASS: a code shows before the phone sleeps
+PASS: the screen on again after its time: the code is gone ([])
+PASS: a message without a code offers nothing
+PASS: رسائلي's «تمرير الرمز إلى لوحة مِداد» set off for the check
+PASS: with رسائلي's «تمرير الرمز إلى لوحة مِداد» off, no code reaches مِداد
+PASS: without رسائلي the keyboard types as usual ('سلام')
+PASS: and shows no code
+PASS: the test screen's text field
+PASS: pill: a copied text shows in the bar (('kilo9', 940, 1470))
+PASS: the test screen's password field
+PASS: pill: a password field shows no copy at all (None None)
+PASS: the test screen's «انسخ رمزًا» button
+PASS: copied code: it shows in the pill of the code field (('6', 917, 1470))
+PASS: copied code: one tap types it ('735190')
+PASS: copied code: once used it leaves the pill
+PASS: copied code: it is not kept in the clipboard history (pill now '')
+PASS: copied code: a password field shows no code (None)
+PASS: copied code: it shows in a text field too
+PASS: copied code: × drops it and types nothing ('')
+PASS: the test screen's «انسخ صورة» button
+PASS: pill: a copied picture shows in the bar's pill (('copied', 928, 1470))
+PASS: pill: a field that takes no pictures keeps it, it wasn't used ('refused c1798415460206')
+PASS: pill: nothing was typed into the text field ('')
+PASS: pill: the picture still waits in the field that takes pictures
+PASS: pill: a tap sends the copied picture into the field ('sent c1798415460206', 'got1')
+PASS: pill: once sent the picture leaves the bar
+PASS: pill: and it doesn't come back (None)
+PASS: two new screenshots in the gallery
+PASS: pill: a new screenshot shows in the bar's pill (('shot', 928, 1470))
+PASS: pill: a tap sends the newest screenshot ('sent s1000000020', 'got2')
+PASS: pill: once sent the screenshot leaves the bar
+PASS: pill: the screenshot before it doesn't take its place (None)
+PASS: pill: both screenshots are still in the gallery (0 → 2)
+PASS: «الصور»: the clipboard opens with the tab «الصور»
+PASS: «الصور»: the new copied picture shows there, the one already sent doesn't (['c1798415511837', 's1000000019'])
+PASS: «الصور»: a tap sends the picture into the field (None, 'got3')
+PASS: «الصور»: once sent the picture leaves the tab
+PASS: pill rule: a new screenshot
+PASS: pill rule: the screenshot (newer than the text) is in the pill (('pic', 'shot'))
+PASS: pill rule: the pill's × (screenshot, pill ('pic', 'shot'))
+PASS: pill rule: × on the screenshot: the text before it: nothing older takes its place (None)
+   the active keyboard was 'com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME' at pill rule restart; setting مِداد again
+PASS: pill rule: after the keyboard restarts, the closed pill stays closed (None)
+PASS: pill rule: the text (newer than the screenshot) is in the pill (('text', 'mike2pill'))
+PASS: pill rule: the pill's × (text, pill ('text', 'mike2pill'))
+PASS: pill rule: × on the text: the screenshot before it: nothing older takes its place (None)
+PASS: pill rule: the newest text before it is used (('text', 'nova3pill'))
+PASS: pill rule: a tap pastes it ('nova3pill')
+PASS: pill rule: the text used: the screenshot before it: nothing older takes its place (None)
+PASS: pill rule: the newest screenshot before it is used (('pic', 'shot'))
+PASS: pill rule: a tap sends the screenshot
+PASS: pill rule: the screenshot used: the text before it: nothing older takes its place (None)
+PASS: pill rule: the copied picture (newer than the text) is in the pill (('pic', 'copied'))
+PASS: pill rule: the pill's × (copied picture, pill ('pic', 'copied'))
+PASS: pill rule: × on the copied picture: the text before it: nothing older takes its place (None)
+PASS: pill rule: the text (newer than the copied picture) is in the pill (('text', 'quebec6pill'))
+PASS: pill rule: the pill's × (text after a picture, pill ('text', 'quebec6pill'))
+PASS: pill rule: × on the text: the copied picture before it: nothing older takes its place (None)
+PASS: pill rule: the copied code is in the pill
+PASS: pill rule: the pill's × (code, pill ('code', '6'))
+PASS: pill rule: × on the code: the text before it: nothing older takes its place (None)
+PASS: pill rule: the code again, to use it
+PASS: pill rule: a tap types the code ('735190')
+PASS: pill rule: the code used: the text before it: nothing older takes its place (None)
+PASS: pill rule: a new copy shows in the pill again (('text', 'tango9pill'))
+PASS: pill rule: the bar's clipboard tool
+PASS: pill rule: the clipboard opens
+PASS: pill rule: the texts closed with × are still in the clipboard
+PASS: pill rule: «الصور» still has the closed screenshot and the closed copied picture
+=== the next word from his sentences ===
+PASS: next word: «السلام عليكم ورحمة الله» offers «وبركاته» first (his video)
+PASS: next word: one tap types it
+PASS: next word: the message is sent and the field is empty
+PASS: next word: a sentence sent once comes back word by word, first in the bar, the last word too
+PASS: next word: written again with four taps
+PASS: next word: Enter sends it
+PASS: next word: a message sent with Enter teaches its last word
+PASS: next word: a number he wrote is never offered
+PASS: next word: after another number the same word comes
+   missing key 'ء' for 'سيارة حمراء سريعة '; have: 1 2 3 4 5 6 7 8 9 0 ض ص ق ف غ ع ه خ ح ج ش س ي ب ل ا ت ن م ك ظ ط ذ د ز ر و ة ث حذف الرموز التشكيل - المد مسافة . ؟ إدخال
+PASS: next word: a card-number field teaches nothing
+PASS: next word: a card-number field gets no words of his
+   missing key 'ء' for 'سيارة حمراء سريعة '; have: 1 2 3 4 5 6 7 8 9 0 ض ص ق ف غ ع ه خ ح ج ش س ي ب ل ا ت ن م ك ظ ط ذ د ز ر و ة ث حذف الرموز التشكيل - المد مسافة . ؟ إدخال
+PASS: next word: a field in private mode teaches nothing
+   missing key 'ء' for 'سيارة حمراء '; have: 1 2 3 4 5 6 7 8 9 0 ض ص ق ف غ ع ه خ ح ج ش س ي ب ل ا ت ن م ك ظ ط ذ د ز ر و ة ث حذف الرموز التشكيل - المد مسافة . ؟ إدخال
+PASS: next word: a password field teaches nothing and gets no words
+PASS: next word: what was written in those three fields is not known
+PASS: next word: after the keyboard restarts the sentence is still known
+   next.bin: -rw------- 1 u0_a192 u0_a192 570 2026-12-27 23:58 /data/data/ly.emad.midad/files/next.bin
+PASS: next word: with the setting off nothing is offered after a space
+PASS: next word: switched on again, what he taught it is back
+PASS: next word: the settings have «مسح ما تعلّمه»
+PASS: next word: it asks which: the sentences, or the words too
+PASS: next word: after «مسح الجمل فقط» his sentence is gone
+PASS: next word: and the greeting is still there (his saved phrase)
+=== the word stays as he typed it ===
+PASS: only offers: «الحوالة» + space stays «الحوالة», nothing else is offered for it
+PASS: only offers: a right word gets no offer
+PASS: only offers: the right spelling shows while he types the slip
+PASS: only offers: space leaves the slip as he typed it
+PASS: only offers: and the right spelling is still offered after the space
+PASS: only offers: one tap swaps it, with one space
+PASS: only offers: and nothing more is offered
+PASS: only offers: going on writing changes nothing behind him
+PASS: only offers: «.» leaves the word as he typed it
+PASS: only offers: one tap swaps it and the full stop stays
+PASS: only offers: «؟» leaves the word as he typed it
+PASS: only offers: right before sending the text is his
+PASS: only offers: Enter sends it
+PASS: only offers: written a second time it is his word
+PASS: only offers: and it is offered from its first letters
+PASS: only offers: the next word still comes («وبركاته»)
+PASS: only offers: and one tap types it
+PASS: only offers: the English letters open
+PASS: only offers: English: «recieve» + space stays as typed
+PASS: only offers: English: one tap on «receive» swaps it
+PASS: only offers: English: right words get no offer
+PASS: only offers: mail field: no spelling is offered
+PASS: only offers: pass field: no spelling is offered
+PASS: only offers: back to the Arabic letters
+PASS: only offers: with the setting off nothing is offered and nothing changes
+PASS: only offers: the settings have «اقتراح التصحيح في الشريط»
+PASS: no crash of مِداد
+
+1 failed
+   Android switched the active keyboard away from مِداد 4 time(s): section start: com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME; code × restart: com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME; code × restart: com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME; pill rule restart: com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME
