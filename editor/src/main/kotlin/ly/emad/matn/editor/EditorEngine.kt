@@ -303,13 +303,18 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
     internal fun shade(i: Ink) = if (dark) i.dark else i.light
     private val area = Path(); private val piece = Path(); private val box = RectF(); private val line = Paint()
     /** مكان جزء من سطر، بحدود على البكسل تمامًا فلا تبهت الحروف عندها. */
-    private fun place(l: Layout, a: Int, b: Int, into: Path) = into.let { l.getSelectionPath(a, b, piece); if (piece.isRect(box)) it.addRect(Math.round(box.left).toFloat(), box.top, Math.round(box.right).toFloat(), box.bottom, Path.Direction.CW) else it.addPath(piece) }
+    private fun place(l: Layout, a: Int, b: Int, into: Path, first: Boolean = false, last: Boolean = false) {
+        l.getSelectionPath(a, b, piece); if (!piece.isRect(box)) { into.addPath(piece); return }
+        // نقطة الباء مثلًا قد تخرج عن مكان حرفها إلى المسافة المجاورة
+        if (first || last) { val more = l.paint.textSize * .2f; val left = Math.abs(l.getPrimaryHorizontal(a) - box.left) < 1.5f; if (if (left) first else last) box.left -= more; if (if (left) last else first) box.right += more }
+        into.addRect(Math.round(box.left).toFloat(), box.top, Math.round(box.right).toFloat(), box.bottom, Path.Direction.CW)
+    }
     /** يرسم نص الفقرة في مكانها: الحروف، ثم ألوان أجزاء الكلمات، ثم الخطوط التي تحت الكلام. الشاشة وكل معاينة ترسم من هنا وحده. */
     fun drawText(c: Canvas, p: Paragraph) {
         val l = p.layout ?: return
         if (p.tints.isEmpty()) l.draw(c) else {
-            area.rewind(); for (t in p.tints) place(l, t.from, t.to, area); c.save(); c.clipOutPath(area); l.draw(c); c.restore(); val was = l.paint.color
-            for (k in p.tints.map { it.ink }.distinct()) { area.rewind(); for (t in p.tints) if (t.ink == k) place(l, t.from, t.to, area); c.save(); c.clipPath(area); l.paint.color = shade(k); l.draw(c); c.restore() }
+            area.rewind(); for (t in p.tints) place(l, t.from, t.to, area, t.first, t.last); c.save(); c.clipOutPath(area); l.draw(c); c.restore(); val was = l.paint.color
+            for (k in p.tints.map { it.ink }.distinct()) { area.rewind(); for (t in p.tints) if (t.ink == k) place(l, t.from, t.to, area, t.first, t.last); c.save(); c.clipPath(area); l.paint.color = shade(k); l.draw(c); c.restore() }
             l.paint.color = was
         }
         for (r in p.rules) { line.color = r.ink?.let(::shade) ?: l.paint.color; area.rewind(); place(l, r.from, r.to, area); val low = r.y + r.thick - l.getLineBottom(r.line); if (low > 0) area.offset(0f, low); c.save(); c.clipPath(area); c.drawRect(-l.width.toFloat(), r.y, 2f * l.width, r.y + r.thick, line); c.restore() }

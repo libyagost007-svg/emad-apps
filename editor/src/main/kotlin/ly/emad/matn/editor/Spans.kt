@@ -1,5 +1,6 @@
 package ly.emad.matn.editor
 
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.icu.lang.UCharacter
 import android.icu.lang.UProperty
@@ -29,7 +30,7 @@ internal class InkSpan(private val e: EditorEngine, private val ink: Ink) : Char
     override fun updateDrawState(p: TextPaint) { p.color = e.shade(ink) }
 }
 /** جزء من كلمة له لون غير لون باقيها. لا يصير مقطعًا وحده، بل يُلوَّن وقت الرسم، فتبقى الكلمة بشكلها كاملة. */
-internal class Tint(val from: Int, val to: Int, val ink: Ink)
+internal class Tint(val from: Int, val to: Int, val ink: Ink, /** يبدأ مع أول الكلمة أو ينتهي مع آخرها، فيتبعه ما يخرج من الحرف عن مكانه. */ val first: Boolean, val last: Boolean)
 /** خط تحت الكلام في سطر واحد: ارتفاعه وسماكته واحدة ولو اختلفت الخطوط واللغات فوقه. [ink] فارغ يعني لون الفقرة. */
 internal class Rule(val from: Int, val to: Int, val line: Int, val y: Float, val thick: Float, val ink: Ink?)
 /** الخط والحجم والغامق والمائل. */
@@ -75,7 +76,7 @@ internal fun dress(own: SpannableString, runs: Runs, e: EditorEngine, look: Look
         var x = a; var y = z
         if (inside(a)) while (x < z && solid(x) && (x == a || !cuts[x])) x++
         if (inside(z)) while (y > x && solid(y - 1) && (y == z || !cuts[y])) y--
-        if (x > a) out += Tint(a, x, ink); if (y > x) own.setSpan(InkSpan(e, ink), x, y, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); if (z > y) out += Tint(y, z, ink)
+        if (x > a) out += Tint(a, x, ink, !inside(a), !inside(x)); if (y > x) own.setSpan(InkSpan(e, ink), x, y, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); if (z > y) out += Tint(y, z, ink, !inside(y), !inside(z))
     }
     return out
 }
@@ -89,7 +90,7 @@ internal fun rules(l: Layout, runs: Runs): List<Rule> {
         for (k in l.getLineForOffset(a)..l.getLineForOffset(z - 1)) {
             val x = maxOf(a, l.getLineStart(k)); val y = minOf(z, l.getLineVisibleEnd(k)); if (y <= x) continue
             var deep = 0f; var thick = 1f; var s = x
-            while (s < y) { val next = t.nextSpanTransition(s, y, MetricAffectingSpan::class.java); p.set(l.paint); for (q in t.getSpans(s, next, MetricAffectingSpan::class.java)) q.updateMeasureState(p); deep = maxOf(deep, p.underlinePosition); thick = maxOf(thick, p.underlineThickness); s = next }
+            while (s < y) { val next = t.nextSpanTransition(s, y, MetricAffectingSpan::class.java); p.set(l.paint); for (q in t.getSpans(s, next, MetricAffectingSpan::class.java)) q.updateMeasureState(p); deep = maxOf(deep, p.underlinePosition); thick = maxOf(thick, (p as Paint).underlineThickness)   /* في TextPaint حقل بالاسم نفسه قيمته صفر */; s = next }
             val at = Math.round(l.getLineBaseline(k) + deep).toFloat(); val h = Math.round(thick).toFloat(); var r = first
             while (r <= until) { val ink = runs.fmtOf(r).ink; val u = maxOf(x, runs.startOf(r)); while (r < until && runs.fmtOf(r + 1).ink == ink) r++; val v = minOf(y, runs.endOf(r)); if (v > u) out += Rule(u, v, k, at, h, ink); r++ }
         }
