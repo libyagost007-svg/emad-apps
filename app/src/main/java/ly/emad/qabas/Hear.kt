@@ -63,7 +63,11 @@ class Hear : AccessibilityService() {
         fun chosen(c: Context) = runCatching { Settings.Secure.getString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty().split(':').any { ComponentName.unflattenFromString(it) == part(c) } }.getOrDefault(false)
         /** Whether the phone knows of this service at all. Unknown, it stands on no list, and the app is what it was without it. */
         fun known(c: Context) = c.packageManager.getComponentEnabledSetting(part(c)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-        fun known(c: Context, y: Boolean) { if (known(c) != y) runCatching { c.packageManager.setComponentEnabledSetting(part(c), if (y) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP) } }
+        fun known(c: Context, y: Boolean) { if (known(c) != y) runCatching { val m = c.packageManager; m.setComponentEnabledSetting(part(c), if (y) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP)
+            // the phone reads its list of such services anew when an app as a whole has changed, not when one part of it has: "on" and "as installed" are the same to it, and going from one to the other is such a change
+            m.setApplicationEnabledSetting(c.packageName, if (m.getApplicationEnabledSetting(c.packageName) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) PackageManager.COMPONENT_ENABLED_STATE_DEFAULT else PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP) } }
+        /** The phone's own list holds it: only then is there anything to turn on in its settings. */
+        fun listed(c: Context) = runCatching { c.getSystemService(android.view.accessibility.AccessibilityManager::class.java).installedAccessibilityServiceList.any { it.resolveInfo.serviceInfo.let { s -> s.packageName == c.packageName && s.name == Hear::class.java.name } } }.getOrDefault(false)
         /** Off, and off the phone's list too. */
         fun stop(c: Context) { me?.let { s -> runCatching { s.disableSelf() } }; me = null; Scene.ui.postDelayed({ if (me == null) known(c.applicationContext, false) }, 400) }
     }
@@ -127,7 +131,12 @@ class Listen : Activity() {
         if (n == 0) k.addView(Look.text(this, "يعمل عند ضغطك وحده، ولا يحفظ شيئًا ولا يرسله.", 13f, Look.reg, Look.MUTED), lp(Look.FULL, Look.WRAP, 0f, 0, dp(4), 0, dp(2))); root.addView(k, lp(Look.FULL, Look.WRAP, 0f, 0, dp(10))) }
     private fun card(t: String, s: String, col: Int) = root.addView(Look.col(this).apply { background = Look.round(Look.CARD, dp(22f), Look.HAIR, dp(1)); setPadding(dp(16), dp(12), dp(16), dp(12)); addView(Look.text(this@Listen, t, 15f, Look.bold, col).one()); addView(Look.text(this@Listen, s, 14f, Look.reg, Look.MUTED).apply { setLineSpacing(0f, 1.14f) }, lp(Look.FULL, Look.WRAP, 0f, 0, dp(5))) }, lp(Look.FULL, Look.WRAP, 0f, 0, dp(10)))
     /** The phone's list of such services, a moment after it has heard of this one. */
-    private fun open() { Hear.known(this, true); tried = true; root.postDelayed({ if (isDestroyed) return@postDelayed; val k = ComponentName(this, Hear::class.java).flattenToString(); val i = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).putExtra(":settings:fragment_args_key", k).putExtra(":settings:show_fragment_args", Bundle().apply { putString(":settings:fragment_args_key", k) })
-        if (runCatching { startActivity(i) }.isSuccess) Toast.makeText(this, "افتح «التطبيقات المثبّتة» إن وجدتها، ثم «${getString(R.string.hear)}»، وفعّلها.", Toast.LENGTH_LONG).show() else Toast.makeText(this, "افتح إعدادات الهاتف، ثم «إمكانية الوصول».", Toast.LENGTH_LONG).show() }, 250) }
+    private var opening = false
+    private fun open() { if (opening) return; opening = true; Hear.known(this, true); tried = true; val since = SystemClock.uptimeMillis(); val app = applicationContext
+        fun look() { if (isDestroyed) return; if (Hear.listed(app) || SystemClock.uptimeMillis() - since > 6000) { opening = false; show() } else { if (!said && SystemClock.uptimeMillis() - since > 500) { said = true; Toast.makeText(app, "لحظة…", Toast.LENGTH_SHORT).show() }; root.postDelayed({ look() }, 150) } }
+        said = false; look() }
+    private var said = false
+    private fun show() { val k = ComponentName(this, Hear::class.java).flattenToString(); val i = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).putExtra(":settings:fragment_args_key", k).putExtra(":settings:show_fragment_args", Bundle().apply { putString(":settings:fragment_args_key", k) })
+        if (runCatching { startActivity(i) }.isSuccess) Toast.makeText(this, "افتح «التطبيقات المثبّتة» إن وجدتها، ثم «${getString(R.string.hear)}»، وفعّلها.", Toast.LENGTH_LONG).show() else Toast.makeText(this, "افتح إعدادات الهاتف، ثم «إمكانية الوصول».", Toast.LENGTH_LONG).show() }
     companion object { @Volatile var live: Listen? = null; private set }
 }
