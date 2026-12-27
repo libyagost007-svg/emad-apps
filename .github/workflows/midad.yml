@@ -233,6 +233,10 @@ jobs:
       - name: The invented sign-in pages
         env: { GH_TOKEN: "${{ github.token }}" }
         run: git fetch -q --depth 1 origin idara && git checkout -q FETCH_HEAD -- lab && bash lab/build-apps.sh
+      - name: رسائلي (the published build), for a code that comes at the same time
+        run: |
+          curl -sSfL --retry 3 -o Rasaili.apk "$(python3 .github/otp_joint.py --conf url)"
+          echo "$(python3 .github/otp_joint.py --conf file_sha256)  Rasaili.apk" | sha256sum -c -
       - name: Emulator
         run: bash lab/emu.sh ${{ matrix.api }}
       - name: Saved numbers and passwords

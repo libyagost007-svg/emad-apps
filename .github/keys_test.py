@@ -184,7 +184,8 @@ def main():
     check("تُفتح بعد القفل", bool(ui.wait("desc:إضافة تطبيق", 10)), ui.dump())
     r = ui.raw_screen()
     w, h = ui.screen_size()
-    lit = [(x, y) for x in range(20, w - 20, 37) for y in range(int(h * .08), int(h * .92), 37) if max(r.rgb(x, y)) > 24]
+    lit = [(x, y) for x in range(20, w - 20, 37) for y in range(int(h * .08), int(h * .92), 37) if max(r.rgb(x, y)) > 24] if r.ok else []
+    print("NOTE secure screen capture:", "black" if r.ok else "refused by the phone")
     check("صورة الشاشة سوداء", not lit, lit[:5])
     # للمعاينة فقط: محاكي التطوير يسمح بتصوير الشاشات المحمية، والهاتف لا
     sh("settings put secure disable_secure_windows 1")
@@ -273,6 +274,25 @@ def main():
     field(0)
     pick(N1)
     check("الرقم القديم يتبدل بلمسة", wait(lambda: got(1) == N1, 5), trail(1))
+
+    # a code from رسائلي at the same moment: it comes first and the saved numbers stay after it
+    if os.path.exists("Rasaili.apk"):
+        import json
+        print("رسائلي", ui.run(["install", "-r", "-g", "Rasaili.apk"], timeout=120).strip()[-20:])
+        for c in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "otp-joint.json")))["setup"]:
+            sh(c)
+        sh("am start -W -n $(cmd package resolve-activity --brief ly.emad.rasaili | tail -1)")
+        time.sleep(3)
+        bank("label")
+        field(0)
+        ui.run(["emu", "sms", "send", "19564", "Your verification code is 482913"], timeout=20)
+        st = wait(lambda: (lambda x: x if x.all("otp_chip") else None)(kb.state()), 25)
+        check("رمز التحقق أولًا ومحفوظاته بعده", bool(st) and [n for n, _, _ in chips("phone")] == [N1, N2]
+              and int(st.all("otp_chip")[0].split()[1]) > chips("phone")[0][1], kb.state().raw)
+        shot("a4-code")
+        pick(N1)
+        check("واللمسة تكتب الرقم لا الرمز", wait(lambda: got(1) == N1, 5), trail(1))
+        sh("pm uninstall ly.emad.rasaili")
 
     # 5. leaving the field half way: nothing goes elsewhere
     bank("std")
