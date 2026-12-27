@@ -244,7 +244,8 @@ def focus(desc):
     return True
 
 
-HINT_OF = {"code": "رمز التحقق", "plain": "رسالة", "login": "اسم المستخدم", "pic": "صورة", "pass": "كلمة المرور"}
+HINT_OF = {"code": "رمز التحقق", "plain": "رسالة", "login": "اسم المستخدم", "pic": "صورة", "pass": "كلمة المرور",
+           "chat": "اكتب رسالة", "card": "رقم البطاقة", "quiet": "خاص"}
 
 
 def text(desc):
@@ -465,6 +466,8 @@ def main():
     check(not kb.state().get("otp_chip"), "and shows no code")
     # 9. 3.1.9 the pill in the bar: pictures (copied and screenshots) and a password field
     pills()
+    # 10. 3.1.15 the next word from the sentences he wrote
+    next_words()
 
     crash = ui.sh("logcat -d -b crash | grep -c 'Process: %s' || true" % MIDAD).strip()
     check(crash in ("", "0"), "no crash of مِداد", crash)
@@ -1136,6 +1139,149 @@ def control(cycles=20):
                                                                            taps), flush=True)
     ui.sh("ime set " + IME)
     return alive == cycles
+
+
+def words(n=1, timeout=4.0):
+    """The words in the bar now, best first."""
+    time.sleep(0.5)
+    st = kb.wait_state(lambda s: len(s.sugs) >= n, timeout) or kb.state()
+    return [x[0] for x in st.sugs]
+
+
+def next_words():
+    """His words «بعد نكتب جملة كاتبها قبل طول يطلعلي كلمة اللي بعدها» and his video (after «ورحمة الله» no «وبركاته»), in a chat
+    screen whose send button empties the field, then in the fields that must teach nothing, after the keyboard restarts, with the
+    setting off, and after «مسح ما تعلّمه»."""
+    import suite  # noqa: E402
+    print("=== the next word from his sentences ===", flush=True)
+    chat = "--ez chat true"
+
+    def nchk(ok, name, more=""):
+        st = kb.state()
+        return check(ok, "next word: " + name, "%s | teaches %r bar %r" % (more, st.get("teaches"), [x[0] for x in st.sugs]))
+
+    def typed(s):
+        """What the bar offers after s in the empty chat field."""
+        kb.type_text(s)
+        return words()
+
+    def empty():
+        for _ in range(3):
+            if text("chat") == "":
+                return
+            tap_desc("send")
+            time.sleep(0.8)
+
+    host(extra=chat)
+    focus("chat")
+    # his video
+    w = typed("السلام عليكم ورحمة الله ")
+    ui.shot("shot-otp-next-1.png")
+    nchk(w[:1] == ["وبركاته"], "«السلام عليكم ورحمة الله» offers «وبركاته» first (his video)", repr(w))
+    kb.pick_sug("وبركاته")
+    nchk(text("chat").strip() == "السلام عليكم ورحمة الله وبركاته", "one tap types it", repr(text("chat")))
+    empty()
+    # a sentence sent once with the app's button, no space after its last word
+    S = ["نحول", "المرتبات", "للفرع", "قبل", "الخميس"]
+    kb.type_text(" ".join(S))
+    tap_desc("send")
+    time.sleep(1.0)
+    nchk(text("chat") == "", "the message is sent and the field is empty", repr(text("chat")))
+    kb.type_text(S[0] + " ")
+    good = []
+    for x in S[1:]:
+        w = words()
+        good.append(w[:1] == [x])
+        if x == "المرتبات":
+            ui.shot("shot-otp-next-2.png")
+        if not good[-1]:
+            print("   expected %s, the bar has %r" % (x, w), flush=True)
+        if not kb.pick_sug(x):
+            break
+    nchk(all(good) and len(good) == 4, "a sentence sent once comes back word by word, first in the bar, the last word too", repr(good))
+    nchk(text("chat").strip() == " ".join(S), "written again with four taps", repr(text("chat")))
+    empty()
+    # sent with Enter
+    kb.type_text("نلقاك بعد صلاة العصر")
+    kb.press("إدخال")
+    time.sleep(1.0)
+    nchk(text("chat") == "", "Enter sends it", repr(text("chat")))
+    w = typed("نلقاك بعد صلاة ")
+    nchk(w[:1] == ["العصر"], "a message sent with Enter teaches its last word", repr(w))
+    empty()
+    # numbers: the word after any number, never the number
+    kb.type_text("الموعد الساعة 5 مساء")
+    tap_desc("send")
+    time.sleep(1.0)
+    w = typed("الموعد الساعة ")
+    nchk(not any(c.isdigit() for x in w for c in x), "a number he wrote is never offered", repr(w))
+    kb.type_text("7 ")
+    w = words()
+    nchk(w[:1] == ["مساء"], "after another number the same word comes", repr(w))
+    empty()
+    # fields that teach nothing and get nothing of his
+    for f, name in (("card", "a card-number field"), ("quiet", "a field in private mode")):
+        focus(f)
+        kb.type_text("سيارة حمراء سريعة ")
+        time.sleep(0.6)
+        nchk(kb.state().get("teaches") == "0", name + " teaches nothing")
+        if f == "card":
+            nchk(not kb.state().sugs, name + " gets no words of his")
+    focus("pass")
+    kb.type_text("سيارة حمراء ")
+    time.sleep(0.6)
+    nchk(kb.state().get("teaches") == "0" and not kb.state().sugs, "a password field teaches nothing and gets no words")
+    host(extra=chat)
+    focus("chat")
+    w = typed("سيارة ")
+    nchk("حمراء" not in w, "what was written in those three fields is not known", repr(w))
+    empty()
+    # the keyboard closes and restarts: still there
+    ui.sh("input keyevent 4")
+    time.sleep(2.0)
+    ui.sh("am force-stop " + MIDAD)
+    ui.sh("ime enable " + IME)
+    ui.sh("ime set " + IME)
+    host(extra=chat)
+    focus("chat")
+    w = typed("نحول المرتبات ")
+    nchk(w[:1] == ["للفرع"], "after the keyboard restarts the sentence is still known", repr(w))
+    print("   next.bin: " + ui.sh("ls -l /data/data/%s/files/next.bin" % MIDAD).strip(), flush=True)
+    empty()
+    # switched off, then on again
+    suite.set_prefs({"next_word": False}, "next word off")
+    host(extra=chat)
+    focus("chat")
+    kb.type_text("نحول المرتبات ")
+    time.sleep(1.0)
+    nchk(not kb.state().sugs, "with the setting off nothing is offered after a space")
+    empty()
+    suite.set_prefs({"next_word": None}, "next word on")
+    host(extra=chat)
+    focus("chat")
+    w = typed("نحول المرتبات ")
+    nchk(w[:1] == ["للفرع"], "switched on again, what he taught it is back", repr(w))
+    empty()
+    # «مسح ما تعلّمه» in the settings
+    ok = suite.open_page("typing")
+    n = suite.tap_scrolling("desc:مسح ما تعلّمه", 6) if ok else None
+    nchk(n is not None, "the settings have «مسح ما تعلّمه»")
+    if n is not None:
+        time.sleep(0.8)
+        ui.shot("shot-otp-next-clear.png")
+        b = ui.wait("text:مسح الجمل فقط", 4)
+        nchk(b is not None, "it asks which: the sentences, or the words too")
+        if b is not None:
+            ui.tap_xy(*b.center)
+            time.sleep(2.0)
+    host(extra=chat)
+    focus("chat")
+    w = typed("نحول المرتبات ")
+    nchk("للفرع" not in w, "after «مسح الجمل فقط» his sentence is gone", repr(w))
+    empty()
+    w = typed("السلام عليكم ورحمة الله ")
+    nchk(w[:1] == ["وبركاته"], "and the greeting is still there (his saved phrase)", repr(w))
+    empty()
 
 
 def ras_off():

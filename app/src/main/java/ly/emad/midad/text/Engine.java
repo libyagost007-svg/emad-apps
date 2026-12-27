@@ -19,6 +19,11 @@ import ly.emad.midad.kb.TextLogic;
 public final class Engine implements Suggester {
     private volatile Lex ar = Lex.EMPTY, en = Lex.EMPTY;
     final Learn learn = new Learn();
+    /** 3.1.15: what followed the last two and three words in the sentences he wrote. */
+    final Follow follow = new Follow();
+    /** The next-word setting at the last call (typed() gets no settings). */
+    private volatile boolean lastNext = true;
+    private volatile Runnable onSentence;
     private final Phrases phrases = new Phrases();
     private volatile Runnable onChange;
     /** The text before the cursor at the last call, to find the word before the one he finished or picked. */
@@ -47,6 +52,40 @@ public final class Engine implements Suggester {
     public String saveJson() { return learn.toJson(); }
 
     public void loadJson(String json) { learn.load(json); }
+
+    /** 3.1.15: called after a sentence taught something (the wrapper saves next.bin when the keyboard closes, not on every word). */
+    public void setOnSentence(Runnable r) { onSentence = r; }
+
+    public byte[] saveSentences() { return follow.save(); }
+
+    public void loadSentences(byte[] d) { follow.load(d); }
+
+    /** 3.1.15 «مسح ما تعلّمه»: the sentences (what follows what), and with all = true his words, picks and undone corrections too.
+     *  His saved phrases and settings are not learned things and stay. */
+    public void clearLearned(boolean all) {
+        follow.clear();
+        if (all) learn.clear(); else learn.clearPairs();
+        lastBefore = "";
+    }
+
+    /** {@link SentenceTracker}: the word at place i followed the ones before it. prev = the word before, when their pair isn't
+     *  learned yet. */
+    void followed(List<String> keys, int i, String word, String prev) {
+        if (!lastNext || phrases.isTrigger(lastPhrases, word)) return;
+        follow.learn(keys, i, word);
+        if (prev != null) { learn.pair(prev, word); changed(); }
+        Runnable r = onSentence;
+        if (r != null) try { r.run(); } catch (Throwable ignored) { }
+    }
+
+    /** The last word of a message, which no space ended: one of his words like the others. */
+    void lastWord(String word) {
+        if (phrases.isTrigger(lastPhrases, word)) return;
+        learn.typed(word);
+        changed();
+    }
+
+    boolean known(String loose, String word) { return lexFor(word).hasLoose(loose) || learn.isUserWord(loose); }
 
     private void changed() {
         Runnable r = onChange;
@@ -92,12 +131,14 @@ public final class Engine implements Suggester {
     private List<Sug> suggestWords(Prefs.Src src, CharSequence before, String lang) {
         String b = before == null ? "" : before.toString();
         lastBefore = b;
+        boolean next = src.b(Prefs.NEXT_WORD, true);
+        lastNext = next;
         int max = Math.max(1, Math.min(7, src.i(Prefs.SUG_COUNT, 3)));
         List<Sug> out = new ArrayList<>(max);
         HashSet<String> seen = new HashSet<>();
         String typed = TextLogic.currentWord(b);
         if (typed.isEmpty()) {
-            nextWords(src, b, max, out, seen);
+            if (next) nextWords(src, b, max, out, seen);
             return out;
         }
         for (String p : phrases.match(phrasesOf(src), typed)) {
@@ -108,6 +149,15 @@ public final class Engine implements Suggester {
         if (l.isEmpty() || out.size() >= max) return out;
         seen.add(l); // never offer exactly what he typed
         Lex lex = lexFor(n);
+        // 3.1.15: in a sentence he wrote before, the word that came here comes first («ورحمة الله و» → «وبركاته»)
+        if (next) {
+            int room = Math.max(1, Math.min(2, max - 1)), took = 0;
+            for (Cand c : fromSentences(src, b.substring(0, b.length() - typed.length()))) {
+                if (took >= room || out.size() >= max) break;
+                if (Norm.fold(c.word).startsWith(l) && seen.add(Norm.fold(c.word))) { out.add(new Sug(Norm.matchCase(typed, c.word), Sug.WORD)); took++; }
+            }
+            if (out.size() >= max) return out;
+        }
         // prefix learning: what he tapped before for these first letters comes first
         if (src.b(Prefs.PREFIX_LEARN, true) && l.length() >= 2)
             for (String w : learn.picksFor(l)) {
@@ -217,14 +267,19 @@ public final class Engine implements Suggester {
         int i = end;
         while (i > 0 && b.charAt(i - 1) == ' ') i--;
         if (i == end || i == 0) return; // not right after a space, or nothing before
+        // 3.1.15: the sentences he wrote before come first: what followed the last three words, then the last two (also over a
+        // comma and a number, which the single-word way below doesn't cross)
+        List<Cand> told = fromSentences(src, b);
         String prev = TextLogic.currentWord(b.substring(0, i));
-        if (prev.isEmpty() || !Norm.learnable(prev)) return;
+        if (prev.isEmpty() || !Norm.learnable(prev)) { offer(told, max, out, seen); return; }
         String prev2 = prevWord(b.substring(0, i), prev.length());
         String pl = Norm.loose(prev);
         Lex lex = lexFor(prev);
         int mask = mask(src);
         HashMap<String, Cand> m = new HashMap<>();
+        for (Cand c : told) m.put(Norm.fold(c.word), c);
         for (Learn.W w : learn.after(pl)) {
+            if (m.containsKey(Norm.fold(w.word))) continue;
             Cand c = new Cand(w.word, 20 + 2 * Math.log1p(w.count) + w.seq * 1e-12);
             m.put(Norm.fold(w.word), c);
         }
@@ -254,10 +309,32 @@ public final class Engine implements Suggester {
         }
         List<Cand> l = new ArrayList<>(m.values());
         l.sort((a, c) -> a.score != c.score ? Double.compare(c.score, a.score) : a.word.compareTo(c.word));
+        offer(l, max, out, seen);
+    }
+
+    private static void offer(List<Cand> l, int max, List<Sug> out, HashSet<String> seen) {
         for (Cand c : l) {
             if (out.size() >= max) break;
             if (seen.add(Norm.fold(c.word))) out.add(new Sug(Norm.matchCase(null, c.word), Sug.WORD));
         }
+    }
+
+    /** 3.1.15: the words that followed the last three / two words of b in what he wrote before and in his saved phrases, best
+     *  first. Empty when he never wrote them: a new sentence gets nothing from here. */
+    private List<Cand> fromSentences(Prefs.Src src, String b) {
+        List<Cand> l = new ArrayList<>();
+        Tokens t = Tokens.of(b, SentenceTracker.LOOK);
+        if (t.size() < Follow.MIN_N) return l;
+        HashMap<String, Cand> m = new HashMap<>();
+        for (Follow.P p : follow.after(t.keys))
+            m.put(Norm.fold(p.word), new Cand(p.word, (p.n == 3 ? 60 : 42) + 2 * Math.log1p(p.count) + p.seq * 1e-9));
+        for (Follow.P p : phrases.follow(phrasesOf(src)).after(t.keys)) {
+            Cand c = m.computeIfAbsent(Norm.fold(p.word), k -> new Cand(p.word, 0));
+            c.score = Math.max(c.score, p.n == 3 ? 50 : 40);
+        }
+        l.addAll(m.values());
+        l.sort((a, c) -> a.score != c.score ? Double.compare(c.score, a.score) : a.word.compareTo(c.word));
+        return l;
     }
 
     /** The words written before in this field (loose, in order), without the last `skip` words (the ones being typed or just
@@ -354,7 +431,7 @@ public final class Engine implements Suggester {
         }
         learn.typed(w);
         if (src.b(Prefs.PREFIX_LEARN, true)) learn.pick(pickKeys(t, w), w);
-        if (prev != null) learn.pair(Norm.norm(prev), w);
+        if (prev != null && src.b(Prefs.NEXT_WORD, true)) learn.pair(Norm.norm(prev), w);
         lastBefore = "";
         changed();
     }
@@ -377,7 +454,7 @@ public final class Engine implements Suggester {
         if (phrases.isTrigger(lastPhrases, word)) return;
         String prev = TextLogic.currentWord(b).equals(word) ? prevWord(b, word.length()) : null;
         learn.typed(w);
-        if (prev != null) learn.pair(Norm.norm(prev), w);
+        if (prev != null && lastNext) learn.pair(Norm.norm(prev), w);
         lastBefore = "";
         changed();
     }
@@ -385,6 +462,7 @@ public final class Engine implements Suggester {
     @Override public void forget(String word) {
         if (word == null || word.isEmpty()) return;
         learn.forget(Norm.norm(word));
+        follow.forget(Norm.loose(word));
         lastBefore = "";
         changed();
     }

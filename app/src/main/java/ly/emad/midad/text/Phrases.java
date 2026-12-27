@@ -56,6 +56,33 @@ final class Phrases {
         return out;
     }
 
+    private boolean fCached;
+    private String fRaw;
+    private Follow fWords = new Follow();
+
+    /** 3.1.15: his saved phrases as sentences he wrote (also those with no shortcut), so their next word shows from the first use. */
+    synchronized Follow follow(String raw) {
+        if (fCached && Objects.equals(raw, fRaw)) return fWords;
+        Follow f = new Follow();
+        List<String> all = new ArrayList<>();
+        if (raw == null) all.add(DEFAULT_PHRASE);
+        else try {
+            JSONArray a = new JSONArray(raw);
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.optJSONObject(i);
+                if (o != null) all.add(o.optString("v", ""));
+            }
+        } catch (Exception e) { all.add(DEFAULT_PHRASE); }
+        for (String v : all) for (String line : v.split("[\\n.!?؟…؛;]+")) {
+            Tokens t = Tokens.of(line, 2000);
+            for (int i = 1; i < t.size(); i++) if (t.isWord(i)) f.learn(t.keys, i, t.words.get(i));
+        }
+        fWords = f;
+        fRaw = raw;
+        fCached = true;
+        return f;
+    }
+
     /** The phrases whose shortcut equals the typed word, in his order (no repeats). */
     List<String> match(String raw, String typed) {
         List<String> out = new ArrayList<>(2);

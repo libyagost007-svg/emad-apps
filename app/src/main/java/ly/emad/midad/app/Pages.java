@@ -64,6 +64,12 @@ final class Pages {
                     sw(Prefs.LY_EAST, true, "كلمات ليبية شرقية", "من القاموس الليبي، وتظهر في الاقتراحات"),
                     sw(Prefs.LY_WEST, true, "كلمات ليبية غربية", null),
                     sw(Prefs.PREFIX_LEARN, true, "يتعلم من أول حرفين", "تظهر الكلمة التي تختارها أولًا في المرة القادمة عندما تكتب الحرفين الأولين نفسيهما")));
+            // 3.1.15 his words «بعد نكتب جملة كاتبها قبل طول يطلعلي كلمة اللي بعدها»
+            col.addView(Ui.section(c, "الكلمة التالية"));
+            col.addView(group(
+                    sw(Prefs.NEXT_WORD, true, "اقتراح الكلمة التالية من جملك",
+                            "عندما تكرر جملة كتبتها من قبل تظهر كلمتها التالية أولًا. يبقى ما يتعلّمه في هاتفك ولا يُرسل إلى أي جهة، ولا يتعلّم من خانات كلمات المرور والرموز والبطاقات"),
+                    Ui.navRow(c, "مسح ما تعلّمه", "الجمل وحدها، أو الكلمات والجمل معًا", v -> askClear())));
             col.addView(Ui.section(c, "التصحيح"));
             col.addView(group(sw(Prefs.AUTOCORRECT, true, "التصحيح التلقائي", "يصحّح الأخطاء ولا يغيّر الكلمات الليبية إلى الفصحى")));
             col.addView(Ui.section(c, "الأزرار"));
@@ -91,6 +97,15 @@ final class Pages {
             col.addView(group(sw(Prefs.SMART_TOUCH, false, "اللمس الذكي",
                     "عند الضغط بين حرفين يختار الحرف الذي يكمل كلمة، والحذف مرة واحدة يعيد الحرف الذي ضغطته. لا يعمل في خانات كلمات المرور والأرقام والبريد والروابط")));
             return scroll(col);
+        }
+
+        /** 3.1.15: works at once (not a setting that waits for «حفظ»); his phrases, shortcuts and settings stay. */
+        private void askClear() {
+            a.choose("مسح ما تعلّمه مِداد", "لا يمكن التراجع عن المسح. تبقى جملك المحفوظة واختصاراتك وإعداداتك كما هي",
+                    new String[]{"مسح الجمل فقط", "مسح الكلمات والجمل"}, i -> {
+                        ly.emad.midad.text.Suggest.clearLearned(c, i == 1);
+                        a.toast(i == 1 ? "مُسحت الكلمات والجمل" : "مُسحت الجمل");
+                    });
         }
     }
 

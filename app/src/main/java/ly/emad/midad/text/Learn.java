@@ -264,5 +264,10 @@ final class Learn {
         return new W(word, Math.max(1, a.optInt(1, 1)), Math.max(0, a.optLong(2, 0)));
     }
 
+    /** 3.1.15 «مسح ما تعلّمه». */
+    synchronized void clear() { user.clear(); picks.clear(); pairs.clear(); rejected.clear(); }
+
+    synchronized void clearPairs() { pairs.clear(); }
+
     synchronized int userCount() { return user.size(); }
 }

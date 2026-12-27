@@ -26,15 +26,41 @@ public final class Suggest implements Suggester {
     private static ScheduledExecutorService io;
     private static final AtomicBoolean pending = new AtomicBoolean();
 
-    private final Engine e;
+    /** 3.1.15: next.bin is written when the keyboard closes, or a minute after the first change while it stays open. */
+    private static final AtomicBoolean dirty = new AtomicBoolean();
+    private static File nextFile;
+    private static File learnFile;
 
-    public Suggest(Context c) { e = engine(c); }
+    private final Engine e;
+    private final SentenceTracker tr;
+
+    public Suggest(Context c) { e = engine(c); tr = new SentenceTracker(e); }
+
+    private static void saveNext(Engine en) {
+        if (!dirty.compareAndSet(true, false)) return;
+        try { LearnFile.write(nextFile, en.saveSentences()); } catch (Throwable t) { Log.w(TAG, "save next", t); }
+    }
+
+    /** 3.1.15 «مسح ما تعلّمه»: gone from memory now, from the files right after. */
+    public static void clearLearned(Context c, boolean all) {
+        final Engine en = engine(c);
+        en.clearLearned(all);
+        dirty.set(false);
+        io.execute(() -> {
+            // once more on this thread: the files may still have been loading when he pressed it
+            en.clearLearned(all);
+            try { LearnFile.write(learnFile, en.saveJson()); } catch (Throwable t) { Log.w(TAG, "clear", t); }
+            nextFile.delete();
+        });
+    }
 
     private static synchronized Engine engine(Context c) {
         if (shared != null) return shared;
         Context app = c.getApplicationContext() != null ? c.getApplicationContext() : c;
         final Engine en = new Engine();
         final File file = new File(app.getFilesDir(), "learn.json");
+        learnFile = file;
+        nextFile = new File(app.getFilesDir(), "next.bin");
         final AssetManager assets = app.getAssets();
         io = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "midad-text");
@@ -48,9 +74,13 @@ public final class Suggest implements Suggester {
                 try { LearnFile.write(file, en.saveJson()); } catch (Throwable t) { Log.w(TAG, "save", t); }
             }, 2, TimeUnit.SECONDS);
         });
+        en.setOnSentence(() -> {
+            if (dirty.compareAndSet(false, true)) io.schedule(() -> saveNext(en), 60, TimeUnit.SECONDS);
+        });
         io.execute(() -> {
             long t0 = System.currentTimeMillis();
             try { en.loadJson(LearnFile.read(file)); } catch (Throwable t) { Log.w(TAG, "learn.json", t); }
+            try { en.loadSentences(LearnFile.bytes(nextFile)); } catch (Throwable t) { Log.w(TAG, "next.bin", t); }
             Lex arabic = null, english = null;
             try (InputStreamReader g = open(assets, "dict_ar.txt"); InputStreamReader ly = open(assets, "dict_ly.txt")) {
                 arabic = Lex.build(g, ly);
@@ -92,5 +122,23 @@ public final class Suggest implements Suggester {
 
     @Override public void rejected(String word, String lang) { e.rejected(word, lang); }
 
-    @Override public void forget(String word) { e.forget(word); }
+    @Override public void forget(String word) { e.forget(word); dirty.set(true); }
+
+    @Override public void field(boolean learn) { tr.field(learn); }
+
+    @Override public void seen(CharSequence before) { tr.seen(before); }
+
+    @Override public boolean hasText() { return tr.hasText(); }
+
+    @Override public boolean goesOn(CharSequence before) { return tr.goesOn(before); }
+
+    @Override public void word(CharSequence before, boolean taught) { tr.word(before, taught); }
+
+    @Override public void sent(CharSequence before, boolean typing) { tr.sent(before, typing); }
+
+    @Override public void left(boolean typing) { tr.left(typing); }
+
+    @Override public void drop() { tr.drop(); }
+
+    @Override public void save() { if (dirty.get()) io.execute(() -> saveNext(e)); }
 }

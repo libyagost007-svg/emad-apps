@@ -38,6 +38,7 @@ public final class Keys {
         b(Prefs.LY_WEST, true);
         b(Prefs.AUTOCORRECT, true);
         b(Prefs.PREFIX_LEARN, true);
+        b(Prefs.NEXT_WORD, true);
         b(Prefs.EMOJI_SUG, true);
         b(Prefs.SMART_TOUCH, false);
         b(Prefs.INLINE_AUTOFILL, true);

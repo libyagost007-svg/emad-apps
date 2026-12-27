@@ -13,6 +13,7 @@ import android.widget.LinearLayout;
 public class CodeActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        if (getIntent().getBooleanExtra("chat", false)) { chat(); return; }
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(40, 80, 40, 40);
@@ -83,6 +84,37 @@ public class CodeActivity extends Activity {
             getSystemService(android.content.ClipboardManager.class).setPrimaryClip(clip);
         });
         col.addView(cs);
+        setContentView(col);
+    }
+
+    /** 3.1.15 (the next word from his sentences): «chat» with a send button that empties it, as message apps do (Enter sends too);
+     *  «card» a plain text field that asks for a card number; «quiet» a field in private mode; «pass» a password. */
+    private void chat() {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(40, 80, 40, 40);
+        LinearLayout row = new LinearLayout(this);
+        final EditText chat = field("chat", "اكتب رسالة", InputType.TYPE_CLASS_TEXT);
+        chat.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
+        final int[] sent = {0};
+        final android.widget.TextView log = new android.widget.TextView(this);
+        log.setContentDescription("sent");
+        log.setText("0");
+        final Runnable send = () -> { if (chat.length() > 0) { chat.setText(""); log.setText(String.valueOf(++sent[0])); } };
+        chat.setOnEditorActionListener((v, id, ev) -> { send.run(); return true; });
+        row.addView(chat, new LinearLayout.LayoutParams(0, -2, 1f));
+        android.widget.Button go = new android.widget.Button(this);
+        go.setText("إرسال");
+        go.setContentDescription("send");
+        go.setOnClickListener(v -> send.run());
+        row.addView(go);
+        col.addView(row);
+        col.addView(log);
+        col.addView(field("card", "رقم البطاقة", InputType.TYPE_CLASS_TEXT));
+        EditText quiet = field("quiet", "خاص", InputType.TYPE_CLASS_TEXT);
+        quiet.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        col.addView(quiet);
+        col.addView(field("pass", "كلمة المرور", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD));
         setContentView(col);
     }
 

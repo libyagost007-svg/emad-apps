@@ -69,6 +69,15 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private boolean passwordField;
     private EditorInfo info;
     private boolean noSuggest, noCorrect, noLearn;
+    /** 3.1.15: a plain field that asks for a password, a code, a card or an account number: nothing learned, no words offered. */
+    private boolean privateField;
+    /** 3.1.15: what he writes here teaches sentences (SentenceTracker). */
+    private boolean teaches;
+    /** The word before the cursor holds letters he typed himself and no space ended it yet. */
+    private boolean typing;
+    private long lastDeleteAt = -10_000;
+    private int fieldIdWas;
+    private String fieldPkgWas;
     private boolean destroyed;
 
     // autocorrect undo (a delete right after an autocorrect restores the word)
@@ -183,6 +192,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private void startTimed(EditorInfo info) {
         // theme: day/night member, time of day or the app's colour may have changed since the look was built
         if (look.outdated(ctx, src, info == null ? null : info.packageName)) reload();
+        boolean goesOn = endField(info);
         this.info = info;
         int type = info == null ? 0 : info.inputType;
         int cls = type & InputType.TYPE_MASK_CLASS, var = type & InputType.TYPE_MASK_VARIATION;
@@ -196,6 +206,18 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         passwordField = password;
         noCorrect = noSuggest || addr;
         noLearn = password || (info != null && (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0);
+        CharSequence hint = info == null ? null : info.hintText, label = info == null ? null : info.label;
+        String fname = info == null ? null : info.fieldName;
+        privateField = !password && ly.emad.midad.text.FieldRules.isPrivate(type, hint, label, fname);
+        noLearn |= privateField;
+        teaches = sug != null && !noLearn && src.b(Prefs.NEXT_WORD, true)
+                && ly.emad.midad.text.FieldRules.teaches(info != null, type, hint, label, fname);
+        if (!goesOn || !teaches) {
+            if (sug != null) try { sug.field(teaches); } catch (Throwable ignored) { }
+            typing = false;
+        }
+        fieldIdWas = info == null ? 0 : info.fieldId;
+        fieldPkgWas = info == null ? null : info.packageName;
         otpKind = ly.emad.midad.otp.Otp.fieldKind(type, info == null ? null : info.hintText,
                 info == null ? null : info.label, info == null ? null : info.fieldName);
         startSeq++;
@@ -222,7 +244,48 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         out.schedule();
     }
 
+    /** 3.1.15: the field he was in ends. An app that empties the field when the message is sent often opens the same field again
+     *  before the keyboard sees it empty: that is a sent message too. True = the same field with the same text: it goes on. */
+    private boolean endField(EditorInfo now) {
+        if (sug == null || !teaches) return false;
+        try {
+            boolean same = now != null && now.fieldId == fieldIdWas && java.util.Objects.equals(now.packageName, fieldPkgWas);
+            if (same && sug.goesOn(editor.before(ly.emad.midad.text.SentenceTracker.READ))) return true;
+            if (sug.hasText() && same && editor.before(1).length() == 0 && editor.after(1).length() == 0) {
+                if (justDeleted()) sug.drop(); else sug.sent(null, typing);
+            } else sug.left(typing);
+        } catch (Throwable ignored) { }
+        typing = false;
+        return false;
+    }
+
+    private boolean justDeleted() { return SystemClock.uptimeMillis() - lastDeleteAt < 600; }
+
+    /** 3.1.15: the text before the cursor as the suggestions just read it; empty now after having text = sent (or deleted). */
+    private void seenText(CharSequence b) {
+        if (!teaches) return;
+        try {
+            if (b != null && b.length() == 0 && sug.hasText() && editor.after(1).length() == 0) {
+                if (justDeleted()) sug.drop(); else sug.sent(null, typing);
+                typing = false;
+            } else sug.seen(b);
+        } catch (Throwable ignored) { }
+    }
+
+    /** 3.1.15: he finished a word; before = the text up to and with it. */
+    private void wordDone(CharSequence before, boolean taught) {
+        typing = false;
+        if (!teaches || searching()) return;
+        try { sug.word(before, taught); } catch (Throwable ignored) { }
+    }
+
     public void finish() {
+        if (sug != null) {
+            if (teaches) try { sug.left(typing); } catch (Throwable ignored) { }
+            typing = false;
+            teaches = false;
+            try { sug.save(); } catch (Throwable ignored) { }
+        }
         kv.cancelAll();
         // the clipboard locks again once he leaves the field (the unlock sheet opens it after this)
         if (!live) ly.emad.midad.clip.ClipTabs.relock();
@@ -679,8 +742,9 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                 if (editor.selected().length() == 0) {
                     // a long look back: the words of this field count first in the suggestions
                     CharSequence b = editor.before(800);
+                    seenText(b);
                     l = ownItems(b);
-                    if (l == null) l = sug.suggest(src, b, lang);
+                    if (l == null && !privateField) l = sug.suggest(src, b, lang);
                     String bs = b == null ? "" : b.toString();
                     int i = bs.length();
                     while (i > 0 && !Character.isWhitespace(bs.charAt(i - 1))) i--;
@@ -730,7 +794,16 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (text == null || text.isEmpty()) return;
         acArmed = false;
         boolean done = false;
-        if (TextLogic.isEndPunct(text)) done = autocorrectAndCommit(text);
+        if (TextLogic.isEndPunct(text)) {
+            done = autocorrectAndCommit(text);
+            // 3.1.15: a word ended by a full stop, a comma or a question mark is finished like one ended by a space
+            if (!done && typing) {
+                CharSequence b = editor.before(ly.emad.midad.text.SentenceTracker.READ);
+                String w = TextLogic.currentWord(b);
+                if (!w.isEmpty() && sug != null && !noLearn && !searching()) try { sug.typed(w, lang); } catch (Throwable ignored) { }
+                if (!w.isEmpty()) wordDone(b, true);
+            }
+        } else if (Character.isLetter(text.codePointAt(0))) typing = true;
         if (!done) editor.commit(text);
         if (shift == 1 && "en".equals(page)) { shift = 0; updateKv(); }
         afterEdit();
@@ -745,7 +818,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         switch (cmd) {
             case Cmd.SHIFT: doShift(); break;
             case Cmd.DELETE: doDelete(); break;
-            case Cmd.ENTER: acArmed = false; editor.enter(); afterEdit(); break;
+            case Cmd.ENTER: acArmed = false; sentByEnter(); editor.enter(); afterEdit(); break;
             case Cmd.SPACE: doSpace(); break;
             case Cmd.LANG: switchLang(1, -1); break;
             case Cmd.SYMBOLS: setPage("sym1"); break;
@@ -785,12 +858,19 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         }
     }
 
+    /** 3.1.15: Enter sends the message or ends the line: its last word is finished. */
+    private void sentByEnter() {
+        if (!teaches || searching()) return;
+        try { sug.sent(editor.before(ly.emad.midad.text.SentenceTracker.READ), typing); } catch (Throwable ignored) { }
+        typing = false;
+    }
+
     /** Copy / paste / cut / select all / select word (keys and the text menu). */
     void runEdit(String cmd) {
         acArmed = false;
         switch (cmd) {
             case Cmd.COPY: { String sel = selectedNow(); editor.contextAction(android.R.id.copy); keepCopy(sel); break; }
-            case Cmd.CUT: { String sel = selectedNow(); editor.contextAction(android.R.id.cut); keepCopy(sel); break; }
+            case Cmd.CUT: { lastDeleteAt = SystemClock.uptimeMillis(); String sel = selectedNow(); editor.contextAction(android.R.id.cut); keepCopy(sel); break; }
             case Cmd.PASTE:
                 editor.contextAction(android.R.id.paste);
                 try { ly.emad.midad.clip.ClipStore.onPasted(ctx, null); } catch (Throwable ignored) { }
@@ -852,6 +932,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     }
 
     private void doDelete() {
+        lastDeleteAt = SystemClock.uptimeMillis();
         String[] su = smartUndo;
         smartUndo = null;
         if (su != null) {
@@ -901,10 +982,12 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     private void doSpace() {
         acArmed = false;
-        String word = TextLogic.currentWord(editor.before(60));
+        CharSequence b = editor.before(ly.emad.midad.text.SentenceTracker.READ);
+        String word = TextLogic.currentWord(b);
         if (!autocorrectAndCommit(" ")) {
             editor.commit(" ");
             if (!word.isEmpty() && sug != null && !noLearn && !searching()) try { sug.typed(word, lang); } catch (Throwable ignored) { }
+            if (!word.isEmpty()) wordDone(b, !noLearn);
         }
         if (shift == 1 && "en".equals(page)) { shift = 0; updateKv(); }
         afterEdit();
@@ -920,6 +1003,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         try { fix = sug.autocorrect(src, word, before, lang); } catch (Throwable t) { fix = null; }
         if (fix == null || fix.isEmpty() || fix.equals(word)) return false;
         editor.replaceBefore(word.length(), fix + sep);
+        // 3.1.15: the corrected word is the one that stands in the sentence
+        wordDone(before.subSequence(0, before.length() - word.length()) + fix, false);
         acArmed = true;
         acOriginal = word;
         acFix = fix;
@@ -1248,7 +1333,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             afterEdit();
             return;
         }
-        CharSequence b = editor.before(60);
+        CharSequence b = editor.before(ly.emad.midad.text.SentenceTracker.READ);
         String word = TextLogic.currentWord(b);
         String text = s.text + " ";
         if (word.isEmpty()) editor.commit(text);
@@ -1256,6 +1341,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         acArmed = false;
         if (s.kind != Suggester.Sug.PHRASE && sug != null && !noLearn)
             try { sug.picked(src, word, s.text, lang); } catch (Throwable ignored) { }
+        if (s.kind != Suggester.Sug.PHRASE) wordDone(b.subSequence(0, b.length() - word.length()) + s.text, true);
+        else typing = false;
         if (shift == 1 && "en".equals(page)) { shift = 0; updateKv(); }
         afterEdit();
     }
@@ -1570,6 +1657,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         }
         String pv = popups.previewText();
         if (pv != null) s.append("preview ").append(KeyboardView.clean(pv)).append('\n');
+        s.append("teaches ").append(teaches ? 1 : 0).append('\n');
         s.append("sug_for ").append(KeyboardView.clean(sugFor)).append('\n');
         List<Suggester.Sug> items = bar.items();
         if ((!items.isEmpty() || bar.chipCell() != null) && bar.getWidth() > 0) {

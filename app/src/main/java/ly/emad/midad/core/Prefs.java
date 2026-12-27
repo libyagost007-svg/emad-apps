@@ -56,6 +56,7 @@ public final class Prefs {
     public static final String LY_WEST = "ly_west";               // bool true
     public static final String AUTOCORRECT = "autocorrect";       // bool true (Libyan-safe)
     public static final String PREFIX_LEARN = "prefix_learn";     // bool true
+    public static final String NEXT_WORD = "next_word";           // bool true  3.1.15 the next word, learned from the sentences he writes
     public static final String EMOJI_SUG = "emoji_sug";           // bool true  3.1.6 emoji and flags in the bar
     public static final String INLINE_AUTOFILL = "inline_autofill"; // bool true 3.1.6 the phone's autofill suggestions in the bar
     public static final String OTP_STRIP = "otp_strip";           // bool true  3.1.6 codes from رسائلي in the bar
