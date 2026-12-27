@@ -1,0 +1,20 @@
+time r2_oneAtATimeAndTheOptions 0.5 s
+time r1_replacesAllInOneStepAndKeepsTheFormat 0.1 s
+time p1_theLookOfOneWordOnAnother 0.0 s
+time r4_randomReplacementsMatchAPlainReplace 1.2 s
+time s4_picture 0.1 s
+SPEED laying out 8968 letters 10.4 ms spaced, 4.4 ms automatic
+time s3_emptyLinesShortLinesAndOtherStyles 0.7 s
+SPEED replace 300 words in 2700 letters 28 ms, undo 13 ms
+SPEED replace 301 words in 2709 letters 3 ms, undo 2 ms
+SPEED replace 2000 words in 18000 letters 37 ms, undo 22 ms
+SPEED replace 30000 words in 270000 letters 279 ms, undo 54 ms
+time r3_manyMatchesAndTheLimit 1.1 s
+SPACING a 36 point word: [118, 122] at 1, [168, 168] at 2, automatic [169, 132]
+SPACING gulzar in the first line: [85, 84], automatic lines [-88+58, -54+30, -54+44], plain 84
+SPACING nastaliq in the first line: [84, 84], automatic lines [-91+30, -54+30, -54+44], plain 84
+SPACING size 36 in the first line: [84, 84], automatic lines [-225+78, -54+30, -54+44], plain 84
+SPACING bold in the first line: [84, 84], automatic lines [-88+30, -54+30, -54+44], plain 84
+time s2_aBigWordGrowsOnlyWhereItMust 0.1 s
+SPACING 448 of 448 paragraphs have equal lines (automatic spacing: 5 fonts of 112 uneven); ink lost or covered at most 0.04% (readex-pro at 115)
+time s1_equalLinesInEveryFontWithNothingCut 7.5 s
