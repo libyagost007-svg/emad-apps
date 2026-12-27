@@ -35,7 +35,7 @@ public class VaultTest {
     @org.junit.Rule public org.junit.rules.TestWatcher w = FillTest.watch();
 
     @BeforeClass public static void up() { FillTest.up(); }
-    @Before public void clean() { new FillTest().clean(); }
+    @Before public void fresh() { new FillTest().fresh(); }
     @After public void out() {
         shell("am force-stop " + BANK);
         shell("wm size reset"); shell("wm density reset"); shell("settings put system font_scale 1.0");

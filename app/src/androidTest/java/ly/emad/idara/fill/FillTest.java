@@ -68,7 +68,7 @@ public class FillTest {
         Look.shots = true;
     }
 
-    @Before public void clean() {
+    @Before public void fresh() {
         Look.shots = true;
         lock(true);
         shell("settings put secure autofill_service " + SVC);
@@ -171,11 +171,13 @@ public class FillTest {
     }
     /** رقم قفل الهاتف في نافذة النظام. */
     static void unlock() {
-        assertTrue("لم تظهر نافذة القفل" + dump(), until(() -> {
+        // أندرويد 17 يرسم لوحة الرقم بطريقة أخرى (وأحيانًا يخفيها عن خدمات الوصول): نكتفي بنص الطلب، وإلا نكتب الرقم بعد مهلة
+        boolean seen = until(() -> {
             for (AccessibilityNodeInfo n : all("com.android.systemui")) if (n.isEditable() || n.isPassword()) return true;
-            return false;
-        }, 10000));
-        SystemClock.sleep(700);
+            return has("ليُملأ في") != null || has("لإظهارها على الشاشة") != null;
+        }, 7000);
+        if (!seen) note("lock window not readable");
+        SystemClock.sleep(1000);
         shell("input text " + PIN);
         SystemClock.sleep(300);
         shell("input keyevent KEYCODE_ENTER");
