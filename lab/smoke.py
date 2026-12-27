@@ -52,6 +52,22 @@ apk,test=sys.argv[1:3]; print(adb(f"install -r {apk}",300)[-120:],adb(f"install 
 sh(f"am start -n {P}/.Main"); time.sleep(4); ok("settings open",f"{P}/.Main" in sh("dumpsys activity activities")); role(); copy("first time")
 t=sh(f"dumpsys package {P}"); print(re.findall(r"versionName=\S+|versionCode=\d+|targetSdk=\d+",t)[:3])
 copy("opened in half a screen",True)
+def seen(w,s=30):
+    """Words that stand on the screen now."""
+    def look(): sh("rm -f /data/local/tmp/u.xml"); sh("uiautomator dump /data/local/tmp/u.xml"); return any(x in sh("cat /data/local/tmp/u.xml") for x in w)
+    return until(look,s)
+def translate():
+    """The shrunk file too: the models are inside it, and nothing they need was taken away."""
+    import base64
+    t=base64.b64encode("Your order has been shipped and will arrive on Thursday.".encode()).decode(); sh("logcat -c"); sh(f"am start -n {P}.test/{P}.other.Other --es k textnote --es t {t}"); until(lambda: "POS l0" in sh("logcat -d -s OTHERAPP:I -v raw"),45); time.sleep(3)
+    x,y,w,h=[list(map(int,l.split()[2:])) for l in sh("logcat -d -s OTHERAPP:I -v raw").splitlines() if l.startswith("POS l0")][-1]; sh(f"am start -n {P}/.Go"); until(up,20); time.sleep(6); X=[x+(w*k)//8 for k in range(9)]
+    sh("'"+";".join(f"input motionevent {'DOWN' if k==0 else 'MOVE'} {v} {y+h//4+k//3}" for k,v in enumerate(X))+f";input motionevent UP {X[-1]} {y+h//4+3}'"); time.sleep(5); press("ترجمة"); ok("translated inside the shrunk file",seen(["الخميس","شحن"],45)); sh("input keyevent 4"); time.sleep(1); sh("input keyevent 4"); time.sleep(1)
+def byhand():
+    import glob
+    f=sorted(glob.glob("app/src/androidTest/assets/pen/02-*.jpg"))[0]; adb(f"push {f} /sdcard/Pictures/qabas-hand.jpg"); sh("content call --method scan_volume --uri content://media --arg external_primary"); time.sleep(3)
+    i=re.findall(r"_id=(\d+)",sh("content query --uri content://media/external/images/media --projection _id:_display_name")); print("   pictures:",i[-3:]); u=f"content://media/external/images/media/{i[-1] if i else 0}"
+    sh(f"am start -n {P}/.Ask -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM {u} --grant-read-uri-permission"); until(up,20); time.sleep(6); shot("hand-picture"); press("النص كله"); n=f.split("-")[-1][:-4]; ok("handwriting read by the shrunk file",seen(["بخطّ اليد",n],30)); sh("input keyevent 4"); time.sleep(1)
+translate(); byhand()
 restart(); copy("after a restart")
 adb("root"); time.sleep(3); adb("wait-for-device"); pid=sh(f"pidof {P}").strip(); sh(f"kill -9 {pid}"); time.sleep(3); copy("after being killed")
 print(adb(f"install -r {apk}",300)[-120:]); time.sleep(4); ok("still the phone's assistant after an update",P in sh("cmd role get-role-holders android.app.role.ASSISTANT")); copy("after an update")

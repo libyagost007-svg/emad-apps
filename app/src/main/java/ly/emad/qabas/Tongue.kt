@@ -53,7 +53,7 @@ object Tongue {
     /** The numbers and addresses of [src] that [out] doesn't have, and those it has made up. A date may turn its order. */
     fun lost(src: String, out: String): List<String> { val o = ArrayList<String>(); val b = nums(out).toMutableList(); for (n in nums(src)) if (!b.remove(n)) { val t = b.firstOrNull { it.contains('-') && it.split('-').sorted() == n.split('-').sorted() } ?: b.firstOrNull { it.none { c -> c == '.' } && n.none { c -> c == '.' } && it.filter(Char::isDigit) == n.filter(Char::isDigit) }; if (t != null) b.remove(t) else o += n }; o += b
         for (f in Kind.all(src)) if ((f.k == Kind.K.LINK || f.k == Kind.K.EMAIL) && f.clean !in out) o += f.clean; return o }
-    private val coin = Regex("\\b(?:JD|KD|BD|TD|JOD|KWD|BHD|TND|DZD|IQD|ID|DA|DT)s?\\b\\s?")
+    private val coin = Regex("\\b(?:LYD|LBD|LD|JD|KD|BD|TD|JOD|KWD|BHD|TND|DZD|IQD|ID|DA|DT)s?\\b\\s?")
     /** The word is only "dinar": whose dinar, the text doesn't say, so the translation may not say it either. */
     fun mend(src: String, out: String, to: To): String { var t = out.trim()
         // the same digits with another point or comma are another amount: the number is written as it was

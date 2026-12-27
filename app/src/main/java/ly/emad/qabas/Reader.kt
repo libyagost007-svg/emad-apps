@@ -104,7 +104,11 @@ object Reader {
     }
     private fun str(g: List<Glyph>) = String(CharArray(g.size) { g[it].c })
     /** Between digits the letters O, I and l are digits. */
-    private fun mend(g: List<Glyph>): List<Glyph> { val d = g.count { it.c.isDigit() }; if (d < 4 || d < g.count { it.c != ' ' } * .7f) return g; return g.mapIndexed { i, x -> val c = when (x.c) { 'O', 'o', 'Q', 'D' -> '0'; 'I', 'l', '|' -> '1'; else -> x.c }; if (c != x.c && ((i > 0 && g[i - 1].c.isDigit()) || (i + 1 < g.size && g[i + 1].c.isDigit()))) Glyph(c, x.x, min(x.p, .75f)) else x } }
+    private fun number(l: List<Glyph>): Boolean { val d = l.count { it.c.isDigit() }; return d >= 4 && d >= l.count { it.c != ' ' } * .7f }
+    private fun mend(g: List<Glyph>): List<Glyph> { val all = number(g); val ok = BooleanArray(g.size) { all }
+        // a number among words is looked at by itself
+        if (!all) { var i = 0; while (i < g.size) { var j = i; while (j < g.size && g[j].c != ' ') j++; if (j > i && number(g.subList(i, j))) for (k in i until j) ok[k] = true; i = j + 1 } }
+        return if (ok.none { it }) g else g.mapIndexed { i, x -> val c = if (!ok[i]) x.c else when (x.c) { 'O', 'o', 'Q', 'D' -> '0'; 'I', 'l', '|' -> '1'; else -> x.c }; if (c != x.c && ((i > 0 && g[i - 1].c.isDigit()) || (i + 1 < g.size && g[i + 1].c.isDigit()))) Glyph(c, x.x, min(x.p, .75f)) else x } }
 
     private class Tok(val g: List<Glyph>) { val s = str(g); val a = g.minOf { it.x }; val b = g.maxOf { it.x }; val p = g.minOf { it.p } }
     private fun toks(g: List<Glyph>): List<Tok> { val o = ArrayList<Tok>(); var c = ArrayList<Glyph>(); for (x in g) if (x.c == ' ') { if (c.isNotEmpty()) o += Tok(c); c = ArrayList() } else c += x; if (c.isNotEmpty()) o += Tok(c); return o }
@@ -148,11 +152,11 @@ object Reader {
     private val TEN = listOf("0", "1", "2", "3", "4", "5", "6", "7", "8", "9")
     /** Only where the line may be a handwritten number: the readers hesitated over it, or it holds digits. */
     private fun pen(c: Context, im: Bitmap, z: Zone, read: List<Match.Word>): List<Match.Word>? {
-        val shaky = read.isEmpty() || read.sumOf { (it.p * it.text.length).toDouble() } / read.sumOf { it.text.length } < .93; val num = read.sumOf { Order.digits(it.text).length }; if (!shaky && (num < 5 || read.any { w -> w.text.any { !it.isDigit() } }) || z.long < z.high * 1.6f) return null
+        val shaky = read.isEmpty() || read.sumOf { (it.p * it.text.length).toDouble() } / read.sumOf { it.text.length } < .93; val num = read.sumOf { Order.digits(it.text).length }; val mixed = !shaky && read.any { w -> w.text.any { !it.isDigit() } }; if (!shaky && (num < 5 || read.any { w -> w.text.any(Char::isLetter) }) || z.long < z.high * 1.6f) return null
         // clear words beside the number: that is a printed line, and all of it is wanted
         if (read.sumOf { w -> if (w.p < .8f) 0 else w.text.count { Order.rtl(it) && it.isLetter() } } >= 3) return null
         val first = straight(im, z, 0f, .1f, 0f); val a = latin(c, first).filter { it.c != ' ' }; val d = a.count { digit(it.c) != null }; if (d < 4 || d < a.size * .8f || a.count { it.c in '0'..'9' } < d * .6f) return null
-        val (own, hand) = third(c, first); if (hand < 0f || own.g.size < 4) return null
+        val (own, hand) = third(c, first); if (hand < (if (mixed) 8f else 0f) || own.g.size < 4) return null
         val looks = ArrayList<Look>(); fun add(g: List<Glyph>) { looks += Look(g.mapNotNull { x -> digit(x.c)?.let { Glyph(it, x.x, if (it == x.c) x.p else min(x.p, .7f)) } }) }; add(a); looks += own
         for ((t, x, y, s) in ANGLES) { val b = straight(im, z, t, x, y); add(latin(c, b, s)); looks += third(c, b).first }
         // the number that most looks agree on; whatever any of them saw otherwise is marked

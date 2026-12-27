@@ -40,7 +40,7 @@ object Kind {
     /** Can this address lead anywhere? One that was cut off with dots can't, nor one without a whole site name. */
     fun halfLink(u: String): String? { val h = Qr.host(if (u.contains("://")) u else "https://$u"); return if ('…' in u || h == null || !(site.matches(h.removePrefix("www.")) || four.matches(h) || h == "localhost")) "الرابط غير مكتمل، فلا يمكن فتحه" else null }
     /** The mark behind a link that a page has cut short. */
-    private fun cutOff(s: String, end: Int) = s.startsWith("...", end) || s.startsWith("…", end)
+    private fun cutOff(s: String, end: Int) = s.startsWith("..", end) || s.startsWith("…", end)
     /** After the zero: mobiles 91 to 95 and seven digits, land lines 2x to 8x with six or seven. */
     private fun libya(r: String) = Regex("9[1-5]\\d{7}").matches(r) || Regex("(?:21|61)\\d{7}").matches(r) || Regex("[2-8][1-7]\\d{6}").matches(r)
 
