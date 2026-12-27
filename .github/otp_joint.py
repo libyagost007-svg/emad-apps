@@ -1210,14 +1210,14 @@ def next_words():
     nchk(w[:1] == ["العصر"], "a message sent with Enter teaches its last word", repr(w))
     empty()
     # numbers: the word after any number, never the number
-    kb.type_text("الموعد الساعة 5 مساء")
+    kb.type_text("الموعد الساعة 5 الظهر")
     tap_desc("send")
     time.sleep(1.0)
     w = typed("الموعد الساعة ")
     nchk(not any(c.isdigit() for x in w for c in x), "a number he wrote is never offered", repr(w))
     kb.type_text("7 ")
     w = words()
-    nchk(w[:1] == ["مساء"], "after another number the same word comes", repr(w))
+    nchk(w[:1] == ["الظهر"], "after another number the same word comes", repr(w))
     empty()
     # fields that teach nothing and get nothing of his
     for f, name in (("card", "a card-number field"), ("quiet", "a field in private mode")):
