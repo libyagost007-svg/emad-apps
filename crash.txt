@@ -1,0 +1,26 @@
+12-27 13:57:58.153  4170  4170 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 13:57:58.165  4170  4170 I AndroidRuntime: Using default boot image
+12-27 13:57:58.165  4170  4170 I AndroidRuntime: Leaving lock profiling enabled
+12-27 13:57:58.438  4170  4170 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-27 13:58:35.431   293   293 I lowmemorykiller: lmkd data connection established
+12-27 13:58:35.484   293   293 I lowmemorykiller: Wakeup counter is reset from 0 to 0
+12-27 13:58:35.484   293   293 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-27 13:58:35.485   293   293 I lowmemorykiller: Properties reinitilized
+12-27 13:58:35.485  5240  5240 I lowmemorykiller: lmkd updated properties successfully
+12-27 13:58:35.485   293   293 I lowmemorykiller: lmkd data connection dropped
+12-27 13:58:35.485   293   293 I lowmemorykiller: closing lmkd data connection
+12-27 13:58:56.205   293   293 I lowmemorykiller: lmkd data connection established
+12-27 13:58:56.238   293   293 I lowmemorykiller: Wakeup counter is reset from 0 to 0
+12-27 13:58:56.240   293   293 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-27 13:58:56.240   293   293 I lowmemorykiller: Properties reinitilized
+12-27 13:58:56.240  5474  5474 I lowmemorykiller: lmkd updated properties successfully
+12-27 13:58:56.240   293   293 I lowmemorykiller: lmkd data connection dropped
+12-27 13:58:56.240   293   293 I lowmemorykiller: closing lmkd data connection
+12-27 14:03:00.926   293   293 I lowmemorykiller: lmkd data connection established
+12-27 14:03:00.961   293   293 I lowmemorykiller: Wakeup counter is reset from 0 to 0
+12-27 14:03:00.961   293   293 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-27 14:03:00.961   293   293 I lowmemorykiller: Properties reinitilized
+12-27 14:03:00.961  7438  7438 I lowmemorykiller: lmkd updated properties successfully
+12-27 14:03:00.961   293   293 I lowmemorykiller: lmkd data connection dropped
+12-27 14:03:00.961   293   293 I lowmemorykiller: closing lmkd data connection
+12-27 14:06:09.111  4170  4170 I AndroidRuntime: VM exiting with result code 0.
