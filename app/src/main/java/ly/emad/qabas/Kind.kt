@@ -2,9 +2,9 @@ package ly.emad.qabas
 
 /** What a selection holds. Pure logic: it only names things, it never starts anything. */
 object Kind {
-    enum class K { PHONE, IBAN, ACCOUNT, AMOUNT, EMAIL, LINK, NUMBER }
-    /** [text] as written, [clean] as it should be pasted. */
-    class Found(val k: K, val text: String, val clean: String, val at: IntRange)
+    enum class K { PHONE, IBAN, ACCOUNT, AMOUNT, EMAIL, LINK, NUMBER, DATE }
+    /** [text] as written, [clean] as it should be pasted. [flaw]: what is missing or wrong in it, said before anything is done with it. */
+    class Found(val k: K, val text: String, val clean: String, val at: IntRange, val flaw: String? = null, val date: When.Found? = null)
 
     private const val G = "[ \\u00a0\\-–.()\\u200e\\u200f\\u2066-\\u2069\\u202a-\\u202e]"
     private val email = Regex("[A-Za-z0-9._%+\\-]{1,64}@[A-Za-z0-9\\-]+(?:\\.[A-Za-z0-9\\-]+)*\\.[A-Za-z]{2,}")
@@ -30,17 +30,29 @@ object Kind {
         if (n.length == 9 && Regex("9[1-5]\\d{7}").matches(n)) return "0$n"
         return null
     }
+    /** A number that begins like a phone and has a digit too few or too many. */
+    fun halfPhone(d: String): String? { if (phone(d) != null) return null; val n = d.filter { it in '0'..'9' }
+        if (d.startsWith("+") || d.startsWith("00218")) { val r = n.removePrefix("00"); return if (r.startsWith("218")) "رقم هاتف غير مكتمل أو فيه رقم زائد" else if (r.length in 4..7) "رقم هاتف غير مكتمل" else null }
+        if (!Regex("09[1-5]\\d*").matches(n)) return null; return when (n.length) { in 6..9 -> "يبدو رقم هاتف غير مكتمل: ${n.length} أرقام من 10"; 11 -> "يبدو رقم هاتف فيه رقم زائد: 11 رقمًا بدل 10"; else -> null } }
+    /** A bank number has a set length in Libya, and everywhere two digits that prove the others. */
+    fun halfIban(v: String): String? = if (v.startsWith("LY") && v.length != 25) (if (v.length < 25) "رقم آيبان غير مكتمل: ${v.length} خانة من 25" else "رقم آيبان فيه خانات زائدة: ${v.length} بدل 25") else if (!proven(v)) "رقم الآيبان فيه خطأ، راجعه مع الأصل" else null
+    private val site = Regex("(?=.{4,253}$)(?:[\\p{L}\\p{N}](?:[\\p{L}\\p{N}\\-]{0,61}[\\p{L}\\p{N}])?\\.)+(?:\\p{L}{2,}|xn--[a-z0-9\\-]+)", RegexOption.IGNORE_CASE); private val four = Regex("(?:\\d{1,3}\\.){3}\\d{1,3}")
+    /** Can this address lead anywhere? One that was cut off with dots can't, nor one without a whole site name. */
+    fun halfLink(u: String): String? { val h = Qr.host(if (u.contains("://")) u else "https://$u"); return if ('…' in u || h == null || !(site.matches(h.removePrefix("www.")) || four.matches(h) || h == "localhost")) "الرابط غير مكتمل، فلا يمكن فتحه" else null }
+    /** The mark behind a link that a page has cut short. */
+    private fun cutOff(s: String, end: Int) = s.startsWith("...", end) || s.startsWith("…", end)
     /** After the zero: mobiles 91 to 95 and seven digits, land lines 2x to 8x with six or seven. */
     private fun libya(r: String) = Regex("9[1-5]\\d{7}").matches(r) || Regex("(?:21|61)\\d{7}").matches(r) || Regex("[2-8][1-7]\\d{6}").matches(r)
 
-    fun all(raw: String): List<Found> {
+    fun all(raw: String, today: java.time.LocalDate = java.time.LocalDate.now()): List<Found> {
         val s = west(raw); val o = ArrayList<Found>(); val used = BooleanArray(s.length)
         fun free(r: IntRange) = r.none { used[it] }
-        fun add(k: K, r: IntRange, clean: String) { if (free(r)) { for (i in r) used[i] = true; o += Found(k, raw.substring(r.first, r.last + 1), clean, r) } }
+        fun add(k: K, r: IntRange, clean: String) { if (free(r)) { for (i in r) used[i] = true; o += Found(k, raw.substring(r.first, r.last + 1), clean, r, when (k) { K.IBAN -> halfIban(clean); K.NUMBER, K.ACCOUNT -> halfPhone(clean); K.LINK -> if (cutOff(s, r.last + 1)) "الرابط غير مكتمل، فلا يمكن فتحه" else halfLink(clean); else -> null }) } }
         for (m in email.findAll(s)) add(K.EMAIL, m.range, m.value.trimEnd('.'))
-        for (m in link.findAll(s)) { val v = m.value.trimEnd('.', ')', ']', ',', ':', '؟', '!'); if (v.isNotEmpty()) add(K.LINK, m.range.first until m.range.first + v.length, v) }
+        for (m in link.findAll(s)) { val v = m.value.trimEnd('.', ')', ']', ',', ':', '؟', '!', '…'); if (v.isNotEmpty()) add(K.LINK, m.range.first until m.range.first + v.length, v) }
         for (m in libyan.findAll(s)) add(K.IBAN, m.range, m.value.replace(" ", ""))
         for (m in iban.findAll(s)) { val v = m.value.replace(" ", ""); if (v.length in 15..34 && v.drop(4).count { it.isDigit() } >= 8) add(K.IBAN, m.range, v) }
+        for (d in When.all(raw, today)) if (free(d.at)) { for (i in d.at) used[i] = true; if (d.day != null) o += Found(K.DATE, raw.substring(d.at.first, d.at.last + 1), raw.substring(d.at.first, d.at.last + 1).trim(), d.at, date = d) }
         for (m in date.findAll(s)) if (free(m.range)) for (i in m.range) used[i] = true
         for (m in run.findAll(s)) { if (!free(m.range)) continue
             var r = m.range; while (s[r.last] !in '0'..'9' && s[r.last] != ')') r = r.first until r.last

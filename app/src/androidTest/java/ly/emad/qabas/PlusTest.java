@@ -1,0 +1,81 @@
+package ly.emad.qabas;
+
+import static ly.emad.qabas.Kit.*;
+import static org.junit.Assert.*;
+import android.app.Instrumentation;
+import android.content.*;
+import android.graphics.*;
+import android.net.Uri;
+import android.provider.CalendarContract;
+import android.provider.ContactsContract;
+import android.view.*;
+import android.view.accessibility.*;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import java.io.*;
+import java.util.*;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.junit.runners.MethodSorters;
+
+/** Translation, what can be done with a number or a day, pictures from the gallery, and his own apps. Every name and number is invented. */
+@RunWith(AndroidJUnit4.class) @FixMethodOrder(MethodSorters.NAME_ASCENDING)
+public class PlusTest {
+    static final String[] EN = {"Your order has been shipped and will", "arrive on Thursday. Please call", "0910000123 before 5 PM to confirm", "your appointment."};
+    static final String AR = "يرجى الحضور إلى الفرع يوم الأحد قبل الساعة 10 لاستلام البطاقة رقم 4471";
+    @BeforeClass public static void up() { own(); }
+    @After public void down() { Mine.INSTANCE.setPretend(Collections.emptySet()); shut(); sh("input keyevent 3"); nap(300); }
+    /** What the app asks the phone to open, caught before anything opens. */
+    static class Catch extends Instrumentation.ActivityMonitor { final List<Intent> all = Collections.synchronizedList(new ArrayList<>()); @Override public Instrumentation.ActivityResult onStartActivity(Intent i) { if (i.getComponent() != null && ME.equals(i.getComponent().getPackageName())) return null; all.add(i); return new Instrumentation.ActivityResult(0, null); }
+        Catch() { I.addMonitor(this); } Intent one(String what) { must(what, 7000, () -> !all.isEmpty()); I.removeMonitor(this); return all.get(0); } }
+    static void all() { int w = ui(() -> board0().getWidth()); int[] a = at("l0"); int[] b = a; for (int n = 1; pos.containsKey("l" + n); n++) b = at("l" + n); loop(8 * D, a[1] - 10 * D, w - 8 * D, b[1] + b[3] + 10 * D); }
+    static String told() { return ui(() -> board0().getSpokenNow()); }
+    static void spoken() { must("the whole translation", 60000, () -> ui(() -> board0().getSpokenAll())); nap(300); }
+
+    @Test public void a_englishToArabic() { lines(EN); freeze(); all(); shot("say-pills"); press("ترجمة"); spoken(); String s = told(); log("SAY en: " + chosen().replace("\n", " / ") + " => " + s + " | " + Talk.INSTANCE.getTook() + " ms"); shot("say-en"); fits("say-en"); assertNotNull(any("من الإنجليزية إلى العربية")); assertTrue(s, s.contains("0910000123") && s.contains("5") && s.contains("الخميس")); assertTrue(s, ui(() -> board0().getSpokenLost().isEmpty())); assertNotNull(any("الأرقام مطابقة للأصل")); whole("نسخ الترجمة"); whole("إرسال"); press("نسخ الترجمة"); closed(); assertEquals(s, clip()); }
+    @Test public void b_arabicToEnglishAndBack() { lines(AR); freeze(); stroke("l0"); press("ترجمة"); spoken(); String s = told(); log("SAY ar: " + s + " | " + Talk.INSTANCE.getTook() + " ms"); shot("say-ar"); fits("say-ar"); assertNotNull(any("من العربية إلى الإنجليزية")); assertTrue(s, s.contains("4471") && s.contains("10") && s.toLowerCase().contains("sunday")); press("تبديل الاتجاه"); must("already in it", 9000, () -> any("النص مكتوب بالعربية أصلًا") != null); shot("say-same");
+        // back closes the sheet, and only then the frozen screen
+        sh("input keyevent 4"); must("the sheet has gone", 5000, () -> any("من الإنجليزية") == null); nap(500); assertNotNull("the frozen screen stays", board()); sh("input keyevent 4"); closed(); }
+    @Test public void c_closedInTheMiddle() { String[] l = new String[9]; for (int i = 0; i < l.length; i++) l[i] = "Please send the report number " + (300 + i) + " today."; lines(l); freeze(); all(); press("ترجمة"); must("begins", 30000, () -> !told().isEmpty()); shot("say-half"); shut(); nap(600); freeze(); all(); press("ترجمة"); spoken(); String s = told(); for (int i = 0; i < l.length; i++) assertTrue(s, s.contains("" + (300 + i))); log("SAY nine lines: " + Talk.INSTANCE.getTook() + " ms"); shot("say-long"); fits("say-long"); }
+    @Test public void d_otherLanguages() { MoreTest.hand(new Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain").putExtra(Intent.EXTRA_PROCESS_TEXT, "Пожалуйста, подтвердите заказ до пятницы")); frozen(); ui(() -> { board0().everything(); return 0; }); done(); press("ترجمة"); must("said plainly", 9000, () -> any("الترجمة بين العربية والإنجليزية فقط") != null); shot("say-other"); fits("say-other"); sh("input keyevent 4"); must("sheet gone", 5000, () -> any("الترجمة بين") == null); nap(500); assertNotNull("the page stays", board()); }
+    @Test public void d_nothingToTranslate() { lines("4471 2210 9983"); freeze(); stroke("l0"); assertNull(any("ترجمة")); shut(); }
+
+    @Test public void e_contact() { lines("ورشة الساحل", "0910000123"); freeze(); stroke("l1"); assertNotNull(any("اتصال")); shot("contact"); Catch k = new Catch(); press("حفظ جهة"); Intent i = k.one("the contact page"); assertEquals(Intent.ACTION_INSERT, i.getAction()); assertEquals("0910000123", i.getStringExtra(ContactsContract.Intents.Insert.PHONE)); assertNull(i.getStringExtra(ContactsContract.Intents.Insert.NAME)); closed();
+        freeze(); all(); k = new Catch(); press("حفظ جهة"); i = k.one("the contact page"); assertEquals("0910000123", i.getStringExtra(ContactsContract.Intents.Insert.PHONE)); assertEquals("ورشة الساحل", i.getStringExtra(ContactsContract.Intents.Insert.NAME)); }
+    @Test public void f_day() { lines("موعد الصيانة 14/3/2027 الساعة 10:30 صباحًا"); freeze(); stroke("l0"); shot("day"); fits("day"); Catch k = new Catch(); press("إضافة إلى التقويم"); Intent i = k.one("the calendar page"); assertEquals(CalendarContract.Events.CONTENT_URI, i.getData()); Calendar c = Calendar.getInstance(); c.setTimeInMillis(i.getLongExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, 0)); assertEquals("2027 2 14 10 30", c.get(1) + " " + c.get(2) + " " + c.get(5) + " " + c.get(11) + " " + c.get(12)); assertTrue(i.getStringExtra(CalendarContract.Events.TITLE).startsWith("موعد الصيانة")); assertFalse(i.getBooleanExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, false)); closed();
+        freeze(); stroke("l0"); press("اختيار 14/3/2027"); must("the day in words", 5000, () -> any("الأحد 14 مارس 2027") != null); shot("day-card"); fits("day-card"); shut();
+        lines("31/2/2027"); freeze(); stroke("l0"); assertNull("no such day", any("إضافة إلى التقويم")); }
+    @Test public void g_missingDigits() { lines("091000012", "LY38 0210 0100 0000 1234 56", "https://example.com/pay…", "LY38 0210 0100 0000 1234 5678 9"); freeze();
+        stroke("l0"); shot("flaw-phone"); fits("flaw-phone"); assertNull("no call", any("اتصال")); assertNull(any("حفظ جهة")); assertNotNull(any("نسخ")); log("flaw: " + ui(() -> board0().getFlaw()));
+        stroke("l1"); shot("flaw-iban"); fits("flaw-iban"); assertNull(any("نسخ منسّق")); assertNull(any("رقم آيبان صحيح"));
+        stroke("l2"); shot("flaw-link"); fits("flaw-link"); assertNull("not opened", any("فتح الرابط"));
+        stroke("l3"); shot("iban"); fits("iban"); assertNotNull(any("رقم آيبان صحيح")); press("نسخ منسّق"); closed(); assertEquals("LY38 0210 0100 0000 1234 5678 9", clip()); }
+
+    @Test public void h_send() { Mine.INSTANCE.setPretend(new HashSet<>(Arrays.asList(Mine.SMS, Mine.KEYS, Mine.LOAD))); lines(AR); freeze(); stroke("l0"); String s = target(); press("إرسال"); must("his apps", 6000, () -> any("إرسال إلى رسائلي") != null && any("إرسال إلى مِداد") != null && any("إرسال إلى تطبيق آخر") != null); assertNull("only for links", any("إرسال إلى جالب")); nap(400); shot("send"); fits("send"); Catch k = new Catch(); press("إرسال إلى رسائلي"); Intent i = k.one("his messages app"); assertEquals(Mine.SMS, i.getPackage()); assertEquals(s, i.getStringExtra(Intent.EXTRA_TEXT)); closed();
+        freeze(); stroke("l0"); press("إرسال"); press("إرسال إلى مِداد"); must("said plainly", 6000, () -> any("نُسخ النص، لكن «مِداد»") != null); shot("send-keys"); fits("send-keys"); press("إغلاق"); shut(); assertEquals(s, clip());
+        lines("https://example.com/watch/4471"); freeze(); stroke("l0"); k = new Catch(); press("المزيد"); shot("send-menu"); I.removeMonitor(k); shut(); }
+    @Test public void i_sendWithNoneOfThem() { lines(AR); freeze(); stroke("l0"); Catch k = new Catch(); press("إرسال"); Intent i = k.one("the phone's own list"); assertEquals(Intent.ACTION_CHOOSER, i.getAction()); }
+
+    /** A photographed paper, turned if wanted. */
+    static Uri photo(String name, int turn, String... t) { Bitmap b = Bitmap.createBitmap(1200, 1500, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); c.drawColor(0xFF6A5F55); Paint p = new Paint(1); p.setColor(0xFFF5F0E4); c.drawRect(70, 90, 1130, 1420, p); p.setColor(0xFF2A2A30); p.setTextAlign(Paint.Align.RIGHT); p.setTypeface(C.getResources().getFont(R.font.tajawal_medium)); for (int i = 0; i < t.length; i++) { p.setTextSize(i == 0 ? 66 : 50); c.drawText(t[i], 1040, 260 + i * 130, p); }
+        if (turn != 0) { Matrix m = new Matrix(); m.postRotate(turn); b = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true); } return save(name, b); }
+    static Uri save(String name, Bitmap b) { File f = new File(C.getCacheDir(), "pics/" + name); f.getParentFile().mkdirs(); try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.JPEG, 88, o); } catch (IOException e) { throw new RuntimeException(e); } return Uri.parse("content://ly.emad.qabas.pics/" + name); }
+    static void give(Uri u) { MoreTest.hand(new Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u)); frozen(); }
+    static final String[] BILL = {"فاتورة صيانة", "ورشة الساحل للصيانة", "الإجمالي 1,275.500 د.ل", "هاتف 0920000456", "الموعد 14/3/2027"};
+    static void everything() { press("النص كله"); done(); }
+    @Test public void j_picture() { give(photo("a.jpg", 0, BILL)); shot("pic"); fits("pic"); for (String s : new String[]{"صورة أخرى", "تدوير", "النص كله"}) whole(s); everything(); shot("pic-all"); fits("pic-all"); String s = chosen(); assertTrue(s, s.contains("0920000456") && s.contains("ورشة الساحل للصيانة") && s.contains("1,275.500")); assertNotNull(any("ترجمة")); press("ترجمة"); spoken(); s = told(); log("SAY bill: " + s.replace("\n", " / ")); shot("pic-say"); fits("pic-say"); assertTrue(s, s.contains("0920000456") && s.contains("1,275.500")); }
+    @Test public void j_pictureOnItsSide() { give(photo("b.jpg", 270, BILL)); press("تدوير"); nap(500); frozen(); Bitmap b = shown(); assertTrue("upright", b.getHeight() > b.getWidth()); everything(); shot("pic-turned"); String s = chosen(); assertTrue(s, s.contains("0920000456")); }
+    @Test public void j_pictureWithoutWords() { Bitmap b = Bitmap.createBitmap(1000, 1300, Bitmap.Config.ARGB_8888); new Canvas(b).drawColor(0xFF88AACC); give(save("c.jpg", b)); must("said plainly", 20000, () -> any("لا يوجد نص في هذه الصورة") != null); shot("pic-empty"); fits("pic-empty"); whole("صورة أخرى"); whole("تدوير"); }
+    @Test public void j_brokenPicture() throws Exception { File f = new File(C.getCacheDir(), "pics/d.jpg"); f.getParentFile().mkdirs(); try (FileOutputStream o = new FileOutputStream(f)) { o.write("nothing".getBytes()); } MoreTest.hand(new Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, Uri.parse("content://ly.emad.qabas.pics/d.jpg"))); nap(2500); must("closed quietly", 6000, () -> Ask.Companion.getLive() == null); }
+    @Test public void k_severalPictures() throws Exception { List<Uri> l = Arrays.asList(photo("e1.jpg", 0, "الأولى", "رقم 0910000123"), photo("e2.jpg", 0, "الثانية", "رقم 0920000456"), Uri.parse("content://ly.emad.qabas.pics/none.jpg")); give(l.get(0)); java.lang.reflect.Method m = Ask.class.getDeclaredMethod("pictures", List.class); m.setAccessible(true); Ask a = Ask.Companion.getLive(); ui(() -> m.invoke(a, l)); nap(900); frozen(); shot("pic-several"); fits("pic-several"); for (String s : new String[]{"السابقة", "صورة أخرى", "تدوير", "النص كله", "التالية"}) whole(s); press("التالية"); nap(900); frozen(); everything(); assertTrue(chosen(), chosen().contains("0920000456")); press("التالية"); nap(1500); assertNotNull("the broken one leaves the good one", board()); everything(); assertTrue(chosen(), chosen().contains("0920000456")); press("السابقة"); nap(900); frozen(); everything(); assertTrue(chosen(), chosen().contains("0910000123")); }
+    /** The phone's own picker, pressed the way he does it. */
+    @Test public void l_phonesOwnPicker() throws Exception { ContentResolver r = I.getContext().getContentResolver(); ContentValues v = new ContentValues(); v.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "qabas-test-" + System.currentTimeMillis() + ".jpg"); v.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg"); Uri u = r.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v); try (InputStream i = C.getContentResolver().openInputStream(photo("f.jpg", 0, BILL)); OutputStream o = r.openOutputStream(u)) { byte[] b = new byte[65536]; int n; while ((n = i.read(b)) > 0) o.write(b, 0, n); } nap(1500);
+        C.startActivity(Ask.Companion.gallery(C)); nap(5000); shot("picker"); boolean y = node("(?i).*(photo taken|media item|صورة|qabas-test|image).*", 15000); nap(1500); shot("picker-one"); if (board() == null) node("(?i)(add|done|select|open|إضافة|تم)( \\(1\\))?", 6000); boolean in = until(15000, () -> board() != null); if (!in) { StringBuilder s = new StringBuilder(); for (AccessibilityWindowInfo w : U.getWindows()) if (w.getRoot() != null) tree(w.getRoot(), s); log("PICKER " + y + " " + s); } assertTrue("picture picked", in); frozen(); everything(); assertTrue(chosen(), chosen().contains("0920000456")); shot("picked"); r.delete(u, null, null);
+        // and leaving the picker without a picture leaves nothing behind
+        shut(); C.startActivity(Ask.Companion.gallery(C)); nap(4000); sh("input keyevent 4"); must("nothing left", 9000, () -> Ask.Companion.getLive() == null); }
+    static void tree(AccessibilityNodeInfo n, StringBuilder s) { s.append('[').append(n.getText()).append('|').append(n.getContentDescription()).append(n.isClickable() ? "*" : "").append(']'); for (int i = 0; i < n.getChildCount(); i++) if (n.getChild(i) != null) tree(n.getChild(i), s); }
+    static boolean node(String p, long ms) { android.accessibilityservice.AccessibilityServiceInfo s = U.getServiceInfo(); s.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS; U.setServiceInfo(s); return until(ms, () -> { for (AccessibilityWindowInfo w : U.getWindows()) if (w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION && w.getRoot() != null && tapped(w.getRoot(), p)) return true; return false; }); }
+    static boolean tapped(AccessibilityNodeInfo n, String p) { CharSequence a = n.getContentDescription(), b = n.getText(); if ((a != null && a.toString().matches(p) || b != null && b.toString().matches(p)) && n.isVisibleToUser()) { Rect r = new Rect(); n.getBoundsInScreen(r); if (r.width() > 40 && r.height() > 40 && r.width() < 900) { log("pressed there: " + a + " / " + b); sh("input tap " + r.centerX() + " " + r.centerY()); return true; } } for (int i = 0; i < n.getChildCount(); i++) if (n.getChild(i) != null && tapped(n.getChild(i), p)) return true; return false; }
+
+    /** A number written by hand: always shown beside its picture, and what he corrects is what is copied. */
+    @Test public void m_byHand() throws Exception { String n = I.getContext().getAssets().list("pen")[2]; Bitmap b = BitmapFactory.decodeStream(I.getContext().getAssets().open("pen/" + n)); give(save("pen.jpg", b)); int w = b.getWidth(), h = b.getHeight(); PointF l = ui(() -> board0().getIce().onScreen(w * .1f, h * .47f)), r = ui(() -> board0().getIce().onScreen(w * .92f, h * .47f)); draw(400, l.x, l.y, (l.x + r.x) / 2, l.y, r.x, r.y); done(); nap(500); shot("by-hand"); log("BY HAND " + n + " => " + state()); assertTrue(state(), ui(() -> board0().getHand())); assertFalse("never without a look", ui(() -> board0().getSure())); assertNotNull(any("رقم بخطّ اليد، قارنه بالصورة")); fits("by-hand"); press("تصحيح"); nap(900); shot("by-hand-fix"); }
+}

@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
     <uses-permission android:name="android.permission.CALL_PHONE"/>
     <uses-feature android:name="android.hardware.telephony" android:required="false"/>
+    <!-- To see whether his own apps are here, before a button for one is shown -->
+    <queries><package android:name="ly.emad.rasaili"/><package android:name="ly.emad.midad"/><package android:name="ly.emad.jalib"/></queries>
     <application android:label="@string/app" android:icon="@mipmap/ic_launcher" android:theme="@style/App" android:supportsRtl="true" android:allowBackup="false" android:dataExtractionRules="@xml/no_backup">
         <!-- الأيقونة: تجمّد الشاشة فورًا، ولا تُظهر صفحة -->
         <activity android:name=".Go" android:exported="true" android:theme="@style/Clear" android:excludeFromRecents="true" android:taskAffinity="ly.emad.qabas.go" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|fontScale">

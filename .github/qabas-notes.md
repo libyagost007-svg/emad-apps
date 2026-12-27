@@ -14,3 +14,9 @@
 - The phone reads its list of such services anew only when the app as a whole has changed; turning on one part of it is not seen. So the app's own setting goes from "as installed" to "on" and back, which mean the same.
 - A small message over such a screen makes the picture not wholly black: when the app has words for places where the picture is pure black, the words are taken.
 - QR codes: read off every ordinary picture. On a protected page of a browser the engine gives a picture of the piece to services that ask (AccessibilityNodeInfo.requestImageData); only codes in it are kept. A plain ImageView gives nothing: its place is shown as such, with "read what I copied". Study: QrStudyTest, parts qr, qr36, qr34, only when named.
+- Translation (1.2): inside the phone, no internet permission. Mozilla's own small models (MPL 2.0), turned into ONNX; Tongue cuts the choice into sentences and guards the numbers (`lost`, `mend`), Translator runs the model, Talk keeps it in memory only while a screen is frozen. A number that changed is said in red under the translation, never quietly.
+- Dates: day before month, as written here. A day without a year is the nearest one to come, and the card says so. 31/2 is no day and gets no calendar button.
+- Numbers with something missing (`flaw`): no call, no contact, no opening; copying stays.
+- Pictures from the gallery: the phone's own picker, so no permission. Several can be picked; each keeps its own turn.
+- Handwriting: a sloping line is laid straight before it is read, several looks vote, a small net of its own (pen.onnx) gives a vote and says whether a hand wrote it. Such a number is always shown beside its picture; it is never copied by the quick copy.
+- His own apps: only those on the phone are shown (`<queries>`); none of them there means the phone's own list at once.

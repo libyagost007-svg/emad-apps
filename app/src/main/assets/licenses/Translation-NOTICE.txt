@@ -1,0 +1,11 @@
+Translation models (m/aren, m/enar)
+Firefox Translations models, Mozilla: Arabic to English and English to Arabic ("base-memory").
+https://github.com/mozilla/firefox-translations-models , https://github.com/mozilla/translations
+Licensed under the Mozilla Public License, Version 2.0: https://mozilla.org/MPL/2.0/
+
+Changed here: converted from the Marian int8 format to ONNX, the numbers of the models themselves unchanged. The converted
+files stay under the MPL 2.0 and stand in source form in this repository, app/src/main/assets/m.
+
+Reader of handwritten digits (m/pen.onnx)
+Trained for this app on invented numbers put together from the digits of the MNIST database
+(Y. LeCun, C. Cortes, C. J. C. Burges; derived from NIST Special Databases 1 and 3) and from open fonts.

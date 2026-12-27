@@ -98,6 +98,9 @@ jobs:
           - { part: ask, cls: AskTest, api: 37.2 }
           - { part: ask34, gpu: swangle_indirect, cls: AskTest, api: 34 }
           - { part: read, gpu: swangle_indirect, cls: ReadTest, api: 36 }
+          - { part: plus, cls: PlusTest, api: 37.2 }
+          - { part: plus36, gpu: swangle_indirect, cls: PlusTest, api: 36 }
+          - { part: plus34, gpu: swangle_indirect, cls: PlusTest, api: 34 }
           - { part: screens, cls: ScreensTest, api: 37.2 }
           - { part: screens36ar, gpu: swangle_indirect, cls: ScreensTest, api: 36, lang: ar-LY }
           - { part: file, cls: smoke, api: 37.2 }
@@ -178,5 +181,5 @@ jobs:
           cp "phone/out/Qabas-$V.apk" . ; KEY=$(cat phone/key-sha256.txt)
           gh release delete "qabas-v$V" -y --cleanup-tag || true
           gh release create "qabas-v$V" "Qabas-$V.apk" battery.json --target qabas --title "قَبَس $V" --latest=false \
-            --notes "تحديد من الشاشة ونسخ النص والأرقام (ly.emad.qabas). بلا إذن إنترنت. بصمة مفتاح التوقيع SHA-256: $KEY. ملف التثبيت: Qabas-$V.apk"
+            --notes "تحديد من الشاشة ونسخ النص والأرقام، وترجمة داخل الهاتف بين العربية والإنجليزية، وقراءة من صور المعرض والأرقام المكتوبة بخط اليد (ly.emad.qabas). بلا إذن إنترنت. بصمة مفتاح التوقيع SHA-256: $KEY. ملف التثبيت: Qabas-$V.apk"
           gh release view "qabas-v$V" --json assets --jq '.assets[]|[.name,.size]|@tsv'

@@ -104,9 +104,9 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
         if (board?.spoken == true) return; nodes = nodes + o; if (blocked && nodes.isEmpty() && board == null && root.childCount == 0) return; board?.say(nodes) }
     private fun say(w: Words) { Go.leave(); focus(true); root.removeAllViews(); root.addView(Notice(context, w, this), FrameLayout.LayoutParams(-1, -1)) }
     private fun clear() { ear++; window.window?.clearFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE); root.removeCallbacks(late); board?.end(); board = null; nodes = emptyList(); blocked = false; root.removeAllViews() }
-    override fun onHide() { shown = false; clear(); Scene.pool.execute { if (!shown) Reader.close() }; super.onHide() }
+    override fun onHide() { shown = false; clear(); Scene.pool.execute { if (!shown) { Reader.close(); Talk.close() } }; super.onHide() }
     override fun onDestroy() { if (live === this) live = null; board?.end(); super.onDestroy() }
-    override fun onBackPressed() = hide()
+    override fun onBackPressed() { if (board?.shut() != true) hide() }
     override fun onCloseSystemDialogs() { if (!empty) hide() }
     override fun onConfigurationChanged(n: android.content.res.Configuration) { super.onConfigurationChanged(n); if (shown && board != null) { val s = context.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds; val p = board!!.scene.shown; if ((s.width() > s.height()) != (p.width > p.height)) hide() } }
     override fun close() = hide()

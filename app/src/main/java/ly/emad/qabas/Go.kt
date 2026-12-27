@@ -126,6 +126,7 @@ class Ask : Activity(), Board.Host {
     override fun onCreate(b: Bundle?) { super.onCreate(b); live = this; Look.init(this); root = FrameLayout(this); root.layoutDirection = View.LAYOUT_DIRECTION_RTL; setContentView(root); window.setDecorFitsSystemWindows(false); window.statusBarColor = 0; window.navigationBarColor = 0; window.isNavigationBarContrastEnforced = false; window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
         if (b != null) { finish(); return }
         if (intent.action == PASTE) { given = true; root.setBackgroundColor(Look.NIGHT); return }
+        if (intent.action == PICK) { given = true; root.setBackgroundColor(Look.NIGHT); root.post { pick() }; return }
         // what an app hands out by itself: the words he marked in it, a text or a paper it shares
         val said = when (intent.action) { Intent.ACTION_PROCESS_TEXT -> intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT); Intent.ACTION_SEND -> if (intent.type?.startsWith("text/") == true) intent.getCharSequenceExtra(Intent.EXTRA_TEXT) else null; else -> null }?.toString()?.trim()
         if (intent.action != Intent.ACTION_SEND && intent.action != Intent.ACTION_PROCESS_TEXT) Unit else { given = true; root.setBackgroundColor(Look.NIGHT) }
@@ -133,7 +134,7 @@ class Ask : Activity(), Board.Host {
         if (intent.action == Intent.ACTION_PROCESS_TEXT || intent.action == Intent.ACTION_SEND && intent.type?.startsWith("text/") == true) { sorry("لا يوجد نص هنا"); return }
         if (intent.action == Intent.ACTION_SEND && intent.type == "application/pdf") { paper(@Suppress("DEPRECATION") (intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri)); return }
         val u = if (intent.action == Intent.ACTION_SEND) @Suppress("DEPRECATION") (intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri) else null
-        if (intent.action == Intent.ACTION_SEND) { root.setBackgroundColor(Look.NIGHT); if (u == null) note(Words.LATE) else picture(u); return }
+        if (intent.action == Intent.ACTION_SEND) { root.setBackgroundColor(Look.NIGHT); if (u == null) note(Words.LATE) else pictures(listOf(u)); return }
         // while the screen is still being split, Android 14 starts its own question anew and takes that for a no: it is asked when the halves stand still
         root.postDelayed({ question() }, if (isInMultiWindowMode) 1100 else 30)
     }
@@ -141,8 +142,22 @@ class Ask : Activity(), Board.Host {
     /** What he copied in the app himself, words or a picture of its code. Android lets only the page in front look at it. */
     private var pasted = false
     override fun onWindowFocusChanged(y: Boolean) { super.onWindowFocusChanged(y); if (!y || pasted || intent.action != PASTE) return; pasted = true; val i = runCatching { getSystemService(android.content.ClipboardManager::class.java).primaryClip?.getItemAt(0) }.getOrNull(); val u = i?.uri; val s = i?.text?.toString()?.trim()
-        if (u != null) picture(u) else if (!s.isNullOrEmpty()) words(s) else sorry("لم تنسخ شيئًا بعد") }
-    private fun picture(u: Uri) { Scene.pool.execute { val p = runCatching { ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, u)) { d, i, _ -> d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE; val m = maxOf(i.size.width, i.size.height); if (m > 3200) d.setTargetSize(maxOf(1, i.size.width * 3200 / m), maxOf(1, i.size.height * 3200 / m)) } }.getOrNull(); runOnUiThread { if (!isDestroyed) { if (p == null) { android.widget.Toast.makeText(this, "تعذّر فتح الصورة", android.widget.Toast.LENGTH_LONG).show(); finish() } else show(p, false) } } } }
+        if (u != null) pictures(listOf(u)) else if (!s.isNullOrEmpty()) words(s) else sorry("لم تنسخ شيئًا بعد") }
+    /** One picture or several, from the gallery or handed over: each is turned the way he left it. */
+    private var shots: List<Uri> = emptyList(); private var angles = IntArray(0)
+    private fun pictures(l: List<Uri>) { shots = l; angles = IntArray(l.size); count = l.size; turn = { n -> picture(n) }; page(0) }
+    private fun picture(n: Int) { val u = shots[n]; val a = angles[n]; Scene.pool.execute { val p = runCatching { ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, u)) { d, i, _ -> d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE; val m = maxOf(i.size.width, i.size.height); if (m > 3200) d.setTargetSize(maxOf(1, i.size.width * 3200 / m), maxOf(1, i.size.height * 3200 / m)) }.let { if (a == 0) it else Bitmap.createBitmap(it, 0, 0, it.width, it.height, android.graphics.Matrix().apply { postRotate(a.toFloat()) }, true) } }.getOrNull()
+        runOnUiThread { if (!isDestroyed && at == n && shots.getOrNull(n) == u && angles[n] == a) { if (p != null) { good = n; show(p, false) } else if (board != null && good in shots.indices && good != n) { say("تعذّر فتح الصورة"); at = good } else if (intent.action == PICK) { say("تعذّر فتح الصورة"); board?.end(); board = null; root.removeAllViews(); root.addView(tools(), low()) } else sorry("تعذّر فتح الصورة") } } } }
+    private var good = -1; private fun say(s: String) = android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_LONG).show()
+    /** The phone's own gallery page: it hands over only what he picks there, so no permission is needed. */
+    fun pick() { val many = Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); val own = if (Build.VERSION.SDK_INT >= 33) Intent(android.provider.MediaStore.ACTION_PICK_IMAGES).setType("image/*").putExtra(android.provider.MediaStore.EXTRA_PICK_IMAGES_MAX, minOf(10, android.provider.MediaStore.getPickImagesMaxLimit())) else many
+        for (i in listOf(own, many)) if (runCatching { @Suppress("DEPRECATION") startActivityForResult(i, 2) }.isSuccess) return; sorry("لا يوجد تطبيق لاختيار الصور") }
+    private fun picked(d: Intent?) { val l = d?.clipData?.let { k -> (0 until k.itemCount).mapNotNull { k.getItemAt(it).uri } }?.ifEmpty { null } ?: listOfNotNull(d?.data); if (l.isEmpty()) { if (board == null) close() } else { good = -1; pictures(l.take(10)) } }
+    private fun low() = FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply { bottomMargin = (root.rootWindowInsets?.getInsets(android.view.WindowInsets.Type.systemBars())?.bottom ?: 0) + dp(8).toInt() }
+    /** What can be done with the picture itself, at the foot of the screen: another one, a quarter turn, all its text, and the one before and after. */
+    private fun tools(): View { val v = Look.row(this); v.layoutDirection = View.LAYOUT_DIRECTION_RTL; v.background = Look.round(Look.DEEP or (0xFF shl 24), dp(24), Look.HAIR, 2); v.setPadding(dp(6).toInt(), 0, dp(6).toInt(), 0); v.isClickable = true; val w = minOf(dp(78), (resources.displayMetrics.widthPixels - dp(28)) / (if (count > 1) 5 else 3)).toInt()
+        fun key(l: String, res: Int, y: Boolean, go: () -> Unit) = v.addView(Look.col(this).apply { gravity = android.view.Gravity.CENTER; contentDescription = l; isClickable = y; isEnabled = y; alpha = if (y) 1f else .4f; if (y) setOnClickListener { go() }; background = Look.press(Look.round(0, dp(20)), dp(20)); addView(Look.icon(this@Ask, res, Look.PEARL), android.widget.LinearLayout.LayoutParams(dp(21).toInt(), dp(21).toInt())); addView(Look.text(this@Ask, l, 12.5f, Look.med, Look.PEARL).one().center().apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }, android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4).toInt() }) }, android.widget.LinearLayout.LayoutParams(w, dp(60).toInt()))
+        if (count > 1) key("السابقة", R.drawable.s_prev, at > 0) { page(at - 1) }; key("صورة أخرى", R.drawable.i_image, true) { pick() }; key("تدوير", R.drawable.s_turn, board != null) { angles[at] = (angles[at] + 90) % 360; page(at) }; key("النص كله", R.drawable.s_all, board != null) { board?.everything() }; if (count > 1) key("التالية", R.drawable.s_next, at < count - 1) { page(at + 1) }; return v }
     private fun sorry(s: String) { android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_LONG).show(); finish() }
     private fun dp(v: Int) = v * resources.displayMetrics.density
     /** Something was handed to it: a page of its own, not a frozen screen. */
@@ -159,12 +174,12 @@ class Ask : Activity(), Board.Host {
         val low = root.rootWindowInsets?.getInsets(android.view.WindowInsets.Type.systemBars())?.bottom ?: 0; root.addView(v, FrameLayout.LayoutParams(-2, -2, android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL).apply { bottomMargin = low + dp(10).toInt() }) }
     private var turned = false; private var again = false
     private fun question() { if (asked || isFinishing) return; asked = true; turned = false; val m = getSystemService(MediaProjectionManager::class.java); try { startActivityForResult(if (Build.VERSION.SDK_INT >= 34) m.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay()) else m.createScreenCaptureIntent(), 1) } catch (e: Exception) { finish() } }
-    @Deprecated("") override fun onActivityResult(q: Int, r: Int, d: Intent?) { if ((r != RESULT_OK || d == null) && turned && !again) { again = true; asked = false; Track.add(applicationContext, "question asked again"); root.postDelayed({ question() }, 700); return }; if (r != RESULT_OK || d == null) { close(); return }; Go.quiet(); Shoot.done = { p -> if (!isDestroyed) { if (p == null) note(Words.LATE) else if (Scene.dark(p)) shut(p, true) else if (Hear.me != null && Scene.nearly(p)) shut(p, false) else half(p).let { show(it, it === p) } } }; startForegroundService(Intent(this, Shoot::class.java).putExtra("d", d)) }
+    @Deprecated("") override fun onActivityResult(q: Int, r: Int, d: Intent?) { if (q == 2) { picked(if (r == RESULT_OK) d else null); return }; if ((r != RESULT_OK || d == null) && turned && !again) { again = true; asked = false; Track.add(applicationContext, "question asked again"); root.postDelayed({ question() }, 700); return }; if (r != RESULT_OK || d == null) { close(); return }; Go.quiet(); Shoot.done = { p -> if (!isDestroyed) { if (p == null) note(Words.LATE) else if (Scene.dark(p)) shut(p, true) else if (Hear.me != null && Scene.nearly(p)) shut(p, false) else half(p).let { show(it, it === p) } } }; startForegroundService(Intent(this, Shoot::class.java).putExtra("d", d)) }
     /** Opened in half a screen on a phone that may not let a page come back: the half is kept, and the other half, with his app in it, is what is frozen here. */
     private fun half(p: Bitmap): Bitmap { val w = windowManager.currentWindowMetrics.bounds; if (!isInMultiWindowMode || w.height() > p.height * .92f && w.width() > p.width * .92f) return p; Track.add(applicationContext, "frozen in half")
         val up = w.top; val low = p.height - w.bottom; val r = if (w.width() > p.width * .92f) { if (up >= low) android.graphics.Rect(0, 0, p.width, up) else android.graphics.Rect(0, w.bottom, p.width, p.height) } else { if (w.left >= p.width - w.right) android.graphics.Rect(0, 0, w.left, p.height) else android.graphics.Rect(w.right, 0, p.width, p.height) }
         return if (r.width() < 100 || r.height() < 100) p else Bitmap.createBitmap(p, r.left, r.top, r.width(), r.height()) }
-    private fun show(p: Bitmap, whole: Boolean, told: Told? = null) { board?.end(); root.removeAllViews(); val v = Board(this, p, this, whole, told); board = v; root.addView(v, FrameLayout.LayoutParams(-1, -1)); if (whole) v.start() else pager() }
+    private fun show(p: Bitmap, whole: Boolean, told: Told? = null) { held(false); board?.end(); root.removeAllViews(); val v = Board(this, p, this, whole, told); board = v; root.addView(v, FrameLayout.LayoutParams(-1, -1)); if (whole) v.start() else if (shots.isNotEmpty()) v.foot(tools()) else pager() }
     /** The app forbids pictures of itself: its words are asked for when he has allowed that. While they are fetched this page lets everything through, so that his app counts as the one on the screen. */
     private fun shut(p: Bitmap, sure: Boolean) { val e = Hear.me; if (e == null) { note(Words.SHUT); return }
         // the phone names no page that another one covers, not even with a page as clear and small as can be: for this moment this page steps behind his app
@@ -181,9 +196,14 @@ class Ask : Activity(), Board.Host {
     private fun note(w: Words) { root.removeAllViews(); root.addView(Notice(this, w, this), FrameLayout.LayoutParams(-1, -1)) }
     override fun onConfigurationChanged(n: android.content.res.Configuration) { super.onConfigurationChanged(n); turned = true; if (board != null && !given) { val p = board!!.scene.shown; if ((root.width > root.height) == (p.width > p.height) && n.orientation == (if (p.width > p.height) 1 else 2)) close() } }
     override fun close() { finish(); @Suppress("DEPRECATION") overridePendingTransition(0, 0) }
-    override fun go(i: Intent): Boolean = try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); if (!given) close(); true } catch (e: Exception) { false }
-    override fun onDestroy() { if (live === this) live = null; board?.end(); Scene.pool.execute { runCatching { book?.close() }; file?.delete(); if (live == null && Sess.live?.shown != true) Reader.close() }; super.onDestroy() }
-    companion object { @Volatile var live: Ask? = null; private set; const val PASTE = "ly.emad.qabas.PASTE" }
+    /** Going back closes the sheet that lies over the board, and only then the page. */
+    private var way: Any? = null
+    override fun held(y: Boolean) { if (Build.VERSION.SDK_INT < 33 || y == (way != null)) return; if (y) way = android.window.OnBackInvokedCallback { board?.shut() }.also { onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, it) } else { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(way as android.window.OnBackInvokedCallback); way = null } }
+    @Deprecated("") override fun onBackPressed() { if (board?.shut() != true) @Suppress("DEPRECATION") super.onBackPressed() }
+    override fun go(i: Intent): Boolean = if (given && i.action == PICK) { pick(); true } else try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); if (!given) close(); true } catch (e: Exception) { false }
+    override fun onDestroy() { if (live === this) live = null; board?.end(); Scene.pool.execute { runCatching { book?.close() }; file?.delete(); if (live == null && Sess.live?.shown != true) { Reader.close(); Talk.close() } }; super.onDestroy() }
+    companion object { @Volatile var live: Ask? = null; private set; const val PASTE = "ly.emad.qabas.PASTE"; const val PICK = "ly.emad.qabas.PICK"
+        fun gallery(c: android.content.Context): Intent = Intent(c, Ask::class.java).setAction(PICK).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK) }
 }
 
 /** Takes one single picture after he agreed, then stops. */

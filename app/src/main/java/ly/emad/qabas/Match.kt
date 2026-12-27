@@ -5,8 +5,12 @@ class Node(val text: String, val l: Float, val t: Float, val r: Float, val b: Fl
 
 /** Puts what was read from the picture beside what the app itself says, and prefers the app's own words when both speak of the same thing. */
 object Match {
-    class Word(var text: String, val x0: Float, val x1: Float, val p: Float, var bad: Set<Int> = emptySet(), var alt: String? = null, var own: Boolean = false)
+    class Word(var text: String, val x0: Float, val x1: Float, val p: Float, var bad: Set<Int> = emptySet(), var alt: String? = null, var own: Boolean = false, val hand: Boolean = false)
     class Fit(val from: Int, val to: Int, val like: Float, val spot: IntArray)
+
+    /** The places of [a] where [b], laid beside it, has something else, or something more just there. */
+    fun apart(a: String, b: String): Set<Int> { if (a == b) return emptySet(); val n = a.length; val m = b.length; if (n == 0) return emptySet(); val d = Array(n + 1) { IntArray(m + 1) }; for (i in 0..n) d[i][0] = i; for (j in 0..m) d[0][j] = j; for (i in 1..n) for (j in 1..m) d[i][j] = minOf(d[i - 1][j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1, d[i - 1][j] + 1, d[i][j - 1] + 1)
+        val o = HashSet<Int>(); var i = n; var j = m; while (i > 0 || j > 0) { if (i > 0 && j > 0 && d[i][j] == d[i - 1][j - 1] + (if (a[i - 1] == b[j - 1]) 0 else 1)) { if (a[i - 1] != b[j - 1]) o += i - 1; i--; j-- } else if (i > 0 && d[i][j] == d[i - 1][j] + 1) { o += i - 1; i-- } else { o += (i - 1).coerceIn(0, n - 1); if (i < n) o += i; j-- } }; return o }
 
     /** ".0910000123" as a line of Arabic means it: "0910000123.", or null when nothing is to be moved. */
     fun tail(s: String, arabic: Boolean): String? { if (s.length < 3 || s[0] !in ".,:") return null; val n = s.substring(1); return if (n.any { it !in '0'..'9' && it !in "+-" } || !arabic && n.count { it in '0'..'9' } < 7) null else n + s[0] }

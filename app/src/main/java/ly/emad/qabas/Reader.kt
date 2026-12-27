@@ -22,7 +22,7 @@ import kotlin.math.sqrt
 
 /** Reads a line of the frozen picture inside the phone. PP-OCRv5 finds the lines, Waraqa reads Arabic, and every number is read again by a second reader, several times. What comes back is only text. */
 object Reader {
-    private enum class Net(val file: String) { LINES("lines"), ARABIC("reader"), LATIN("latin") }
+    private enum class Net(val file: String) { LINES("lines"), ARABIC("reader"), LATIN("latin"), PEN("pen") }
     private val env by lazy { OrtEnvironment.getEnvironment() }
     private val open = HashMap<Net, OrtSession>()
     private var arabic: List<String>? = null
@@ -32,14 +32,16 @@ object Reader {
         OrtSession.SessionOptions().use { o -> o.setIntraOpNumThreads(min(4, max(2, Runtime.getRuntime().availableProcessors() / 2))); o.setCPUArenaAllocator(false); o.setMemoryPatternOptimization(false); env.createSession(b, o) } })
     @Synchronized fun close() { open.values.forEach { it.close() }; open.clear() }
     /** Opens the readers ahead of the first selection. */
-    fun warm(c: Context) { for (n in Net.entries) use(c, n) { } }
+    fun warm(c: Context) { for (n in Net.entries) if (n != Net.PEN) use(c, n) { } }
 
     /** The networks take a plain picture in memory. */
     fun soft(b: Bitmap): Bitmap = if (b.config == Bitmap.Config.ARGB_8888) b else b.copy(Bitmap.Config.ARGB_8888, false)
     private fun shrink(b: Bitmap, w: Int, h: Int): Bitmap { var s = b; while (s.width >= w * 2 && s.height >= h * 2) s = Bitmap.createScaledBitmap(s, s.width / 2, s.height / 2, true); return if (s.width == w && s.height == h) s else Bitmap.createScaledBitmap(s, w, h, true) }
 
+    /** One stretch of a line. A line on a photographed paper may slope: then [slope] says how much, and [cx], [cy], [long], [high] are its box laid along that slope. */
+    class Zone(b: RectF) : RectF(b) { var slope = 0f; var cx = b.centerX(); var cy = b.centerY(); var long = b.width(); var high = b.height(); val leans get() = abs(slope) > .018f && long > high * 2.2f }
     /** Where there is writing: one box for each stretch of a line. */
-    fun zones(c: Context, im: Bitmap): List<RectF> {
+    fun zones(c: Context, im: Bitmap): List<Zone> {
         val r = min(1f, 1472f / max(im.width, im.height)); val w = max(32, (im.width * r / 32).roundToInt() * 32); val h = max(32, (im.height * r / 32).roundToInt() * 32); val n = w * h
         val p = IntArray(n); shrink(im, w, h).getPixels(p, 0, w, 0, 0, w, h); val f = FloatArray(3 * n)
         for (i in 0 until n) { f[i] = ((p[i] and 255) / 255f - .485f) / .229f; f[n + i] = ((p[i] shr 8 and 255) / 255f - .456f) / .224f; f[2 * n + i] = ((p[i] shr 16 and 255) / 255f - .406f) / .225f }
@@ -47,18 +49,29 @@ object Reader {
         return whole(blobs(o, w, h, im.width / w.toFloat(), im.height / h.toFloat())).filter { it.width() >= 6 && it.height() >= 8 }.onEach { it.intersect(0f, 0f, im.width.toFloat(), im.height.toFloat()) }.sortedBy { it.centerY() }
     }
     /** The finder may break one line between two words: pieces that all but touch on the same height are one line again. */
-    internal fun whole(z: List<RectF>): List<RectF> { val o = z.sortedBy { it.left }.map { RectF(it) }.toMutableList(); var i = 0
-        while (i < o.size) { val a = o[i]; val j = o.indices.firstOrNull { it != i && o[it].let { b -> val h = min(a.height(), b.height()); val g = max(a.left, b.left) - min(a.right, b.right); min(a.bottom, b.bottom) - max(a.top, b.top) > h * .62f && max(a.height(), b.height()) < h * 1.7f && g < h * .3f } }
-            if (j == null) i++ else { a.union(o[j]); o.removeAt(j); i = 0 } }
+    internal fun whole(z: List<Zone>): List<Zone> { val o = z.sortedBy { it.left }.toMutableList(); var i = 0
+        fun joins(a: Zone, b: Zone): Boolean { if (a.leans || b.leans) { val w = if (a.long >= b.long) a else b; val n = if (w === a) b else a; val dx = n.cx - w.cx; val off = abs(n.cy - (w.cy + dx * w.slope)); val gap = abs(dx) - (w.long + n.long) / 2; if (off < min(w.high, n.high) * .4f && max(w.high, n.high) < min(w.high, n.high) * 1.8f && gap < min(w.high, n.high) * .9f) return true }
+            val h = min(a.height(), b.height()); val g = max(a.left, b.left) - min(a.right, b.right); return !a.leans && !b.leans && min(a.bottom, b.bottom) - max(a.top, b.top) > h * .62f && max(a.height(), b.height()) < h * 1.7f && g < h * .3f }
+        fun join(a: Zone, b: Zone) { val w = if (a.long >= b.long) a else b; val s = w.slope; val l = min(a.cx - a.long / 2, b.cx - b.long / 2); val r = max(a.cx + a.long / 2, b.cx + b.long / 2); val x = (l + r) / 2; val y = w.cy + (x - w.cx) * s; val h = max(a.high, b.high); a.union(b); if (w.leans) { a.slope = s; a.cx = x; a.cy = y; a.long = r - l; a.high = h } else { a.slope = 0f; a.cx = a.centerX(); a.cy = a.centerY(); a.long = a.width(); a.high = a.height() } }
+        while (i < o.size) { val a = o[i]; val j = o.indices.firstOrNull { it != i && joins(a, o[it]) }
+            if (j == null) i++ else { join(a, o[j]); o.removeAt(j); i = 0 } }
         return o }
-    private fun blobs(o: FloatArray, w: Int, h: Int, kx: Float, ky: Float): List<RectF> {
-        val seen = BooleanArray(o.size); val q = IntArray(o.size); val out = ArrayList<RectF>()
+    private fun blobs(o: FloatArray, w: Int, h: Int, kx: Float, ky: Float): List<Zone> {
+        val seen = BooleanArray(o.size); val q = IntArray(o.size); val out = ArrayList<Zone>()
         for (s in o.indices) { if (seen[s] || o[s] <= .3f) continue; var a = 0; var e = 0; q[e++] = s; seen[s] = true; var sum = 0f; var x0 = w; var x1 = 0; var y0 = h; var y1 = 0
             while (a < e) { val i = q[a++]; val x = i % w; val y = i / w; sum += o[i]; x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y)
                 for (dy in -1..1) for (dx in -1..1) { val X = x + dx; val Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; val j = Y * w + X; if (!seen[j] && o[j] > .3f) { seen[j] = true; q[e++] = j } } }
-            if (e < 10 || sum / e < .5f) continue; val L = x1 - x0 + 1f; val T = y1 - y0 + 1f; val d = L * T * 1.6f / (2 * (L + T)); out += RectF((x0 - d) * kx, (y0 - d) * ky, (x1 + 1 + d) * kx, (y1 + 1 + d) * ky) }
+            if (e < 10 || sum / e < .5f) continue; val L = x1 - x0 + 1f; val T = y1 - y0 + 1f; val d = L * T * 1.6f / (2 * (L + T)); out += Zone(RectF((x0 - d) * kx, (y0 - d) * ky, (x1 + 1 + d) * kx, (y1 + 1 + d) * ky)).also { z -> if (L > T * 1.6f && L > 24) lean(z, q, e, w, kx, ky) } }
         return out
     }
+
+    /** The straight line through the middle of a stretch, and how far its writing reaches to both sides of it. */
+    private fun lean(z: Zone, q: IntArray, n: Int, w: Int, kx: Float, ky: Float) { var mx = 0.0; var my = 0.0; for (i in 0 until n) { mx += q[i] % w; my += q[i] / w }; mx /= n; my /= n; var xx = 0.0; var xy = 0.0; for (i in 0 until n) { val x = q[i] % w - mx; xx += x * x; xy += x * (q[i] / w - my) }; val s = (if (xx > 0) xy / xx else 0.0).toFloat() * ky / kx; if (abs(s) !in .018f..0.36f) return
+        val u = FloatArray(n); val v = FloatArray(n); val a = kotlin.math.atan(s); val co = kotlin.math.cos(a); val si = kotlin.math.sin(a); for (i in 0 until n) { val x = ((q[i] % w - mx) * kx).toFloat(); val y = ((q[i] / w - my) * ky).toFloat(); u[i] = x * co + y * si; v[i] = y * co - x * si }; val u0 = u.min(); val u1 = u.max() + kx; v.sort(); val v0 = v[n / 100]; val v1 = v[n - 1 - n / 100] + ky; val L = u1 - u0; val T = v1 - v0; if (abs(s) * L < T * .22f) return; val d = L * T * 1.6f / (2 * (L + T)); val uc = (u0 + u1) / 2; val vc = (v0 + v1) / 2
+        z.slope = s; z.cx = (mx * kx).toFloat() + uc * co - vc * si; z.cy = (my * ky).toFloat() + uc * si + vc * co; z.long = L + 2 * d; z.high = T + 2 * d }
+    /** A sloping line laid straight, with some paper round it; [turn] a little more or less, [px] and [py] the room beside and above it in parts of its height. */
+    fun straight(im: Bitmap, z: Zone, turn: Float = 0f, px: Float = .25f, py: Float = .12f): Bitmap { val W = z.long + 2 * px * z.high; val H = z.high * (1 + 2 * py); val k = if (H > 128) 128f / H else 1f; val o = Bitmap.createBitmap(max(8, (W * k).roundToInt()), max(8, (H * k).roundToInt()), Bitmap.Config.ARGB_8888); o.eraseColor(im.getPixel(z.cx.toInt().coerceIn(0, im.width - 1), (z.cy - z.high * .45f).toInt().coerceIn(0, im.height - 1)) or (255 shl 24))
+        val m = Matrix(); m.setTranslate(-z.cx, -z.cy); m.postRotate(-Math.toDegrees(kotlin.math.atan(z.slope).toDouble()).toFloat() + turn); m.postScale(k, k); m.postTranslate(o.width / 2f, o.height / 2f); Canvas(o).drawBitmap(im, m, Paint(Paint.FILTER_BITMAP_FLAG)); return o }
 
     /** A piece of the picture with some room around it; beyond the picture its edge colour goes on. */
     private fun cut(im: Bitmap, b: RectF, ax: Float, ay: Float): Bitmap {
@@ -120,8 +133,34 @@ object Reader {
         return weak to alt
     }
 
-    /** One line, its words in reading order, boxes in the picture's pixels. */
-    fun line(c: Context, im: Bitmap, z: RectF): List<Match.Word> {
+    /** One line, its words in reading order, boxes in the picture's pixels. A sloping one is laid straight first. A number written by hand is looked at in its own way. */
+    fun line(c: Context, im: Bitmap, z: RectF): List<Match.Word> { val lean = z as? Zone; if (lean == null || !lean.leans) return plain(c, im, z).let { l -> pen(c, im, lean ?: Zone(z), l) ?: l }
+        val f = straight(im, lean); val kx = (lean.long + .5f * lean.high) / f.width; val a = lean.high * .25f / kx; val e = lean.high * .12f / kx; val l = plain(c, f, RectF(a, e, f.width - a, f.height - e)); val x0 = lean.cx - (lean.long / 2 + lean.high * .25f)
+        val o = l.map { Match.Word(it.text, x0 + it.x0 * kx, x0 + it.x1 * kx, it.p, it.bad, it.alt, it.own) }; return pen(c, im, lean, o) ?: o }
+
+    // ---- numbers written by hand
+    private fun digit(ch: Char): Char? = when (ch) { in '0'..'9' -> ch; 'O', 'o', 'Q', 'D' -> '0'; 'I', 'l', '|', '/', 'i', '!' -> '1'; 'S', 's' -> '5'; 'Z', 'z' -> '2'; 'B' -> '8'; 'b' -> '6'; 'q', 'g' -> '9'; else -> null }
+    private class Look(val g: List<Glyph>) { val s = str(g) }
+    /** A third reader that has learnt nothing but handwritten and printed digits. Gives its digits, and how sure it is that a hand wrote them. */
+    private fun third(c: Context, b: Bitmap): Pair<Look, Float> { val W = max(16, (b.width * 48f / b.height).roundToInt()); val P = (W + 7) / 8 * 8; val p = IntArray(W * 48); shrink(b, W, 48).getPixels(p, 0, W, 0, 0, W, 48); val g = IntArray(p.size) { ((p[it] shr 16 and 255) * 77 + (p[it] shr 8 and 255) * 150 + (p[it] and 255) * 29) shr 8 }
+        val h = IntArray(256); for (v in g) h[v]++; fun at(q: Float): Int { var k = (g.size * q).toInt(); for (i in 0..255) { k -= h[i]; if (k < 0) return i }; return 255 }; val lo = at(.02f); val hi = at(.98f); val mid = (lo + hi) / 2f; val span = max(hi - lo, 10).toFloat(); val f = FloatArray(P * 48); for (y in 0 until 48) for (x in 0 until P) f[y * P + x] = ((g[y * W + min(x, W - 1)] - mid) / span).coerceIn(-1.5f, 1.5f)
+        return use(c, Net.PEN) { s -> OnnxTensor.createTensor(env, FloatBuffer.wrap(f), longArrayOf(1, 1, 48, P.toLong())).use { t -> s.run(mapOf("image" to t)).use { r -> val o = r[0] as OnnxTensor; Look(pick(o.floatBuffer, o.info.shape[1].toInt(), 11, TEN, true)) to (r[1] as OnnxTensor).floatBuffer.get(0) } } } }
+    private val TEN = listOf("0", "1", "2", "3", "4", "5", "6", "7", "8", "9")
+    /** Only where the line may be a handwritten number: the readers hesitated over it, or it holds digits. */
+    private fun pen(c: Context, im: Bitmap, z: Zone, read: List<Match.Word>): List<Match.Word>? {
+        val shaky = read.isEmpty() || read.sumOf { (it.p * it.text.length).toDouble() } / read.sumOf { it.text.length } < .93; val num = read.sumOf { Order.digits(it.text).length }; if (!shaky && num < 5 || z.long < z.high * 1.6f) return null
+        val first = straight(im, z, 0f, .1f, 0f); val a = latin(c, first).filter { it.c != ' ' }; val d = a.count { digit(it.c) != null }; if (d < 4 || d < a.size * .8f || a.count { it.c in '0'..'9' } < d * .6f) return null
+        val (own, hand) = third(c, first); if (hand < 0f || own.g.size < 4) return null
+        val looks = ArrayList<Look>(); fun add(g: List<Glyph>) { looks += Look(g.mapNotNull { x -> digit(x.c)?.let { Glyph(it, x.x, if (it == x.c) x.p else min(x.p, .7f)) } }) }; add(a); looks += own
+        for ((t, x, y, s) in ANGLES) { val b = straight(im, z, t, x, y); add(latin(c, b, s)); looks += third(c, b).first }
+        // the number that most looks agree on; whatever any of them saw otherwise is marked
+        val best = looks.groupBy { it.s }.maxWith(compareBy({ it.value.size }, { it.value.maxOf { l -> l.g.sumOf { q -> q.p.toDouble() } / max(1, l.g.size) } })).value; val top = best[0].s; if (top.length < 4) return null
+        val n = IntArray(top.length); val bad = HashSet<Int>(); for (l in looks) for (i in Match.apart(top, l.s)) n[i]++; for (i in n.indices) if (n[i] >= max(2, looks.size / 7) || best.maxOf { it.g[i].p } < .75f) bad += i
+        val x0 = z.cx - z.long / 2; val x1 = z.cx + z.long / 2; return listOf(Match.Word(top, x0, x1, best[0].g.minOf { it.p }, bad, looks.firstOrNull { it.s != top }?.s, false, true)) }
+    private class Turn(val t: Float, val x: Float, val y: Float, val s: Float) { operator fun component1() = t; operator fun component2() = x; operator fun component3() = y; operator fun component4() = s }
+    private val ANGLES = listOf(Turn(0f, .14f, -.08f, 1f), Turn(0f, .2f, .08f, 1f), Turn(1.5f, .14f, 0f, 1.1f), Turn(-1.5f, .14f, 0f, 1.1f), Turn(0f, .14f, -.03f, 1.18f), Turn(0f, .14f, 0f, .9f))
+
+    private fun plain(c: Context, im: Bitmap, z: RectF): List<Match.Word> {
         val ax = z.height() * .22f; val ay = z.height() * .06f; val strip = cut(im, z, ax, ay); val W = z.width() + 2 * ax; val x0 = z.left - ax; fun X(u: Float) = x0 + u * W
         val seen = arabic(c, strip); val out = ArrayList<Match.Word>(); val letters = seen.count { Order.rtl(it.c) }; val eastern = seen.count { old(it.c.toString()) }; val western = seen.count { ascii(it.c.toString()) }
         // a stray old digit is a Latin letter badly seen: LY looks like ١٧. Only a line made mostly of them is such a line
@@ -140,7 +179,7 @@ object Reader {
         return ordered(c, im, z, out)
     }
     /** In Arabic writing the stop that ends a number stands on its left. Read from left to right it came first: it goes back to the end, and the place of the word is the number alone. [arabic]: letters on the line say so; without them only a number as long as a phone's is sure. */
-    private fun tail(w: Match.Word, arabic: Boolean): Match.Word { val s = Match.tail(w.text, arabic) ?: return w; val n = s.length - 1; val d = (w.x1 - w.x0) * .45f / (n + .45f); return Match.Word(s, w.x0 + d, w.x1, w.p, w.bad.map { if (it == 0) n else it - 1 }.toSet(), w.alt?.let { Match.tail(it, true) ?: it }) }
+    private fun tail(w: Match.Word, arabic: Boolean): Match.Word { val s = Match.tail(w.text, arabic) ?: return w; val n = s.length - 1; val d = (w.x1 - w.x0) * .45f / (n + .45f); return Match.Word(s, w.x0 + d, w.x1, w.p, w.bad.map { if (it == 0) n else it - 1 }.toSet(), w.alt?.let { Match.tail(it, true) ?: it }, w.own, w.hand) }
     /** Inside an Arabic line: Latin words with the numbers after them run from left to right, and one number that was cut in two is one again. */
     private fun ordered(c: Context, im: Bitmap, z: RectF, w: List<Match.Word>): List<Match.Word> {
         val o = ArrayList<Match.Word>(); var i = 0; fun plain(x: Match.Word) = ascii(x.text) && x.text.none { Order.rtl(it) || old(it.toString()) }
