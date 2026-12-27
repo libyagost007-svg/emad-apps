@@ -416,8 +416,8 @@ public final class SugBar extends View {
             float beat = keepDoneAt > 0 ? Math.max(0, 1f - (android.os.SystemClock.uptimeMillis() - keepDoneAt) / (float) KEEP_DONE_MS) : 1f;
             stroke.setStyle(Paint.Style.STROKE);
             for (int g = 3; g >= 1; g--) {
-                stroke.setStrokeWidth(look.dp(1.6f * g));
-                stroke.setColor((Math.round(70 * beat / g) << 24) | look.accent & 0xFFFFFF);
+                stroke.setStrokeWidth(look.dp(2.2f * g));
+                stroke.setColor((Math.round(120 * beat / g) << 24) | look.accent & 0xFFFFFF);
                 c.drawRoundRect(t2, rad, rad, stroke);
             }
         }

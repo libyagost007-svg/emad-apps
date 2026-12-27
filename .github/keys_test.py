@@ -139,9 +139,12 @@ def typein(hint, text):
 
 def record(name, seconds, act):
     p = subprocess.Popen(["adb", "shell", "screenrecord --time-limit %d --bit-rate 12000000 /sdcard/%s.mp4" % (seconds, name)])
-    time.sleep(1.6)
+    time.sleep(3)
     act()
+    time.sleep(2.2)
+    sh("pkill -2 screenrecord")
     p.wait()
+    time.sleep(0.8)
     ui.run(["pull", "/sdcard/%s.mp4" % name, "%s/shots/%s.mp4" % (OUT, name)])
 
 
@@ -225,7 +228,7 @@ def main():
     c = wait(lambda: chips("phone"), 8)
     check("الرقمان في الشريط والثابت أولًا", [n for n, _, _ in c or []] == [N1, N2], kb.state().raw)
     shot("a1-phone")
-    record("type-phone", 5, lambda: pick(N1))
+    record("type-phone", 15, lambda: pick(N1))
     check("الرقم كامل في الخانة", got(1) == N1, trail(1))
     t = trail(1)
     check("انكتب رقمًا رقمًا", len(t) >= 8 and all(a.startswith(b) for a, b in zip(t[1:], t)), t)
@@ -236,7 +239,7 @@ def main():
     c = wait(lambda: chips("pass"), 8)
     check("كلمة المرور باسمها فقط", [n for n, _, _ in c or []] == ["Hesabi"] and not chips("phone"), kb.state().raw)
     shot("a2-pass")
-    record("type-pass", 5, lambda: pick("Hesabi"))
+    record("type-pass", 15, lambda: pick("Hesabi"))
     check("كلمة المرور كاملة في الخانة", got(2) == P, trail(2))
     t = trail(2)
     check("لا حرف واحد وحده يظهر في الخانة", len(t) >= 4 and all(len(a) - len(b) != 1 for a, b in zip(t, [""] + t)), t)
@@ -322,7 +325,7 @@ def main():
         ok = check("Flutter%s: الأرقام" % route, bool(wait(lambda: chips("phone"), 6)), kb.state().raw)
         if route == "/off":
             shot("b1-flutter-phone")
-            record("flutter-phone", 5, lambda: pick(N1))
+            record("flutter-phone", 15, lambda: pick(N1))
         else:
             pick(N1)
         if ok:
@@ -331,7 +334,7 @@ def main():
         check("Flutter%s: كلمة المرور" % route, bool(wait(lambda: chips("pass"), 6)), kb.state().raw)
         if route == "/off":
             shot("b2-flutter-pass")
-            record("flutter-pass", 5, lambda: pick("Hesabi"))
+            record("flutter-pass", 15, lambda: pick("Hesabi"))
         else:
             pick("Hesabi")
         check("Flutter%s: كلمة المرور كاملة" % route, wait(lambda: got(2) == P, 5), trail(2))
