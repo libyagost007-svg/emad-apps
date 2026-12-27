@@ -93,6 +93,12 @@ public class EditActivity extends Activity {
         a.addView(Look.dark(this, "إلغاء", Ui.GOLD1, x -> finish()), cl);
         col.addView(a, Look.lp(this, 10));
         setContentView(root);
+        // تصحّح ما كتبته: تختفي رسالة الخطأ
+        value.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence c, int x, int y, int z) { }
+            @Override public void onTextChanged(CharSequence c, int x, int y, int z) { }
+            @Override public void afterTextChanged(Editable e) { err.setVisibility(View.GONE); }
+        });
         value.requestFocus();
         if (!phone && !Vault.locked(this)) needLock();
     }
@@ -183,7 +189,7 @@ public class EditActivity extends Activity {
         String n = name.getText().toString().trim(), x = value.getText().toString(), id;
         if (v.broken) { fail("تعذّر فتح ملف المحفوظات. ابدأ من جديد من شاشة «المحفوظات»."); return; }
         if (phone) {
-            if (!Fields.validPhone(x)) { fail("اكتب رقم هاتف صحيحًا، مثل 09XXXXXXXX."); return; }
+            if (!Fields.validPhone(x)) { fail("اكتب رقم هاتف صحيحًا، مثل \u206609XXXXXXXX\u2069."); return; }
             Vault.Phone dup = v.phoneOf(x);
             if (dup != null && dup != p) { fail("هذا الرقم محفوظ من قبل."); return; }
             boolean fresh = p == null;

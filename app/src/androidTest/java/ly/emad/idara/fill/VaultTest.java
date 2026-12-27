@@ -13,7 +13,6 @@ import android.view.accessibility.AccessibilityNodeInfo;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import org.junit.After;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.FixMethodOrder;
@@ -36,13 +35,6 @@ public class VaultTest {
 
     @BeforeClass public static void up() { FillTest.up(); }
     @Before public void fresh() { new FillTest().fresh(); }
-    @After public void out() {
-        shell("am force-stop " + BANK);
-        shell("wm size reset"); shell("wm density reset"); shell("settings put system font_scale 1.0");
-        shell("input keyevent KEYCODE_HOME");
-        SystemClock.sleep(600);
-    }
-
     static void vault() {
         ctx.startActivity(new Intent(ctx, VaultActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         assertTrue(dump(), see("المحفوظات", 9000));
@@ -51,8 +43,9 @@ public class VaultTest {
     static void hideKeys() { shell("input keyevent KEYCODE_ESCAPE"); SystemClock.sleep(500); }
     /** كتابة بلا لوحة مفاتيح (العربي لا يمر من input text). */
     static void type(String desc, String v) {
-        AccessibilityNodeInfo n = null;
-        for (AccessibilityNodeInfo x : all(ME)) if (x.isEditable() && desc.equals(String.valueOf(x.getContentDescription()))) n = x;
+        AccessibilityNodeInfo[] f = {null};
+        until(() -> { for (AccessibilityNodeInfo x : all(ME)) if (x.isEditable() && desc.equals(String.valueOf(x.getContentDescription()))) f[0] = x; return f[0] != null; }, 8000);
+        AccessibilityNodeInfo n = f[0];
         assertNotNull(desc + dump(), n);
         android.os.Bundle b = new android.os.Bundle();
         b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, v);
@@ -62,7 +55,7 @@ public class VaultTest {
 
     @Test(timeout = 150000) public void a01_firstOpenAndTurnOn() {
         shell("settings put secure autofill_service null");
-        SystemClock.sleep(500);
+        assertTrue(until(() -> !ctx.getSystemService(android.view.autofill.AutofillManager.class).hasEnabledAutofillServices(), 8000));
         vault();
         assertNotNull(dump(), text("التعبئة في الحقول متوقفة"));
         shot("v01-off");
@@ -232,8 +225,7 @@ public class VaultTest {
         SystemClock.sleep(900);
         assertTrue("لم يُربط", Vault.get(ctx).secrets.get(0).links.isEmpty());
         assertEquals("", got(2));
-        tapField(BANK, 0);
-        SystemClock.sleep(500);
+        bank("std");
         tapField(BANK, 1);
         tapText("اختر كلمة مرور");
         tapText("حساب قديم");

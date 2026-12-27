@@ -97,12 +97,12 @@ final class Look {
     static EditText input(Context c, String hint, int type) {
         EditText e = new EditText(c);
         e.setHint(hint);
+        e.setSingleLine(true);        // قبل النوع: بعده يلغي النقاط ويكشف كلمة المرور
         e.setInputType(type);
         e.setTextColor(Ui.TEXT);
         e.setHintTextColor(0xFF6E7A95);
         e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         e.setTypeface(Ui.med);
-        e.setSingleLine(true);
         e.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING | EditorInfo.IME_ACTION_DONE);
         e.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         e.setSaveEnabled(false);

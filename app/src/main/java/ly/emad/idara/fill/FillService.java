@@ -53,7 +53,7 @@ public class FillService extends AutofillService {
             Page p = new Page(last.getStructure());
             boolean manual = (r.getFlags() & FillRequest.FLAG_MANUAL_REQUEST) != 0;
             StringBuilder t = new StringBuilder(p.pkg).append(manual ? " manual" : "").append(r.getInlineSuggestionsRequest() != null ? " inline" : "");
-            for (Page.Field f : p.fields) t.append(' ').append(f.id.equals(last.getFocusedId()) ? "*" : "").append(f.kind);
+            for (Page.Field f : p.fields) t.append(' ').append(f.id.equals(last.getFocusedId()) ? "*" : "").append(f.kind).append(f.domain.isEmpty() ? "" : "@" + f.domain);
             trace = t.toString();
             calls++;
             if (!quiet(this, p.pkg)) out = build(p, last.getFocusedId(), manual);
@@ -90,8 +90,10 @@ public class FillService extends AutofillService {
             b.addDataset(new Dataset.Builder(row).setValue(f.id, AutofillValue.forText(value), java.util.regex.Pattern.compile(Fields.stays(value))).build());
             n++;
         }
+        // دعوة الحفظ في صفحات الدخول فقط، حتى لا نزعجك في كل خانة هاتف
+        if (n == 0 && !f.f.withPassword) return 0;
         if (n == 0) b.addDataset(door(f, p, "احفظ رقم هاتفك", "ليظهر هنا في كل مرة", R.drawable.fill_add, GateActivity.ADD_PHONE));
-        return n + 1;
+        return Math.max(1, n);
     }
 
     private int passwords(FillResponse.Builder b, Vault v, Page p, Page.Field f) {

@@ -19,7 +19,6 @@ import android.view.accessibility.AccessibilityWindowInfo;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
-import org.junit.After;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.FixMethodOrder;
@@ -50,6 +49,12 @@ public class FillTest {
     static org.junit.rules.TestWatcher watch() { return new org.junit.rules.TestWatcher() {
         @Override protected void starting(org.junit.runner.Description d) { Log.i("FillLab", "== " + d.getMethodName()); }
         @Override protected void failed(Throwable e, org.junit.runner.Description d) { shot("fail-" + d.getMethodName()); }
+        @Override protected void finished(org.junit.runner.Description d) {
+            shell("am force-stop " + BANK);
+            shell("wm size reset"); shell("wm density reset"); shell("settings put system font_scale 1.0");
+            shell("input keyevent KEYCODE_HOME");
+            SystemClock.sleep(600);
+        }
     }; }
     @org.junit.Rule public org.junit.rules.TestWatcher w = watch();
 
@@ -78,12 +83,6 @@ public class FillTest {
         FillService.trace = "";
     }
 
-    @After public void out() {
-        shell("am force-stop " + BANK);
-        shell("input keyevent KEYCODE_HOME");
-        SystemClock.sleep(500);
-    }
-
     // ===== أدوات =====
     static String shell(String cmd) {
         try (ParcelFileDescriptor f = ui.executeShellCommand(cmd); FileInputStream in = new FileInputStream(f.getFileDescriptor())) {
@@ -99,7 +98,12 @@ public class FillTest {
     }
     static boolean until(java.util.function.BooleanSupplier ok, long ms) {
         long end = SystemClock.uptimeMillis() + ms;
-        while (SystemClock.uptimeMillis() < end) { if (ok.getAsBoolean()) return true; SystemClock.sleep(150); }
+        while (SystemClock.uptimeMillis() < end) {
+            if (ok.getAsBoolean()) return true;
+            SystemClock.sleep(200);
+            // نوافذ النظام الجديدة (قائمة التعبئة) تتأخر أحيانًا في ذاكرة أداة الاختبار مع أنها على الشاشة: نفرغها
+            try { ui.setServiceInfo(ui.getServiceInfo()); } catch (RuntimeException ignored) { }
+        }
         return ok.getAsBoolean();
     }
     static void note(String s) {
@@ -141,6 +145,14 @@ public class FillTest {
         assertTrue("لا توجد خانة " + i + dump(), until(() -> fields(pkg).size() > i, 12000));
         SystemClock.sleep(400);
         tap(fields(pkg).get(i));
+    }
+    /** يكتب كما تكتب لوحة المفاتيح؛ والمحاكي البطيء يضيّع ضغطات أحيانًا، فيكمّلها. */
+    static void typeInto(int i, String v) {
+        shell("input text " + v);
+        if (until(() -> got(i + 1).equals(v), 5000)) return;
+        Bundle b = new Bundle(); b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, v);
+        fields(BANK).get(i).performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b);
+        assertTrue("كتابة " + got(i + 1), until(() -> got(i + 1).equals(v), 5000));
     }
     static String dump() {
         StringBuilder b = new StringBuilder(" | trace=" + FillService.trace + " | ");
@@ -336,6 +348,7 @@ public class FillTest {
         tapField(BANK, 0);
         assertTrue(dump(), see(N1, 9000));
         note("web " + FillService.trace);
+        assertTrue("الموقع معروف " + FillService.trace, FillService.trace.contains("@login.bank.example"));
         shot("b04-web");
         tap(text(N1));
         SystemClock.sleep(1200);
@@ -380,32 +393,43 @@ public class FillTest {
     }
 
     // ===== Flutter وCompose (تطبيقات حقيقية بأدواتها) =====
+    /** يضغط الخانة، ولو لم يعرّف التطبيق خاناته لأدوات الوصول فبمكانها على الشاشة. */
+    private static void spot(String pkg, int i) {
+        List<AccessibilityNodeInfo> l = fields(pkg);
+        if (l.size() > i) { tap(l.get(i)); return; }
+        float d = ctx.getResources().getDisplayMetrics().density;
+        shell("input tap " + Math.round(200 * d) + " " + Math.round((i == 0 ? 190 : 266) * d));
+        SystemClock.sleep(350);
+    }
     private void toolkit(String pkg, String extra, String tag) {
         if (shell("pm path " + pkg).isEmpty()) { note(tag + " not installed"); return; }
         phone(N1, "", true);
         secret("حسابي", P1, pkg);
         String r1, r2;
         app(pkg, extra);
-        SystemClock.sleep(3500);
+        until(() -> fields(pkg).size() > 1, pkg.contains("flutter") ? 45000 : 12000);
+        SystemClock.sleep(1500);
+        shot(tag + "-0");
         int before = FillService.calls;
-        tapField(pkg, 0);
+        spot(pkg, 0);
         boolean s1 = see(N1, 6000), door = text("اختر رقمًا أو كلمة مرور") != null;
         r1 = "phone " + s1 + (door ? " door" : "") + " [" + FillService.trace + "] calls " + (FillService.calls - before);
         shot(tag + "-1");
         if (s1) { tap(text(N1)); SystemClock.sleep(1500); r1 += " filled " + got(1).equals(N1); }
         shell("input keyevent KEYCODE_ESCAPE");
-        tapField(pkg, 1);
+        SystemClock.sleep(900);
+        spot(pkg, 1);
         boolean s2 = see("حسابي", 6000);
         r2 = "password " + s2 + (text("اختر رقمًا أو كلمة مرور") != null ? " door" : "") + " [" + FillService.trace + "]";
         shot(tag + "-2");
         if (s2) { tap(text("حسابي")); unlock(); r2 += " filled " + until(() -> got(2).equals(P1), 5000); }
         note(tag + ": " + r1 + " | " + r2);
     }
-    @Test(timeout = 150000) public void c01_flutterPlain() { toolkit("ly.emad.testflutter", "--es route /plain", "flutter-plain"); }
-    @Test(timeout = 150000) public void c02_flutterOff() { toolkit("ly.emad.testflutter", "--es route /off", "flutter-off"); }
-    @Test(timeout = 150000) public void c03_flutterHints() { toolkit("ly.emad.testflutter", "--es route /hints", "flutter-hints"); }
-    @Test(timeout = 150000) public void c04_composeOld() { toolkit("ly.emad.testcompose.old", "", "compose-1.7"); }
-    @Test(timeout = 150000) public void c05_composeNew() { toolkit("ly.emad.testcompose", "", "compose-1.8"); }
+    @Test(timeout = 200000) public void c01_flutterPlain() { toolkit("ly.emad.testflutter", "--es route /plain", "flutter-plain"); }
+    @Test(timeout = 200000) public void c02_flutterOff() { toolkit("ly.emad.testflutter", "--es route /off", "flutter-off"); }
+    @Test(timeout = 200000) public void c03_flutterHints() { toolkit("ly.emad.testflutter", "--es route /hints", "flutter-hints"); }
+    @Test(timeout = 200000) public void c04_composeOld() { toolkit("ly.emad.testcompose.old", "", "compose-1.7"); }
+    @Test(timeout = 200000) public void c05_composeNew() { toolkit("ly.emad.testcompose", "", "compose-1.8"); }
 
     // ===== مِداد: القائمة تبقى عند الخانة ولو كانت لوحة المفاتيح تعرض التعبئة في شريطها =====
     @Test(timeout = 150000) public void d01_withMidad() {
@@ -458,12 +482,10 @@ public class FillTest {
         bank("std");
         tapField(BANK, 0);
         SystemClock.sleep(1200);
-        shell("input text " + N2);
-        assertTrue(got(1), until(() -> got(1).equals(N2), 8000));
+        typeInto(0, N2);
         tapField(BANK, 1);
         SystemClock.sleep(1200);
-        shell("input text Mithal2026");
-        assertTrue(until(() -> got(2).equals("Mithal2026"), 8000));
+        typeInto(1, "Mithal2026");
         shell("input keyevent KEYCODE_ESCAPE");
         SystemClock.sleep(500);
         tapText("تسجيل الدخول");

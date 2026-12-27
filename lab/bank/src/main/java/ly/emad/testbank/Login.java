@@ -52,6 +52,9 @@ public class Login extends Activity {
         col.setPadding(dp(24), dp(20), dp(24), 0);
         root.addView(col, new LinearLayout.LayoutParams(-1, -1));
         setContentView(root);
+        // لا خانة مضغوطة عند الفتح (مثل تطبيقات Flutter): القائمة تظهر من ضغطتك أنت
+        root.setFocusableInTouchMode(true);
+        if (!m.equals("focused")) root.requestFocus();
         if (m.equals("web")) {
             WebView w = new WebView(this);
             col.setPadding(0, 0, 0, 0);
