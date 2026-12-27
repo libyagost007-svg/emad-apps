@@ -48,7 +48,7 @@ public class PlusTest {
         lines("31/2/2027"); freeze(); stroke("l0"); assertNull("no such day", any("إضافة إلى التقويم")); }
     @Test public void g_missingDigits() { lines("091000012", "LY38 0210 0100 0000 1234 56", "https://example.com/pay…", "LY38 0210 0100 0000 1234 5678 9"); freeze();
         stroke("l0"); shot("flaw-phone"); fits("flaw-phone"); assertNull("no call", any("اتصال")); assertNull(any("حفظ جهة")); assertNotNull(any("نسخ")); log("flaw: " + ui(() -> board0().getFlaw()));
-        stroke("l1"); shot("flaw-iban"); fits("flaw-iban"); assertNull(any("نسخ منسّق")); assertNull(any("رقم آيبان صحيح"));
+        stroke("l1"); shot("flaw-iban"); fits("flaw-iban"); assertNull(any("نسخ منسّق")); assertNull(any("رقم آيبان صحيح")); assertNotNull("said what is missing", any("رقم آيبان غير مكتمل"));
         stroke("l2"); shot("flaw-link"); fits("flaw-link"); assertNull("not opened", any("فتح الرابط"));
         stroke("l3"); shot("iban"); fits("iban"); assertNotNull(any("رقم آيبان صحيح")); press("نسخ منسّق"); closed(); assertEquals("LY38 0210 0100 0000 1234 5678 9", clip()); }
 
