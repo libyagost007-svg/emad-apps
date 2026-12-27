@@ -4,5 +4,7 @@
         <activity android:name="ly.emad.qabas.other.Other" android:exported="true" android:launchMode="singleTop" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode" android:process=":other">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
+        <activity android:name="ly.emad.qabas.other.Shield" android:exported="true" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:process=":other"/>
+        <provider android:name="ly.emad.qabas.other.Shield$Papers" android:authorities="ly.emad.qabas.test.papers" android:exported="false" android:grantUriPermissions="true" android:process=":other"/>
     </application>
 </manifest>

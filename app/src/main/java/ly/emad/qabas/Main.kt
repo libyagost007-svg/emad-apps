@@ -27,6 +27,7 @@ class Main : Activity() {
     private var came = 0L
     override fun onResume() { super.onResume(); came = android.os.SystemClock.uptimeMillis(); draw(); Keep.wake(this); root.postDelayed({ again() }, SOON + 50) }
     /** The assistant has just started, or has had its time and did not. */
+    fun redraw() { if (!isDestroyed && ::root.isInitialized) draw() }
     fun again() { if (!isDestroyed && ::root.isInitialized && state() != drawn) draw() }
     private var drawn: State? = null
     override fun onDestroy() { if (live === this) live = null; super.onDestroy() }
@@ -48,6 +49,7 @@ class Main : Activity() {
         if (n < 1) {title("الخيارات"); root.addView(Look.col(this).apply { background = Look.round(Look.CARD, dp(22f), Look.HAIR, dp(1)); setPadding(dp(16), dp(4), dp(12), dp(4))
             addView(switch("النسخ الفوري", "ينسخ ما تمرّر عليه ويغلق وحده، إلا إذا شكّ في رقم.", P.quick(this@Main)) { P.quick(this@Main, it) }); addView(line())
             addView(switch("الاتصال المباشر", "زر «اتصال» يبدأ المكالمة دون فتح لوحة الأرقام.", P.direct(this@Main)) { y -> if (y && checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(Manifest.permission.CALL_PHONE), 5) else P.direct(this@Main, y); }); addView(line())
+            addView(switch("نص الشاشات المحميّة", if (Hear.chosen(this@Main)) "يقرأ ما يتيحه التطبيق من نصّ شاشته." else "متوقّف. اضغط لتعرف ما يعنيه قبل تفعيله.", Hear.chosen(this@Main)) { startActivity(Intent(this@Main, Listen::class.java)) }); addView(line())
             addView(Look.row(this@Main).apply { minimumHeight = dp(50); addView(Look.text(this@Main, "انتظار إغلاق الشريط", 15f, Look.med, Look.PEARL).one(), lp(0, Look.WRAP, 1f)); for ((l, v) in listOf("قصير" to 250, "عادي" to 400, "طويل" to 700)) addView(Look.text(this@Main, l, 13.5f, Look.med, if (P.wait(this@Main) == v) Look.INK else Look.MUTED).center().apply { background = Look.press(Look.round(if (P.wait(this@Main) == v) Look.EMBER else Look.LIFT, dp(15f)), dp(15f)); isClickable = true; contentDescription = "انتظار $l"; setOnClickListener { P.wait(this@Main, v); draw() } }, lp(dp(56), dp(34)).apply { marginStart = dp(6) }) }) }) }
         root.addView(View(this), lp(1, 0, 1f)); if (s == State.CHOOSE && n > 1) return; val (l, r) = when (s) { State.CHOOSE -> "اختر طريقة الالتقاط" to 0; State.ROLE -> "اختيار «قَبَس» مساعدًا" to R.drawable.i_bolt; State.WAKING, State.ASLEEP -> "إعادة اختيار المساعد" to R.drawable.i_bolt; State.SEES -> "السماح بمحتوى الشاشة" to R.drawable.i_bolt; else -> "جرّبه الآن" to R.drawable.i_full }
         root.addView(Look.row(this).apply { addView(Look.button(this@Main, l, r, if (s == State.CHOOSE) 0 else 2) { step(s) }, lp(0, dp(56), 1f)); if (s == State.ASLEEP || n < 3 && s != State.CHOOSE) addView(Look.button(this@Main, "فحص", 0, 0) { startActivity(Intent(this@Main, Check::class.java)) }.apply { contentDescription = "فحص التشغيل" }, lp(dp(74), dp(56)).apply { marginStart = dp(9) }) }, lp(Look.FULL, Look.WRAP, 0f, 0, dp(10)))

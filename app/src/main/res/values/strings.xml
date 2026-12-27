@@ -1,4 +1,7 @@
 <resources>
     <string name="app">قَبَس</string>
     <string name="settings">إعدادات قَبَس</string>
+    <string name="hear">قَبَس: قراءة النص</string>
+    <string name="hear_short">يقرأ نص الشاشة عندما تضغطه أنت</string>
+    <string name="hear_long">عندما تضغط «قَبَس» فوق شاشة تمنع التقاطها، يقرأ النص الظاهر الذي يتيحه التطبيق نفسه لتنسخه. لا يعمل من تلقاء نفسه، ولا يقرأ كلمات المرور، ولا يحفظ شيئًا ولا يرسله. وما يحجبه التطبيق يبقى محجوبًا.</string>
 </resources>

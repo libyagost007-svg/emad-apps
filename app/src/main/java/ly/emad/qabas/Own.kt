@@ -90,15 +90,19 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
         // should no better one come in time, the best of those before is shown
         if (careful) { if (moving(s)) { Track.add(context, "picture put aside: " + (if (none) "black" else if (half) "half" else "moving") + ", came in $lag ms"); if (none) s.recycle() else if (half) { rough?.recycle(); rough = s } else { kept?.recycle(); kept = s }; if (shade) runCatching { closeSystemDialogs() }; Go.more(); ui.removeCallbacks(net); ui.postDelayed(net, patience); return }; Go.leave() }
         ui.removeCallbacks(net); kept?.recycle(); kept = null; rough?.recycle(); rough = null; if (none) asked("black") else frozen(s) }
-    private fun frozen(s: Bitmap) { Go.leave(); if (blocked || Scene.dark(s)) { Track.add(context, "protected screen"); say(Words.SHUT); return }; Track.add(context, "frozen after $aside, came in $lag ms"); focus(true)
+    private fun frozen(s: Bitmap) { Go.leave(); if (blocked || Scene.dark(s)) { Track.add(context, "protected screen"); shut(s.width, s.height); return }; Track.add(context, "frozen after $aside, came in $lag ms"); focus(true)
         val v = Board(context, s, this); board = v; root.addView(v, FrameLayout.LayoutParams(-1, -1)); v.start(); if (nodes.isNotEmpty()) v.say(nodes) }
-    override fun onHandleAssist(s: AssistState) { val t = s.assistStructure ?: return; if (t.activityComponent?.packageName == context.packageName && t.activityComponent.className.endsWith(".Go")) return; val o = ArrayList<Node>(); var shut = false
+    /** The app forbids pictures of itself: its words are asked for when he has allowed that. While they are fetched this clear window lets everything through, so that his app counts as the one on the screen. */
+    private fun shut(w: Int, h: Int) { val e = Hear.me; if (e == null) { say(Words.SHUT); return }; val me = ++ear; val f = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; window.window?.addFlags(f)
+        root.postDelayed({ e.listen(context, w, h) { t, why -> if (me == ear && shown && empty) { window.window?.clearFlags(f); Track.add(context, "words: $why"); if (t == null) say(if (why.startsWith("drawn")) Words.DRAWN else Words.MUTE) else { focus(true); val v = Board(context, t.pic, this, true, t); board = v; root.addView(v, FrameLayout.LayoutParams(-1, -1)); v.start() } } } }, 60) }
+    private var ear = 0
+    override fun onHandleAssist(s: AssistState) { s.assistContent?.let { handed = it }; val t = s.assistStructure ?: return; if (t.activityComponent?.packageName == context.packageName && t.activityComponent.className.endsWith(".Go")) return; val o = ArrayList<Node>(); var shut = false
         fun walk(n: AssistStructure.ViewNode, x: Float, y: Float, d: Int) { if (n.isAssistBlocked) { shut = true; return }; if (n.visibility != View.VISIBLE || d > 200 || o.size > 3000) return; val l = x + n.left; val u = y + n.top; val q = n.text; if (!q.isNullOrBlank() && n.width > 0 && n.height > 0) o += Node(q.toString().take(6000), l, u, l + n.width, u + n.height); for (i in 0 until n.childCount) walk(n.getChildAt(i), l - n.scrollX, u - n.scrollY, d + 1) }
         for (i in 0 until t.windowNodeCount) { val w = t.getWindowNodeAt(i); runCatching { walk(w.rootViewNode, w.left.toFloat(), w.top.toFloat(), 0) } }
         if (shut && o.isEmpty()) blocked = true; if (!shown) return
-        nodes = nodes + o; if (blocked && nodes.isEmpty() && board == null && root.childCount == 0) return; board?.say(nodes) }
+        if (board?.spoken == true) return; nodes = nodes + o; if (blocked && nodes.isEmpty() && board == null && root.childCount == 0) return; board?.say(nodes) }
     private fun say(w: Words) { Go.leave(); focus(true); root.removeAllViews(); root.addView(Notice(context, w, this), FrameLayout.LayoutParams(-1, -1)) }
-    private fun clear() { root.removeCallbacks(late); board?.end(); board = null; nodes = emptyList(); blocked = false; root.removeAllViews() }
+    private fun clear() { ear++; window.window?.clearFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE); root.removeCallbacks(late); board?.end(); board = null; nodes = emptyList(); blocked = false; root.removeAllViews() }
     override fun onHide() { shown = false; clear(); Scene.pool.execute { if (!shown) Reader.close() }; super.onHide() }
     override fun onDestroy() { if (live === this) live = null; board?.end(); super.onDestroy() }
     override fun onBackPressed() = hide()
@@ -107,6 +111,8 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     override fun close() = hide()
     override fun go(i: Intent): Boolean = try { context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); hide(); true } catch (e: Exception) { false }
     companion object { @Volatile var live: Sess? = null; private set
+        /** What the app in front told the assistant about its page, of its own accord. */
+        @Volatile var handed: android.app.assist.AssistContent? = null
         /** After half a screen: a picture counts only when the screen stands still and no half of it is empty. */
         @Volatile var careful = false
         /** Called from the quick settings: their panel is asked to close before the picture that counts. */

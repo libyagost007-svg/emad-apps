@@ -1,7 +1,7 @@
 package ly.emad.qabas
 
 /** A piece of text the app on the screen handed over itself, with the box it stands in. */
-class Node(val text: String, val l: Float, val t: Float, val r: Float, val b: Float) { val area get() = (r - l) * (b - t); fun has(x: Float, y: Float) = x in l..r && y in t..b }
+class Node(val text: String, val l: Float, val t: Float, val r: Float, val b: Float, val size: Float = 0f) { val area get() = (r - l) * (b - t); fun has(x: Float, y: Float) = x in l..r && y in t..b }
 
 /** Puts what was read from the picture beside what the app itself says, and prefers the app's own words when both speak of the same thing. */
 object Match {

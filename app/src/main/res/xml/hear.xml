@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No kind of event is listened to and no picture is taken: the service only answers when he presses. It doesn't call itself an accessibility tool, so what an app keeps from other apps stays kept. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRetrieveInteractiveWindows"
+    android:canRetrieveWindowContent="true"
+    android:canTakeScreenshot="false"
+    android:settingsActivity="ly.emad.qabas.Listen"
+    android:summary="@string/hear_short"
+    android:description="@string/hear_long" />

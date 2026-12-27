@@ -108,6 +108,9 @@ jobs:
           - { part: fresh34, gpu: swangle_indirect, cls: fresh, api: 34 }
           - { part: inst, cls: install, api: 37.2 }
           - { part: inst36, gpu: swangle_indirect, cls: install, api: 36 }
+          - { part: qr, cls: QrStudyTest, api: 37.2 }
+          - { part: qr36, gpu: swangle_indirect, cls: QrStudyTest, api: 36 }
+          - { part: qr34, gpu: swangle_indirect, cls: QrStudyTest, api: 34 }
           - { part: inst34, gpu: swangle_indirect, cls: install, api: 34 }
     steps:
       - id: sel
@@ -117,7 +120,7 @@ jobs:
           import os, re
           m = re.search(r"\[part:([^\]]*)\]", os.environ.get("MSG", ""))
           # "fresh" and "inst" walk with files that are already published: only when asked for by name
-          print("run=" + ("true" if m is None and not os.environ["PART"].startswith(("fresh", "inst")) or m and os.environ["PART"] in [x.strip() for x in m.group(1).split(",")] else "false"))
+          print("run=" + ("true" if m is None and not os.environ["PART"].startswith(("fresh", "inst", "qr")) or m and os.environ["PART"] in [x.strip() for x in m.group(1).split(",")] else "false"))
           PY
       - if: steps.sel.outputs.run == 'true'
         uses: actions/checkout@v4

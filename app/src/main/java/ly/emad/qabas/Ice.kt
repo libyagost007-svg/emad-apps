@@ -56,6 +56,11 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
     fun links(l: List<Box>) { val was = links; links = l.map { b -> was.firstOrNull { it.b.cy == b.cy && kotlin.math.abs(it.b.l - b.l) + kotlin.math.abs(it.b.r - b.r) < b.h } ?: Line(b).also { x -> run(320, 0f, 1f) { x.q = it } } }; invalidate() }
     private fun lines(c: Canvas) { p.style = Paint.Style.FILL; for (x in links) { val f = box(x.b); val h = 1.45f * d; val y = f.bottom - f.height() * .135f; p.color = -1; p.shader = LinearGradient(f.left, 0f, f.right, 0f, intArrayOf(0xFF35B0F6.toInt(), 0xFF3BCBD9.toInt(), 0xFF45F0AC.toInt()), null, Shader.TileMode.CLAMP); c.drawRect(f.left, y - h / 2, f.left + f.width() * x.q, y + h / 2, p) }; p.shader = null }
 
+    /** QR codes on the screen, each in a thin frame of the same colours. */
+    private var codes: List<Line> = emptyList(); val framed get() = codes.map { it.b }
+    fun codes(l: List<Box>) { codes = l.map { b -> codes.firstOrNull { it.b === b } ?: Line(b).also { x -> run(320, 0f, 1f) { x.q = it } } }; invalidate() }
+    private fun squares(c: Canvas) { p.style = Paint.Style.STROKE; p.strokeWidth = 2.4f * d; p.color = -1; for (x in codes) { val f = box(x.b); f.inset(-3 * d, -3 * d); val r = min(14 * d, f.width() * .12f); p.shader = LinearGradient(f.left, f.top, f.right, f.bottom, intArrayOf(0xFF35B0F6.toInt(), 0xFF3BCBD9.toInt(), 0xFF45F0AC.toInt()), null, Shader.TileMode.CLAMP); p.alpha = (255 * x.q).toInt(); c.drawRoundRect(f, r, r, p) }; p.shader = null; p.alpha = 255 }
+
     private fun box(b: Box): RectF { val r = RectF(b.l, b.t, b.r, b.b); m.mapRect(r); return r }
     override fun onDraw(c: Canvas) {
         p.alpha = 255; p.shader = null; p.style = Paint.Style.FILL; c.drawColor(if (whole) Color.BLACK else 0xFFE9ECF3.toInt()); c.drawBitmap(pic, m, p)
@@ -66,7 +71,7 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
             halo(c, u, r, q); if (textual) { for (w in doubts) { val a = RectF(w); m.mapRect(a); p.style = Paint.Style.FILL; p.color = Skin.RED; c.drawRoundRect(a.left, a.bottom - 1.6f * d, a.right, a.bottom + .4f * d, d, d, p) }
                 ends?.let { (a, b) -> val h = endH * (k); val s = onScreen(a.x, a.y); val e = onScreen(b.x, b.y); knob(c, s.x, s.y + h, rtl); knob(c, e.x, e.y + h, !rtl) } } else corners(c, u, r, q)
         } else if (dim > 0) c.drawColor(alpha(0xFF000000.toInt(), dim))
-        if (light > 0) { wash(c); rim(c) }; if (f == null && links.isNotEmpty()) lines(c); if (stars > 0f) twinkle(c)
+        if (light > 0) { wash(c); rim(c) }; if (f == null && links.isNotEmpty()) lines(c); if (f == null && codes.isNotEmpty()) squares(c); if (stars > 0f) twinkle(c)
         if (!trail.isEmpty && wet > 0f) ink(c)
     }
     private fun alpha(col: Int, a: Float) = (col and 0xffffff) or ((a.coerceIn(0f, 1f) * 255).toInt() shl 24)

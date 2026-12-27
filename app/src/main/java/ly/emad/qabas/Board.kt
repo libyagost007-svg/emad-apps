@@ -20,14 +20,17 @@ import ly.emad.qabas.Look.dp
 import ly.emad.qabas.Look.lp
 
 /** The frozen screen he works on. What fits the chosen part stands in pills right above its frame, the tools on a strip of glass right under it. */
-class Board(private val c: Context, pic: Bitmap, private val host: Host, private val whole: Boolean = true) : FrameLayout(c), Ice.Touch {
+class Board(private val c: Context, pic: Bitmap, private val host: Host, private val whole: Boolean = true, private val told: Told? = null) : FrameLayout(c), Ice.Touch {
     /** Where the board lives: over any app (the phone's assistant) or in a page of its own. */
     interface Host { fun close(); fun go(i: Intent): Boolean }
     private class Ref(val row: Int, val w: Match.Word)
-    private class Offer(val label: String, val icon: Int, val text: String, val k: Kind.K?, val bad: Set<Int>)
+    private class Offer(val label: String, val icon: Int, val text: String, val k: Kind.K?, val bad: Set<Int>, val code: Qr.Say? = null)
 
-    val scene = Scene(c, pic); val ice = Ice(c, pic, this, whole)
+    val scene = Scene(c, pic, told); val ice = Ice(c, pic, this, whole)
     private val pills = Look.col(c); private var bar: LinearLayout? = null; private var card: LinearLayout? = null; private var menu: LinearLayout? = null; private val cross = Skin.disk(c, "إغلاق", R.drawable.s_x) { host.close() }; private val bubble = Skin.text(c, "", 13.5f)
+    /** Over a page made of an app's words only: says what it is, and steps aside after a while. */
+    private val sign = if (told == null) null else Look.row(c).apply { layoutDirection = LAYOUT_DIRECTION_RTL; background = Look.round(0xFAFFFFFF.toInt(), c.dp(20f)); elevation = c.dp(4f); setPadding(c.dp(14), c.dp(9), c.dp(16), c.dp(9)); contentDescription = told!!.name; addView(Skin.icon(c, R.drawable.i_lock), lp(c.dp(17), c.dp(17))); addView(Skin.text(c, told!!.name, 13f).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, lp(Look.WRAP, Look.WRAP).apply { marginStart = c.dp(8) }) }
+    private fun top(y: Boolean) { cross.visibility = if (y) VISIBLE else GONE; if (!y) sign?.visibility = GONE }
     private val edge = c.dp(13.5f); private val halo = c.dp(Skin.HALO).toInt(); private var inTop = 0; private var inLow = 0; private var textual = false; private var none = false
     private var goal: Aim.Goal? = null; private var frame: Box? = null; private var flat: List<Ref> = emptyList(); private var from = 0; private var till = -1
     private var offers: List<Offer> = emptyList(); private var active = 0; private var busy = false; private var pending: Aim.Goal? = null; private var gone = false; private var turn = 0
@@ -40,12 +43,15 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
         pills.layoutDirection = LAYOUT_DIRECTION_RTL; pills.clipChildren = false; pills.visibility = GONE; val side = (edge - halo).toInt(); addView(pills, LayoutParams(Look.WRAP, Look.WRAP, Gravity.TOP or Gravity.LEFT).apply { leftMargin = side; rightMargin = side })
         addView(cross, LayoutParams(c.dp(48), c.dp(48), Gravity.TOP or Gravity.LEFT).apply { leftMargin = c.dp(22) })
         bubble.background = Look.round(0xFAFFFFFF.toInt(), c.dp(24f)); bubble.elevation = c.dp(6f); bubble.gravity = Gravity.CENTER; bubble.setPadding(c.dp(20), c.dp(11), c.dp(20), c.dp(11)); bubble.visibility = GONE; addView(bubble, LayoutParams(Look.WRAP, Look.WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = c.dp(72) })
+        sign?.let { v -> addView(v, LayoutParams(Look.WRAP, Look.WRAP, Gravity.TOP or Gravity.RIGHT).apply { rightMargin = edge.toInt(); leftMargin = c.dp(76) }); v.postDelayed({ v.animate().alpha(0f).setDuration(400).withEndAction { v.visibility = GONE }.start() }, 5000) }
         setOnApplyWindowInsetsListener { _, i -> val s = i.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout()); if (i.getInsets(android.view.WindowInsets.Type.tappableElement()).bottom == 0) edges(); val k = i.getInsets(android.view.WindowInsets.Type.ime()).bottom
-            inTop = s.top; inLow = maxOf(s.bottom, k); (cross.layoutParams as LayoutParams).topMargin = s.top - c.dp(4); (bubble.layoutParams as LayoutParams).bottomMargin = maxOf(s.bottom, k) + c.dp(64); cross.requestLayout(); bubble.requestLayout(); if (!whole) { val tall = if (height > 0) height else (c as? android.app.Activity)?.windowManager?.currentWindowMetrics?.bounds?.height() ?: 9999; val low = tall < c.dp(560); ice.room(inTop + c.dp(if (low) 40 else 104), s.bottom + c.dp(if (low) 14 else 72)) }; post { place(false) }; i }
+            inTop = s.top; inLow = maxOf(s.bottom, k); (cross.layoutParams as LayoutParams).topMargin = s.top - c.dp(4); sign?.let { (it.layoutParams as LayoutParams).topMargin = s.top + c.dp(2); it.requestLayout() }; (bubble.layoutParams as LayoutParams).bottomMargin = maxOf(s.bottom, k) + c.dp(64); cross.requestLayout(); bubble.requestLayout(); if (!whole) { val tall = if (height > 0) height else (c as? android.app.Activity)?.windowManager?.currentWindowMetrics?.bounds?.height() ?: 9999; val low = tall < c.dp(560); ice.room(inTop + c.dp(if (low) 40 else 104), s.bottom + c.dp(if (low) 14 else 72)) }; post { place(false) }; i }
         idle(); scene.fail = { busy = false; if (!gone) { frame = frame ?: pendingBox(); mark(); pending = null; empty("تعذّرت قراءة النص") } }
-        scene.find { pending?.let { pending = null; take(it) }; hunt() }
+        scene.find { pending?.let { pending = null; take(it) }; hunt(); seek() }
     }
     fun start() = ice.rise()
+    /** Made of words that were handed over, with no picture of the screen behind them. */
+    val spoken get() = told != null
     override fun onAttachedToWindow() { super.onAttachedToWindow(); requestApplyInsets() }
     override fun onLayout(z: Boolean, l: Int, t: Int, r: Int, b: Int) { super.onLayout(z, l, t, r, b); if (z) systemGestureExclusionRects = listOf(android.graphics.Rect(0, 0, r - l, b - t)) }
     private var edged = false
@@ -53,12 +59,18 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     private fun edges() { if (edged) return; edged = true; windowInsetsController?.let { it.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; it.hide(android.view.WindowInsets.Type.navigationBars()) } }
     /** Every phone, account and IBAN number on the screen gets its line by itself. */
     private fun hunt() { scene.hunt(c.dp(9f)) { if (!gone) ice.links(scene.phones()) } }
+    /** QR codes: each gets its frame; a stroke that was drawn over one before it was found gets its answer now. */
+    private fun seek() { scene.scan { if (!gone && scene.codes.isNotEmpty()) { ice.codes(scene.codes.map { it.box }); val g = goal; if (g == null) { if (frame == null && !waiting) flash("المس رمز QR لقراءته") } else if (!busy && !moved && fixed == null && offers.none { it.code != null } && hits(g).isNotEmpty()) take(g, quiet = true) } } }
+    /** The codes he means: touched, crossed by the stroke, or inside the loop. */
+    private fun hits(g: Aim.Goal): List<Qr.Code> { val b = g.box; return scene.codes.filter { val z = it.box; if (g.how == Aim.How.AREA) z.cx in b.l..b.r && z.cy in b.t..b.b || minOf(z.r, b.r) - maxOf(z.l, b.l) > z.w * .6f && minOf(z.b, b.b) - maxOf(z.t, b.t) > z.h * .6f else b.cx in z.l..z.r && b.cy in z.t..z.b } }
+    private var found: List<Qr.Code> = emptyList()
+    private fun named(l: List<Qr.Code>) = l.mapIndexed { i, x -> val s = Qr.say(x.text); Offer(if (l.size > 1) "رمز QR ${i + 1}" else "رمز QR", if (s.k == null) R.drawable.i_tile else sign(s.k), s.copy, s.k, emptySet(), s) }
     fun say(n: List<Node>) { if (n.isNotEmpty()) scene.say(n) { if (!gone) ice.links(scene.phones()); if (!busy && !moved && fixed == null && scene.rows != null) goal?.let { take(it, quiet = true) } } }
     fun end() { gone = true; ice.stop(); scene.end(); Scene.pool.execute { } }
 
     // ---- choosing
     /** While the finger draws, nothing covers the screen. */
-    override fun drawing(y: Boolean) { for (v in listOf(pills, bar, card)) v?.animate()?.alpha(if (y) 0f else 1f)?.setDuration(if (y) 90 else 160)?.start(); if (y) cross.visibility = GONE else if (frame == null && !waiting) cross.visibility = VISIBLE }
+    override fun drawing(y: Boolean) { for (v in listOf(pills, bar, card)) v?.animate()?.alpha(if (y) 0f else 1f)?.setDuration(if (y) 90 else 160)?.start(); if (y) top(false) else if (frame == null && !waiting) top(true) }
     // A stroke may begin on a button or on the strip: what lies under it can be meant too. A press that starts to travel becomes a stroke.
     private var sx = 0f; private var sy = 0f; private var over = false; private var eat = false
     override fun onInterceptTouchEvent(e: android.view.MotionEvent): Boolean { when (e.actionMasked) { 0 -> { eat = false; shut = false; sx = e.x; sy = e.y
@@ -80,9 +92,13 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     /** Reads the meant lines and marks the meant words. */
     private fun take(g0: Aim.Goal, quiet: Boolean = false, keep: Boolean = false) {
         val g = again?.invoke() ?: g0; again = null; goal = g; val me = ++turn; val dp = c.dp(1f) * (scene.shown.width / width.toFloat().coerceAtLeast(1f)).coerceAtLeast(.5f); val rows = scene.rows!!
-        if (g.rows.isEmpty()) { trace = "${g.how} nothing at ${g.box.l.toInt()},${g.box.t.toInt()},${g.box.r.toInt()},${g.box.b.toInt()}"; flat = emptyList(); from = 0; till = -1; frame = if (g.how == Aim.How.TOUCH) null else clip(g.box); if (frame == null) { idle("لا يوجد نص هنا"); return }; mark(); empty("لم يُعثر على نص هنا"); return }
+        // a code among what he meant: its patches are no writing, and alone it is the answer
+        found = hits(g); val lines0 = if (scene.codes.isEmpty()) g.rows else g.rows.filter { k -> scene.codes.none { z -> rows[k].cx in z.box.l..z.box.r && rows[k].cy in z.box.t..z.box.b } }
+        if (found.isNotEmpty() && (g.how != Aim.How.AREA || lines0.isEmpty())) { trace = "${g.how} code"; busy = false; flat = emptyList(); from = 0; till = -1; many = emptyList(); words = ""; textual = false; ice.text(false); val d = c.dp(4f); frame = clip(if (keep) g.box else found.map { it.box }.reduce { a, b -> a.join(b) }.grow(d)); mark(); if (!quiet) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); offers = named(found); active = 0; fixed = null; bubble.removeCallbacks(hush); hush.run(); draw(!quiet); return }
+        if (g.how == Aim.How.AREA && found.isEmpty() && !quiet && g.box.w > 40 * dp && g.box.h > 40 * dp && maxOf(g.box.w, g.box.h) < 3 * minOf(g.box.w, g.box.h)) scene.look(clip(g.box)) { if (!gone) { ice.codes(scene.codes.map { it.box }); if (goal === g && !busy && !moved && fixed == null && hits(g).isNotEmpty()) take(g, quiet = true, keep = keep) } }
+        if (lines0.isEmpty()) { trace = "${g.how} nothing at ${g.box.l.toInt()},${g.box.t.toInt()},${g.box.r.toInt()},${g.box.b.toInt()}"; flat = emptyList(); from = 0; till = -1; frame = if (g.how == Aim.How.TOUCH) null else clip(g.box); if (frame == null) { idle("لا يوجد نص هنا"); return }; mark(); empty("لم يُعثر على نص هنا"); return }
         busy = true; trace = "${g.how} rows=${g.rows} box=${g.box.l.toInt()},${g.box.t.toInt()},${g.box.r.toInt()},${g.box.b.toInt()} quiet=$quiet"; if (!quiet) reading()
-        scene.read(order(g.rows, rows)) { lines -> busy = false; if (me != turn || gone) return@read
+        scene.read(order(lines0, rows)) { lines -> busy = false; if (me != turn || gone) return@read
             val all = ArrayList<Ref>(); val yes = ArrayList<Int>()
             for ((k, ws) in lines) { val at = all.size; for (w in ws) all += Ref(k, w); val b = ws.map { Box(it.x0, rows[k].t, it.x1, rows[k].b) }; for (i in Aim.words(g, b, { n -> ws[n].text.count { it.isDigit() } >= 2 }, dp)) yes += at + i }
             // a touch on a number written in groups means all of it
@@ -116,7 +132,7 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
         val mine = flat.subList(from, till + 1).all { it.w.own }; val f = Kind.all(t); val o = ArrayList<Offer>(); val nums = Kind.numbers(f).takeIf { l -> l.distinctBy { it.clean }.size > 1 } ?: emptyList()
         for (x in f) { if (x !in nums && (x.k == Kind.K.NUMBER && f.size > 1 || x.k == Kind.K.AMOUNT && f.any { it.k != Kind.K.AMOUNT })) continue; val q = if (x.k != Kind.K.IBAN || mine) bad.filter { it in x.at } else if (Kind.proven(x.clean)) emptyList() else x.at.toList(); val pos = if (q.isEmpty()) emptySet() else if (x.text.length == x.clean.length) q.map { it - x.at.first }.toSet() else places(x, q); if (o.none { it.text == x.clean }) o += Offer(name(x.k), sign(x.k), x.clean, x.k, pos) }
         val only = f.size == 1 && t.trim().length - f[0].text.length <= 2; if (!only) o += Offer(if (o.isEmpty()) "النص المحدّد" else "النص كله", R.drawable.s_text, t, null, bad)
-        val main = o.indexOfFirst { it.k == Kind.K.PHONE }.takeIf { it >= 0 } ?: o.indexOfFirst { it.k != null }; many = o.filter { x -> nums.any { it.clean == x.text } }; words = if (many.isEmpty()) "" else Kind.words(t, nums.map { it.at }); offers = o; active = if (only) 0 else if (many.isNotEmpty()) o.size - 1 else if (g.how != Aim.How.AREA && main >= 0) main else o.size - 1; fixed = null; draw(fresh)
+        val seen = named(found); val main = o.indexOfFirst { it.k == Kind.K.PHONE }.takeIf { it >= 0 } ?: o.indexOfFirst { it.k != null }; many = o.filter { x -> nums.any { it.clean == x.text } }; words = if (many.isEmpty()) "" else Kind.words(t, nums.map { it.at }); offers = seen + o; active = seen.size + (if (only) 0 else if (many.isNotEmpty()) o.size - 1 else if (g.how != Aim.How.AREA && main >= 0) main else o.size - 1); fixed = null; draw(fresh)
     }
     /** The digits in doubt, counted inside the cleaned number. */
     private fun places(x: Kind.Found, q: List<Int>): Set<Int> { val raw = Kind.west(x.text); val o = HashSet<Int>(); val lead = x.clean.count { it.isDigit() } - raw.count { it.isDigit() }; var n = 0; val pos = x.clean.indices.filter { x.clean[it].isDigit() }; for (i in raw.indices) { if (raw[i].isDigit()) { if (i + x.at.first in q) pos.getOrNull(n + lead)?.let { o += it }; n++ } }; return o.ifEmpty { x.clean.indices.toSet() } }
@@ -125,36 +141,36 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     private fun copyName(o: Offer) = when (o.k) { null -> "نسخ النص"; Kind.K.LINK -> "نسخ الرابط"; Kind.K.EMAIL -> "نسخ البريد"; Kind.K.AMOUNT -> "نسخ المبلغ"; Kind.K.IBAN -> "نسخ الآيبان"; else -> "نسخ الرقم" }
 
     // ---- what is shown
-    private fun idle(t: String = "") { clear(); offers = emptyList(); cross.visibility = VISIBLE; if (t.isNotEmpty()) flash(t); ice.home() }
+    private fun idle(t: String = "") { clear(); offers = emptyList(); top(true); if (t.isNotEmpty()) flash(t); ice.home() }
     private fun allOf() { ice.calm(); textual = false; ice.text(false); val b = Box(0f, 0f, scene.shown.width.toFloat(), scene.shown.height.toFloat()).grow(-c.dp(4f)); val r = scene.rows; if (r == null) { again = { Aim.Goal(Aim.How.AREA, scene.rows!!.indices.toList(), b) }; pending = Aim.Goal(Aim.How.AREA, emptyList(), b); reading() } else take(Aim.Goal(Aim.How.AREA, r.indices.toList(), b)) }
     private fun pendingBox() = clip(pending?.box ?: Box(0f, 0f, scene.shown.width.toFloat(), scene.shown.height.toFloat()))
     /** Reading takes a moment; only when it takes longer than that is it worth a word. */
-    private fun reading() { clear(); cross.visibility = GONE; val me = turn; postDelayed({ if (!gone && waiting && me == turn) { flash("جارٍ القراءة…"); bubble.removeCallbacks(hush); wait(me) } }, 700) }
+    private fun reading() { clear(); top(false); val me = turn; postDelayed({ if (!gone && waiting && me == turn) { flash("جارٍ القراءة…"); bubble.removeCallbacks(hush); wait(me) } }, 700) }
     private fun wait(me: Int) { postDelayed({ if (waiting && me == turn && !gone) wait(me) else if (bubble.text == "جارٍ القراءة…") hush.run() }, 60) }
-    private fun empty(t: String) { offers = emptyList(); clear(); none = true; cross.visibility = GONE; val a = line(); a.pill(dots()); pills.addView(a); pills.visibility = VISIBLE; tools(); flash(t); place(true) }
+    private fun empty(t: String) { if (told != null) { frame = null; ice.select(null, emptyList(), emptyList(), null, true, 0f); idle(t); return }; offers = emptyList(); clear(); none = true; top(false); val a = line(); a.pill(dots()); pills.addView(a); pills.visibility = VISIBLE; tools(); flash(t); place(true) }
     private fun line() = Look.row(c).apply { layoutDirection = LAYOUT_DIRECTION_RTL; clipChildren = false }
     /** Pills that may be wider than the screen slide under the finger. */
     private fun slide(l: LinearLayout, at: Int, up: Boolean) { val v = HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; layoutDirection = LAYOUT_DIRECTION_RTL; clipToPadding = false; addView(l); post { l.getChildAt(at)?.let { scrollTo(if (at == 0) maxOf(0, l.width - width) else (it.left + it.width / 2 - width / 2).coerceIn(0, maxOf(0, l.width - width)), 0) } } }; pills.addView(v, LinearLayout.LayoutParams(Look.WRAP, Look.WRAP).apply { if (up) bottomMargin = -c.dp(7) }) }
     private fun LinearLayout.pill(v: View) { addView(v, LinearLayout.LayoutParams(Look.WRAP, Skin.pillHeight(c)).apply { if (childCount > 0) marginStart = -c.dp(6) }) }
     private fun dots() = Skin.pill(c, "", R.drawable.s_more, "المزيد") { more() }
     private fun draw(fresh: Boolean = true) {
-        val o = offers[active]; val bad = if (fixed == null) o.bad else emptySet(); clear(); none = false; cross.visibility = GONE
+        val o = offers[active]; val bad = if (fixed == null) o.bad else emptySet(); clear(); none = false; top(false)
         // several things in one block: each has its pill, and the one in use is filled
-        val each = many.isNotEmpty() && o.k == null && fixed == null
-        if (each) each() else if (offers.size > 1) { val l = line(); offers.forEachIndexed { i, x -> l.pill(Skin.pill(c, if (x.k == null || x.text.length > 18) x.label else "\u2066${x.text}\u2069", x.icon, "اختيار " + (if (x.k == null) x.label else x.text), i == active) { active = i; fixed = null; draw(false) }) }; slide(l, active, true) }
-        val a = line(); a.pill(Skin.pill(c, "", R.drawable.s_text, "تحديد النص", textual) { textual = !textual; ice.text(textual); draw(false) })
+        val each = many.isNotEmpty() && o.k == null && o.code == null && fixed == null
+        if (each) each() else if (offers.size > 1) { val l = line(); offers.forEachIndexed { i, x -> l.pill(Skin.pill(c, if (x.k == null || x.code != null || x.text.length > 18) x.label else "\u2066${x.text}\u2069", x.icon, "اختيار " + (if (x.k == null || x.code != null) x.label else x.text), i == active) { active = i; fixed = null; draw(false) }) }; slide(l, active, true) }
+        val a = line(); if (o.code == null) a.pill(Skin.pill(c, "", R.drawable.s_text, "تحديد النص", textual) { textual = !textual; ice.text(textual); draw(false) })
         when (o.k) { Kind.K.PHONE -> a.pill(Skin.pill(c, "اتصال", R.drawable.s_call) { val x = target; if (host.go(Out.call(c, x, bad.isEmpty()))) last = "call:$x" else flash("لا يوجد تطبيق للاتصال") }); Kind.K.LINK -> a.pill(Skin.pill(c, "فتح الرابط", R.drawable.s_link) { if (host.go(Out.open(target))) last = "open:$target" else flash("لا يوجد تطبيق يفتح الرابط") }); Kind.K.EMAIL -> a.pill(Skin.pill(c, "كتابة رسالة", R.drawable.s_mail) { if (host.go(Out.mail(target))) last = "mail:$target" else flash("لا يوجد تطبيق بريد") }); else -> {} }
         if (each && words.isNotEmpty()) a.pill(Skin.pill(c, "نسخ الكلمات", R.drawable.s_copy) { copy(words) })
         // words with one number among them: what can be done with the number stands ready beside the text itself
-        if (o.k == null && fixed == null) offers.filter { it.k != null }.singleOrNull()?.takeIf { it.k == Kind.K.PHONE || it.k == Kind.K.ACCOUNT || it.k == Kind.K.IBAN }?.let { x ->
+        if (o.k == null && o.code == null && fixed == null) offers.filter { it.k != null && it.code == null }.singleOrNull()?.takeIf { it.k == Kind.K.PHONE || it.k == Kind.K.ACCOUNT || it.k == Kind.K.IBAN }?.let { x ->
             if (x.k == Kind.K.PHONE) a.pill(Skin.pill(c, "اتصال", R.drawable.s_call) { if (host.go(Out.call(c, x.text, x.bad.isEmpty()))) last = "call:${x.text}" else flash("لا يوجد تطبيق للاتصال") }); a.pill(Skin.pill(c, copyName(x), R.drawable.s_copy) { copy(x.text) }) }
-        a.pill(Skin.pill(c, copyName(o), R.drawable.s_copy) { copy() }); a.pill(dots()); slide(a, 0, false); pills.visibility = VISIBLE
-        if (bad.isNotEmpty() || fixed != null) doubt(o, bad)
+        a.pill(Skin.pill(c, o.code?.button ?: copyName(o), R.drawable.s_copy) { copy() }); a.pill(dots()); slide(a, 0, false); pills.visibility = VISIBLE
+        if (bad.isNotEmpty() || fixed != null) doubt(o, bad) else o.code?.let { reveal(it) }
         tools(); place(fresh)
     }
     /** Several numbers: each has its own copy, a phone its call beside it, and the board stays open so that the next one can be taken too. A number read without certainty is shown on its card first. They stand in up to three rows; more of them slide. */
-    private fun each() { val room = (width - 2 * (edge - halo)).toInt(); val any = MeasureSpec.UNSPECIFIED; val sets = offers.filter { it.k != null }.map { x -> val g = line(); val short = if (x.text.length > 18) "${x.text.take(4)}…${x.text.takeLast(4)}" else x.text
-            if (x !in many) { g.pill(Skin.pill(c, if (x.text.length > 18) x.label else "\u2066${x.text}\u2069", x.icon, "اختيار " + x.text) { active = offers.indexOf(x); fixed = null; draw(false) }); return@map g }
+    private fun each() { val room = (width - 2 * (edge - halo)).toInt(); val any = MeasureSpec.UNSPECIFIED; val sets = offers.filter { it.k != null || it.code != null }.map { x -> val g = line(); val short = if (x.text.length > 18) "${x.text.take(4)}…${x.text.takeLast(4)}" else x.text
+            if (x !in many) { g.pill(Skin.pill(c, if (x.code != null || x.text.length > 18) x.label else "\u2066${x.text}\u2069", x.icon, "اختيار " + (if (x.code != null) x.label else x.text)) { active = offers.indexOf(x); fixed = null; draw(false) }); return@map g }
             val done = x.text in copied; g.pill(if (x.bad.isNotEmpty()) Skin.pill(c, "\u2066$short\u2069", R.drawable.s_warn, "مراجعة " + x.text, tint = Skin.RED) { active = offers.indexOf(x); fixed = null; draw(false) } else Skin.pill(c, "\u2066$short\u2069", if (done) R.drawable.i_check else R.drawable.s_copy, "نسخ " + x.text, done) { one(x.text) })
             if (x.k == Kind.K.PHONE) g.addView(Skin.pill(c, "", R.drawable.s_call, "اتصال " + x.text) { if (host.go(Out.call(c, x.text, x.bad.isEmpty()))) last = "call:${x.text}" else flash("لا يوجد تطبيق للاتصال") }, LinearLayout.LayoutParams(Look.WRAP, Skin.pillHeight(c)).apply { marginStart = -c.dp(12) }); g }
         val rows = ArrayList<ArrayList<LinearLayout>>(); var wide = 0; for (g in sets) { g.measure(any, any); val w = g.measuredWidth - c.dp(4); if (rows.isEmpty() || wide + w > room) { rows += arrayListOf(g); wide = w + c.dp(4) } else { rows.last() += g; wide += w } }
@@ -168,10 +184,15 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
         val sp = SpannableString(shown); for (i in marks) if (i < sp.length) { sp.setSpan(ForegroundColorSpan(Skin.RED), i, i + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); sp.setSpan(UnderlineSpan(), i, i + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); sp.setSpan(BackgroundColorSpan(0x22D64545), i, i + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
         k.addView(Skin.text(c, sp, if (number) (if (shown.length > 26) 14.5f else if (shown.length > 20) 17.5f else 22f) else 17f, Skin.strong).apply { gravity = Gravity.CENTER; textDirection = if (number || o.k != null) TEXT_DIRECTION_LTR else TEXT_DIRECTION_FIRST_STRONG_RTL; textAlignment = TEXT_ALIGNMENT_CENTER; if (number) isSingleLine = true else { maxLines = 5; ellipsize = android.text.TextUtils.TruncateAt.END }; contentDescription = t }, lp(Look.FULL, Look.WRAP, 0f, 0, c.dp(9), c.dp(8)))
         put(k); card = k }
+    /** What a code holds, all of it, before anything can be done with it: a link says which site it leads to. */
+    private fun reveal(s: Qr.Say) { val k = Skin.card(c); k.setPadding(c.dp(16), c.dp(12), c.dp(16), c.dp(14)); k.contentDescription = "محتوى الرمز"
+        k.addView(Look.row(c).apply { layoutDirection = LAYOUT_DIRECTION_RTL; addView(Skin.icon(c, R.drawable.i_check, 0xFF1E9E77.toInt()), lp(c.dp(17), c.dp(17))); addView(Skin.text(c, s.head, 14.5f, Skin.strong).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; textDirection = TEXT_DIRECTION_RTL; textAlignment = TEXT_ALIGNMENT_VIEW_START }, lp(0, Look.WRAP, 1f).apply { marginStart = c.dp(7) }) }, lp(Look.FULL, Look.WRAP))
+        val rtl = s.show.any(Order::rtl); k.addView(Skin.text(c, s.show, if (s.show.length > 120) 12.5f else 14.5f, color = Skin.SOFT).apply { maxLines = 7; ellipsize = if (s.k == Kind.K.LINK) null else android.text.TextUtils.TruncateAt.END; setLineSpacing(0f, 1.12f); textDirection = if (rtl) TEXT_DIRECTION_RTL else TEXT_DIRECTION_LTR; textAlignment = TEXT_ALIGNMENT_VIEW_START; layoutDirection = if (rtl) LAYOUT_DIRECTION_RTL else LAYOUT_DIRECTION_LTR; contentDescription = s.show }, lp(Look.FULL, Look.WRAP, 0f, 0, c.dp(7)))
+        put(k); card = k }
     private fun put(k: View) { val e = edge.toInt(); addView(k, indexOfChild(bubble), LayoutParams(minOf(width - 2 * e, c.dp(360)).coerceAtLeast(c.dp(200)), Look.WRAP, Gravity.TOP or Gravity.LEFT)) }
 
     /** The strip under the frame: five tools for the picture, or three for the writing once it is in hand. */
-    private fun tools() { val l = if (textual) listOf<Triple<String, Int, () -> Unit>>(Triple("تثبيت", R.drawable.s_pin) { pin() }, Triple("نسخ النص المحدّد", R.drawable.s_copy) { copy() }, Triple("مشاركة النص", R.drawable.s_share) { words() }) else listOf<Triple<String, Int, () -> Unit>>(Triple("تحرير", R.drawable.s_edit) { edit() }, Triple("تثبيت", R.drawable.s_pin) { pin() }, Triple("نسخ الصورة", R.drawable.s_copy) { image() }, Triple("مشاركة الصورة", R.drawable.s_share) { sharePic() }, Triple("حفظ", R.drawable.s_save) { save() })
+    private fun tools() { val l = if (told != null) listOf<Triple<String, Int, () -> Unit>>(Triple("نسخ النص المحدّد", R.drawable.s_copy) { copy() }, Triple("مشاركة النص", R.drawable.s_share) { words() }) else if (textual) listOf<Triple<String, Int, () -> Unit>>(Triple("تثبيت", R.drawable.s_pin) { pin() }, Triple("نسخ النص المحدّد", R.drawable.s_copy) { copy() }, Triple("مشاركة النص", R.drawable.s_share) { words() }) else listOf<Triple<String, Int, () -> Unit>>(Triple("تحرير", R.drawable.s_edit) { edit() }, Triple("تثبيت", R.drawable.s_pin) { pin() }, Triple("نسخ الصورة", R.drawable.s_copy) { image() }, Triple("مشاركة الصورة", R.drawable.s_share) { sharePic() }, Triple("حفظ", R.drawable.s_save) { save() })
         val b = Look.row(c); b.layoutDirection = LAYOUT_DIRECTION_RTL; b.isClickable = true; for ((n, r, f) in l) b.addView(Skin.disk(c, n, r, f).apply { tooltipText = n }, LinearLayout.LayoutParams(c.dp(43), c.dp(39)))
         b.background = Skin.Glass(c.dp(1f), tiny) { m -> m.setScale(scene.shown.width / tiny.width.toFloat(), scene.shown.height / tiny.height.toFloat()); m.postConcat(ice.rest()); m.postTranslate(-b.translationX, -b.translationY) }; addView(b, indexOfChild(bubble), LayoutParams(Look.WRAP, Look.WRAP, Gravity.TOP or Gravity.LEFT)); bar = b }
     private val tiny: Bitmap by lazy { val p = scene.shown; val a = Bitmap.createScaledBitmap(p, maxOf(4, p.width / 8), maxOf(4, p.height / 8), true); Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(a, maxOf(3, p.width / 32), maxOf(3, p.height / 32), true), maxOf(2, p.width / 72), maxOf(2, p.height / 72), true) }
