@@ -60,7 +60,7 @@ class TrailStoreTest {
             // الرجوع خطوة في السجل، والتراجع عنه يعيد الحاضر
             val end = d.state(); val target = shots.keys.sorted().let { it[it.size / 2] }; val p = io { r.back(id, target) }!!; val changed = ui { d.e.restore(p, target) }; assertEquals(shots[target], d.state()); d.save(); assertEquals(Proof.WHOLE, proof(id)); if (changed) { assertEquals(target, Trail.note(io { r.trail(id)!!.lines[0].note })!!.target); d = Open(id); assertTrue(ui { d.e.undo() }); assertEquals("undoing a return", end, d.state()); d.save() }
             // كل ما يمكن التراجع عنه بعد الفتح يُرجع إلى حالة كان عليها المستند فعلًا
-            d = Open(id); var u = 0; while (ui { d.e.undo() }) u++; d.save(); assertTrue("undo after closing", u > 20); assertEquals(Proof.WHOLE, proof(id)); var y = 0; while (ui { d.e.redo() }) y++; assertEquals(u, y); d.save()
+            d = Open(id); while (ui { d.e.redo() }) Unit; var u = 0; while (ui { d.e.undo() }) u++; d.save(); assertTrue("undo after closing", u > 20); assertEquals(Proof.WHOLE, proof(id)); var y = 0; while (ui { d.e.redo() }) y++; assertEquals(u, y); d.save()
         }
         log("TRAIL $rows rows in 6 documents, opened again $opened times, every kept version came back exactly")
     }

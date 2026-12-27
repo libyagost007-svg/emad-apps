@@ -139,7 +139,7 @@ import ly.emad.matn.ui.tones
                 if (lost.isNotEmpty() && !keys && panel == null && find == null) LostFont(lost.joinToString("، ") { own.of(it)?.name ?: it.code }, { lost = emptyList() }, addFont)
                 val f = find; val width = LocalWindowInfo.current.containerDpSize.width
                 brush?.let { b -> if (f == null) BrushStrip(b, { vm.applyFormat() }) { vm.endBrush() } }
-                if (f != null) FindBar(f, slim, { vm.search(it) }, { vm.step(it) }, vm::findHow, { vm.replaceOne(it) }, { vm.replaceAll(it) }, { vm.closeFind() })
+                if (f != null) FindBar(f, slim || f.replacing && screen.screenHeightDp < 700, { vm.search(it) }, { vm.step(it) }, vm::findHow, { vm.replaceOne(it) }, { vm.replaceAll(it) }, { vm.closeFind() })
                 else EditorBar(s.engine, panel, wide || width >= 600.dp, slim, ::openPanel, { vm.openFind() }, { options = true }) { if (slim) Box(Modifier.padding(horizontal = 4.dp)) { SaveChip(saving) } }
                 panel?.let { PanelView(s.engine, it, wide || width >= 560.dp, (screen.screenHeightDp * .55f).dp, vm.prefs, { vm.copyFormat(); panel = null }) { t -> fontList = t } }
             }
