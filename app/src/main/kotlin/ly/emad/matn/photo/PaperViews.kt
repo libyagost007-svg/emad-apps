@@ -76,7 +76,7 @@ private val RED = Color(0xFFC41E2C)
             if (size.width == 0) return@Canvas; val s = fit().scale * zoom
             withTransform({ translate(size.width / 2f + move.x, size.height / 2f + move.y); scale(s, s, Offset.Zero); translate(-w / 2, -h / 2) }) {
                 drawImage(whole, filterQuality = FilterQuality.Medium)
-                if (!original) { for ((l, p) in page.patches) images[l]?.let { if (!it.hasMipMap()) it.setHasMipMap(true); drawImage(it.asImageBitmap(), dstOffset = IntOffset(p.x, p.y), filterQuality = FilterQuality.Medium) }
+                if (!original) { for ((l, p) in page.patches) images[l]?.let { drawImage(it.asImageBitmap(), dstOffset = IntOffset(p.x, p.y), filterQuality = FilterQuality.Medium) }
                     for (p in page.patches.values) for (d in p.done) drawRect(RED, Offset(d.box[0].toFloat(), d.box[3] + 3 / s), Size((d.box[2] - d.box[0]).toFloat(), 2 * dp / s), alpha = .85f)
                     if (spot != null) { val g = 4 * dp / s; val a = Offset(spot.x0 - g, spot.y0 - g); val z = Size(spot.x1 - spot.x0 + 2 * g, spot.y1 - spot.y0 + 2 * g); drawRect(mark, a, z, alpha = .16f); drawRect(mark, a, z, style = Stroke(2 * dp / s)) } }
             }
