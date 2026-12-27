@@ -1,0 +1,17 @@
+12-27 17:49:16.746  3175  3175 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 17:49:16.752  3175  3175 I AndroidRuntime: Using default boot image
+12-27 17:49:16.752  3175  3175 I AndroidRuntime: Leaving lock profiling enabled
+12-27 17:49:16.934  3175  3175 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-27 17:49:50.953   166   166 I lowmemorykiller: lmkd data connection established
+12-27 17:49:50.992   166   166 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-27 17:49:50.992   166   166 I lowmemorykiller: Properties reinitilized
+12-27 17:49:50.992  4139  4139 I lowmemorykiller: lmkd updated properties successfully
+12-27 17:49:50.992   166   166 I lowmemorykiller: lmkd data connection dropped
+12-27 17:49:50.992   166   166 I lowmemorykiller: closing lmkd data connection
+12-27 17:50:02.198   166   166 I lowmemorykiller: lmkd data connection established
+12-27 17:50:02.236   166   166 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-27 17:50:02.236   166   166 I lowmemorykiller: Properties reinitilized
+12-27 17:50:02.236  4259  4259 I lowmemorykiller: lmkd updated properties successfully
+12-27 17:50:02.236   166   166 I lowmemorykiller: lmkd data connection dropped
+12-27 17:50:02.236   166   166 I lowmemorykiller: closing lmkd data connection
+12-27 17:51:56.661  3175  3175 I AndroidRuntime: VM exiting with result code 0.

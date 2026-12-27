@@ -1,0 +1,7 @@
+time f_lineSpacingFromThePanel 25.2 s
+time c_noLogYetAndEnglishDark 25.3 s
+time e_copyFormatOntoSeveralWords 26.0 s
+time b_aChangeFromOutsideIsShown 12.0 s
+CASE found only after a fresh look: BySelector [TEXT='^.*\Qلا نتائج\E.*$']
+time d_replaceFromTheFindBar 31.4 s
+time a_theLogStaysAfterClosingAndGoesBack 34.7 s
