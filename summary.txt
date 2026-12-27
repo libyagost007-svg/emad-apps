@@ -1,0 +1,45 @@
+NOTE trace ly.emad.testbank *1 2 api 37
+NOTE full: القائمة والخانة ممتلئة false
+NOTE ok label ly.emad.testbank 1 *2
+NOTE ok hints ly.emad.testbank 1 *2
+NOTE ok digits ly.emad.testbank 1 *2
+NOTE ok user ly.emad.testbank 1 *2
+NOTE ok secure ly.emad.testbank 1 *2
+NOTE ok nine ly.emad.testbank 1 *2
+NOTE quiet otp ly.emad.testbank *0
+NOTE quiet card ly.emad.testbank *0
+NOTE quiet mail ly.emad.testbank *0
+NOTE quiet search ly.emad.testbank *0
+NOTE quiet blank ly.emad.testbank *3 3
+NOTE web ly.emad.testbank *1@login.bank.example 2@login.bank.example
+NOTE app-says-no no shown true calls 1
+NOTE app-says-no no filled true
+NOTE app-says-no noall shown true calls 1
+NOTE app-says-no noall filled true
+NOTE app-says-no canvas shown false calls 0
+NOTE flutter-plain: phone false door [ly.emad.testflutter *3] calls 1 | password false door [ly.emad.testflutter *3]
+NOTE flutter-off: phone false [] calls 0 | password false []
+NOTE flutter-hints: phone true [ly.emad.testflutter 2 *1] calls 1 filled true | password true [ly.emad.testflutter 2 *1] filled true
+NOTE compose-1.7: phone false [] calls 0 | password false []
+NOTE compose-1.8: phone false door [ly.emad.testcompose *3 2] calls 1 | password true [ly.emad.testcompose *3 2] filled true
+NOTE midad ly.emad.testbank *1 2
+NOTE save dialog | trace=ly.emad.testbank *1 2 | 8:55 / Save password to إدارة / تُحفظ مشفّرة في هاتفك فقط، ولا تُملأ إلا بعد البصمة. / Never / Save / 
+PASS FillTest.a01_phoneAtTheField
+PASS FillTest.a02_passwordAfterUnlock
+PASS FillTest.a03_cancelUnlockFillsNothing
+PASS FillTest.a04_fieldAlreadyHasANumber
+PASS FillTest.b01_everyKindOfNativeField
+PASS FillTest.b02_quietFields
+PASS FillTest.b03_blankFieldInALinkedApp
+PASS FillTest.b04_web
+PASS FillTest.b05_appSaysNo
+PASS FillTest.c01_flutterPlain
+PASS FillTest.c02_flutterOff
+PASS FillTest.c03_flutterHints
+PASS FillTest.c04_composeOld
+PASS FillTest.c05_composeNew
+PASS FillTest.d01_withMidad
+PASS FillTest.e01_lookalikeGetsNoPassword
+PASS FillTest.f01_saveAfterTyping
+PASS FillTest.g01_lockRemoved
+DEVICE 18 tests, 18 passed, 0 failed, 0 skipped
