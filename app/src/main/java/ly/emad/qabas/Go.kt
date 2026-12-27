@@ -167,10 +167,17 @@ class Ask : Activity(), Board.Host {
     private fun show(p: Bitmap, whole: Boolean, told: Told? = null) { board?.end(); root.removeAllViews(); val v = Board(this, p, this, whole, told); board = v; root.addView(v, FrameLayout.LayoutParams(-1, -1)); if (whole) v.start() else pager() }
     /** The app forbids pictures of itself: its words are asked for when he has allowed that. While they are fetched this page lets everything through, so that his app counts as the one on the screen. */
     private fun shut(p: Bitmap, sure: Boolean) { val e = Hear.me; if (e == null) { note(Words.SHUT); return }
-        // the phone names a page under another one only where the upper one doesn't cover it: for this moment this page is a point in the corner
-        val f = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL; window.addFlags(f); window.setGravity(android.view.Gravity.TOP or android.view.Gravity.LEFT); window.setLayout(1, 1)
-        fun answer(t: Told?, why: String) { if (isDestroyed || isFinishing) return; if (root.width < 50) { root.postDelayed({ answer(t, why) }, 16); return }; if (!sure && (t == null || !Scene.under(p, t.rows))) half(p).let { show(it, it === p) } else if (t == null) note(if (why.startsWith("drawn")) Words.DRAWN else Words.MUTE) else { root.removeAllViews(); val v = Board(this, t.pic, this, true, t); board = v; root.addView(v, FrameLayout.LayoutParams(-1, -1)); v.start() } }
-        root.postDelayed({ e.listen(this, p.width, p.height) { t, why -> if (!isDestroyed && !isFinishing) { window.clearFlags(f); window.setLayout(-1, -1); Track.add(applicationContext, "words: $why"); root.requestLayout(); root.postDelayed({ answer(t, why) }, 30) } } }, 90) }
+        // the phone names no page that another one covers, not even with a page as clear and small as can be: for this moment this page steps behind his app
+        var tries = 0
+        fun answer(t: Told?, why: String) { if (isDestroyed || isFinishing) return
+            if (!front || root.width < 50) { if (tries % 8 == 0) back(tries > 0, e); if (++tries > 60) { Track.add(applicationContext, "not let back"); sorry("اضغط «قَبَس» مرة أخرى"); return }; root.postDelayed({ answer(t, why) }, 50); return }
+            if (!sure && (t == null || !Scene.under(p, t.rows))) half(p).let { show(it, it === p) } else if (t == null) note(if (why.startsWith("drawn")) Words.DRAWN else Words.MUTE) else { root.removeAllViews(); val v = Board(this, t.pic, this, true, t); board = v; root.addView(v, FrameLayout.LayoutParams(-1, -1)); v.start() } }
+        front = false; if (!moveTaskToBack(true)) front = true; root.postDelayed({ e.listen(this, p.width, p.height) { t, why -> Track.add(applicationContext, "words: $why"); answer(t, why) } }, 90) }
+    private var front = false
+    override fun onResume() { super.onResume(); front = true }
+    override fun onPause() { super.onPause(); front = false }
+    /** In front again: by its own task, and where the phone doesn't let that happen, by the service that he turned on. */
+    private fun back(other: Boolean, e: Hear) { runCatching { if (!other) getSystemService(android.app.ActivityManager::class.java).appTasks.first { it.taskInfo.taskId == taskId }.moveToFront() else e.startActivity(Intent(intent).setClass(e, Ask::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) } }
     private fun note(w: Words) { root.removeAllViews(); root.addView(Notice(this, w, this), FrameLayout.LayoutParams(-1, -1)) }
     override fun onConfigurationChanged(n: android.content.res.Configuration) { super.onConfigurationChanged(n); turned = true; if (board != null && !given) { val p = board!!.scene.shown; if ((root.width > root.height) == (p.width > p.height) && n.orientation == (if (p.width > p.height) 1 else 2)) close() } }
     override fun close() { finish(); @Suppress("DEPRECATION") overridePendingTransition(0, 0) }
