@@ -172,7 +172,7 @@ class Ask : Activity(), Board.Host {
         fun answer(t: Told?, why: String) { if (isDestroyed || isFinishing) return
             if (!front || root.width < 50) { if (tries % 8 == 0) back(tries > 0, e); if (++tries > 60) { Track.add(applicationContext, "not let back"); sorry("اضغط «قَبَس» مرة أخرى"); return }; root.postDelayed({ answer(t, why) }, 50); return }
             if (!sure && (t == null || !Scene.under(p, t.rows))) half(p).let { show(it, it === p) } else if (t == null) note(if (why.startsWith("drawn")) Words.DRAWN else Words.MUTE) else { root.removeAllViews(); val v = Board(this, t.pic, this, true, t); board = v; root.addView(v, FrameLayout.LayoutParams(-1, -1)); v.start() } }
-        front = false; if (!moveTaskToBack(true)) front = true; root.postDelayed({ e.listen(this, p.width, p.height) { t, why -> Track.add(applicationContext, "words: $why"); answer(t, why) } }, 90) }
+        if (!isInMultiWindowMode) { front = false; if (!moveTaskToBack(true)) front = true }; root.postDelayed({ e.listen(this, p.width, p.height) { t, why -> Track.add(applicationContext, "words: $why"); answer(t, why) } }, 90) }
     private var front = false
     override fun onResume() { super.onResume(); front = true }
     override fun onPause() { super.onPause(); front = false }
