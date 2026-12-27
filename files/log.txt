@@ -1,0 +1,7 @@
+time f_lineSpacingFromThePanel 19.5 s
+time c_noLogYetAndEnglishDark 20.3 s
+time e_copyFormatOntoSeveralWords 22.5 s
+time b_aChangeFromOutsideIsShown 10.8 s
+FAILED d_replaceFromTheFindBar: missing BySelector [DESC='\Qضع مكانه (اتركه فارغًا للحذف)\E']; faults []; on screen: [إغلاق الورقة, مقبض السحب, اسم المستند, يُؤخذ من أول سطر إن تركته فارغًا, استبدال, إلغاء, حفظ]; faults []
+time d_replaceFromTheFindBar 22.6 s
+time a_theLogStaysAfterClosingAndGoesBack 33.2 s

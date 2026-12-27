@@ -1,0 +1,111 @@
+INSTRUMENTATION_STATUS: class=ly.emad.matn.MoreFlowTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=6
+INSTRUMENTATION_STATUS: stream=
+ly.emad.matn.MoreFlowTest:
+INSTRUMENTATION_STATUS: test=f_lineSpacingFromThePanel
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.matn.MoreFlowTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=6
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=f_lineSpacingFromThePanel
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.matn.MoreFlowTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=6
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=c_noLogYetAndEnglishDark
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.matn.MoreFlowTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=6
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=c_noLogYetAndEnglishDark
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.matn.MoreFlowTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=6
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=e_copyFormatOntoSeveralWords
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.matn.MoreFlowTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=6
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=e_copyFormatOntoSeveralWords
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.matn.MoreFlowTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=6
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=b_aChangeFromOutsideIsShown
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.matn.MoreFlowTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=6
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=b_aChangeFromOutsideIsShown
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.matn.MoreFlowTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=6
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=d_replaceFromTheFindBar
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.matn.MoreFlowTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=6
+INSTRUMENTATION_STATUS: stack=java.lang.IllegalStateException: missing BySelector [DESC='\Qضع مكانه (اتركه فارغًا للحذف)\E']; faults []; on screen: [إغلاق الورقة, مقبض السحب, اسم المستند, يُؤخذ من أول سطر إن تركته فارغًا, استبدال, إلغاء, حفظ]
+	at ly.emad.matn.Kit.need(Kit.kt:67)
+	at ly.emad.matn.Kit.need$default(Kit.kt:67)
+	at ly.emad.matn.MoreFlowTest.d_replaceFromTheFindBar(MoreFlowTest.kt:38)
+
+INSTRUMENTATION_STATUS: stream=
+Error in d_replaceFromTheFindBar(ly.emad.matn.MoreFlowTest):
+java.lang.IllegalStateException: missing BySelector [DESC='\Qضع مكانه (اتركه فارغًا للحذف)\E']; faults []; on screen: [إغلاق الورقة, مقبض السحب, اسم المستند, يُؤخذ من أول سطر إن تركته فارغًا, استبدال, إلغاء, حفظ]
+	at ly.emad.matn.Kit.need(Kit.kt:67)
+	at ly.emad.matn.Kit.need$default(Kit.kt:67)
+	at ly.emad.matn.MoreFlowTest.d_replaceFromTheFindBar(MoreFlowTest.kt:38)
+
+INSTRUMENTATION_STATUS: test=d_replaceFromTheFindBar
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=ly.emad.matn.MoreFlowTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=6
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=a_theLogStaysAfterClosingAndGoesBack
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.matn.MoreFlowTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=6
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=a_theLogStaysAfterClosingAndGoesBack
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 129.137
+There was 1 failure:
+1) d_replaceFromTheFindBar(ly.emad.matn.MoreFlowTest)
+java.lang.IllegalStateException: missing BySelector [DESC='\Qضع مكانه (اتركه فارغًا للحذف)\E']; faults []; on screen: [إغلاق الورقة, مقبض السحب, اسم المستند, يُؤخذ من أول سطر إن تركته فارغًا, استبدال, إلغاء, حفظ]
+	at ly.emad.matn.Kit.need(Kit.kt:67)
+	at ly.emad.matn.Kit.need$default(Kit.kt:67)
+	at ly.emad.matn.MoreFlowTest.d_replaceFromTheFindBar(MoreFlowTest.kt:38)
+
+FAILURES!!!
+Tests run: 6,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1
