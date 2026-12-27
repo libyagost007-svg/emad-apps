@@ -148,7 +148,9 @@ object Reader {
     private val TEN = listOf("0", "1", "2", "3", "4", "5", "6", "7", "8", "9")
     /** Only where the line may be a handwritten number: the readers hesitated over it, or it holds digits. */
     private fun pen(c: Context, im: Bitmap, z: Zone, read: List<Match.Word>): List<Match.Word>? {
-        val shaky = read.isEmpty() || read.sumOf { (it.p * it.text.length).toDouble() } / read.sumOf { it.text.length } < .93; val num = read.sumOf { Order.digits(it.text).length }; if (!shaky && num < 5 || z.long < z.high * 1.6f) return null
+        val shaky = read.isEmpty() || read.sumOf { (it.p * it.text.length).toDouble() } / read.sumOf { it.text.length } < .93; val num = read.sumOf { Order.digits(it.text).length }; if (!shaky && (num < 5 || read.any { w -> w.text.any { !it.isDigit() } }) || z.long < z.high * 1.6f) return null
+        // clear words beside the number: that is a printed line, and all of it is wanted
+        if (read.sumOf { w -> if (w.p < .8f) 0 else w.text.count { Order.rtl(it) && it.isLetter() } } >= 3) return null
         val first = straight(im, z, 0f, .1f, 0f); val a = latin(c, first).filter { it.c != ' ' }; val d = a.count { digit(it.c) != null }; if (d < 4 || d < a.size * .8f || a.count { it.c in '0'..'9' } < d * .6f) return null
         val (own, hand) = third(c, first); if (hand < 0f || own.g.size < 4) return null
         val looks = ArrayList<Look>(); fun add(g: List<Glyph>) { looks += Look(g.mapNotNull { x -> digit(x.c)?.let { Glyph(it, x.x, if (it == x.c) x.p else min(x.p, .7f)) } }) }; add(a); looks += own

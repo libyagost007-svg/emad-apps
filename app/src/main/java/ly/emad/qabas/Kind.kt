@@ -83,5 +83,5 @@ object Kind {
     fun main(raw: String): Found? { val f = all(raw); return f.singleOrNull() ?: f.filter { it.k == K.PHONE }.singleOrNull() }
     /** Is the selection a bare number, so that spaces inside it can be dropped? */
     fun bare(raw: String): Boolean { val s = west(raw).trim(); return s.any { it.isDigit() } && s.none { it.isLetter() } }
-    fun group(d: String): String { val p = if (d.startsWith("+")) 1 else 0; val n = d.drop(p); if (n.length < 8 || n.any { !it.isDigit() }) return d; return d.take(p) + n.chunked(4).joinToString(" ") }
+    fun group(d: String): String { if (d.length > 8 && d.startsWith("LY") && d.drop(2).all { it.isDigit() }) return d.chunked(4).joinToString(" "); val p = if (d.startsWith("+")) 1 else 0; val n = d.drop(p); if (n.length < 8 || n.any { !it.isDigit() }) return d; return d.take(p) + n.chunked(4).joinToString(" ") }
 }

@@ -101,6 +101,7 @@ jobs:
           - { part: plus, cls: PlusTest, api: 37.2 }
           - { part: plus36, gpu: swangle_indirect, cls: PlusTest, api: 36 }
           - { part: plus34, gpu: swangle_indirect, cls: PlusTest, api: 34 }
+          - { part: send, gpu: swangle_indirect, cls: SendTest, api: 36 }
           - { part: screens, cls: ScreensTest, api: 37.2 }
           - { part: screens36ar, gpu: swangle_indirect, cls: ScreensTest, api: 36, lang: ar-LY }
           - { part: file, cls: smoke, api: 37.2 }
@@ -153,6 +154,7 @@ jobs:
             fresh) python3 lab/fresh.py a/app-debug-androidTest.apk 2>&1 | tee dev/smoke.txt || true; adb logcat -d > dev/logcat.txt;;
             install) python3 lab/install.py 2>&1 | tee dev/smoke.txt || true; adb logcat -d > dev/logcat.txt;;
             battery) python3 .github/tools/battery-check.py measure a/app-release.apk battery.json 180; adb shell input keyevent 224; adb shell dumpsys activity services ly.emad.qabas | grep -c Keep | tee dev/strip.txt; cat battery-raw.txt | head -60 || true; cat battery.json; cp battery* dev/; python3 .github/tools/battery-check.py compare qabas-v battery.json && grep -qv '^0' dev/strip.txt && bash lab/heard.sh && echo 0 > dev/code || true;;
+            SendTest) for r in rasaili-v1.21 midad-v3.1.14 jalib-v1.7; do gh release download $r -p '*.apk' -D mine; done; for f in mine/*.apk; do adb install -g "$f" || echo "not installed: $f"; done; adb shell cmd role add-role-holder android.app.role.SMS ly.emad.rasaili || true; bash lab/dev.sh SendTest;;
             *) [ -z "${{ matrix.lang }}" ] || bash lab/lang.sh "${{ matrix.lang }}"; bash lab/dev.sh "${{ matrix.cls }}";;
           esac
       - if: always() && steps.sel.outputs.run == 'true'

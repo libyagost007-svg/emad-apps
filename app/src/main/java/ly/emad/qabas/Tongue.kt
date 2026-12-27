@@ -24,7 +24,7 @@ object Tongue {
     private val bullet = Regex("^\\s*(?:[-–•●▪◦*✓✔☑▢□■]|\\d{1,2}[.)\\-])\\s+"); private val ends = Regex("[.!?؟:؛…]['\"»)\\]]*\\s*$")
     /** A sentence that ran on into the next line is one sentence again: the line was full, had no end, and the next one goes on in the same letters. */
     fun flow(l: List<Line>): List<String> { val o = ArrayList<StringBuilder>(); val full = l.maxOfOrNull { it.w } ?: 0f; var p: Line? = null
-        for (x in l) { val t = x.text.trim(); if (t.isEmpty()) { p = null; continue }; val q = p; val same = q != null && full > 0 && q.w > full * .72f && !ends.containsMatchIn(q.text) && !bullet.containsMatchIn(t) && kotlin.math.abs(q.h - x.h) < maxOf(q.h, x.h) * .3f && x.gap < x.h * 1.1f && words(q.text) >= 3 && ar(q.text) == ar(t)
+        for (x in l) { val t = x.text.trim(); if (t.isEmpty()) { p = null; continue }; val q = p; val room = if (t.isEmpty()) 0f else x.w * (t.substringBefore(' ').length + 1.5f) / t.length; val low = t[0] in 'a'..'z'; val same = q != null && full > 0 && q.w > full * .6f && q.w + room * 1.3f > full && !ends.containsMatchIn(q.text) && !bullet.containsMatchIn(t) && kotlin.math.abs(q.h - x.h) < maxOf(q.h, x.h) * .3f && x.gap < x.h * (if (low) 2f else 1.1f) && words(q.text) >= (if (low) 3 else 4) && ar(q.text) == ar(t)
             if (same) o.last().append(' ').append(t) else o += StringBuilder(t); p = x }
         return o.map { it.toString() } }
     private fun words(s: String) = s.trim().split(Regex("\\s+")).size
@@ -60,10 +60,11 @@ object Tongue {
         val own = num.findAll(Kind.west(src)).map { it.value }.filter { it.any { c -> c == '.' || c == ',' } }.toList(); if (own.isNotEmpty()) t = num.replace(Kind.west(t)) { m -> own.firstOrNull { it.filter(Char::isDigit) == m.value.filter(Char::isDigit) && it != m.value } ?: m.value }
         if (to == To.ENGLISH && Regex("دينار|دنانير|د\\.ل").containsMatchIn(src) && !Regex("أردني|اردني|كويتي|بحريني|تونسي|جزائري|عراقي").containsMatchIn(src)) { val w = if (Regex("ليبي|د\\.ل").containsMatchIn(src)) "LYD" else "dinars"; t = t.replace(Regex(coin.pattern + "(\\d[\\d.,]*\\d|\\d)"), "$1 $w").replace(Regex("(\\d)\\s?" + coin.pattern.trimEnd('?', 's', '\\')), "$1 $w") }
         return t }
+    private val dinar = Regex("([\\d\u0660-\u0669])\\s?د\\.\\s?ل(?![\u0621-\u064a])\\.?")
     /** Words of Libya that the model doesn't know, in words that it does. */
     private val local = mapOf("شن" to "ماذا", "شنو" to "ما", "شني" to "ما", "نبي" to "أريد", "نبوا" to "نريد", "تبي" to "تريد", "تبوا" to "تريدون", "يبي" to "يريد", "يبوا" to "يريدون", "نبيك" to "أريدك أن", "توا" to "الآن", "تو" to "الآن", "باش" to "لكي", "هلبا" to "كثيرًا", "واجد" to "كثيرًا", "مش" to "ليس", "موش" to "ليس", "وين" to "أين", "علاش" to "لماذا", "ليش" to "لماذا", "كيفاش" to "كيف", "قداش" to "كم", "هني" to "هنا", "غدوة" to "غدًا", "معش" to "لم يعد", "هكي" to "هكذا", "باهي" to "حسنًا", "إيه" to "نعم", "خوي" to "أخي", "فيسع" to "بسرعة", "امتى" to "متى", "بكري" to "سابقًا", "حني" to "نحن", "نتوا" to "أنتم", "ماعنديش" to "ليس عندي", "ماعندناش" to "ليس عندنا", "لاباس" to "كيف الحال")
     private val holy = Regex("الله|محمد|رسول|صلى|النبي|سورة"); private val word = Regex("[\\u0621-\\u0652]+")
-    fun plain(s: String): String { val sure = !holy.containsMatchIn(s); return word.replace(s) { m -> if (!sure && m.value == "نبي") m.value else local[m.value] ?: m.value } }
+    fun plain(s: String): String { val sure = !holy.containsMatchIn(s); return word.replace(s.replace(dinar, "$1 دينار ليبي")) { m -> if (!sure && m.value == "نبي") m.value else local[m.value] ?: m.value } }
     /** The pieces and their translations, laid out in lines as the text was. */
     fun join(p: List<Piece>, t: List<String?>): String { val b = StringBuilder(); p.forEachIndexed { i, x -> val s = t.getOrNull(i) ?: return b.toString(); if (b.isNotEmpty()) b.append(if (x.new) "\n" else " "); b.append(s) }; return b.toString() }
 }
