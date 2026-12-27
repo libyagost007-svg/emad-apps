@@ -1,0 +1,44 @@
+12-27 16:10:09.963 D/AndroidRuntime( 2503): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 16:10:09.969 I/AndroidRuntime( 2503): Using default boot image
+12-27 16:10:09.969 I/AndroidRuntime( 2503): Leaving lock profiling enabled
+12-27 16:10:10.235 D/AndroidRuntime( 2503): Calling main entry com.android.commands.am.Am
+12-27 16:10:19.382 I/LedgerTest( 2568): PROOF audio mode back to NORMAL after call
+12-27 16:10:33.165 I/LedgerTest( 2568): PROOF closing the app mid-call restores audio
+12-27 16:10:54.342 I/LedgerTest( 2568): PROOF watchdog ended stuck call after 18509 ms
+12-27 16:11:03.683 I/LedgerTest( 2568): PROOF incoming call rings with full screen and stops
+12-27 16:11:19.369 I/LedgerTest( 2568): page state "{\"pure\":\"object\",\"chat\":\"function\",\"login\":true,\"v\":\"2.2\"}"
+12-27 16:11:21.702 I/LedgerTest( 2568): FCM ly.ledger.app.owner token OK len 142
+12-27 16:11:27.203 I/LedgerTest( 2568): edit sheet "{\"sheet\":true,\"amt\":\"2000\"}"
+12-27 16:11:34.306 I/LedgerTest( 2568): lock path "background lock"
+12-27 16:11:34.311 I/LedgerTest( 2568): after lock "{\"locked\":true,\"sheet\":false,\"amount\":2000,\"errs\":[]}"
+12-27 16:11:34.313 I/LedgerTest( 2568): PROOF stale form actions after lock: "ok []"
+12-27 16:11:39.545 I/LedgerTest( 2568): PROOF cold start screens in order: "[\"boot\"]"
+12-27 16:11:45.191 I/LedgerTest( 2568): cold start without a sign-in: "{\"log\":[\"boot\",\"login\"],\"last\":null}"
+12-27 16:11:47.149 I/LedgerTest( 2568): PROOF open after 2.0.2 state: "{\"gate\":false,\"calls\":true,\"login\":false,\"locked\":true,\"pub\":true,\"timer\":null,\"last\":\"test-manager\"}"
+12-27 16:11:51.079 I/LedgerTest( 2568): PROOF private code, 5 wrong: "تم قفل المحاولة لمدة دقيقة" / then right: "محاولات كثيرة، انتظر قليلاً|false"
+12-27 16:11:57.204 I/LedgerTest( 2568): PROOF back from background: "{\"gate\":false,\"locked\":true,\"calls\":true}"
+12-27 16:11:59.156 I/LedgerTest( 2568): PROOF reduced motion honoured (animations off on the phone): fxOff="true"
+12-27 16:12:05.519 I/LedgerTest( 2568): PROOF counting after unlock (mid): "{\"fx\":\"count\",\"text\":\"550\",\"final\":\"550\",\"rise\":2}"
+12-27 16:12:07.658 I/LedgerTest( 2568): PROOF counting after unlock (end): "{\"text\":\"550\",\"final\":\"550\",\"shine\":true}"
+12-27 16:12:09.414 I/LedgerTest( 2568): PROOF account page: "{\"fwd\":true,\"pulse\":true,\"chart\":true}"
+12-27 16:12:11.796 I/LedgerTest( 2568): PROOF save: "{\"check\":true,\"glow\":true,\"counting\":\"count\"}"
+12-27 16:12:12.483 I/LedgerTest( 2568): PROOF chat: "{\"pop\":true,\"tick\":true,\"old\":false}"
+12-27 16:12:18.133 I/LedgerTest( 2568): PROOF public list while locked: "{\"gate\":false,\"html\":\"ع\\n    عام 1 حركة · 15:05  2026/12/27\\n    300\",\"total\":\"300\"}"
+12-27 16:12:20.085 I/LedgerTest( 2568): PROOF new account default "public" -> "{\"scope\":\"public\",\"inList\":true}"
+12-27 16:12:21.639 I/LedgerTest( 2568): PROOF move: blocked while locked="private", out when open="public", into private="private"
+12-27 16:12:25.381 I/AndroidRuntime( 1029): VM exiting with result code 0, cleanup skipped.
+12-27 16:12:42.259 I/LedgerTest( 2568): PROOF offline cold start with a saved sign-in: "{\"log\":[\"boot\",\"lock\"],\"ready\":true,\"me\":\"saved-user\",\"card\":false,\"msg\":\"\"}"
+12-27 16:12:53.253 I/LedgerTest( 2568): PROOF reason line: "السبب: FIRST_SIGNIN · أول دخول على هذا الهاتف · آخر دخول قبل: لا يوجد · النسخة: owner 2.2 · -"
+12-27 16:12:56.289 I/LedgerTest( 2568): PROOF reason line: "السبب: NOT_SAVED · لم يُحفظ آخر دخول في الهاتف · آخر دخول قبل: 5 دقائق · النسخة: owner 2.2 · -"
+12-27 16:12:59.065 I/LedgerTest( 2568): PROOF reason line: "السبب: GONE_BEFORE_START · حُفظ الدخول ثم فُقد قبل فتح التطبيق · آخر دخول قبل: دقيقتين · النسخة: owner 2.2 · -"
+12-27 16:13:01.967 I/LedgerTest( 2568): PROOF reason line: "السبب: LOGOUT_BUTTON · خرجت بزر تسجيل الخروج · آخر دخول قبل: 10 دقائق · النسخة: owner 2.2 · -"
+12-27 16:13:04.938 I/LedgerTest( 2568): PROOF reason line: "السبب: ORIGIN_CHANGED · عنوان صفحة التطبيق تغيّر · آخر دخول قبل: دقيقة · النسخة: owner 2.2 · - · o!"
+12-27 16:13:08.623 I/LedgerTest( 2568): PROOF reason line: "السبب: REFRESH_INVALID_REFRESH_TOKEN · رفض Google الدخول المحفوظ · آخر دخول قبل: دقيقة · النسخة: owner 2.2 · idb"
+12-27 16:13:09.614 I/LedgerTest( 2568): PROOF reason after restart: "السبب: REFRESH_INVALID_REFRESH_TOKEN · رفض Google الدخول المحفوظ · آخر دخول قبل: دقيقة · النسخة: owner 2.2 · idb"
+12-27 16:13:11.069 I/LedgerTest( 2568): PROOF four digits: keystore, counted on disk, erased at five, one account
+12-27 16:13:11.210 I/LedgerTest( 2568): PROOF phone copy is encrypted; logout keeps only the number
+12-27 16:13:25.853 I/LedgerTest( 2568): after choosing "{\"form\":true,\"priv\":true,\"view\":\"acc\",\"amt\":\"2345\",\"box\":\"الملف جاهز للرفع\\nledger-receipt-1798387991354.jpg · 4 كيلوبايت\\nرفع الإيصال\\nتغيير الملف\\nإزالة\",\"errs\":[]}"
+12-27 16:13:47.209 I/LedgerTest( 2568): home then icon "{\"form\":false,\"priv\":false,\"view\":\"home\",\"amt\":\"2345\",\"box\":\"تم رفع الإيصالledger-receipt-1798387991354.jpg · 4 كيلوبايتعرض الإيصالاستبدال الإيصال\",\"errs\":[]}"
+12-27 16:13:47.209 I/LedgerTest( 2568): PROOF receipt chosen on the real file screen, uploaded, form kept; cancel and leaving behave
+12-27 16:14:09.762 I/LedgerTest( 2568): PROOF screen rebuilt while choosing: the file comes back to the same form
+12-27 16:14:18.223 I/AndroidRuntime( 2503): VM exiting with result code 0.

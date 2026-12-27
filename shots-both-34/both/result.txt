@@ -1,0 +1,8 @@
+PASS [Android API 34] both copies on one phone: two apps, two names, the same version (1 s) | 2.2
+PASS [Android API 34] the manager signs in on the app, a holder on the trial copy, each keeps its own (24 s) | مدير الحسابات · كل الصلاحيات | صاحب حساب · عرض حسابك فقط · نسخة التجربة
+PASS [Android API 34] a picture chosen on the phone's own file screen reaches the other copy and opens (29 s)
+PASS [Android API 34] a voice recorded with the phone's microphone reaches the manager and plays (23 s) | 0.5 s played
+PASS [Android API 34] a PDF from the holder: its pages show inside the manager's app; a Word file is saved to the phone (15 s)
+PASS [Android API 34] the trial copy tries the manager's acts on the server: refused; the page has none of them (3 s) | 6 of 6 refused
+PASS [Android API 34] the trial copy asks its own digits after it is closed, and still opens as the holder (2 s)
+both copies: 7 of 7

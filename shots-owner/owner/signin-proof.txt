@@ -1,0 +1,12 @@
+12-27 16:15:30.433  9455  9488 I LedgerTest: PROOF lock after before-logout: "{\"num\":false,\"known\":true,\"asksNumber\":false,\"behind\":false}"
+12-27 16:15:36.423  9455  9488 I LedgerTest: PROOF lock after logout: "{\"num\":false,\"known\":true,\"asksNumber\":false,\"behind\":false}"
+12-27 16:15:39.407  9633  9670 I LedgerTest: PROOF lock after after-logout: "{\"num\":false,\"known\":true,\"asksNumber\":false,\"behind\":false}"
+12-27 16:15:50.121  9633  9670 I LedgerTest: PROOF after after-logout: "{\"log\":[\"lock\",\"lock\",\"home\",\"home\"],\"me\":true,\"card\":false,\"heal\":{\"code\":\"GOOGLE_OK\",\"how\":\"password\",\"at\":1798388122182},\"line\":\"\",\"msg\":\"\",\"lock\":\"\"}"
+12-27 16:16:08.782  9981 10014 I LedgerTest: PROOF five wrong tries over two openings: full password, new digits
+12-27 16:16:14.524 10165 10197 I LedgerTest: PROOF lock after password-changed-elsewhere: "{\"num\":false,\"known\":true,\"asksNumber\":false,\"behind\":false}"
+12-27 16:16:18.901 10165 10197 I LedgerTest: PROOF after password-changed-elsewhere: "{\"log\":[\"lock\",\"boot\",\"boot\",\"lock\"],\"me\":false,\"card\":false,\"heal\":{\"code\":\"GOOGLE_OK\",\"how\":\"password\",\"at\":1798388122182},\"line\":\"رفض Google الدخول المحفوظ\",\"msg\":\"\",\"lock\":\"تغيّرت كلمة المرور، اكتب الجديدة\"}"
+12-27 16:16:24.737 10338 10370 I LedgerTest: PROOF lock after password-only-again: "{\"num\":false,\"known\":true,\"asksNumber\":false,\"behind\":false}"
+12-27 16:16:35.347 10338 10370 I LedgerTest: PROOF after password-only-again: "{\"log\":[\"lock\",\"lock\",\"home\",\"home\"],\"me\":true,\"card\":false,\"heal\":{\"code\":\"GOOGLE_OK\",\"how\":\"password\",\"at\":1798388122182},\"line\":\"\",\"msg\":\"\",\"lock\":\"\"}"
+12-27 16:16:40.010 10514 10546 I LedgerTest: PROOF lock after account-disabled: "{\"num\":false,\"known\":true,\"asksNumber\":false,\"behind\":false}"
+12-27 16:16:44.575 10514 10546 I LedgerTest: PROOF after account-disabled: "{\"log\":[\"lock\",\"boot\",\"boot\",\"lock\"],\"me\":false,\"card\":false,\"heal\":{\"code\":\"GOOGLE_OK\",\"how\":\"password\",\"at\":1798388122182},\"line\":\"رفض Google الدخول المحفوظ\",\"msg\":\"\",\"lock\":\"هذا الحساب موقوف\"}"
+12-27 16:16:49.263 10686 10719 I LedgerTest: PROOF backup holds 205 accounts and no receipts

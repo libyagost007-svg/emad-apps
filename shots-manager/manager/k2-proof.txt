@@ -1,0 +1,1 @@
+12-27 16:12:47.637 11208 11244 I LedgerTest: PROOF weak network, saved sign-in, 15 s after opening: "{\"version\":\"2.2\",\"log\":[\"boot\"],\"ready\":false,\"me\":null,\"card\":false,\"msg\":\"الاتصال ضعيف، جارٍ التحقق من تسجيل دخولك. لا حاجة إلى إدخال الرقم وكلمة المرور\"}"
