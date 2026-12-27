@@ -36,7 +36,7 @@ public final class Keys {
         i(Prefs.SUG_COUNT, 3);
         b(Prefs.LY_EAST, true);
         b(Prefs.LY_WEST, true);
-        b(Prefs.AUTOCORRECT, true);
+        b(Prefs.SUGGEST_FIX, true);
         b(Prefs.PREFIX_LEARN, true);
         b(Prefs.NEXT_WORD, true);
         b(Prefs.EMOJI_SUG, true);

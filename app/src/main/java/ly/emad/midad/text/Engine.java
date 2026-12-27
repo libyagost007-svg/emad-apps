@@ -13,9 +13,9 @@ import ly.emad.midad.kb.TextLogic;
  *  and what he taught it.
  *
  *  <p>Order of the bar for a word being typed: his phrases whose shortcut equals the word (kind PHRASE) → words he picked before
- *  for the same first letters (prefix learning) → the typo fix when the word starts no known word (kind CORRECTION) → dictionary
- *  and his own words by score. After a space: the next word, from what he wrote before and from the Libyan phrases — nothing when
- *  neither knows the previous word. */
+ *  for the same first letters (prefix learning) → the right spelling when the word looks like a slip (kind CORRECTION; only offered, the
+ *  keyboard never puts it in by itself since 3.1.16) → dictionary and his own words by score. After a space: the next word, from
+ *  what he wrote before and from the Libyan phrases — nothing when neither knows the previous word. */
 public final class Engine implements Suggester {
     private volatile Lex ar = Lex.EMPTY, en = Lex.EMPTY;
     final Learn learn = new Learn();
@@ -30,6 +30,8 @@ public final class Engine implements Suggester {
     private volatile String lastBefore = "";
     /** The phrase setting at the last call (null = not set: his example only). */
     private volatile String lastPhrases;
+    /** The Libyan regions at the last call. */
+    private volatile int lastMask = Lex.EAST | Lex.WEST;
 
     private String phrasesOf(Prefs.Src src) {
         String raw = src.s(Prefs.PHRASES, null);
@@ -81,8 +83,16 @@ public final class Engine implements Suggester {
     /** The last word of a message, which no space ended: one of his words like the others. */
     void lastWord(String word) {
         if (phrases.isTrigger(lastPhrases, word)) return;
-        learn.typed(word);
+        if (!waits(word)) learn.typed(word);
         changed();
+    }
+
+    /** 3.1.16: he left a word that looks like a slip of a common word. The first time it waits, so a slip doesn't come back from
+     *  its first letters and its right spelling is offered again; the second time he means it and it is one of his words. */
+    private boolean waits(String word) {
+        String n = Norm.norm(word), l = Norm.fold(n);
+        if (learn.isUserWord(l)) return false;
+        return correction(lastPhrases, word, lexFor(n), lastMask) != null && learn.firstDoubt(l);
     }
 
     boolean known(String loose, String word) { return lexFor(word).hasLoose(loose) || learn.isUserWord(loose); }
@@ -120,8 +130,8 @@ public final class Engine implements Suggester {
         int max = Math.max(1, Math.min(7, src.i(Prefs.SUG_COUNT, 3)));
         List<Sug> l = new ArrayList<>(out);
         if (l.size() >= max) {
-            // the emoji takes the last plain word's place; his phrases stay
-            for (int i = l.size() - 1; i >= 0; i--) if (l.get(i).kind != Sug.PHRASE) { l.remove(i); break; }
+            // the emoji takes the last plain word's place; his phrases and the right spelling stay
+            for (int i = l.size() - 1; i >= 0; i--) if (l.get(i).kind == Sug.WORD) { l.remove(i); break; }
             if (l.size() >= max) return out;
         }
         l.add(new Sug(found.get(0), Sug.EMOJI));
@@ -133,12 +143,25 @@ public final class Engine implements Suggester {
         lastBefore = b;
         boolean next = src.b(Prefs.NEXT_WORD, true);
         lastNext = next;
+        int mask = mask(src);
+        lastMask = mask;
         int max = Math.max(1, Math.min(7, src.i(Prefs.SUG_COUNT, 3)));
         List<Sug> out = new ArrayList<>(max);
         HashSet<String> seen = new HashSet<>();
         String typed = TextLogic.currentWord(b);
         if (typed.isEmpty()) {
             if (next) nextWords(src, b, max, out, seen);
+            Sug left = fixOfLast(src, b, mask);
+            if (left != null) {
+                // the word he just left may be a slip: its right spelling, only offered. What he wrote after that word before
+                // stays first; a guess from the lists doesn't.
+                int at = !out.isEmpty() && (!fromSentences(src, b).isEmpty() || !learn.after(Norm.loose(left.data)).isEmpty()) ? 1 : 0;
+                if (at < max) {
+                    out.removeIf(s -> s.text.equals(left.text));
+                    if (out.size() >= max) out.remove(out.size() - 1);
+                    out.add(Math.min(at, out.size()), left);
+                }
+            }
             return out;
         }
         for (String p : phrases.match(phrasesOf(src), typed)) {
@@ -173,14 +196,12 @@ public final class Engine implements Suggester {
             }
             if (out.size() >= max) return out;
         }
-        int mask = mask(src);
-        // a clear typo (it starts no word): show the fix that space will make
-        if (src.b(Prefs.AUTOCORRECT, true) && !lex.hasPrefix(l, true) && !learn.hasUserPrefix(l)) {
-            String c = correction(src, typed, lex, mask);
-            if (c != null && seen.add(Norm.fold(c))) {
-                out.add(new Sug(Norm.matchCase(typed, c), Sug.CORRECTION));
-                if (out.size() >= max) return out;
-            }
+        String fix = fix(src, typed, b, lang);
+        // a clear slip (it starts no word): the right spelling here; a word that starts other words gets it last (below)
+        boolean starts = lex.hasPrefix(l, true) || learn.hasUserPrefix(l);
+        if (fix != null && !starts && seen.add(Norm.fold(fix))) {
+            out.add(new Sug(fix, Sug.CORRECTION));
+            if (out.size() >= max) return out;
         }
         List<Cand> rk = ranked(lex, n, l, prevWord(b, typed.length()), mask, max + 8);
         // words already written in this field, starting with these letters, come first among the plain words
@@ -200,7 +221,40 @@ public final class Engine implements Suggester {
             if (out.size() >= max) break;
             if (seen.add(Norm.fold(c.word))) out.add(new Sug(Norm.matchCase(typed, c.word), Sug.WORD));
         }
+        // the letters so far also start other words («خارس» → «خارسين»): when those are rare beside the fix, it takes the last
+        // place; a common word still being typed keeps its completions
+        if (fix != null && starts && l.length() >= 4 && seen.add(Norm.fold(fix)) && worth(lex, fix, rk, mask)) {
+            if (out.size() >= max) out.remove(out.size() - 1);
+            out.add(new Sug(fix, Sug.CORRECTION));
+        }
         return out;
+    }
+
+    private static boolean worth(Lex lex, String fix, List<Cand> rk, int mask) {
+        int best = 0;
+        for (Cand c : rk) best = Math.max(best, lex.freqOf(c.word, mask));
+        return lex.freqOf(Norm.norm(fix), mask) >= (long) best * WORTH;
+    }
+
+    static final int WORTH = 20;
+
+    /** 3.1.16 his words «نبيش يصحح لما نضغط سبيس نبيه يقترح فقط»: right after a space or a full stop, the right spelling of the word
+     *  he just left, when it looks like a slip. */
+    private Sug fixOfLast(Prefs.Src src, String b, int mask) {
+        String end = ending(b);
+        if (end.isEmpty()) return null;
+        String word = TextLogic.currentWord(b.substring(0, b.length() - end.length()));
+        if (word.isEmpty()) return null;
+        String f = fix(src, word, b, null);
+        return f == null ? null : new Sug(f, Sug.CORRECTION, word, end, 0);
+    }
+
+    /** What ended the last word of b: a space, one punctuation mark, or the mark and a space. Empty = something else. */
+    static String ending(String b) {
+        int i = b.length();
+        if (i > 0 && b.charAt(i - 1) == ' ') i--;
+        if (i > 0 && TextLogic.isEndPunct(b.substring(i - 1, i))) i--;
+        return b.substring(i);
     }
 
     /** Words starting with the typed word (loose l), best first: frequency, his own words higher, the word that usually follows
@@ -363,27 +417,28 @@ public final class Engine implements Suggester {
         return p.isEmpty() || !Norm.learnable(p) ? null : p;
     }
 
-    // ================================================================== autocorrect
+    // ================================================================== the right spelling (only offered, never put in by itself)
     @Override public boolean knownPrefix(String prefix) {
         String n = Norm.norm(prefix), l = Norm.fold(n);
         if (l.isEmpty()) return true;
         return lexFor(n).hasPrefix(l, false) || learn.hasUserPrefix(l) || learn.isUserWord(l);
     }
 
-    @Override public String autocorrect(Prefs.Src src, String word, CharSequence before, String lang) {
-        if (before != null) lastBefore = before.toString();
-        if (word == null || !src.b(Prefs.AUTOCORRECT, true)) return null;
+    /** The right spelling to offer for word (being typed or just left at the end of before), or null. Never for a Libyan word, a
+     *  word he picked or wrote before, a phrase shortcut, or a word with digits/latin in Arabic. */
+    String fix(Prefs.Src src, String word, CharSequence before, String lang) {
+        if (word == null || !src.b(Prefs.SUGGEST_FIX, true)) return null;
         String n = Norm.norm(word);
         // he already wrote this word earlier in the same text: it is meant (his case: «مرات متعمد نكتب خارس … يفهم من خلال موضوع
         // الي نتكلم فيه»)
         if (before != null && contextWords(before.toString(), 1).contains(Norm.loose(word))) return null;
-        String fix = correction(src, word, lexFor(n), mask(src));
+        String fix = correction(phrasesOf(src), word, lexFor(n), mask(src));
         return fix == null ? null : Norm.matchCase(word, fix);
     }
 
     /** The fix for word, or null: only Arabic-only or English-only words of 3+ letters that are not Libyan, not his, not a
      *  shortcut and not rejected before. */
-    private String correction(Prefs.Src src, String word, Lex lex, int mask) {
+    private String correction(String rawPhrases, String word, Lex lex, int mask) {
         boolean arabic = Norm.isArabicWord(word);
         if (!arabic && !Norm.isLatinWord(word)) return null;
         if (!arabic) { // English: lower case or Capitalised only (no acronyms, no iPhone)
@@ -392,7 +447,7 @@ public final class Engine implements Suggester {
         String n = Norm.norm(word), l = Norm.fold(n);
         if (l.length() < 3) return null;
         if (lex != (arabic ? ar : en) || lex.size() == 0) return null;
-        if (phrases.isTrigger(phrasesOf(src), word)) return null;
+        if (phrases.isTrigger(rawPhrases, word)) return null;
         if (learn.isUserWord(l) || learn.isRejected(l) || learn.isPicked(l)) return null;
         if (lex.isLibyan(l)) return null;
         // a word of the lists, in any hamza/ة/ى spelling, is left alone (spelling is not a typo)
@@ -430,6 +485,7 @@ public final class Engine implements Suggester {
             prev = TextLogic.currentWord(b).equals(t) ? prevWord(b, t.length()) : null;
         }
         learn.typed(w);
+        if (!t.isEmpty()) learn.undoubt(Norm.loose(t));
         if (src.b(Prefs.PREFIX_LEARN, true)) learn.pick(pickKeys(t, w), w);
         if (prev != null && src.b(Prefs.NEXT_WORD, true)) learn.pair(Norm.norm(prev), w);
         lastBefore = "";
@@ -446,17 +502,19 @@ public final class Engine implements Suggester {
         return l;
     }
 
-    @Override public void typed(String word, String lang) {
-        if (word == null || !Norm.learnable(word)) return;
+    @Override public boolean typed(String word, String lang) {
+        if (word == null || !Norm.learnable(word)) return true;
         String b = lastBefore;
         String w = Norm.norm(word);
         // a shortcut of his is not a word to learn (typed() gets no settings: the phrase setting seen last decides)
-        if (phrases.isTrigger(lastPhrases, word)) return;
+        if (phrases.isTrigger(lastPhrases, word)) return true;
+        if (waits(word)) { lastBefore = ""; changed(); return false; }
         String prev = TextLogic.currentWord(b).equals(word) ? prevWord(b, word.length()) : null;
         learn.typed(w);
         if (prev != null && lastNext) learn.pair(Norm.norm(prev), w);
         lastBefore = "";
         changed();
+        return true;
     }
 
     @Override public void forget(String word) {
@@ -464,14 +522,6 @@ public final class Engine implements Suggester {
         learn.forget(Norm.norm(word));
         follow.forget(Norm.loose(word));
         lastBefore = "";
-        changed();
-    }
-
-    @Override public void rejected(String word, String lang) {
-        if (word == null || word.isEmpty()) return;
-        String w = Norm.norm(word);
-        learn.reject(w);
-        if (Norm.learnable(w)) learn.typed(w);
         changed();
     }
 

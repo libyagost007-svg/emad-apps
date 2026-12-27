@@ -80,10 +80,6 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private String fieldPkgWas;
     private boolean destroyed;
 
-    // autocorrect undo (a delete right after an autocorrect restores the word)
-    private boolean acArmed;
-    private String acOriginal, acFix, acSep;
-
     // lens
     private boolean lensActive;
     /** 3.1.7: the lens's direction, fixed when the hold began (the paragraph's direction), see {@link TextLogic#lensStep}. */
@@ -229,7 +225,6 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         closeStrip();
         kv.cancelAll();
         hideLens();
-        acArmed = false;
         shift = 0;
         page = lang;
         if (AUTO_NUMPAD && info != null && (cls == InputType.TYPE_CLASS_NUMBER || cls == InputType.TYPE_CLASS_PHONE
@@ -294,7 +289,6 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         closePanelQuiet();
         closeStrip();
         setAutofill(null);
-        acArmed = false;
         bar.set(null, 0, barRtl());
         out.schedule();
     }
@@ -524,7 +518,6 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (o == null || !o.fresh(System.currentTimeMillis())) { otp = null; requestSuggestions(); return; }
         otp = null;
         h.removeCallbacks(otpExpire);
-        acArmed = false;
         smartUndo = null;
         typeCodePart(o.code);
         if (onOtpUsed != null) try { onOtpUsed.accept(o.id); } catch (Throwable ignored) { }
@@ -716,7 +709,6 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         h.removeCallbacks(secretExpire);
         if (c == null) { updateSuggestions(); return; }
         ChipClosed.close(ctx, secretAt > 0 ? secretAt : System.currentTimeMillis());   // used: nothing older takes its place
-        acArmed = false;
         smartUndo = null;
         typeCodePart(c);
         afterEdit();
@@ -744,7 +736,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                     CharSequence b = editor.before(800);
                     seenText(b);
                     l = ownItems(b);
-                    if (l == null && !privateField) l = sug.suggest(src, b, lang);
+                    if (l == null && !privateField) {
+                        l = sug.suggest(src, b, lang);
+                        // an e-mail or a link isn't a word with a slip
+                        if (l != null && noCorrect) { l = new ArrayList<>(l); l.removeIf(x -> x.kind == Suggester.Sug.CORRECTION); }
+                    }
                     String bs = b == null ? "" : b.toString();
                     int i = bs.length();
                     while (i > 0 && !Character.isWhitespace(bs.charAt(i - 1))) i--;
@@ -792,19 +788,15 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (otpLeft != null) trace("U text");
         otpLeft = null;                         // he types himself: a code still waiting for the next box is dropped
         if (text == null || text.isEmpty()) return;
-        acArmed = false;
-        boolean done = false;
         if (TextLogic.isEndPunct(text)) {
-            done = autocorrectAndCommit(text);
             // 3.1.15: a word ended by a full stop, a comma or a question mark is finished like one ended by a space
-            if (!done && typing) {
+            if (typing) {
                 CharSequence b = editor.before(ly.emad.midad.text.SentenceTracker.READ);
                 String w = TextLogic.currentWord(b);
-                if (!w.isEmpty() && sug != null && !noLearn && !searching()) try { sug.typed(w, lang); } catch (Throwable ignored) { }
-                if (!w.isEmpty()) wordDone(b, true);
+                if (!w.isEmpty()) wordDone(b, wordTyped(w));
             }
         } else if (Character.isLetter(text.codePointAt(0))) typing = true;
-        if (!done) editor.commit(text);
+        editor.commit(text);
         if (shift == 1 && "en".equals(page)) { shift = 0; updateKv(); }
         afterEdit();
     }
@@ -818,7 +810,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         switch (cmd) {
             case Cmd.SHIFT: doShift(); break;
             case Cmd.DELETE: doDelete(); break;
-            case Cmd.ENTER: acArmed = false; sentByEnter(); editor.enter(); afterEdit(); break;
+            case Cmd.ENTER: sentByEnter(); editor.enter(); afterEdit(); break;
             case Cmd.SPACE: doSpace(); break;
             case Cmd.LANG: switchLang(1, -1); break;
             case Cmd.SYMBOLS: setPage("sym1"); break;
@@ -867,7 +859,6 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     /** Copy / paste / cut / select all / select word (keys and the text menu). */
     void runEdit(String cmd) {
-        acArmed = false;
         switch (cmd) {
             case Cmd.COPY: { String sel = selectedNow(); editor.contextAction(android.R.id.copy); keepCopy(sel); break; }
             case Cmd.CUT: { lastDeleteAt = SystemClock.uptimeMillis(); String sel = selectedNow(); editor.contextAction(android.R.id.cut); keepCopy(sel); break; }
@@ -926,7 +917,6 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     /** «ـ» types after anything (3.1.3, his words «زر المد … لايعمل»: 3.1 refused after ا د ذ ر ز و ة ء, a space and an empty
      *  field); held, it repeats until he lifts (Gestures). */
     private void doTatweel() {
-        acArmed = false;
         editor.commit("\u0640");
         afterEdit();
     }
@@ -964,52 +954,39 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                 }
             }
         }
-        if (acArmed && acFix != null) {
-            acArmed = false;
-            String done = acFix + acSep;
-            CharSequence b = editor.before(done.length());
-            if (done.contentEquals(b)) {
-                editor.replaceBefore(done.length(), acOriginal);
-                try { if (sug != null) sug.rejected(acOriginal, lang); } catch (Throwable ignored) { }
-                afterEdit();
-                return;
-            }
-        }
         int n = TextLogic.deleteLen(editor.before(32));
         editor.deleteBefore(Math.max(1, n));
         afterEdit();
     }
 
+    /** 3.1.16 his words «نبيش يصحح لما نضغط سبيس نبيه يقترح فقط»: a space only ends the word, which stays exactly as he typed it. */
     private void doSpace() {
-        acArmed = false;
         CharSequence b = editor.before(ly.emad.midad.text.SentenceTracker.READ);
         String word = TextLogic.currentWord(b);
-        if (!autocorrectAndCommit(" ")) {
-            editor.commit(" ");
-            if (!word.isEmpty() && sug != null && !noLearn && !searching()) try { sug.typed(word, lang); } catch (Throwable ignored) { }
-            if (!word.isEmpty()) wordDone(b, !noLearn);
-        }
+        editor.commit(" ");
+        if (!word.isEmpty()) wordDone(b, wordTyped(word));
         if (shift == 1 && "en".equals(page)) { shift = 0; updateKv(); }
         afterEdit();
     }
 
-    /** When space/punctuation ends a word: replace the word with its correction and type sep. False = nothing changed. */
-    private boolean autocorrectAndCommit(String sep) {
-        if (sug == null || noCorrect || searching() || !src.b(Prefs.AUTOCORRECT, true)) return false;
-        CharSequence before = editor.before(800);
-        String word = TextLogic.currentWord(before);
-        if (word.isEmpty() || editor.selected().length() > 0) return false;
-        String fix;
-        try { fix = sug.autocorrect(src, word, before, lang); } catch (Throwable t) { fix = null; }
-        if (fix == null || fix.isEmpty() || fix.equals(word)) return false;
-        editor.replaceBefore(word.length(), fix + sep);
-        // 3.1.15: the corrected word is the one that stands in the sentence
-        wordDone(before.subSequence(0, before.length() - word.length()) + fix, false);
-        acArmed = true;
-        acOriginal = word;
-        acFix = fix;
-        acSep = sep;
-        return true;
+    /** He ended word himself: one of his words from now on. False = not learned (a private field, or it looks like a slip and
+     *  waits until he writes it again). */
+    private boolean wordTyped(String word) {
+        if (sug == null || noLearn || searching()) return false;
+        try { return sug.typed(word, lang); } catch (Throwable t) { return false; }
+    }
+
+    /** 3.1.16: he tapped the right spelling of the word he had already ended (s.data, then s.full): the word is swapped and what
+     *  ended it stays. Nothing happens when the text changed meanwhile. */
+    private void swapLast(Suggester.Sug s) {
+        CharSequence b = editor.before(ly.emad.midad.text.SentenceTracker.READ);
+        String t = b == null ? "" : b.toString(), done = s.data + s.full;
+        if (t.endsWith(done) && TextLogic.currentWord(t.substring(0, t.length() - s.full.length())).equals(s.data)) {
+            editor.replaceBefore(done.length(), s.text + s.full);
+            if (sug != null && !noLearn) try { sug.picked(src, s.data, s.text, lang); } catch (Throwable ignored) { }
+            wordDone(t.substring(0, t.length() - done.length()) + s.text, false);
+        }
+        afterEdit();
     }
 
     /** 3.1.6: copies (or cuts) the whole word around the cursor; after a copy the cursor goes back where it was. */
@@ -1083,7 +1060,6 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         lang = next;
         if (onLetters) page = lang;
         shift = 0;
-        acArmed = false;
         updateKv();
         requestSuggestions();
         out.schedule();
@@ -1319,7 +1295,6 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             CharSequence bb = editor.before(2);
             boolean afterSpace = bb != null && bb.length() > 0 && bb.charAt(bb.length() - 1) == ' ';
             editor.commit((afterSpace ? "" : " ") + s.text + " ");
-            acArmed = false;
             afterEdit();
             return;
         }
@@ -1329,16 +1304,15 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             editor.commit(s.full == null ? s.text : s.full);
             try { ly.emad.midad.clip.ClipStore.onPasted(ctx, s.data); } catch (Throwable ignored) { }
             ChipClosed.close(ctx, chipTime > 0 ? chipTime : System.currentTimeMillis());
-            acArmed = false;
             afterEdit();
             return;
         }
+        if (s.kind == Suggester.Sug.CORRECTION && s.data != null) { swapLast(s); return; }
         CharSequence b = editor.before(ly.emad.midad.text.SentenceTracker.READ);
         String word = TextLogic.currentWord(b);
         String text = s.text + " ";
         if (word.isEmpty()) editor.commit(text);
         else editor.replaceBefore(word.length(), text);
-        acArmed = false;
         if (s.kind != Suggester.Sug.PHRASE && sug != null && !noLearn)
             try { sug.picked(src, word, s.text, lang); } catch (Throwable ignored) { }
         if (s.kind != Suggester.Sug.PHRASE) wordDone(b.subSequence(0, b.length() - word.length()) + s.text, true);
@@ -1516,7 +1490,6 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         stripBox.setVisibility(View.VISIBLE);
         ly.emad.midad.core.Style.phoneTree(v);
         editor = eSearch.buffer;
-        acArmed = false;
         shift = 0;
         page = lang;
         updateKv();
@@ -1532,7 +1505,6 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         View v = eSearch.view();
         if (v.getParent() == stripBox) stripBox.removeView(v);
         stripBox.setVisibility(trStrip != null && trStrip.shown() ? View.VISIBLE : View.GONE);
-        acArmed = false;
         if (backToPanel) openPanel("emoji");
         else requestSuggestions();
         out.schedule();
@@ -1680,6 +1652,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                         .append(Math.round(loc[0] + r.centerX())).append(' ').append(Math.round(loc[1] + r.centerY()));
                 if (it.kind == Suggester.Sug.CLIP) s.append(' ').append(Math.round(r.height()));
                 s.append('\n');
+                // 3.1.16: the right spelling, for the word being typed or the one just left
+                if (it.kind == Suggester.Sug.CORRECTION) s.append("sug_fix ").append(it.data == null ? "typing " : "left ").append(KeyboardView.clean(it.text)).append('\n');
             }
             RectF ch = bar.chipCell();
             Suggester.Sug chs = bar.chip();

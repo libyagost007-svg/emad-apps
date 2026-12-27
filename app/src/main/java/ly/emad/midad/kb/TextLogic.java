@@ -5,7 +5,7 @@ package ly.emad.midad.kb;
 public final class TextLogic {
     private TextLogic() { }
 
-    /** Punctuation that ends a word (autocorrect runs before it is typed). */
+    /** Punctuation that ends a word (the word is finished like one ended by a space). */
     public static final String END_PUNCT = ".,،؛;:!?؟";
 
     public static boolean isEndPunct(CharSequence s) {

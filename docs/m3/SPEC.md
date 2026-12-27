@@ -37,7 +37,8 @@ for proven algorithms, but write clean code for 3.0; never pull in a 2.x feature
 10. Live test keyboard in the settings: every change shows at once on a test keyboard docked at the bottom of the settings pages; only
     «حفظ» writes it. Saving asks: «احفظ على «<name>»» (overwrite the profile in use) or «احفظ باسم جديد» (new name). Leaving with
     unsaved edits asks حفظ / تجاهل. Profiles = named full copies of all settings; switch between them.
-11. Libyan-aware autocorrect (`autocorrect`): fixes typos without turning Libyan words into Standard Arabic.
+11. Libyan-aware spelling (`suggest_fix`): offers the right word in the bar, never turning Libyan words into Standard Arabic. Since 3.1.16
+    nothing is replaced by itself: space and punctuation leave the word as typed.
 12. Prediction from the first two letters that learns (`prefix_learn`): the word he taps for given first letters shows first next time.
 13. A key (any key, via the editor; by default long-press ?123 and the «123» key on symbol pages) opens the 4×3 calculator number pad;
     ?123 opens symbol pages with ‹ › between pages; the «أبج» key on every non-letter page goes back to letters.

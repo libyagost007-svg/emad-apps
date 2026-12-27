@@ -14,6 +14,7 @@ public class CodeActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         if (getIntent().getBooleanExtra("chat", false)) { chat(); return; }
+        if (getIntent().getBooleanExtra("mail", false)) { mail(); return; }
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(40, 80, 40, 40);
@@ -114,6 +115,16 @@ public class CodeActivity extends Activity {
         EditText quiet = field("quiet", "خاص", InputType.TYPE_CLASS_TEXT);
         quiet.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         col.addView(quiet);
+        col.addView(field("pass", "كلمة المرور", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD));
+        setContentView(col);
+    }
+
+    /** 3.1.16 (no spelling is offered here): «mail» an e-mail field, «pass» a password. */
+    private void mail() {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(40, 80, 40, 40);
+        col.addView(field("mail", "البريد", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS));
         col.addView(field("pass", "كلمة المرور", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD));
         setContentView(col);
     }

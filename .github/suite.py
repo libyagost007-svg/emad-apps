@@ -1423,15 +1423,20 @@ def s_suggestions():
     for w in ("هاضا", "باهي", "شنو"):
         clear_field()
         kb.type_text(w + " ")
-        check(field_text() == w + " ", "Libyan «%s» + space stays as typed (no autocorrect)" % w, repr(field_text()))
-    # a typo is corrected; delete right after restores it
+        check(field_text() == w + " ", "Libyan «%s» + space stays as typed" % w, repr(field_text()))
+    # 3.1.16 his words «نبيش يصحح لما نضغط سبيس نبيه يقترح فقط»: a slip stays as typed on space; the right word is only offered
     clear_field()
     kb.type_text("مرحبت")
-    kb.wait_state(lambda st: st.sug("مرحبا"), 5)
+    st = kb.wait_state(lambda st: st.get("sug_fix") == "typing مرحبا", 5)
+    check(st, "«مرحبا» is offered while «مرحبت» is typed", repr(kb.state()))
     kb.press("مسافة")
-    check(field_text() == "مرحبا ", "a typo is corrected on space (مرحبت → مرحبا)", repr(field_text()))
+    check(field_text() == "مرحبت ", "space leaves the word as he typed it (مرحبت)", repr(field_text()))
+    st = kb.wait_state(lambda st: st.get("sug_fix") == "left مرحبا", 5)
+    check(st, "after the space «مرحبا» is still offered in the bar", repr(kb.state()))
+    shot("only-offers")
     kb.press("حذف")
-    check(field_text() == "مرحبت", "delete right after the correction restores what he typed (مرحبت)", repr(field_text()))
+    check(field_text() == "مرحبت", "delete takes only the space", repr(field_text()))
+    kb.press("مسافة")
     # prefix learning: pick a word that is not first; the same two letters show it first next time
     s = typed_sugs("مس", 3)
     words = [x[0] for x in s]
@@ -1445,18 +1450,22 @@ def s_suggestions():
         check(s2 and s2[0] == target, "next time «مس» shows the picked «%s» first" % target, "%r → %r" % (words, s2))
     else:
         bad("three predictions for «مس»", repr(words))
-    # 3.1 his case: «خارس» (meant «حارس», خ is beside ح) is fixed on space
+    # 3.1 his case: «خارس» (meant «حارس», خ is beside ح): offered after the space, one tap swaps it (3.1.16: never by itself)
     clear_field()
     kb.type_text("خارس")
     kb.press("مسافة")
-    check(field_text() == "حارس ", "his typo «خارس» + space becomes «حارس»", repr(field_text()))
-    # … but a «خارس» he already wrote earlier in the same text is meant, and stays
+    check(field_text() == "خارس ", "his slip «خارس» + space stays «خارس»", repr(field_text()))
+    kb.wait_state(lambda st: st.get("sug_fix") == "left حارس", 5)
+    check(kb.pick_sug("حارس") and field_text() == "حارس ", "one tap on «حارس» swaps it, with one space", repr(field_text()))
+    # … but a «خارس» he already wrote earlier in the same text is meant, and nothing is offered
     clear_field()
     kb.type_text("خارس")
     kb.press("-")
     kb.type_text("خارس")
     kb.press("مسافة")
-    check(field_text() == "خارس-خارس ", "«خارس» already in the text is kept as he wrote it", repr(field_text()))
+    time.sleep(1.0)
+    check(field_text() == "خارس-خارس " and not kb.state().get("sug_fix"), "«خارس» already in the text is kept and nothing is offered",
+          "%r %r" % (field_text(), kb.state()))
     # the words of this field come first: after «تمام» the word that followed it here
     clear_field()
     kb.type_text("تمام نشوفك ")
@@ -4986,7 +4995,7 @@ def main():
                 section("3.1.7 the lens in mixed right-to-left and left-to-right text", s_lens_mixed)
                 section("symbols and the number pad", s_symbols)
                 section("long-press lists, tashkeel, long-press delay, speeds, effects, number row", s_popups)
-                section("suggestions, phrases, Libyan, autocorrect, prefix learning", s_suggestions)
+                section("suggestions, phrases, Libyan, spelling only offered, prefix learning", s_suggestions)
                 section("3.1.12 whole words in the bar", s_whole_words)
                 section("3.1.12 the calm lens", s_lens_calm)
         heavy = False

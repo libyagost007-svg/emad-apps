@@ -15,7 +15,7 @@ public interface Editor {
     void commit(CharSequence s);
     /** Deletes the selection, or n chars before the cursor. */
     void deleteBefore(int n);
-    /** Replaces the n chars before the cursor with s (suggestions, autocorrect, phrases). */
+    /** Replaces the n chars before the cursor with s (suggestions, phrases). */
     void replaceBefore(int n, CharSequence s);
     /** Enter: the field's action (search/send/next) or a new line. */
     void enter();

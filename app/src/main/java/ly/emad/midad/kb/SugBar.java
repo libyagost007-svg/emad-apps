@@ -394,13 +394,20 @@ public final class SugBar extends View {
                 fill.setColor(look.pressed & 0x66FFFFFF);
                 c.drawRoundRect(tmp, look.dp(10), look.dp(10), fill);
             }
-            text.setColor(s.kind == Suggester.Sug.PHRASE || s.kind == Suggester.Sug.EMOJI_X ? look.barAccent : look.barText);
+            boolean fix = s.kind == Suggester.Sug.CORRECTION;
+            text.setColor(s.kind == Suggester.Sug.PHRASE || s.kind == Suggester.Sug.EMOJI_X || fix ? look.barAccent : look.barText);
             text.setTextSize(ts);
             text.setTypeface(look.font);
             text.setFakeBoldText(i == 0 && s.kind != Suggester.Sug.EMOJI_X);  // as 3.1 drew the first suggestion
             CharSequence t = TextUtils.ellipsize(s.text, text, r.width() - look.dp(10), TextUtils.TruncateAt.END);
             Paint.FontMetrics fm = text.getFontMetrics();
             c.drawText(t, 0, t.length(), r.centerX(), r.centerY() - (fm.ascent + fm.descent) / 2f, text);
+            if (fix) {
+                // 3.1.16: a thin line under it tells the right spelling (it swaps his word) from a word that comes next
+                float half = text.measureText(t, 0, t.length()) / 2f, y = r.centerY() - (fm.ascent + fm.descent) / 2f + look.dp(6);
+                fill.setColor(look.barAccent);
+                c.drawRoundRect(r.centerX() - half, y, r.centerX() + half, y + look.dp(1.6f), look.dp(1), look.dp(1), fill);
+            }
             text.setFakeBoldText(false);
             if (i < items.size() - 1) {
                 RectF nx = cells.get(i + 1);

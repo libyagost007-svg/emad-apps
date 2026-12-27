@@ -245,7 +245,7 @@ def focus(desc):
 
 
 HINT_OF = {"code": "رمز التحقق", "plain": "رسالة", "login": "اسم المستخدم", "pic": "صورة", "pass": "كلمة المرور",
-           "chat": "اكتب رسالة", "card": "رقم البطاقة", "quiet": "خاص"}
+           "chat": "اكتب رسالة", "card": "رقم البطاقة", "quiet": "خاص", "mail": "البريد"}
 
 
 def text(desc):
@@ -468,6 +468,8 @@ def main():
     pills()
     # 10. 3.1.15 the next word from the sentences he wrote
     next_words()
+    # 11. 3.1.16 nothing is corrected by itself
+    only_offers()
 
     crash = ui.sh("logcat -d -b crash | grep -c 'Process: %s' || true" % MIDAD).strip()
     check(crash in ("", "0"), "no crash of مِداد", crash)
@@ -1282,6 +1284,141 @@ def next_words():
     w = typed("السلام عليكم ورحمة الله ")
     nchk(w[:1] == ["وبركاته"], "and the greeting is still there (his saved phrase)", repr(w))
     empty()
+
+
+def only_offers():
+    """3.1.16 his words «نبيش يصحح لما نضغط سبيس نبيه يقترح فقط»: whatever ends a word, it stays as he typed it; its right spelling is
+    only offered in the bar and one tap swaps it. Right words, slips, punctuation, English, sending, his sentences, an e-mail
+    field, a password, and the setting off."""
+    import suite  # noqa: E402
+    print("=== the word stays as he typed it ===", flush=True)
+    chat = "--ez chat true"
+
+    def ochk(ok, name, more=""):
+        st = kb.state()
+        return check(ok, "only offers: " + name, "%s | bar %r fix %r" % (more, [x[0] for x in st.sugs], st.get("sug_fix")))
+
+    def fix(want=None, timeout=4.0):
+        """The offered spelling («typing x» / «left x»), or None."""
+        if want:
+            st = kb.wait_state(lambda s: s.get("sug_fix") == want, timeout)
+            return st.get("sug_fix") if st else kb.state().get("sug_fix")
+        time.sleep(1.0)
+        return kb.state().get("sug_fix")
+
+    def empty():
+        for _ in range(3):
+            if text("chat") == "":
+                return
+            tap_desc("send")
+            time.sleep(0.8)
+
+    def lang(to):
+        for d in (1, -1, 1):
+            if kb.state().lang == to:
+                return True
+            suite.switch_lang(to)
+            time.sleep(0.5)
+        return kb.state().lang == to
+
+    host(extra=chat)
+    focus("chat")
+    empty()
+    # his word: a bank transfer
+    kb.type_text("الحوالة")
+    f0 = fix()
+    kb.type_text(" ")
+    ochk(text("chat") == "الحوالة " and not f0 and not fix(), "«الحوالة» + space stays «الحوالة», nothing else is offered for it",
+         repr(text("chat")))
+    ui.shot("shot-otp-next-offer-1.png")
+    empty()
+    # a right word
+    kb.type_text("مرحبا ")
+    ochk(text("chat") == "مرحبا " and not fix(), "a right word gets no offer", repr(text("chat")))
+    empty()
+    # a clear slip: space, then one tap
+    kb.type_text("المشكلع")
+    ochk(fix("typing المشكلة") == "typing المشكلة", "the right spelling shows while he types the slip")
+    kb.type_text(" ")
+    ochk(text("chat") == "المشكلع ", "space leaves the slip as he typed it", repr(text("chat")))
+    ochk(fix("left المشكلة") == "left المشكلة", "and the right spelling is still offered after the space")
+    ui.shot("shot-otp-next-offer-2.png")
+    kb.pick_sug("المشكلة")
+    ochk(text("chat") == "المشكلة ", "one tap swaps it, with one space", repr(text("chat")))
+    ochk(not fix(), "and nothing more is offered")
+    empty()
+    # he goes on without tapping
+    kb.type_text("صباخ النور ")
+    ochk(text("chat") == "صباخ النور " and not fix(), "going on writing changes nothing behind him", repr(text("chat")))
+    empty()
+    # what ends a word: a full stop and a question mark
+    for end in (".", "؟"):
+        kb.type_text("شفت خارس")
+        kb.press(end)
+        time.sleep(0.6)
+        ochk(text("chat") == "شفت خارس" + end, "«%s» leaves the word as he typed it" % end, repr(text("chat")))
+        if end == ".":
+            ochk(fix("left حارس") == "left حارس" and kb.pick_sug("حارس") and text("chat") == "شفت حارس.",
+                 "one tap swaps it and the full stop stays", repr(text("chat")))
+        empty()
+    # sent with Enter and with the app's button: what went out is what he typed (the field shows it until it goes)
+    kb.type_text("نبي المدقق")
+    ochk(text("chat") == "نبي المدقق", "right before sending the text is his", repr(text("chat")))
+    kb.press("إدخال")
+    time.sleep(1.0)
+    ochk(text("chat") == "", "Enter sends it", repr(text("chat")))
+    # the same word again: it is his word now, nothing is offered and it comes from its first letters
+    kb.type_text("المدقق ")
+    ochk(text("chat") == "المدقق " and not fix(), "written a second time it is his word", repr(text("chat")))
+    empty()
+    w = None
+    kb.type_text("المدق")
+    w = words()
+    ochk("المدقق" in w, "and it is offered from its first letters", repr(w))
+    kb.type_text("ق")
+    empty()
+    # his sentences still lead: the next word first
+    kb.type_text("السلام عليكم ورحمة الله ")
+    w = words()
+    ochk(w[:1] == ["وبركاته"], "the next word still comes («وبركاته»)", repr(w))
+    kb.pick_sug("وبركاته")
+    ochk(text("chat").strip() == "السلام عليكم ورحمة الله وبركاته", "and one tap types it", repr(text("chat")))
+    empty()
+    # English
+    if ochk(lang("en"), "the English letters open"):
+        kb.type_text("recieve")
+        f = fix("typing receive")
+        kb.type_text(" ")
+        ochk(text("chat") == "recieve " and f == "typing receive", "English: «recieve» + space stays as typed", repr(text("chat")))
+        fix("left receive")
+        kb.pick_sug("receive")
+        ochk(text("chat") == "receive ", "English: one tap on «receive» swaps it", repr(text("chat")))
+        empty()
+        kb.type_text("the bank ")
+        ochk(text("chat") == "the bank " and not fix(), "English: right words get no offer", repr(text("chat")))
+        empty()
+        # an e-mail field and a password: nothing is offered
+        for name in ("mail", "pass"):
+            host(extra="--ez mail true")
+            focus(name)
+            lang("en")
+            kb.type_text("recieve")
+            ochk(not fix(), "%s field: no spelling is offered" % name)
+        host(extra=chat)
+        focus("chat")
+        ochk(lang("ar"), "back to the Arabic letters")
+    # the setting off
+    suite.set_prefs({"suggest_fix": False}, "spelling offers off")
+    host(extra=chat)
+    focus("chat")
+    kb.type_text("مرحبت ")
+    ochk(text("chat") == "مرحبت " and not fix(), "with the setting off nothing is offered and nothing changes", repr(text("chat")))
+    empty()
+    suite.set_prefs({"suggest_fix": None}, "spelling offers on")
+    ok = suite.open_page("typing")
+    n = suite.find_scrolling("text:اقتراح التصحيح في الشريط", 6) if ok else None
+    ochk(n is not None, "the settings have «اقتراح التصحيح في الشريط»")
+    ui.shot("shot-otp-next-offer-set.png")
 
 
 def ras_off():

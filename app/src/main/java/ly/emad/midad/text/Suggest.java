@@ -112,15 +112,9 @@ public final class Suggest implements Suggester {
 
     @Override public boolean knownPrefix(String prefix) { return e.knownPrefix(prefix); }
 
-    @Override public String autocorrect(Prefs.Src src, String word, CharSequence before, String lang) {
-        return e.autocorrect(src, word, before, lang);
-    }
-
     @Override public void picked(Prefs.Src src, String typed, String word, String lang) { e.picked(src, typed, word, lang); }
 
-    @Override public void typed(String word, String lang) { e.typed(word, lang); }
-
-    @Override public void rejected(String word, String lang) { e.rejected(word, lang); }
+    @Override public boolean typed(String word, String lang) { return e.typed(word, lang); }
 
     @Override public void forget(String word) { e.forget(word); dirty.set(true); }
 

@@ -9,6 +9,8 @@ import ly.emad.midad.core.Prefs;
 public interface Suggester {
     final class Sug {
         /** EMOJI_X = the emoji just typed, ×n (one tap types n of it); CLIP = the newest copy, with a × to close it. */
+        /** CORRECTION (3.1.16): the right spelling, only offered. data = null while the word is being typed; after it was ended,
+         *  data = the word as he left it and full = what ended it (a space, a full stop, both): one tap swaps the word. */
         public static final int WORD = 0, PHRASE = 1, CORRECTION = 2, TYPED = 3, EMOJI_X = 4, CLIP = 5;
         /** 3.1.6: an emoji or a flag for the word just typed (tap adds it after the word). */
         public static final int EMOJI = 6;
@@ -34,18 +36,12 @@ public interface Suggester {
      *  Phrases whose shortcut equals the typed word come first. At most src.i(SUG_COUNT, 3) items. lang = "ar" | "en". */
     List<Sug> suggest(Prefs.Src src, CharSequence before, String lang);
 
-    /** The correction for word when space or punctuation ends it, or null. Never changes a Libyan word, a word he picked or typed
-     *  before, a phrase shortcut, or a word with digits/latin in Arabic. Only when src.b(AUTOCORRECT, true). */
-    String autocorrect(Prefs.Src src, String word, CharSequence before, String lang);
-
     /** He tapped word in the bar while typed was the word being written: learn it (prefix learning, user words). */
     void picked(Prefs.Src src, String typed, String word, String lang);
 
-    /** He finished typing word himself (space after it): count it as a known word. */
-    void typed(String word, String lang);
-
-    /** He undid an autocorrect right after it (delete): never correct that word again. */
-    void rejected(String word, String lang);
+    /** He finished typing word himself (space after it): count it as a known word. False = it looks like a slip of a common word,
+     *  so it waits: it becomes one of his words when he writes it a second time (3.1.16, nothing is corrected by itself now). */
+    boolean typed(String word, String lang);
 
     /** 3.1.3: he long-pressed one of his words in the bar: it leaves his words until he types it again. */
     default void forget(String word) { }

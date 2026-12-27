@@ -116,9 +116,9 @@ public class EngineTest {
     }
 
     @Test public void phraseShortcutNeverCorrectedNorLearned() {
-        assertEquals("مرحبا", e.autocorrect(src, "مرحبت", "مرحبت", "ar"));
+        assertEquals("مرحبا", e.fix(src, "مرحبت", "مرحبت", "ar"));
         src.put(Prefs.PHRASES, "[{\"k\":\"مرحبت\",\"v\":\"مرحبتين بيك يا خوي\"}]");
-        assertNull(e.autocorrect(src, "مرحبت", "مرحبت", "ar"));
+        assertNull(e.fix(src, "مرحبت", "مرحبت", "ar"));
         assertEquals("مرحبتين بيك يا خوي", sug("مرحبت").get(0));
         typeWord("", "مرحبت");
         assertFalse(e.learn.isUserWord(Norm.loose("مرحبت")));
@@ -133,7 +133,7 @@ public class EngineTest {
         assertEquals(SALAM, texts(empty.suggest(src, "الس", "ar")).get(0));
         empty.picked(src, "مر", "مرحبا", "ar");
         assertEquals("مرحبا", texts(empty.suggest(src, "مر", "ar")).get(0));
-        assertNull(empty.autocorrect(src, "مرحبت", "مرحبت", "ar"));
+        assertNull(empty.fix(src, "مرحبت", "مرحبت", "ar"));
     }
 
     // ---------------------------------------------------------------- prefix learning
@@ -200,13 +200,13 @@ public class EngineTest {
         assertEquals("السبت", l.get(1).text);
     }
 
-    // ---------------------------------------------------------------- Libyan-aware autocorrect
+    // ---------------------------------------------------------------- Libyan-aware spelling, only offered
     @Test public void libyanWordsNeverCorrected() {
         for (Boolean east : new Boolean[]{true, false}) for (Boolean west : new Boolean[]{true, false}) {
             src.put(Prefs.LY_EAST, east).put(Prefs.LY_WEST, west);
             for (String w : new String[]{"هلبا", "بالهي", "شنو", "توا", "باهي", "برشا", "هاضا", "علاش", "زعما", "نبو", "كيفاش",
                     "بالحوش", "وقلتله", "مازال", "توة", "شكون"})
-                assertNull(w, e.autocorrect(src, w, w, "ar"));
+                assertNull(w, e.fix(src, w, w, "ar"));
         }
     }
 
@@ -214,42 +214,43 @@ public class EngineTest {
         String[][] pairs = {{"مرحبت", "مرحبا"}, {"المشكلع", "المشكلة"}, {"الحمدالله", "الحمدلله"}, {"صباخ", "صباح"},
                 {"سمحني", "سامحني"}, {"الدنيل", "الدنيا"}, {"teh", "the"}, {"Teh", "The"}, {"recieve", "receive"},
                 {"becuase", "because"}, {"wrold", "world"}};
-        for (String[] p : pairs) assertEquals(p[0], p[1], e.autocorrect(src, p[0], p[0], "ar"));
-        // the bar shows the fix that space will make
+        for (String[] p : pairs) assertEquals(p[0], p[1], e.fix(src, p[0], p[0], "ar"));
+        // the bar offers it first
         List<Suggester.Sug> l = e.suggest(src, "مرحبت", "ar");
         assertEquals("مرحبا", l.get(0).text);
         assertEquals(Suggester.Sug.CORRECTION, l.get(0).kind);
     }
 
-    @Test public void autocorrectLeavesAlone() {
+    @Test public void fixLeavesAlone() {
         // known words, hamza / ة spellings, short words, digits / mixed scripts, other first letter, acronyms, setting off
         for (String w : new String[]{"مدرسه", "اكثر", "السياره", "مسار", "فيي", "كتبتها", "في", "مر", "ab1", "مرحب1", "abcد",
                 "NASA", "iPhone", "the", "dont", "xyzzyq"})
-            assertNull(w, e.autocorrect(src, w, w, "ar"));
-        src.put(Prefs.AUTOCORRECT, false);
-        assertNull(e.autocorrect(src, "teh", "teh", "en"));
+            assertNull(w, e.fix(src, w, w, "ar"));
+        src.put(Prefs.SUGGEST_FIX, false);
+        assertNull(e.fix(src, "teh", "teh", "en"));
         assertFalse(texts(e.suggest(src, "teh", "en")).contains("the"));
     }
 
-    @Test public void rejectedNeverCorrectedAgain() throws Exception {
-        assertEquals("مرحبا", e.autocorrect(src, "مرحبت", "مرحبت", "ar"));
-        e.rejected("مرحبت", "ar");
-        assertNull(e.autocorrect(src, "مرحبت", "مرحبت", "ar"));
-        assertEquals("the", e.autocorrect(src, "teh", "teh", "en"));
-        e.rejected("teh", "en");
-        assertNull(e.autocorrect(src, "teh", "teh", "en"));
-        assertNull(e.autocorrect(src, "Teh", "Teh", "en"));
+    @Test public void whatHeUndidBefore3116StaysAsItWas() throws Exception {
+        assertEquals("مرحبا", e.fix(src, "مرحبت", "مرحبت", "ar"));
+        assertEquals("the", e.fix(src, "teh", "teh", "en"));
+        e.loadJson("{\"v\":1,\"seq\":3,\"rejected\":[\"مرحبت\",\"teh\"]}");
+        assertNull(e.fix(src, "مرحبت", "مرحبت", "ar"));
+        assertNull(e.fix(src, "teh", "teh", "en"));
+        assertNull(e.fix(src, "Teh", "Teh", "en"));
         Engine e2 = new Engine();
         e2.setLists(AR, EN);
         e2.loadJson(e.saveJson());
-        assertNull(e2.autocorrect(src, "مرحبت", "مرحبت", "ar"));
-        assertNull(e2.autocorrect(src, "teh", "teh", "en"));
+        assertNull(e2.fix(src, "مرحبت", "مرحبت", "ar"));
+        assertNull(e2.fix(src, "teh", "teh", "en"));
     }
 
     @Test public void hisWordsNeverCorrected() {
-        assertEquals("مرحبا", e.autocorrect(src, "مرحبت", "مرحبت", "ar"));
+        assertEquals("مرحبا", e.fix(src, "مرحبت", "مرحبت", "ar"));
         typeWord("", "مرحبت");
-        assertNull(e.autocorrect(src, "مرحبت", "مرحبت", "ar"));
+        assertEquals("left once it may still be a slip", "مرحبا", e.fix(src, "مرحبت", "مرحبت", "ar"));
+        typeWord("", "مرحبت");
+        assertNull("written twice it is his word", e.fix(src, "مرحبت", "مرحبت", "ar"));
     }
 
     // ---------------------------------------------------------------- counts and Libyan regions
@@ -339,7 +340,7 @@ public class EngineTest {
         assertEquals(Arrays.asList("The", "That", "This"), texts(e.suggest(src, "Th", "en")));
         assertEquals(Arrays.asList("THE", "THAT", "THIS"), texts(e.suggest(src, "TH", "en")));
         assertEquals("I", Norm.matchCase("", "i"));
-        assertEquals("The", e.autocorrect(src, "Teh", "Teh", "en"));
+        assertEquals("The", e.fix(src, "Teh", "Teh", "en"));
         // English words in the Arabic layout too: the script decides the list
         assertEquals("the", texts(e.suggest(src, "th", "ar")).get(0));
     }
@@ -373,16 +374,16 @@ public class EngineTest {
         System.out.printf("suggest(): mean %.3f ms, p99 %.3f ms, max %.3f ms over %d calls%n", meanMs, p99Ms, maxMs, t.length);
         assertTrue("mean " + meanMs, meanMs < 1.0);
         assertTrue("p99 " + p99Ms, p99Ms < 3.0);
-        // autocorrect on space
+        // the right spelling
         long a0 = System.nanoTime();
         int n = 0;
         for (String w : new String[]{"مرحبت", "المشكلع", "الحمدالله", "becuase", "wrold", "كتبتهاا", "السلاك"}) for (int k = 0; k < 20; k++) {
-            e.autocorrect(src, w, w, "ar");
+            e.fix(src, w, w, "ar");
             n++;
         }
         double acMs = (System.nanoTime() - a0) / 1e6 / n;
-        System.out.printf("autocorrect(): mean %.3f ms%n", acMs);
-        assertTrue("autocorrect " + acMs, acMs < 3.0);
+        System.out.printf("fix(): mean %.3f ms%n", acMs);
+        assertTrue("fix " + acMs, acMs < 3.0);
     }
 
     @Test public void loadTime() throws Exception {
@@ -398,10 +399,10 @@ public class EngineTest {
     // ------------------------------------------------------------------ 3.1: the field he is writing in counts first
     @Test public void hisCaseKharisToHaris() {
         // his example: «حارس» typed as «خارس» is fixed …
-        String fix = e.autocorrect(src, "خارس", "مشيت عند خارس", "ar");
+        String fix = e.fix(src, "خارس", "مشيت عند خارس", "ar");
         assertEquals("حارس", fix);
         // … but «خارس» already written earlier in the same text is meant: it stays
-        assertNull(e.autocorrect(src, "خارس", "قال خارس كلمة، وخارس", "ar"));
+        assertNull(e.fix(src, "خارس", "قال خارس كلمة، وخارس", "ar"));
     }
 
     @Test public void nextWordFromThisField() {

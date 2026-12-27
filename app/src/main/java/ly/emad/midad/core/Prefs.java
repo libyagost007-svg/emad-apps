@@ -54,7 +54,7 @@ public final class Prefs {
     public static final String SUG_COUNT = "sug_count";           // int 1..7, default 3
     public static final String LY_EAST = "ly_east";               // bool true
     public static final String LY_WEST = "ly_west";               // bool true
-    public static final String AUTOCORRECT = "autocorrect";       // bool true (Libyan-safe)
+    public static final String SUGGEST_FIX = "suggest_fix";       // bool true: the right spelling is offered in the bar (3.1.16; before it «autocorrect» replaced the word)
     public static final String PREFIX_LEARN = "prefix_learn";     // bool true
     public static final String NEXT_WORD = "next_word";           // bool true  3.1.15 the next word, learned from the sentences he writes
     public static final String EMOJI_SUG = "emoji_sug";           // bool true  3.1.6 emoji and flags in the bar

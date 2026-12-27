@@ -17,7 +17,8 @@ import java.util.TreeMap;
  *  <li>picks: a word he tapped in the bar, kept under its first two letters and under the longer prefix he had typed;</li>
  *  <li>user words: words he typed himself (space after them) or picked;</li>
  *  <li>pairs: the word that followed another one (next-word prediction);</li>
- *  <li>rejected: words whose autocorrect he undid — never corrected again.</li>
+ *  <li>rejected: words whose autocorrect he undid before 3.1.16 — no correction is offered for them;</li>
+ *  <li>doubt (3.1.16): words he left once that look like a slip of a common word; the second time they become his words.</li>
  *  </ul>
  *  Keys are {@link Norm#loose loose} forms; the shown word is the normed form he used last. Saved as learn.json. */
 final class Learn {
@@ -35,6 +36,8 @@ final class Learn {
     private final HashMap<String, HashMap<String, W>> picks = new HashMap<>();
     private final HashMap<String, HashMap<String, W>> pairs = new HashMap<>();
     private final HashSet<String> rejected = new HashSet<>();
+    static final int MAX_DOUBT = 300;
+    private final java.util.LinkedHashSet<String> doubt = new java.util.LinkedHashSet<>();
 
     // ---------------------------------------------------------------- learning
     synchronized void typed(String normed) {
@@ -61,13 +64,23 @@ final class Learn {
         if (pairs.size() > MAX_KEYS + MAX_KEYS / 8) pruneKeys(pairs, MAX_KEYS);
     }
 
-    synchronized void reject(String normed) { rejected.add(Norm.fold(normed)); }
+    /** A word that looks like a slip was left as typed. True the first time (it waits), false the second (it is his word). */
+    synchronized boolean firstDoubt(String loose) {
+        if (doubt.remove(loose)) return false;
+        doubt.add(loose);
+        if (doubt.size() > MAX_DOUBT) { Iterator<String> it = doubt.iterator(); it.next(); it.remove(); }
+        return true;
+    }
+
+    /** He took the right spelling instead: the slip isn't his word. */
+    synchronized void undoubt(String loose) { doubt.remove(loose); }
 
     /** 3.1.3: he took a word out (long press in the bar): gone from his words, picks and pairs; it comes back only if he
      *  types it again. */
     synchronized void forget(String normed) {
         String k = Norm.fold(normed);
         user.remove(k);
+        doubt.remove(k);
         for (HashMap<String, W> m : picks.values()) m.remove(k);
         picks.values().removeIf(HashMap::isEmpty);
         pairs.remove(k);
@@ -193,6 +206,9 @@ final class Learn {
             JSONArray r = new JSONArray();
             for (String s : rejected) r.put(s);
             o.put("rejected", r);
+            JSONArray d = new JSONArray();
+            for (String s : doubt) d.put(s);
+            o.put("doubt", d);
             return o.toString();
         } catch (Exception e) {
             return "{}";
@@ -235,6 +251,8 @@ final class Learn {
         loadGroup(o.optJSONObject("pairs"), pairs);
         JSONArray r = o.optJSONArray("rejected");
         if (r != null) for (int i = 0; i < r.length(); i++) { String s = r.optString(i, ""); if (!s.isEmpty()) rejected.add(s); }
+        JSONArray d = o.optJSONArray("doubt");
+        if (d != null) for (int i = 0; i < d.length() && doubt.size() < MAX_DOUBT; i++) { String s = d.optString(i, ""); if (!s.isEmpty()) doubt.add(s); }
     }
 
     private static void loadGroup(JSONObject g, HashMap<String, HashMap<String, W>> into) {
@@ -265,7 +283,7 @@ final class Learn {
     }
 
     /** 3.1.15 «مسح ما تعلّمه». */
-    synchronized void clear() { user.clear(); picks.clear(); pairs.clear(); rejected.clear(); }
+    synchronized void clear() { user.clear(); picks.clear(); pairs.clear(); rejected.clear(); doubt.clear(); }
 
     synchronized void clearPairs() { pairs.clear(); }
 
