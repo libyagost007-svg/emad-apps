@@ -374,7 +374,7 @@
     <string name="trail_changed">The log or the text was changed outside the app.</string>
     <string name="trail_unknown">The whole log cannot be verified: its old seal key is no longer on this phone.</string>
     <string name="trail_trimmed">The oldest entries were removed because the log grew too long.</string>
-    <string name="trail_here">The log is kept on this phone only and is not part of files you share. It cannot be edited, and it is removed only when the document is deleted for good.</string>
+    <string name="trail_here">The log is kept on this phone only and is not part of files you share. Text you delete stays written in it. It cannot be edited, and it is removed only when the document is deleted for good.</string>
     <string name="trail_none">No changes recorded yet</string>
     <string name="trail_none_text">The log starts with the first edit to this document and stays after you close it.</string>
     <string name="trail_born">Document created</string>

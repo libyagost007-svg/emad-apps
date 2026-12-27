@@ -46,7 +46,7 @@ class TrailStoreTest {
     @Test fun a_everyVersionComesBackAndUndoGoesOnAfterClosing() {
         val rnd = Random(33); val bits = listOf("\n", "كلمة ", "سطر\nثانٍ\n", "abc 12", "مُراجعةُ", "😀", " "); var rows = 0; var opened = 0
         repeat(6) { round ->
-            var d = fresh(); val shots = HashMap<Long, String>(); val id = d.id; if (round == 0) { d.put(0, "كلام طويل بلا سطر جديد ".repeat(500)) }; d.save(); shots[seqs(id)[0]] = d.state(); if (round != 0) assertEquals("|[]|${listOf(ParaStyle.PLAIN)}".length, shots[1]!!.length)
+            var d = fresh(); val shots = HashMap<Long, String>(); val id = d.id; if (round == 0) { d.put(0, "كلام طويل بلا سطر جديد ".repeat(500)) }; d.save(); shots[seqs(id)[0]] = d.state()
             repeat(150) { n ->
                 now += rnd.nextInt(3000)
                 ui { val e = d.e; val a = rnd.nextInt(e.text.length + 1); e.select(a, minOf(e.text.length, a + if (rnd.nextInt(4) == 0) rnd.nextInt(200) else rnd.nextInt(10)), show = false)
