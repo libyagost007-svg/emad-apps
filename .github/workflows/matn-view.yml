@@ -53,12 +53,12 @@ jobs:
           - { part: view29, cls: ly.emad.matn.ViewTest, api: 29 }
           - { part: view35, cls: ly.emad.matn.ViewTest, api: 35 }
           - { part: view36, cls: ly.emad.matn.ViewTest, api: 36 }
-          - { part: speed, cls: ly.emad.matn.SpeedTest, api: 36 }
-          - { part: speed, cls: ly.emad.matn.SpeedTest, api: 36, name: speedb }
-          - { part: speed, cls: ly.emad.matn.SpeedTest, api: 36, name: speedc }
-          - { part: speed, cls: ly.emad.matn.SpeedTest, api: 36, name: speedd }
-          - { part: speed, cls: ly.emad.matn.SpeedTest, api: 36, name: speede }
-          - { part: speed, cls: ly.emad.matn.SpeedTest, api: 36, name: speedf }
+          - { part: speed, cls: ly.emad.matn.PaceTest, api: 36 }
+          - { part: speed, cls: ly.emad.matn.PaceTest, api: 36, name: speedb }
+          - { part: speed, cls: ly.emad.matn.PaceTest, api: 36, name: speedc }
+          - { part: speed, cls: ly.emad.matn.PaceTest, api: 36, name: speedd }
+          - { part: speed, cls: ly.emad.matn.PaceTest, api: 36, name: speede }
+          - { part: speed, cls: ly.emad.matn.PaceTest, api: 36, name: speedf }
           - { part: data, cls: ly.emad.matn.DataTest, api: 34 }
           - { part: flow, cls: ly.emad.matn.FlowTest, api: 35 }
           - { part: format, cls: ly.emad.matn.FormatFlowTest, api: 35 }
