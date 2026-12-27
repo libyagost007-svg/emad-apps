@@ -1,0 +1,77 @@
+12-27 00:58:00.013  6012  6012 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 00:58:00.017  6012  6012 I AndroidRuntime: Using default boot image
+12-27 00:58:00.017  6012  6012 I AndroidRuntime: Leaving lock profiling enabled
+12-27 00:58:00.148  6012  6012 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-27 00:58:06.210  6028  6049 I QABASTEST: QR 34 | img,open | screen | SAME | no ban
+12-27 00:58:10.325  6028  6049 I QABASTEST: QR 34 | img | screen | NOTHING | black
+12-27 00:58:14.487  6028  6049 I QABASTEST: app says 
+12-27 00:58:18.399  6028  6049 I QABASTEST: NODE text android.widget.FrameLayout text=null desc=null extras=android.util.MapCollections$KeySet@0 more=[android.view.accessibility.extra.DATA_RENDERING_INFO_KEY] id=null
+12-27 00:58:18.399  6028  6049 I QABASTEST: NODE text android.widget.TextView text=امسح الرمز للدفع desc=null extras=android.util.MapCollections$KeySet@0 more=[android.view.accessibility.extra.DATA_RENDERING_INFO_KEY, android.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_KEY] id=null
+12-27 00:58:18.400  6028  6049 I QABASTEST: NODE text android.widget.TextView text=00020101021226380012ly.example.pay01189909123456780012345204… desc=null extras=android.util.MapCollections$KeySet@0 more=[android.view.accessibility.extra.DATA_RENDERING_INFO_KEY, android.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_KEY] id=null
+12-27 00:58:18.400  6028  6049 I QABASTEST: QR 34 | text | words | SAME | text of android.widget.TextView
+12-27 00:58:25.612  6028  6049 I QABASTEST: NODE canvas android.widget.FrameLayout text=null desc=null extras=android.util.MapCollections$KeySet@0 more=[android.view.accessibility.extra.DATA_RENDERING_INFO_KEY] id=null
+12-27 00:58:25.612  6028  6049 I QABASTEST: NODE canvas android.widget.TextView text=امسح الرمز للدفع desc=null extras=android.util.MapCollections$KeySet@0 more=[android.view.accessibility.extra.DATA_RENDERING_INFO_KEY, android.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_KEY] id=null
+12-27 00:58:25.615  6028  6049 I QABASTEST: QR 34 | canvas | words | NOTHING | 2 pieces, none says it
+12-27 00:58:31.703  6028  6049 I QABASTEST: QR 34 | canvas | piece | NOTHING | no piece offers its picture
+12-27 00:58:35.233  6028  6049 I QABASTEST: NODE desc android.widget.FrameLayout text=null desc=null extras=android.util.MapCollections$KeySet@0 more=[android.view.accessibility.extra.DATA_RENDERING_INFO_KEY] id=null
+12-27 00:58:35.233  6028  6049 I QABASTEST: NODE desc android.widget.TextView text=امسح الرمز للدفع desc=null extras=android.util.MapCollections$KeySet@0 more=[android.view.accessibility.extra.DATA_RENDERING_INFO_KEY, android.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_KEY] id=null
+12-27 00:58:35.234  6028  6049 I QABASTEST: NODE desc android.widget.ImageView text=null desc=00020101021226380012ly.example.pay01189909123456780012345204… extras=android.util.MapCollections$KeySet@0 more=[] id=null
+12-27 00:58:35.234  6028  6049 I QABASTEST: QR 34 | desc | words | SAME | description of android.widget.ImageView
+12-27 00:58:42.514  6028  6049 I QABASTEST: NODE desc,text,sens android.widget.FrameLayout text=null desc=null extras=android.util.MapCollections$KeySet@0 more=[android.view.accessibility.extra.DATA_RENDERING_INFO_KEY] id=null
+12-27 00:58:42.517  6028  6049 I QABASTEST: QR 34 | desc,text,sens | words | NOTHING | 1 pieces, none says it
+12-27 00:58:49.469  6028  6049 I QABASTEST: NODE label android.widget.FrameLayout text=null desc=null extras=android.util.MapCollections$KeySet@0 more=[android.view.accessibility.extra.DATA_RENDERING_INFO_KEY] id=null
+12-27 00:58:49.470  6028  6049 I QABASTEST: NODE label android.widget.TextView text=امسح الرمز للدفع desc=null extras=android.util.MapCollections$KeySet@0 more=[android.view.accessibility.extra.DATA_RENDERING_INFO_KEY, android.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_KEY] id=null
+12-27 00:58:49.470  6028  6049 I QABASTEST: NODE label android.widget.ImageView text=null desc=رمز الدفع extras=android.util.MapCollections$KeySet@0 more=[] id=null
+12-27 00:58:49.473  6028  6049 I QABASTEST: QR 34 | label | words | NOTHING | 3 pieces, none says it
+12-27 00:58:56.629  6028  6049 I QABASTEST: NODE img android.widget.FrameLayout text=null desc=null extras=android.util.MapCollections$KeySet@0 more=[android.view.accessibility.extra.DATA_RENDERING_INFO_KEY] id=null
+12-27 00:58:56.629  6028  6049 I QABASTEST: NODE img android.widget.TextView text=امسح الرمز للدفع desc=null extras=android.util.MapCollections$KeySet@0 more=[android.view.accessibility.extra.DATA_RENDERING_INFO_KEY, android.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_KEY] id=null
+12-27 00:58:56.633  6028  6049 I QABASTEST: QR 34 | img | words | NOTHING | 2 pieces, none says it
+12-27 00:59:02.719  6028  6049 I QABASTEST: QR 34 | img | piece | NOTHING | no piece offers its picture
+12-27 00:59:07.589  6028  6049 I QABASTEST: NODE webalt android.widget.FrameLayout text=null desc=null extras=android.util.MapCollections$KeySet@0 more=[android.view.accessibility.extra.DATA_RENDERING_INFO_KEY] id=null
+12-27 00:59:07.589  6028  6049 I QABASTEST: NODE webalt android.webkit.WebView text=null desc=null extras=android.util.MapCollections$KeySet@0 more=[] id=null
+12-27 00:59:07.590  6028  6049 I QABASTEST: NODE webalt android.webkit.WebView text= desc=null extras=android.util.MapCollections$KeySet@40d05951 more=[android.core.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_KEY] id=null
+12-27 00:59:07.590  6028  6049 I QABASTEST: NODE webalt android.widget.TextView text=امسح الرمز للدفع desc=null extras=android.util.MapCollections$KeySet@c768971c more=[android.core.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_KEY] id=null
+12-27 00:59:07.590  6028  6049 I QABASTEST: NODE webalt android.widget.Image text=00020101021226380012ly.example.pay01189909123456780012345204… desc=null extras=android.util.MapCollections$KeySet@10f24e1b more=[AccessibilityNodeInfo.requestImageData] id=null
+12-27 00:59:07.591  6028  6049 I QABASTEST: QR 34 | webalt | words | SAME | text of android.widget.Image
+12-27 00:59:15.039  6028  6049 I QABASTEST: NODE webcanvas android.widget.FrameLayout text=null desc=null extras=android.util.MapCollections$KeySet@0 more=[android.view.accessibility.extra.DATA_RENDERING_INFO_KEY] id=null
+12-27 00:59:15.040  6028  6049 I QABASTEST: NODE webcanvas android.webkit.WebView text=null desc=null extras=android.util.MapCollections$KeySet@0 more=[] id=null
+12-27 00:59:15.040  6028  6049 I QABASTEST: NODE webcanvas android.webkit.WebView text= desc=null extras=android.util.MapCollections$KeySet@40d05951 more=[android.core.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_KEY] id=null
+12-27 00:59:15.041  6028  6049 I QABASTEST: NODE webcanvas android.widget.TextView text=امسح الرمز للدفع desc=null extras=android.util.MapCollections$KeySet@c768971c more=[android.core.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_KEY] id=null
+12-27 00:59:15.041  6028  6049 I QABASTEST: NODE webcanvas android.widget.Image text=رمز الدفع desc=null extras=android.util.MapCollections$KeySet@122c24cd more=[AccessibilityNodeInfo.requestImageData] id=q
+12-27 00:59:15.046  6028  6049 I QABASTEST: QR 34 | webcanvas | words | NOTHING | 5 pieces, none says it
+12-27 00:59:15.573  6028  6049 I QABASTEST: QR 34 | webcanvas | piece | SAME | offered, answer true, 8813 bytes after 1, 318x318
+12-27 00:59:22.984  6028  6049 I QABASTEST: NODE webimg,sens android.widget.FrameLayout text=null desc=null extras=android.util.MapCollections$KeySet@0 more=[android.view.accessibility.extra.DATA_RENDERING_INFO_KEY] id=null
+12-27 00:59:22.986  6028  6049 I QABASTEST: QR 34 | webimg,sens | words | NOTHING | 1 pieces, none says it
+12-27 00:59:29.064  6028  6049 I QABASTEST: QR 34 | webimg,sens | piece | NOTHING | no piece offers its picture
+12-27 00:59:36.246  6028  6049 I QABASTEST: NODE weblink android.widget.FrameLayout text=null desc=null extras=android.util.MapCollections$KeySet@0 more=[android.view.accessibility.extra.DATA_RENDERING_INFO_KEY] id=null
+12-27 00:59:36.247  6028  6049 I QABASTEST: NODE weblink android.webkit.WebView text=null desc=null extras=android.util.MapCollections$KeySet@0 more=[] id=null
+12-27 00:59:36.247  6028  6049 I QABASTEST: NODE weblink android.webkit.WebView text= desc=null extras=android.util.MapCollections$KeySet@40d05951 more=[android.core.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_KEY] id=null
+12-27 00:59:36.248  6028  6049 I QABASTEST: NODE weblink android.widget.TextView text=امسح الرمز للدفع desc=null extras=android.util.MapCollections$KeySet@c768971c more=[android.core.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_KEY] id=null
+12-27 00:59:36.248  6028  6049 I QABASTEST: NODE weblink android.view.View text=null desc=رمز الدفع extras=android.util.MapCollections$KeySet@3b49bdbb more=[AccessibilityNodeInfo.requestImageData] id=null
+12-27 00:59:36.249  6028  6049 I QABASTEST: NODE weblink android.widget.Image text=رمز الدفع desc=null extras=android.util.MapCollections$KeySet@3b49bdbb more=[AccessibilityNodeInfo.requestImageData] id=null
+12-27 00:59:36.249  6028  6049 I QABASTEST: QR 34 | weblink | words | SAME | extra AccessibilityNodeInfo.targetUrl
+12-27 00:59:41.977  6028  6049 I QABASTEST: QR 34 | weblink | piece | SAME | offered, answer true, 13027 bytes after 21, 410x410
+12-27 00:59:49.357  6028  6049 I QABASTEST: NODE webimg android.widget.FrameLayout text=null desc=null extras=android.util.MapCollections$KeySet@0 more=[android.view.accessibility.extra.DATA_RENDERING_INFO_KEY] id=null
+12-27 00:59:49.357  6028  6049 I QABASTEST: NODE webimg android.webkit.WebView text=null desc=null extras=android.util.MapCollections$KeySet@0 more=[] id=null
+12-27 00:59:49.358  6028  6049 I QABASTEST: NODE webimg android.webkit.WebView text= desc=null extras=android.util.MapCollections$KeySet@40d05951 more=[android.core.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_KEY] id=null
+12-27 00:59:49.358  6028  6049 I QABASTEST: NODE webimg android.widget.TextView text=امسح الرمز للدفع desc=null extras=android.util.MapCollections$KeySet@c768971c more=[android.core.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_KEY] id=null
+12-27 00:59:49.358  6028  6049 I QABASTEST: NODE webimg android.widget.Image text=رمز الدفع desc=null extras=android.util.MapCollections$KeySet@10f24e1b more=[AccessibilityNodeInfo.requestImageData] id=null
+12-27 00:59:49.363  6028  6049 I QABASTEST: QR 34 | webimg | words | NOTHING | 5 pieces, none says it
+12-27 00:59:49.896  6028  6049 I QABASTEST: QR 34 | webimg | piece | SAME | offered, answer true, 22662 bytes after 1, 530x530
+12-27 00:59:57.107  6028  6049 I QABASTEST: NODE websvg android.widget.FrameLayout text=null desc=null extras=android.util.MapCollections$KeySet@0 more=[android.view.accessibility.extra.DATA_RENDERING_INFO_KEY] id=null
+12-27 00:59:57.108  6028  6049 I QABASTEST: NODE websvg android.webkit.WebView text=null desc=null extras=android.util.MapCollections$KeySet@0 more=[] id=null
+12-27 00:59:57.108  6028  6049 I QABASTEST: NODE websvg android.webkit.WebView text= desc=null extras=android.util.MapCollections$KeySet@40d05951 more=[android.core.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_KEY] id=null
+12-27 00:59:57.109  6028  6049 I QABASTEST: NODE websvg android.widget.TextView text=امسح الرمز للدفع desc=null extras=android.util.MapCollections$KeySet@c768971c more=[android.core.view.accessibility.extra.DATA_TEXT_CHARACTER_LOCATION_KEY] id=null
+12-27 00:59:57.109  6028  6049 I QABASTEST: NODE websvg android.widget.Image text=رمز الدفع desc=null extras=android.util.MapCollections$KeySet@122c24cd more=[AccessibilityNodeInfo.requestImageData] id=null
+12-27 00:59:57.114  6028  6049 I QABASTEST: QR 34 | websvg | words | NOTHING | 5 pieces, none says it
+12-27 01:00:03.282  6028  6049 I QABASTEST: QR 34 | websvg | piece | NOTHING | offered, answer true, no bytes after 23
+12-27 01:00:10.029  6028  6049 I QABASTEST: QR 34 | img,copyimg | copy | SAME | the app's own copy button, picture
+12-27 01:00:16.759  6028  6049 I QABASTEST: QR 34 | img,copy | copy | SAME | the app's own copy button, words
+12-27 01:00:28.391  6028  6049 I QABASTEST: QR 34 | img,sendpdf | share | SAME | the app's own export, PDF
+12-27 01:00:35.630  6028  6049 I QABASTEST: QR 34 | img,sendimg | share | SAME | the app's own share button, picture
+12-27 01:00:41.153  6028  6049 I QABASTEST: QR 34 | img,sendtext | share | SAME | the app's own share button, words
+12-27 01:00:44.737  6028  6049 I QABASTEST: QR 34 | img,assist | assist | SAME | side key: words the app gives the assistant; asked=true
+12-27 01:00:44.804  6028  6049 I QABASTEST: QR 34 | img,assist | assist | SAME | side key: picture the app gives the assistant
+12-27 01:00:48.892  6028  6049 I QABASTEST: QR 34 | img,assist | assist | SAME | icon: words the app gives the assistant; asked=true
+12-27 01:00:48.979  6028  6049 I QABASTEST: QR 34 | img,assist | assist | SAME | icon: picture the app gives the assistant
+12-27 01:00:50.725  6012  6012 I AndroidRuntime: VM exiting with result code 0.
