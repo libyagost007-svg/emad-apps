@@ -1,0 +1,46 @@
+SPEED paper screens: camera to corners 5234 ms, reading 11879 ms
+time a_from_camera_to_a_marked_pdf_and_back_after_closing 48.9 s
+time b_undo_redo_original_tune_and_reset 38.2 s
+time c_no_room_keeps_the_paper_as_it_is 29.3 s
+CASE review: 7 doubtful of 54
+CASE clean text: إعلان إلى زبائننا الكرام/افتتاح الفرع الجديد لمتجر النسيم/يسرِّنا دعوتكم إلى افتتاح كلمةمصححة الثاني يوم السبت/الموافق 2027/01/16 في شارع الزيتون كلمةمصححة رقم 27 يبدأ الحفل عند الساعة 5:30 مساءً ويستمر ثلاث ساعات تشمل عروض الافتتاح خصمًا قدره 15% على كل الأصناف وهدية لأول خمسين زائرًا من أصحاب البطاقات الذهبية/إدارة متجر النسيم
+time d_clean_document_with_review 29.7 s
+time e_dark_paper_warns_first 26.3 s
+time f_identity_papers_are_not_edited_on_the_photo 27.7 s
+time g_corners_turn_whole_and_stop 20.0 s
+time h_several_pages 45.3 s
+time i_full_phone_keeps_the_work_open 27.5 s
+time j_bad_files_and_no_camera 22.7 s
+time k_copy_search_trash_and_erase 21.2 s
+time l_share_is_marked_too 22.2 s
+time m_english_dark 25.8 s
+LOOK small paper home: 5 touchable, problems []
+LOOK small start: 5 touchable, problems []
+LOOK small corners: 4 touchable, problems []
+LOOK small way: 4 touchable, problems []
+LOOK small edit: 7 touchable, problems []
+LOOK small word: 11 touchable, problems []
+LOOK small tune: 18 touchable, problems []
+LOOK small export: 5 touchable, problems []
+LOOK small options: 6 touchable, problems []
+LOOK small review: 5 touchable, problems []
+time n_small_phone 32.8 s
+LOOK big paper home: 5 touchable, problems []
+LOOK big start: 5 touchable, problems []
+LOOK big corners: 4 touchable, problems []
+LOOK big way: 4 touchable, problems []
+LOOK big edit: 7 touchable, problems []
+LOOK big word: 11 touchable, problems []
+LOOK big tune: 18 touchable, problems []
+LOOK big export: 5 touchable, problems []
+LOOK big options: 6 touchable, problems []
+LOOK big review: 5 touchable, problems []
+time o_double_text 33.8 s
+LOOK land corners: 4 touchable, problems []
+LOOK land way: 4 touchable, problems []
+time p_sideways 23.2 s
+time q_home_screen_untouched_by_papers 11.8 s
+time r_the_reported_word_in_a_small_photo 19.5 s
+time s_the_reported_word_in_a_cut_heading 15.3 s
+time t_the_reason_can_be_copied_and_says_nothing_of_the_paper 21.6 s
+time u_a_paper_opened_before_the_lock_is_locked_now 20.2 s
