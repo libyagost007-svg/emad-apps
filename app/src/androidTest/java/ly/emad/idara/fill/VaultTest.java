@@ -57,7 +57,7 @@ public class VaultTest {
         shell("settings put secure autofill_service null");
         assertTrue(until(() -> !ctx.getSystemService(android.view.autofill.AutofillManager.class).hasEnabledAutofillServices(), 8000));
         vault();
-        assertNotNull(dump(), text("التعبئة في الحقول متوقفة"));
+        assertTrue(dump(), see("التعبئة في الحقول متوقفة", 6000));
         shot("v01-off");
         tapText("fill_enable");
         SystemClock.sleep(2500);
@@ -73,7 +73,7 @@ public class VaultTest {
         note("autofill_service " + shell("settings get secure autofill_service"));
         assertEquals(SVC, shell("settings get secure autofill_service"));
         vault();
-        assertNotNull(dump(), text("التعبئة في الحقول مفعّلة"));
+        assertTrue(dump(), see("التعبئة في الحقول مفعّلة", 6000));
         shot("v01-on");
     }
 
@@ -251,13 +251,13 @@ public class VaultTest {
         phone(N1, "", true);
         secret("حسابي", P1, BANK);
         lock(false); lock(true);
-        vault();
+        ctx.startActivity(new Intent(ctx, VaultActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         assertTrue(dump(), see(GateActivity.DEAD_TITLE, 6000));
         shot("v06-dead");
         tapText("حسنًا");
-        assertNotNull(text(N1));
+        assertTrue("الأرقام باقية" + dump(), see(N1, 6000));
         tapText("seg_secrets");
-        assertNotNull(dump(), has("أُلغي مفتاحها"));
+        assertTrue(dump(), until(() -> has("أُلغي مفتاحها") != null, 6000));
         tap(text("حسابي"));
         assertTrue(dump(), see("تعديل كلمة المرور", 6000));
         type("fill_value", P1);

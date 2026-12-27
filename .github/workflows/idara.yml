@@ -169,6 +169,7 @@ jobs:
           - { part: fill34, cls: ly.emad.idara.fill.FillTest, api: 34 }
           - { part: fill36, cls: ly.emad.idara.fill.FillTest, api: 36 }
           - { part: fill37, cls: ly.emad.idara.fill.FillTest, api: 37.2 }
+          - { part: fill36ar, cls: ly.emad.idara.fill.FillTest, api: 36, lang: ar-LY }
           - { part: vault34, cls: ly.emad.idara.fill.VaultTest, api: 34 }
           - { part: vault36, cls: ly.emad.idara.fill.VaultTest, api: 36 }
           - { part: vault37, cls: ly.emad.idara.fill.VaultTest, api: 37.2 }
@@ -240,4 +241,4 @@ jobs:
           KEY=$(cat apks/key-sha256.txt)
           gh release delete "idara-v$V" -y --cleanup-tag || true
           gh release create "idara-v$V" "Idara-$V.apk" battery.json --target idara --title "إدارة $V" --latest=false \
-            --notes "حارس التجوال + سُبات + منظف الأسماء في تطبيق واحد (ly.emad.idara)، يتركب جنب القدام. اجتاز كل الاختبارات (منطق + محاكي: حارس 3 أجزاء، الرصيد، باقتي، سُبات على 14 و15 و16، المنظف، إدارة) والبطارية. بصمة مفتاح التوقيع SHA-256: $KEY. ملف التثبيت: Idara-$V.apk"
+            --notes "حارس التجوال + سُبات + منظف الأسماء في تطبيق واحد (ly.emad.idara)، يتركب جنب القدام. اجتاز كل الاختبارات (منطق + محاكي: حارس 3 أجزاء، الرصيد، باقتي، سُبات على 14 و15 و16، المنظف، إدارة، والتعبئة في الحقول على 14 و16 و17) والبطارية. بصمة مفتاح التوقيع SHA-256: $KEY. ملف التثبيت: Idara-$V.apk"

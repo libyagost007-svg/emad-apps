@@ -98,10 +98,10 @@ public class Login extends Activity {
         int r = id.isEmpty() ? 0 : getResources().getIdentifier(id, "id", getPackageName());
         e.setId(r != 0 ? r : View.generateViewId());
         if (!hint.isEmpty()) e.setHint(hint);
+        e.setSingleLine(true);
         e.setInputType(type);
         e.setTextColor(0xFF10201D);
         e.setTextSize(18);
-        e.setSingleLine(true);
         e.setTextDirection(View.TEXT_DIRECTION_LTR);
         e.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         e.setPadding(dp(16), dp(14), dp(16), dp(14));

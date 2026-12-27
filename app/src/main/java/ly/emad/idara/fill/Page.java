@@ -15,6 +15,7 @@ final class Page {
         AutofillId id;
         int kind;
         int maxLen = -1;
+        boolean web;            // خانة في صفحة ويب
         String around = "", domain = "", text = "";
         Fields.F f;
     }
@@ -50,6 +51,7 @@ final class Page {
             f.maxLen = x.maxLen;
             f.label = lastText;
             ViewStructure.HtmlInfo h = n.getHtmlInfo();
+            x.web = h != null;
             if (h != null && h.getAttributes() != null) for (Pair<String, String> a : h.getAttributes()) {
                 String k = s(a.first), v = s(a.second);
                 if (k.equals("type")) f.htmlType = v;

@@ -9,8 +9,8 @@ class App extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = PlatformDispatcher.instance.defaultRouteName;
-    return MaterialApp(home: Directionality(textDirection: TextDirection.rtl, child: Login(mode: m)), onGenerateInitialRoutes: (_) =>
-        [MaterialPageRoute(builder: (_) => Directionality(textDirection: TextDirection.rtl, child: Login(mode: m)))]);
+    return MaterialApp(onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => Directionality(textDirection: TextDirection.rtl, child: Login(mode: m))),
+        onGenerateInitialRoutes: (_) => [MaterialPageRoute(builder: (_) => Directionality(textDirection: TextDirection.rtl, child: Login(mode: m)))]);
   }
 }
 

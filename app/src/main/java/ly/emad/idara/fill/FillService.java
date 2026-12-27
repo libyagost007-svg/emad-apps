@@ -70,8 +70,8 @@ public class FillService extends AutofillService {
         if (known) Seen.mark(this, p.pkg);
         for (Page.Field f : p.fields) {
             if (f.kind == Fields.PHONE) rows += phones(b, v, p, f);
-            else if (f.kind == Fields.PASSWORD) rows += passwords(b, v, p, f);
-            else if (f.id.equals(focus) && (manual || f.kind == Fields.UNKNOWN && (known || f.f.withPassword))) {
+            else if (f.kind == Fields.PASSWORD) { if (!nameless(p, f)) rows += passwords(b, v, p, f); }
+            else if (f.id.equals(focus) && !nameless(p, f) && (manual || f.kind == Fields.UNKNOWN && (known || f.f.withPassword))) {
                 b.addDataset(door(f, p, "اختر رقمًا أو كلمة مرور", "من محفوظات إدارة", R.drawable.fill_key, GateActivity.PICK));
                 rows++;
             }
@@ -79,6 +79,14 @@ public class FillService extends AutofillService {
         SaveInfo save = saver(v, p);
         if (save != null) b.setSaveInfo(save);
         return rows == 0 && save == null ? null : b.build();
+    }
+
+    /** متصفح لم يقل أي موقع مفتوح: لا نعرض كلمة مرور، فقد تكون الصفحة أي صفحة. */
+    private boolean nameless(Page p, Page.Field f) { return f.web && f.domain.isEmpty() && browser(this, p.pkg); }
+
+    static boolean browser(Context c, String pkg) {
+        Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://example.com")).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(pkg);
+        try { return !c.getPackageManager().queryIntentActivities(i, android.content.pm.PackageManager.MATCH_ALL).isEmpty(); } catch (RuntimeException e) { return true; }
     }
 
     private int phones(FillResponse.Builder b, Vault v, Page p, Page.Field f) {
@@ -141,7 +149,7 @@ public class FillService extends AutofillService {
     // ===== الحفظ بعد أن تكتبها بنفسك في التطبيق =====
     private SaveInfo saver(Vault v, Page p) {
         Page.Field pass = p.first(Fields.PASSWORD), phone = p.first(Fields.PHONE);
-        if (pass == null || v.broken || v.never.contains(p.pkg) || !Vault.locked(this) || v.impostor(p.pkg) || !v.forApp(p.pkg, pass.domain).isEmpty()) return null;
+        if (pass == null || nameless(p, pass) || v.broken || v.never.contains(p.pkg) || !Vault.locked(this) || v.impostor(p.pkg) || !v.forApp(p.pkg, pass.domain).isEmpty()) return null;
         SaveInfo.Builder s = new SaveInfo.Builder(SaveInfo.SAVE_DATA_TYPE_PASSWORD, new AutofillId[]{pass.id})
                 .setFlags(SaveInfo.FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE)
                 .setDescription("تُحفظ مشفّرة في هاتفك فقط، ولا تُملأ إلا بعد البصمة.");

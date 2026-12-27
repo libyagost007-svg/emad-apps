@@ -7,6 +7,7 @@ gh release download midad-v3.1.16 -p '*.apk' -D mine || true; for f in mine/*.ap
 [ -z "$2" ] || { adb root; sleep 3; adb shell "setprop persist.sys.locale $2; stop; start"; sleep 5; for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 20; adb shell input keyevent 82; }
 # المحاكي يجيب إعدادات قوقل وسط الجولة ويصفّر التعبئة: نوقفوها وقت التجربة
 adb shell cmd device_config set_sync_disabled_for_tests persistent || adb shell device_config set_sync_disabled_for_tests persistent || true
+adb shell pm disable-user --user 0 com.google.android.gms || true; sleep 5
 adb shell cmd autofill set log_level verbose || true
 adb logcat -G 16M; adb logcat -c; (adb logcat -v time > dev/logcat.txt &)
 adb shell am instrument -w -r -e class "$1" ly.emad.idara.test/androidx.test.runner.AndroidJUnitRunner > dev/inst.txt 2>&1 || true
