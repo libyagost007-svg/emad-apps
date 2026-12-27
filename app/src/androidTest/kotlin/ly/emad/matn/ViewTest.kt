@@ -118,13 +118,13 @@ class ViewTest {
         Kit.io { Kit.repo.save(DocumentChange(id, 2, body.mapIndexed { i, b -> b.copy(runs = r[i]) }, emptyList(), lines[0], "", 8, 50, 0, false)) }; Kit.start(); Kit.tapText("عرض"); Kit.need(By.desc(Kit.str(R.string.doc_label))); Thread.sleep(1500); val b = Kit.shot("i_screen")!!.copy(Bitmap.Config.ARGB_8888, false)
         val px = IntArray(b.width * b.height); b.getPixels(px, 0, b.width, 0, 0, b.width, b.height); val n = listOf(Ink.BLUE, Ink.RED, Ink.GREEN).map { k -> px.count { it == k.light } }; log("VIEW on the screen, points of blue, red, green: $n"); need(n.all { it > 40 }) { "a colour is missing on the screen: $n" } }
     /** ورقة للعين: السطور نفسها قبل الإصلاح وبعده. */
-    @Test fun z_sheet() = ui { val s = Bitmap.createBitmap(1200, 1500, Bitmap.Config.ARGB_8888).also { it.eraseColor(Color.WHITE) }; val c = Canvas(s); var row = 0
+    @Test fun z_sheet(): Unit = ui { val s = Bitmap.createBitmap(1200, 1500, Bitmap.Config.ARGB_8888).also { it.eraseColor(Color.WHITE) }; val c = Canvas(s); var row = 0
         fun put(t: String, x: Int, size: Float, f: (EditorEngine) -> Unit) { val e = engine(t, size, 540); f(e); c.save(); c.translate(x * 600f, row * 180f - 100f); e.show(c); c.restore() }
         fun half(t: String, k: Int, face: String, lat: String = "lora"): (EditorEngine) -> Unit = { e -> e.selectAll(); e.format { it.copy(face = Face.of(face), latin = Face.of(lat)) }; e.select(0, k); e.format { it.copy(ink = Ink.BLUE) } }
         for ((a, b) in listOf("noto-nastaliq-urdu" to "ruqaa", "gulzar" to "amiri")) { put("المستند", 0, 72f, half("المستند", 3, a)); put("المستند", 1, 72f, half("المستند", 3, b)); row++ }
         put("office", 0, 72f, half("office", 3, "amiri")); put("AVATAR", 1, 72f, half("AVATAR", 3, "amiri")); row++
         for ((a, l) in listOf("amiri" to "tinos", "lateef" to "arimo", "cairo" to "lora")) { put("نسبة report تقرير", 0, 56f) { e -> e.selectAll(); e.format { it.copy(face = Face.of(a), latin = Face.of(l), underline = true) } }; put("المستند محمد", 1, 56f) { e -> e.selectAll(); e.format { it.copy(face = Face.of(a), italic = true) } }; row++ }
         for (l in listOf("tinos", "playfair-display")) { val e = engine("Handgloves minimum", 17f, 540); e.selectAll(); e.format { it.copy(latin = Face.of(l)) }; val m = Bitmap.createBitmap(170, 26, Bitmap.Config.ARGB_8888).also { it.eraseColor(Color.WHITE) }; Canvas(m).let { k -> val y = e.lay(0); k.translate(3f - y.layout!!.getLineLeft(0), 20f - y.layout!!.getLineBaseline(0)); k.also { e.drawTextOrLayout(it, y) } }; c.drawBitmap(m, null, android.graphics.RectF(20f, row * 180f + 20, 20f + 170 * 6.8f, row * 180f + 20 + 26 * 6.8f - 20), Paint()); row++ }
-        save("z_sheet", s) }
+        save("z_sheet", s); Unit }
     private fun EditorEngine.drawTextOrLayout(c: Canvas, p: ly.emad.matn.editor.Paragraph) = p.layout!!.draw(c)
 }
