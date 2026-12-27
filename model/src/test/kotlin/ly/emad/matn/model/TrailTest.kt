@@ -69,5 +69,6 @@ class TrailTest {
         for (n in ParaStyle.LINES) assertEquals(ParaStyle(line = n), Codec.style(Codec.style(ParaStyle(line = n)))); assertEquals(0, Codec.style("{\"s\":9000}").line); assertEquals(ParaStyle(line = 150, align = Align.CENTER), Codec.style("{\"a\":\"c\",\"s\":150,\"zz\":4}"))
         val r = Rich("أ\nب", Runs.of(3), listOf(ParaStyle(line = 115), ParaStyle(line = 200, align = Align.JUSTIFY))); val b = Html.read(Html.write(r) { true })!!; assertEquals(r.styles, b.styles); assertEquals("spacing from other apps is left out", 0, Html.read("<p style=\"line-height:1.5\">x</p>")!!.styles[0].line)
     }
+    @Test fun halvesOfAnEmojiAreReplacedInPlace() { assertEquals("a\uFFFDb😀\uFFFD", Clean.halves("a\uD83Db😀\uD83D")); assertEquals("\uFFFDx", Clean.halves("\uDE00x")); val t = "كلام 😀 عادي"; assertSame(t, Clean.halves(t)) }
     @Test fun sealsDependOnEveryPart() { val s = Seal.Key(ByteArray(32) { 7 }); assertEquals(Seal.of(s, 1, "a", ""), Seal.of(s, 1, "a", "")); assertNotEquals(Seal.of(s, "1a", ""), Seal.of(s, "1", "a")); assertNotEquals(Seal.of(s, 1), Seal.of(Seal.Key(ByteArray(32) { 8 }), 1)); assertNotEquals(s.id, Seal.Key(ByteArray(32) { 8 }).id) }
 }

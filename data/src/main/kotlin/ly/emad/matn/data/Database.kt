@@ -18,6 +18,7 @@ import androidx.sqlite.SQLiteConnection
 import kotlinx.coroutines.flow.Flow
 import ly.emad.matn.model.Arabic
 import ly.emad.matn.model.Block
+import ly.emad.matn.model.Clean
 import ly.emad.matn.model.Codec
 import ly.emad.matn.model.Document
 import ly.emad.matn.model.DocumentChange
@@ -183,7 +184,7 @@ interface DocumentDao {
     }
     @Transaction suspend fun write(docId: Long, blocks: List<Block>) {
         blocks.chunked(500).forEach { part ->
-            putBlocks(part.map { BlockRow(it.id, docId, it.position, if (it.joined) "c" else "p", it.text, Codec.style(it.style), Codec.runs(it.runs)) })
+            putBlocks(part.map { BlockRow(it.id, docId, it.position, if (it.joined) "c" else "p", Clean.halves(it.text), Codec.style(it.style), Codec.runs(it.runs)) })
             index(part.mapNotNull { b -> Arabic.key(b.text).takeIf(String::isNotBlank)?.let { FindRow(b.id, it, docId) } })
         }
     }

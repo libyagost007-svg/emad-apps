@@ -42,6 +42,9 @@ object Titles {
 
 /** النص الداخل من الحافظة أو لوحة المفاتيح: فواصل الأسطر موحّدة، ولا حروف تحكم ولا أنصاف حروف تفسد الحفظ. */
 object Clean {
+    /** نصف رمز تعبيري بلا نصفه الآخر يصير علامة بديلة بالطول نفسه: قاعدة البيانات تبتلع معه الحرف الذي بعده. */
+    fun halves(s: String): String { fun alone(i: Int) = s[i].isHighSurrogate() && (i + 1 >= s.length || !s[i + 1].isLowSurrogate()) || s[i].isLowSurrogate() && (i == 0 || !s[i - 1].isHighSurrogate())
+        return if (s.indices.none { s[it].isSurrogate() && alone(it) }) s else String(CharArray(s.length) { if (s[it].isSurrogate() && alone(it)) '\uFFFD' else s[it] }) }
     private fun bad(s: CharSequence, i: Int): Boolean {
         val c = s[i]
         return when {

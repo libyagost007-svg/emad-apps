@@ -356,7 +356,7 @@ class EditorEngine(source: EditorSource, private val newId: () -> Long, private 
         val starts = HashMap<Int, Int>(); for (k in 0 until n) starts[l.getLineStart(k)] = k
         t.setSpan(LineFit(starts, top, low, tall - a - b), 0, t.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE); val out = build(t, y, w, rtl)
         if (out.lineCount != n) return l; for (k in 0 until n) if (out.getLineStart(k) != l.getLineStart(k)) return l
-        p.face = IntArray(2 * n) { if (it % 2 == 0) up[it / 2] else down[it / 2] }; return out
+        p.face = IntArray(2 * n) { val k = it / 2; if (it % 2 == 0) l.getLineBaseline(k) - l.getLineTop(k) else l.getLineBottom(k) - l.getLineBaseline(k) }; return out
     }
     /** ارتفاع سطر كُتب كله بالخط والحجم اللذين كُتبت بهما أكثر حروف الفقرة. */
     private fun most(t: SpannableString, y: ParaStyle, rtl: Boolean): IntArray? {
