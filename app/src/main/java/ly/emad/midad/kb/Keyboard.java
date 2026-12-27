@@ -617,6 +617,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         keepType = info.inputType;
         boolean move = true;
         try { move = android.animation.ValueAnimator.areAnimatorsEnabled(); } catch (Throwable ignored) { }
+        keepEnd = -1;
         typer.start(s.data, value, s.n == 1, move);
     }
 

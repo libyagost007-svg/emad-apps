@@ -72,12 +72,13 @@ public class KeysTest {
     static class Field implements Editor {
         final StringBuilder t = new StringBuilder();
         int cur, max = 99, eat = -1, commits;
-        boolean spaces, blind;
+        boolean spaces, blind, dead;
         void put(String s) { t.setLength(0); t.append(s); cur = t.length(); }
         @Override public CharSequence before(int n) { return blind ? "" : t.substring(Math.max(0, cur - n), cur); }
         @Override public CharSequence after(int n) { return blind ? "" : t.substring(cur, Math.min(t.length(), cur + n)); }
         @Override public CharSequence selected() { return ""; }
         @Override public void commit(CharSequence s) {
+            if (dead) return;
             if (commits++ == eat) return;                      // a slow app that loses one
             for (int i = 0; i < s.length() && t.length() < max; i++) t.insert(cur++, s.charAt(i));
             if (spaces) { String d = t.toString().replace(" ", ""); put(d.length() > 3 ? d.substring(0, 3) + " " + d.substring(3) : d); }
@@ -89,6 +90,7 @@ public class KeysTest {
         @Override public void moveCursor(int c) { }
         @Override public boolean select(int s, int e) { return false; }
         @Override public int[] selection() { return new int[]{cur, cur}; }
+        @Override public boolean tookSome() { return cur > 0; }
         @Override public boolean contextAction(int id) { return false; }
         @Override public boolean commitImage(File f, String m) { return false; }
     }
@@ -160,6 +162,14 @@ public class KeysTest {
         Host h = go(f, P, true); h.all();
         assertEquals(P, f.t.toString());
         assertEquals(KeyTyper.DONE, h.end);
+    }
+
+    @Test public void aFieldThatTookNothingIsNeverShownAsWritten() {
+        for (boolean secret : new boolean[]{false, true}) {
+            Field f = new Field(); f.dead = true;
+            Host h = go(f, secret ? P : N, secret); h.all();
+            assertEquals(KeyTyper.LOST, h.end);
+        }
     }
 
     @Test public void theRestNeverGoesToAnotherField() {

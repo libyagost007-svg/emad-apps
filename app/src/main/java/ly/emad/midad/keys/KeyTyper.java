@@ -23,7 +23,7 @@ public final class KeyTyper {
 
     private final Host host;
     private String id, value;
-    private boolean secret, asked;
+    private boolean secret, asked, waited;
     private List<String> steps;
     private int at, ms, tries;
     private boolean restarted;
@@ -38,7 +38,7 @@ public final class KeyTyper {
     public boolean start(String id, String value, boolean secret, boolean animate) {
         if (busy() || value == null || value.isEmpty()) return false;
         this.id = id; this.value = value; this.secret = secret;
-        asked = false; restarted = false; tries = 0; at = 0;
+        asked = false; waited = false; restarted = false; tries = 0; at = 0;
         typed.setLength(0);
         steps = animate ? KeyRules.steps(value, secret) : java.util.Collections.singletonList(value);
         ms = KeyRules.stepMs(steps.size(), secret);
@@ -87,6 +87,12 @@ public final class KeyTyper {
         if (r == KeyRules.OK || r == KeyRules.UNKNOWN) {
             // a slow page can still rewrite the text: one more look
             if (!asked) { asked = true; host.post(check, 260); return; }
+            // the field reads empty and its cursor never moved: nothing landed, so it isn't shown as written
+            if (r == KeyRules.UNKNOWN && !host.editor().tookSome()) {
+                if (!waited) { waited = true; host.post(check, 500); return; }
+                end(LOST);
+                return;
+            }
             end(DONE);
             return;
         }

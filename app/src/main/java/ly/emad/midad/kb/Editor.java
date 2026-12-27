@@ -19,6 +19,8 @@ public interface Editor {
     void replaceBefore(int n, CharSequence s);
     /** 3.1.18: takes out b chars before and a after the cursor (all the field holds), before a saved number or password goes in. */
     default void clearAround(int b, int a) { if (select(0, b + a)) commit(""); }
+    /** 3.1.18: false when the field reports its cursor still at the start (or never reported one): what was typed didn't land. */
+    default boolean tookSome() { return true; }
     /** Enter: the field's action (search/send/next) or a new line. */
     void enter();
     /** Moves the cursor by chars (negative = left in memory order). */

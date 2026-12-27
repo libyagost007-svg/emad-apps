@@ -40,6 +40,8 @@ public final class ImeEditor implements Editor {
         selE = ei == null ? -1 : ei.initialSelEnd;
     }
 
+    @Override public boolean tookSome() { return selS > 0; }
+
     private static CharSequence nz(CharSequence s) { return s == null ? "" : s; }
 
     @Override public CharSequence before(int n) {

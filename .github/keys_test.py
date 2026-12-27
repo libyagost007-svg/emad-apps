@@ -99,6 +99,8 @@ def field(i, pkg=BANK):
 def pick(name):
     c = wait(lambda: next((x for x in chips() if x[0] == name), None), 6)
     if c:
+        time.sleep(0.6)             # a person's tap: the keyboard has finished sliding in, and the chip is read again
+        c = next((x for x in chips() if x[0] == name), c)
         ui.tap_xy(c[1], c[2])
     return bool(c)
 
@@ -261,7 +263,7 @@ def main():
             pick("Hesabi")
             time.sleep(1.8)
             e = edits()
-            check("صفحة الويب أخذتها كاملة", len(e) > 1 and len(e[1].raw) == len(P), [n.raw for n in e])
+            check("صفحة الويب أخذتها كاملة", len(e) > 1 and len(e[1].raw) == len(P), [n.raw for n in e] + [kb.state().raw])
     for mode in ("otp", "card", "mail", "search"):
         bank(mode)
         field(0)
@@ -286,9 +288,9 @@ def main():
         bank("label")
         field(0)
         ui.run(["emu", "sms", "send", "19564", "Your verification code is 482913"], timeout=20)
-        st = wait(lambda: (lambda x: x if x.all("otp_chip") else None)(kb.state()), 25)
+        st = wait(lambda: (lambda x: x if x.all("otp_chip") or x.all("code_chip") else None)(kb.state()), 25)
         check("رمز التحقق أولًا ومحفوظاته بعده", bool(st) and [n for n, _, _ in chips("phone")] == [N1, N2]
-              and int(st.all("otp_chip")[0].split()[1]) > chips("phone")[0][1], kb.state().raw)
+              and int((st.all("otp_chip") + st.all("code_chip"))[0].split()[1]) > chips("phone")[0][1], kb.state().raw)
         shot("a4-code")
         pick(N1)
         check("واللمسة تكتب الرقم لا الرمز", wait(lambda: got(1) == N1, 5), trail(1))
