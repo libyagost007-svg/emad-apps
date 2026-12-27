@@ -1,0 +1,28 @@
+Success
+Success
+Performing Streamed Install
+Success
+Starting: Intent { cmp=ly.emad.idara/ly.emad.roam.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: ly.emad.idara/ly.emad.roam.MainActivity
+TotalTime: 2135
+WaitTime: 2144
+Complete
+Success
+    versionName=1.6
+Starting: Intent { cmp=ly.emad.idara/ly.emad.roam.MainActivity }
+Status: ok
+LaunchState: WARM
+Activity: ly.emad.idara/ly.emad.roam.MainActivity
+TotalTime: 1238
+WaitTime: 1240
+Complete
+Starting: Intent { cmp=ly.emad.testbank/.Login }
+Status: ok
+LaunchState: COLD
+Activity: ly.emad.testbank/.Login
+TotalTime: 1692
+WaitTime: 1716
+Complete
+OK: 1.6 فوق 1.5 بلا مسح
