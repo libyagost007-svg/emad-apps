@@ -1,0 +1,26 @@
+12-27 16:56:14.028  3227  3227 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 16:56:14.032  3227  3227 I AndroidRuntime: Using default boot image
+12-27 16:56:14.032  3227  3227 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:56:14.302  3227  3227 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-27 16:56:31.871   163   163 I lowmemorykiller: Kill 'com.android.printspooler' (1557), uid 10125, oom_score_adj 999 to free 99556kB rss, 6912kB swap; reason: low watermark is breached
+12-27 16:56:31.894   163   167 W lowmemorykiller: Failed to open /proc/1557/task; errno=2: process pid(1557) might have died
+12-27 16:56:31.894   163   167 E lowmemorykiller: process_mrelease 1557 failed: No such process
+12-27 16:56:46.503   163   163 I lowmemorykiller: lmkd data connection established
+12-27 16:56:46.533   163   163 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-27 16:56:46.533   163   163 I lowmemorykiller: Properties reinitilized
+12-27 16:56:46.533  4418  4418 I lowmemorykiller: lmkd updated properties successfully
+12-27 16:56:46.533   163   163 I lowmemorykiller: lmkd data connection dropped
+12-27 16:56:46.533   163   163 I lowmemorykiller: closing lmkd data connection
+12-27 16:56:54.049   163   163 I lowmemorykiller: lmkd data connection established
+12-27 16:56:54.089   163   163 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-27 16:56:54.089   163   163 I lowmemorykiller: Properties reinitilized
+12-27 16:56:54.089  4487  4487 I lowmemorykiller: lmkd updated properties successfully
+12-27 16:56:54.089   163   163 I lowmemorykiller: lmkd data connection dropped
+12-27 16:56:54.089   163   163 I lowmemorykiller: closing lmkd data connection
+12-27 17:01:27.463   163   163 I lowmemorykiller: lmkd data connection established
+12-27 17:01:27.501   163   163 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-27 17:01:27.501   163   163 I lowmemorykiller: Properties reinitilized
+12-27 17:01:27.501  5970  5970 I lowmemorykiller: lmkd updated properties successfully
+12-27 17:01:27.504   163   163 I lowmemorykiller: lmkd data connection dropped
+12-27 17:01:27.504   163   163 I lowmemorykiller: closing lmkd data connection
+12-27 17:06:45.505  3227  3227 I AndroidRuntime: VM exiting with result code 0.
