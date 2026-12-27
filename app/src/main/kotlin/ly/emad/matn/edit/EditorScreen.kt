@@ -88,7 +88,7 @@ import ly.emad.matn.ui.tones
 @Composable fun EditorScreen(vm: EditorViewModel, size: WritingSize, wide: Boolean, back: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle(); val doc by vm.document.collectAsStateWithLifecycle(); val saving by vm.saving.collectAsStateWithLifecycle(); val counts by vm.counts.collectAsStateWithLifecycle()
     val context = LocalContext.current; var naming by rememberSaveable { mutableStateOf(false) }; var leaving by rememberSaveable { mutableStateOf(false) }; var gone by remember { mutableStateOf(false) }
-    var panel by rememberSaveable { mutableStateOf<Panel?>(null) }; var fromKeys by rememberSaveable { mutableStateOf(false) }; var options by rememberSaveable { mutableStateOf(false) }; val find by vm.find.collectAsStateWithLifecycle(); var fontList by rememberSaveable { mutableStateOf<FontTab?>(null) }
+    var panel by rememberSaveable { mutableStateOf<Panel?>(null) }; var fromKeys by rememberSaveable { mutableStateOf(false) }; var options by rememberSaveable { mutableStateOf(false) }; val find by vm.find.collectAsStateWithLifecycle(); var fontList by rememberSaveable { mutableStateOf<FontTab?>(null) }; var trail by rememberSaveable { mutableStateOf(false) }; val brush by vm.brush.collectAsStateWithLifecycle()
     val keys = WindowInsets.isImeVisible; val keyboard = LocalSoftwareKeyboardController.current; val screen = LocalConfiguration.current; val slim = screen.screenHeightDp < 480 && (keys || panel != null || find != null)
     val touch = remember(vm) { EditorTouch() }; val untitled = stringResource(R.string.untitled); val title = doc?.title?.ifBlank { untitled } ?: untitled
     fun exit() { if (!gone) { gone = true; back() } }
@@ -96,19 +96,19 @@ import ly.emad.matn.ui.tones
     fun share() = vm.share(untitled) { shareText(context, it) }
     fun openPanel(p: Panel) { touch.close(); if (panel == null) fromKeys = keys; if (panel != p) { panel = p; keyboard?.hide() } else { panel = null; if (fromKeys) (state as? EditState.Ready)?.engine?.keyboard() } }
     // الرجوع من الهاتف يغلق أقرب شيء مفتوح: القائمة العائمة، ثم اللوحة، ثم البحث، ثم المستند
-    BackHandler { if (touch.close()) Unit else if (panel != null) panel = null else if (find != null) vm.closeFind() else leave() }
+    BackHandler { if (touch.close()) Unit else if (panel != null) panel = null else if (brush != null) vm.endBrush() else if (find != null) vm.closeFind() else leave() }
     // النظام يفتح لوحة المفاتيح بنفسه عند عودة النافذة، فتغطي لوحة الخط بعد إضافة خط: تُترك كما هي ما دامت لوحة مفتوحة
-    val window = androidx.activity.compose.LocalActivity.current?.window; val quiet = panel != null || fontList != null
+    val window = androidx.activity.compose.LocalActivity.current?.window; val quiet = panel != null || fontList != null || trail
     androidx.compose.runtime.SideEffect { (state as? EditState.Ready)?.engine?.quiet = quiet }
     androidx.compose.runtime.DisposableEffect(window, quiet) { fun state(s: Int) = window?.setSoftInputMode(window.attributes.softInputMode and android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE.inv() or s)
         if (quiet) state(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_UNCHANGED); onDispose { if (quiet) state(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED) } }
     var asks by remember { mutableIntStateOf(0) }; LaunchedEffect(quiet) { asks = (state as? EditState.Ready)?.engine?.asks ?: 0 }
-    LaunchedEffect(keys) { if (keys && panel != null && fontList == null) { if (((state as? EditState.Ready)?.engine?.asks ?: 0) == asks) keyboard?.hide() else panel = null } }   // لمس النص يعيد لوحة المفاتيح مكان اللوحة
-    LaunchedEffect(find != null) { if (find != null) { panel = null; touch.close() } }
+    LaunchedEffect(keys) { if (keys && panel != null && fontList == null && !trail) { if (((state as? EditState.Ready)?.engine?.asks ?: 0) == asks) keyboard?.hide() else panel = null } }   // لمس النص يعيد لوحة المفاتيح مكان اللوحة
+    LaunchedEffect(find != null) { if (find != null) { panel = null; vm.endBrush(); touch.close() } }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.hidden() }; LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { (state as? EditState.Ready)?.engine?.paused(panel == null && find == null); vm.leaving() }; LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.visible() }
     LaunchedEffect(doc?.trashedAt) { if (doc?.trashedAt != null) exit() }
 
-    Box(Modifier.fillMaxSize()) { Column(Modifier.fillMaxSize().background(tones.surface).then(if (fontList != null) Modifier.clearAndSetSemantics { } else Modifier)) {
+    Box(Modifier.fillMaxSize()) { Column(Modifier.fillMaxSize().background(tones.surface).then(if (fontList != null || trail) Modifier.clearAndSetSemantics { } else Modifier)) {
         // الهاتف بالعرض ومعه لوحة المفاتيح: السطور القليلة الباقية للكتابة، وحالة الحفظ تنتقل إلى الشريط
         if (!slim || state !is EditState.Ready) Column(Modifier.fillMaxWidth().padding(start = 6.dp, end = 14.dp, top = 4.dp, bottom = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -138,17 +138,19 @@ import ly.emad.matn.ui.tones
                 // خط حُذف ملفه: النص باقٍ بخط المستند، واسم الخط محفوظ حتى يعود ملفه
                 if (lost.isNotEmpty() && !keys && panel == null && find == null) LostFont(lost.joinToString("، ") { own.of(it)?.name ?: it.code }, { lost = emptyList() }, addFont)
                 val f = find; val width = LocalWindowInfo.current.containerDpSize.width
-                if (f != null) FindBar(f, { vm.search(it) }, { vm.step(it) }, { vm.closeFind() })
+                brush?.let { b -> if (f == null) BrushStrip(b, { vm.applyFormat() }) { vm.endBrush() } }
+                if (f != null) FindBar(f, slim, { vm.search(it) }, { vm.step(it) }, vm::findHow, { vm.replaceOne(it) }, { vm.replaceAll(it) }, { vm.closeFind() })
                 else EditorBar(s.engine, panel, wide || width >= 600.dp, slim, ::openPanel, { vm.openFind() }, { options = true }) { if (slim) Box(Modifier.padding(horizontal = 4.dp)) { SaveChip(saving) } }
-                panel?.let { PanelView(s.engine, it, wide || width >= 560.dp, (screen.screenHeightDp * .55f).dp, vm.prefs) { t -> fontList = t } }
+                panel?.let { PanelView(s.engine, it, wide || width >= 560.dp, (screen.screenHeightDp * .55f).dp, vm.prefs, { vm.copyFormat(); panel = null }) { t -> fontList = t } }
             }
         }
     }
     val e = (state as? EditState.Ready)?.engine; val tab = fontList
     if (e != null && tab != null) { val now by remember(e) { derivedStateOf { e.version.intValue; e.current() } }
         FontsScreen(tab, now.fmt.face, now.fmt.latin, vm.prefs, vm::countWithFont, vm::say, { f, latin -> e.format { if (latin) it.copy(latin = f) else it.copy(face = f.takeIf { x -> x !== Face.AMIRI }) } }) { keyboard?.hide(); fontList = null } }
+    if (e != null && trail) ly.emad.matn.trail.TrailScreen(vm.id, title, vm.repo, { vm.flush() }, { vm.restoreTo(it) { trail = false } }) { trail = false }
     }
-    if (options) OptionsSheet(doc, { options = false }, { naming = true }, { vm.favorite(it) }, { share() }, context.getString(R.string.copy_of, title).let { t -> { vm.duplicate(t) } }, { vm.trash() })
+    if (options) OptionsSheet(doc, { options = false }, { naming = true }, { vm.favorite(it) }, { share() }, context.getString(R.string.copy_of, title).let { t -> { vm.duplicate(t) } }, { touch.close(); panel = null; keyboard?.hide(); trail = true }, { vm.trash() })
     if (naming) RenameSheet(doc?.takeIf { !it.autoTitle }?.title ?: "", doc?.title.orEmpty(), { naming = false }) { vm.rename(it); naming = false }
     if (leaving) Confirm(stringResource(R.string.leave_title), stringResource(R.string.leave_text), stringResource(R.string.leave_stay), stringResource(R.string.leave_go), { leaving = false }) { leaving = false; exit() }
 }

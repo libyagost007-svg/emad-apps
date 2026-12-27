@@ -53,6 +53,8 @@ object Icons {
     val eye = make("M3 12c2.500-4.200 5.500-6 9-6s6.500 1.800 9 6c-2.500 4.200-5.500 6-9 6s-6.500-1.800-9-6zM12 9.500a2.500 2.500 0 1 1 0 5a2.500 2.500 0 0 1 0-5z")
     val export = make("M12 4v11M8 11.500l4 4 4-4M5 14v6h14v-6")
     val ahead = make("M5 12h14M13 6l6 6-6 6", mirror = true)
+    val history = make("M12 4a8 8 0 1 1-7.300 4.700M4 4v5h5M12 8v4.500l3 2")
+    val brush = make("M5 4h12v5H5zM17 6.500h2.500V12H11v3M9.500 15h3v5.500h-3z"); val swap = make("M4 8h14M15 5l3 3-3 3M20 16H6M9 13l-3 3 3 3")
     val minus = make("M5 12h14")
     val forward = make("M10 6l6 6-6 6", mirror = true)
 }

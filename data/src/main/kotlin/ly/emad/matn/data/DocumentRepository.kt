@@ -20,7 +20,9 @@ import ly.emad.matn.model.*
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 
-class DocumentContent(val document: Document, val blocks: List<Block>)
+class DocumentContent(val document: Document, val blocks: List<Block>, /** آخر رقم في سجل تغييراته، و1 إن لم يبدأ بعد. */ val trail: Long = 1)
+/** سجل مستند كما يُعرض، من الأحدث. */
+class TrailBook(val lines: List<TrailLine>, val origin: TrailKind, val born: Long, /** أول ما بقي منه. أكبر من 1 إن حُذف الأقدم لطول السجل. */ val first: Long, val last: Long, val letters: Long)
 data class Hit(val docId: Long, val snippet: Snippet?)
 
 /** ملفات الأوراق المصوّرة، تُحذف وتُنسخ مع مستنداتها. */
@@ -29,10 +31,12 @@ interface PaperFiles { fun erase(ids: List<Long>); fun eraseAll(); fun copy(from
 
 /** كل ما تفعله الشاشات بالمستندات يمر من هنا. لا يخرج نص أي مستند إلى سجل ولا إلى ملف إلا بطلب المستخدم. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class DocumentRepository(private val context: Context, private val name: String = "matn.db", private val files: PaperFiles = PaperFiles.None, private val clock: () -> Long = System::currentTimeMillis) {
+class DocumentRepository(private val context: Context, private val name: String = "matn.db", private val files: PaperFiles = PaperFiles.None, private val clock: () -> Long = System::currentTimeMillis, makeSeal: () -> Seal = { Seal.Key("matn-test".toByteArray()) }) {
+    /** يُفتح مفتاحه عند أول حفظ، مرة واحدة ما دام التطبيق يعمل. */
+    private val seal by lazy(makeSeal)
     private val db = MutableStateFlow(open())
     private val dao get() = db.value.documents()
-    private fun open(): MatnDatabase = Room.databaseBuilder<MatnDatabase>(context, name).addMigrations(PAPERS).setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
+    private fun open(): MatnDatabase = Room.databaseBuilder<MatnDatabase>(context, name).addMigrations(PAPERS, TRAIL).setDriver(BundledSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
 
     val documents: Flow<List<Document>> = db.flatMapLatest { it.documents().all() }.map { l -> l.map { it.toModel() } }
     val usage: Flow<Usage> = db.flatMapLatest { it.documents().usage() }
@@ -48,10 +52,59 @@ class DocumentRepository(private val context: Context, private val name: String 
     suspend fun load(id: Long): DocumentContent? = withContext(Dispatchers.IO) {
         seedBlocks()
         val d = dao.get(id) ?: return@withContext null
-        DocumentContent(d.toModel(), dao.blocks(id).map { Block(it.id, it.position, it.text, it.type == "c", Codec.style(it.style), Codec.runs(it.spans, it.text.length + 1)) })
+        DocumentContent(d.toModel(), dao.blocks(id).map { Block(it.id, it.position, it.text, it.type == "c", Codec.style(it.style), Codec.runs(it.spans, it.text.length + 1)) }, dao.head(id)?.last ?: 1)
     }
     suspend fun get(id: Long): Document? = dao.get(id)?.toModel()
-    suspend fun save(c: DocumentChange) = dao.save(c, clock())
+    suspend fun save(c: DocumentChange) = withContext(Dispatchers.IO) { dao.save(c, clock(), seal) }
+
+    // ــ سجل التغييرات ــ
+    /** تغيير في ورقة مصوّرة، يُسجَّل قبل أن تُحفظ صورتها. [earlier] كم تغييرًا كان فيها قبل أن يبدأ السجل. */
+    suspend fun record(id: Long, kind: TrailKind, words: List<String> = emptyList(), earlier: Int = 0) = withContext(Dispatchers.IO) {
+        if (dao.get(id) == null) return@withContext; val now = clock()
+        dao.note(id, TrailEntry(1, TrailKind.OLDER, now, now, about = if (earlier > 0) "$earlier" else ""), listOf(TrailEntry((dao.head(id)?.last ?: 1) + 1, kind, now, now, words = words)), seal)
+    }
+    /** null إن لم يُسجَّل فيه شيء بعد: مستند من قبل السجل لم يُعدَّل منذ التحديث. */
+    suspend fun trail(id: Long): TrailBook? = withContext(Dispatchers.IO) { val h = dao.head(id) ?: return@withContext if (dao.trailRows(id) > 0) TrailBook(dao.lines(id), TrailKind.OTHER, 0, 1, 1, 0) else null; TrailBook(dao.lines(id), TrailKind.of(h.origin), h.born, h.first, h.last, h.letters) }
+    private fun TrailRow.toModel(): TrailEntry? { val n = Trail.note(note) ?: return null; val s = Trail.span(body); return TrailEntry(seq, TrailKind.of(kind), began, ended, Trail.edits(body) ?: return null, s.first, s.second, n.target, n.about, n.words) }
+    /** آخر الخطوات حتى [upTo]، من الأقدم، ليعود التراجع بعد إغلاق المستند. */
+    suspend fun steps(id: Long, upTo: Long, rows: Int = 400, letters: Long = 4_000_000): List<TrailEntry> = withContext(Dispatchers.IO) {
+        var from = Long.MAX_VALUE; var sum = 0L; for (s in dao.sizes(id, upTo, rows)) { sum += s.size; if (sum > letters) break; from = s.seq }
+        if (from == Long.MAX_VALUE) return@withContext emptyList()
+        // صف تالف: ما قبله لا يُبنى عليه
+        val out = ArrayList<TrailEntry>(); for (r in dao.trail(id, from, rows)) { if (r.seq > upTo) break; val e = r.toModel(); if (e == null) out.clear() else out += e }; out
+    }
+    suspend fun hasTrail(id: Long): Boolean = dao.head(id) != null
+    suspend fun entry(id: Long, seq: Long): TrailEntry? = withContext(Dispatchers.IO) { dao.trailRow(id, seq)?.toModel() }
+    /** يفحص ختم كل صف، ثم إن كان النص المحفوظ هو الذي وصل إليه السجل. */
+    suspend fun proof(id: Long, text: Boolean = true): Proof = withContext(Dispatchers.IO) {
+        val h = dao.head(id) ?: return@withContext if (dao.trailRows(id) > 0) Proof.CHANGED else Proof.WHOLE
+        if (h.broken) return@withContext Proof.CHANGED
+        var unknown = h.key != seal.id; if (!unknown && h.seal != Seal.head(seal, h)) return@withContext Proof.CHANGED
+        var prev = h.base; var next = h.first; var n = 0
+        while (true) { val part = dao.trail(id, next, 100); if (part.isEmpty()) break
+            for (r in part) { if (r.key == seal.id) { if (r.mac != Seal.row(seal, id, r.seq, r.kind, r.began, r.ended, r.note, r.body, prev)) return@withContext Proof.CHANGED } else unknown = true; prev = r.mac; n++ }; next = part.last().seq + 1 }
+        if (next - 1 != h.last || prev != h.mac || n != h.rows) return@withContext Proof.CHANGED
+        if (text && !unknown && dao.get(id)?.paper == false && replay(id, h.first).let { it.first == null && !it.second }) return@withContext Proof.CHANGED
+        if (unknown) Proof.UNKNOWN else Proof.WHOLE
+    }
+    /** المستند كما كان بعد الصف [seq]، بالرجوع من نصه المحفوظ صفًا صفًا. null إن لم يطابق النص السجل، أو حُذف ما يلزم. */
+    suspend fun back(id: Long, seq: Long): Replay? = replay(id, seq).first
+    /** ومعه هل كان السبب صفًا حُذف لطول السجل، لا نصًا مختلفًا. */
+    private suspend fun replay(id: Long, seq: Long): Pair<Replay?, Boolean> = withContext(Dispatchers.IO) {
+        val c = load(id) ?: return@withContext null to true; val b = StringBuilder(); val runs = Runs.Builder(); val styles = ArrayList<ParaStyle>()
+        c.blocks.forEachIndexed { i, x -> val line = x.text.replace('\n', ' '); val end = i < c.blocks.lastIndex && !c.blocks[i + 1].joined; b.append(line); if (end) b.append('\n'); val n = line.length + if (end) 1 else 0; val r = x.runs.slice(0, minOf(n, x.runs.length)); runs.add(r).add(n - r.length, Fmt.PLAIN); if (!x.joined || i == 0) styles += x.style }
+        if (styles.isEmpty()) styles += ParaStyle.PLAIN
+        val r = Replay(b, runs.build(), styles); val h = dao.head(id) ?: return@withContext null to true; if (seq < h.first || seq > h.last) return@withContext null to true
+        val sizes = dao.sizes(id, h.last, Int.MAX_VALUE); var i = 0
+        while (i < sizes.size && sizes[i].seq > seq) {
+            val e = dao.trailRow(id, sizes[i++].seq)?.toModel() ?: return@withContext null to false
+            val ok = when { e.step -> e.edits.asReversed().all { r.apply(it, false) }
+                e.kind == TrailKind.UNDO || e.kind == TrailKind.REDO -> { if (e.target < h.first) return@withContext null to true; val t = dao.trailRow(id, e.target)?.toModel() ?: return@withContext null to false; if (e.kind == TrailKind.UNDO) t.edits.all { r.apply(it, true) } else t.edits.asReversed().all { r.apply(it, false) } }
+                else -> true }
+            if (!ok) return@withContext null to false
+        }
+        r to false
+    }
     suspend fun saveCursor(id: Long, at: Int) = dao.cursor(id, at)
 
     /** اسم فارغ يعيد العنوان إلى أول سطر في المستند. */
@@ -71,7 +124,7 @@ class DocumentRepository(private val context: Context, private val name: String 
         val c = load(id) ?: return@withContext null; val now = clock(); val new = newDocumentId(); val t = Titles.typed(title)
         val row = dao.get(id)!!.copy(id = new, title = t, titleKey = Arabic.key(t), autoTitle = false, createdAt = now, updatedAt = now, favorite = false, trashedAt = null)
         if (row.paper) files.copy(id, new)   // الصور أولًا: نسخة بلا صورها لا تظهر في القائمة
-        dao.copy(row, c.blocks.map { it.copy(id = newBlockId()) }); new
+        val whole = proof(id, text = false) != Proof.CHANGED; dao.copy(row, c.blocks.map { it.copy(id = newBlockId()) }, id, c.document.title.take(Trail.SHOWN), whole, now, seal); new
     }
 
     /** كل كلمات البحث يجب أن توجد في المستند، في نصه أو عنوانه وبأي ترتيب. */
@@ -94,13 +147,13 @@ class DocumentRepository(private val context: Context, private val name: String 
     /** يحفظ نص الورقة المصوّرة للبحث والقائمة. الصور عند [files]. */
     suspend fun putPaper(id: Long, lines: List<String>, title: String? = null) = withContext(Dispatchers.IO) {
         seedBlocks(); val old = dao.blockIds(id); val text = lines.filter { it.isNotBlank() }; val blocks = text.mapIndexed { i, t -> Block(newBlockId(), (i + 1) * Positions.GAP, t) }
-        dao.save(DocumentChange(id, 0, blocks, old, Titles.from(text.firstOrNull() ?: ""), text.getOrNull(1)?.take(200) ?: "", text.sumOf { Counter.words(it) }, text.sumOf { it.length }, 0, true, true), clock())
+        dao.save(DocumentChange(id, 0, blocks, old, Titles.from(text.firstOrNull() ?: ""), text.getOrNull(1)?.take(200) ?: "", text.sumOf { Counter.words(it) }, text.sumOf { it.length }, 0, true, true), clock(), seal)
         if (title != null) dao.rename(id, title, Arabic.key(title), true)
     }
     /** مستند جديد كامل، مثل المستند النظيف من ورقة. */
-    suspend fun create(blocks: List<Block>, title: String?): Long = withContext(Dispatchers.IO) {
+    suspend fun create(blocks: List<Block>, title: String?, paper: String? = null): Long = withContext(Dispatchers.IO) {
         seedBlocks(); val id = newDocumentId(); val text = blocks.map { it.text }.filter { it.isNotBlank() }
-        dao.save(DocumentChange(id, 1, blocks, emptyList(), Titles.from(text.firstOrNull() ?: ""), text.getOrNull(1)?.take(200) ?: "", text.sumOf { Counter.words(it) }, text.sumOf { it.length }, 0, true), clock())
+        dao.save(DocumentChange(id, 1, blocks, emptyList(), Titles.from(text.firstOrNull() ?: ""), text.getOrNull(1)?.take(200) ?: "", text.sumOf { Counter.words(it) }, text.sumOf { it.length }, 0, true), clock(), seal, paper?.let { clock().let { t -> TrailEntry(1, TrailKind.FROM_PAPER, t, t, about = it) } })
         if (!title.isNullOrBlank()) rename(id, title); id
     }
     suspend fun ready() = seedBlocks()

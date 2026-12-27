@@ -44,7 +44,7 @@ import javax.inject.Singleton
 @Module @InstallIn(SingletonComponent::class) object AppModule {
     @Provides @Singleton fun papers(@ApplicationContext c: Context) = PaperStore(c)
     @Provides @Singleton fun repository(@ApplicationContext c: Context, papers: PaperStore) = DocumentRepository(c, files = object : PaperFiles {
-        override fun erase(ids: List<Long>) = ids.forEach(papers::erase); override fun eraseAll() = papers.eraseAll(); override fun copy(from: Long, to: Long) = papers.copy(from, to); override fun bytes() = papers.bytes() })
+        override fun erase(ids: List<Long>) = ids.forEach(papers::erase); override fun eraseAll() = papers.eraseAll(); override fun copy(from: Long, to: Long) = papers.copy(from, to); override fun bytes() = papers.bytes() }, makeSeal = { ly.emad.matn.trail.PhoneSeal.open(c) })
     @Provides @Singleton @AppScope fun scope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 }
 /** باب الاختبارات إلى المستندات نفسها التي تعرضها الشاشات. */

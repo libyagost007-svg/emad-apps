@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ly.emad.matn.AppScope
 import ly.emad.matn.FontFiles
+import ly.emad.matn.Format
 import ly.emad.matn.Incoming
 import ly.emad.matn.Messages
 import ly.emad.matn.PaperRoute
@@ -36,6 +37,7 @@ import ly.emad.matn.data.DocumentRepository
 import ly.emad.matn.model.Document
 import ly.emad.matn.model.Face
 import ly.emad.matn.model.Titles
+import ly.emad.matn.model.TrailKind
 import ly.emad.matn.paper.Change
 import ly.emad.matn.paper.ChangeResult
 import ly.emad.matn.paper.CleanDoc
@@ -62,7 +64,7 @@ enum class ExportKind { PDF, IMAGE }
 /** كلمة تحتاج مراجعة: الصفحة والسطر والكلمة. */
 data class Doubt(val page: Int, val line: Int, val word: Int)
 
-@HiltViewModel class PaperViewModel @Inject constructor(saved: SavedStateHandle, private val repo: DocumentRepository, private val store: PaperStore, private val messages: Messages, private val incoming: Incoming, @AppScope private val app: CoroutineScope, @ApplicationContext private val context: Context) : ViewModel() {
+@HiltViewModel class PaperViewModel @Inject constructor(saved: SavedStateHandle, val repo: DocumentRepository, private val store: PaperStore, private val messages: Messages, private val incoming: Incoming, @AppScope private val app: CoroutineScope, @ApplicationContext private val context: Context) : ViewModel() {
     val id = saved.toRoute<PaperRoute>().id
     val document: StateFlow<Document?> = repo.watch(id).catch { emit(null) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val work = Dispatchers.Default.limitedParallelism(1)
@@ -106,9 +108,9 @@ data class Doubt(val page: Int, val line: Int, val word: Int)
             catch (e: LockedPdf) { messages.show(R.string.paper_locked) } catch (e: NotAPicture) { messages.show(R.string.paper_not_picture) } catch (e: IOException) { repo.note(e); messages.show(R.string.paper_full); break } }
         withContext(Dispatchers.IO) { store.shots.deleteRecursively() }; return made
     }
-    fun add(uris: List<Uri>) { if (uris.isEmpty()) return; if (state.pages >= PaperStore.MAX_PAGES) { messages.show(R.string.paper_limit); return }; run { val back = step; val made = take(uris); state = withContext(Dispatchers.IO) { store.state(id) }; if (made.isEmpty()) step = back else show(made.first()) } }
+    fun add(uris: List<Uri>) { if (uris.isEmpty()) return; if (state.pages >= PaperStore.MAX_PAGES) { messages.show(R.string.paper_limit); return }; run { val back = step; val made = take(uris); state = withContext(Dispatchers.IO) { store.state(id) }; if (made.isEmpty()) step = back else { log(TrailKind.PAGE_ADD, listOf(Format.number(state.order.indexOf(made.first()) + 1), "${made.size}")); show(made.first()) } } }
     /** صورة جديدة مكان هذه الصفحة. القديمة تُحذف بعد وصول الجديدة لا قبلها. */
-    fun retake(uris: List<Uri>) { val old = page?.n ?: return; if (uris.isEmpty()) return; run { val back = step; val made = take(uris.take(1)); if (made.isEmpty()) { step = back; return@run }; close(); withContext(Dispatchers.IO) { val s = store.state(id); store.save(id, s.copy(order = s.order.filter { it !in made }.flatMap { if (it == old) made else listOf(it) }.let { o -> o + made.filter { it !in o } }, pages = s.pages - 1)); store.removeFiles(id, old) }; state = withContext(Dispatchers.IO) { store.state(id) }; show(made.first()) } }
+    fun retake(uris: List<Uri>) { val old = page?.n ?: return; if (uris.isEmpty()) return; run { val back = step; val made = take(uris.take(1)); if (made.isEmpty()) { step = back; return@run }; log(TrailKind.PAGE_NEW, listOf(number(old))); close(); withContext(Dispatchers.IO) { val s = store.state(id); store.save(id, s.copy(order = s.order.filter { it !in made }.flatMap { if (it == old) made else listOf(it) }.let { o -> o + made.filter { it !in o } }, pages = s.pages - 1)); store.removeFiles(id, old) }; state = withContext(Dispatchers.IO) { store.state(id) }; show(made.first()) } }
 
     fun go(n: Int) { if (n != page?.n && n in state.order) run { show(n) } }
     private suspend fun close() { withContext(work) { engine?.close(); engine = null }; undo.clear(); redo.clear(); marks(); images.clear(); picked = null; original = false; refused = null; accepted = false }
@@ -127,7 +129,7 @@ data class Doubt(val page: Int, val line: Int, val word: Int)
     fun corners(q: List<Float>) { page = page?.copy(quad = q) }
     fun turn() { page = page?.let { it.copy(turn = (it.turn + 1) % 4) } }
     fun whole() = corners(PageState.FULL)
-    fun placed() = run { page?.let { page = it.copy(placed = true, found = true, lines = null, structure = null, guard = null, changes = emptyMap(), patches = emptyMap(), fixes = emptyMap(), reviewed = emptySet()); val fresh = page!!.copy(placed = false); quietly { store.save(id, fresh) } }; read() }
+    fun placed() = run { page?.let { if (it.lines != null) log(TrailKind.PAGE_READ, listOf(number(it.n))); page = it.copy(placed = true, found = true, lines = null, structure = null, guard = null, changes = emptyMap(), patches = emptyMap(), fixes = emptyMap(), reviewed = emptySet()); val fresh = page!!.copy(placed = false); quietly { store.save(id, fresh) } }; read() }
     /** العودة إلى الحدود تبدأ الصفحة من جديد، فتُسأل عنها أولًا إذا كان فيها تغييرات. */
     fun again() = run { val p = page ?: return@run; close(); flat = null; val b = withContext(work) { store.source(id, p.n) }; page = p.copy(placed = false, found = true); source = b; step = Step.CORNERS }
 
@@ -159,19 +161,26 @@ data class Doubt(val page: Int, val line: Int, val word: Int)
     fun change(line: Int, word: Int, c: Change?) { if (busy) return; run {
         val p = page ?: return@run; if (p.guard != null && c != null) { reason = p.guard!!; refused = Refusal.LOCKED; return@run }; val before = Snap(p, images.toMap(), picked); val same = c != null && c.text == p.lines!![line].words[word].text && !c.tuned; val m = p.changes[line].orEmpty().let { if (c == null || same) it - word else it + (word to c) }
         if (m == p.changes[line].orEmpty()) return@run
-        if (m.isEmpty()) { images.remove(line); page = p.copy(changes = p.changes - line, patches = p.patches - line) }
+        // يُسجَّل التغيير قبل أن يُحفظ: إن تعذّر تسجيله لم يحدث
+        val was = p.changes[line]?.get(word); val kind = if (c == null || same) TrailKind.WORD_BACK else if (c.text.isEmpty()) TrailKind.WORD_OFF else if (c.tuned && c.text == p.textOf(line, word)) TrailKind.TUNE else TrailKind.WORD; val words = listOf(number(p.n), p.lines!![line].words[word].text, was?.text ?: p.lines!![line].words[word].text, m[word]?.text ?: p.lines!![line].words[word].text)
+        if (m.isEmpty()) { log(kind, words); images.remove(line); page = p.copy(changes = p.changes - line, patches = p.patches - line) }
         else when (val r = withContext(work) { engine().change(line, m) }) {
             is ChangeResult.Refused -> { reason = r.detail; refused = r.why; return@run }
-            is ChangeResult.Done -> { val q = r.patch.copy(rev = ++rev); quietly { store.putPatch(id, p.n, line, q, r.image) }; images[line] = r.image; page = p.copy(changes = p.changes + (line to m), patches = p.patches + (line to q)); if (c != null && c.text.isNotEmpty() && p.changes[line]?.get(word) == null && q.done.any { it.word == word && it.fit > .5f }) messages.show(R.string.near_font) }
+            is ChangeResult.Done -> { log(kind, words); val q = r.patch.copy(rev = ++rev); quietly { store.putPatch(id, p.n, line, q, r.image) }; images[line] = r.image; page = p.copy(changes = p.changes + (line to m), patches = p.patches + (line to q)); if (c != null && c.text.isNotEmpty() && p.changes[line]?.get(word) == null && q.done.any { it.word == word && it.fit > .5f }) messages.show(R.string.near_font) }
         }
         undo.addLast(before); if (undo.size > 60) undo.removeFirst(); redo.clear(); marks(); keep() } }
-    private suspend fun redraw(l: Int) { val p = page ?: return; when (val r = withContext(work) { engine().change(l, p.changes[l]!!) }) { is ChangeResult.Done -> { val q = r.patch.copy(rev = ++rev); quietly { store.putPatch(id, p.n, l, q, r.image); }; images[l] = r.image; page = p.copy(patches = p.patches + (l to q)); keep() }; is ChangeResult.Refused -> { page = p.copy(changes = p.changes - l, patches = p.patches - l); keep() } } }
+    private suspend fun redraw(l: Int) { val p = page ?: return; when (val r = withContext(work) { engine().change(l, p.changes[l]!!) }) { is ChangeResult.Done -> { val q = r.patch.copy(rev = ++rev); quietly { store.putPatch(id, p.n, l, q, r.image); }; images[l] = r.image; page = p.copy(patches = p.patches + (l to q)); keep() }; is ChangeResult.Refused -> { for ((w, x) in p.changes[l]!!) log(TrailKind.WORD_BACK, listOf(number(p.n), p.lines!![l].words[w].text, x.text, p.lines!![l].words[w].text)); page = p.copy(changes = p.changes - l, patches = p.patches - l); keep() } } }
     private suspend fun keep() { val p = page ?: return; quietly { for ((l, q) in p.patches) if (!store.hasPatch(id, p.n, l, q)) images[l]?.let { store.putPatch(id, p.n, l, q, it) }; store.save(id, p) }; note() }
     private fun marks() { canUndo = undo.isNotEmpty(); canRedo = redo.isNotEmpty() }
-    fun undo() = step(undo, redo); fun redo() = step(redo, undo)
-    private fun step(from: ArrayDeque<Snap>, to: ArrayDeque<Snap>) { if (busy) return; run { val s = from.removeLastOrNull() ?: return@run; to.addLast(Snap(page!!, images.toMap(), picked)); page = s.page; images.clear(); images.putAll(s.images); picked = null; marks(); keep() } }
+    fun undo() = step(undo, redo, TrailKind.UNDO); fun redo() = step(redo, undo, TrailKind.REDO)
+    private fun number(n: Int) = Format.number(state.order.indexOf(n) + 1)
+    /** يكتب التغيير في سجل الورقة. ورقة من قبل السجل يُكتب في أوله كم تغييرًا كان فيها. */
+    private suspend fun log(k: TrailKind, words: List<String>) { val earlier = if (repo.hasTrail(id)) 0 else withContext(Dispatchers.IO) { state.order.sumOf { n -> page?.takeIf { it.n == n }?.changed ?: store.load(id, n).changed } }; repo.record(id, k, words, earlier) }
+    /** أول كلمة اختلفت بين حالتين للصفحة، لسطر التراجع في السجل. */
+    private fun between(a: PageState, b: PageState): List<String> { for (l in (a.changes.keys + b.changes.keys).sorted()) { val x = a.changes[l].orEmpty(); val y = b.changes[l].orEmpty(); for (w in (x.keys + y.keys).sorted()) if (x[w] != y[w]) return listOf(number(a.n), a.lines!![l].words[w].text, a.textOf(l, w), b.textOf(l, w)) }; return listOf(number(a.n)) }
+    private fun step(from: ArrayDeque<Snap>, to: ArrayDeque<Snap>, k: TrailKind) { if (busy) return; run { val s = from.lastOrNull() ?: return@run; log(k, between(page!!, s.page)); from.removeLast(); to.addLast(Snap(page!!, images.toMap(), picked)); page = s.page; images.clear(); images.putAll(s.images); picked = null; marks(); keep() } }
 
-    fun deletePage() = run { val n = page?.n ?: return@run; if (state.order.size < 2) return@run; val i = state.order.indexOf(n); close(); withContext(Dispatchers.IO) { store.removePage(id, n) }; state = withContext(Dispatchers.IO) { store.state(id) }; note(); show(state.order[minOf(i, state.order.lastIndex)]) }
+    fun deletePage() = run { val n = page?.n ?: return@run; if (state.order.size < 2) return@run; val i = state.order.indexOf(n); log(TrailKind.PAGE_DROP, listOf(number(n))); close(); withContext(Dispatchers.IO) { store.removePage(id, n) }; state = withContext(Dispatchers.IO) { store.state(id) }; note(); show(state.order[minOf(i, state.order.lastIndex)]) }
     fun rename(name: String) { app.launch { try { repo.rename(id, name); messages.show(R.string.renamed) } catch (e: CancellationException) { throw e } catch (e: Exception) { repo.note(e); messages.show(R.string.action_failed) } } }
 
     // المستند النظيف
@@ -190,7 +199,7 @@ data class Doubt(val page: Int, val line: Int, val word: Int)
     fun settle(text: String?) = run { val d = doubts.getOrNull(now) ?: return@run; val k = "${d.line}:${d.word}"; val q = ready[d.page]!!.let { it.copy(reviewed = it.reviewed + k, fixes = if (text == null) it.fixes else it.fixes + (k to text.trim())) }; ready = ready + (d.page to q); if (page?.n == d.page) page = page!!.copy(reviewed = q.reviewed, fixes = q.fixes); quietly { store.save(id, if (page?.n == d.page) page!! else q) }; now++; look() }
     fun leaveReview() { strip = null; step = Step.WAY }
     fun create(open: (Long) -> Unit) = run { val pages = state.order.mapNotNull { ready[it] }; val blocks = withContext(Dispatchers.Default) { var last = 0L; pages.flatMap { p -> CleanDoc.blocks(p, repo::newBlockId, last).also { b -> last = b.lastOrNull()?.position ?: last } } }
-        if (blocks.isEmpty()) { messages.show(R.string.paper_no_words); return@run }; val title = document.value?.takeIf { !it.autoTitle }?.title; open(repo.create(blocks, title)); step = Step.WAY }
+        if (blocks.isEmpty()) { messages.show(R.string.paper_no_words); return@run }; val title = document.value?.takeIf { !it.autoTitle }?.title; open(repo.create(blocks, title, document.value?.title.orEmpty())); step = Step.WAY }
 
     /** يجهّز الملف. كل صفحة تمر من [Exporter] الذي يكتب العلامة على ما تغيّر. */
     fun export(kind: ExportKind, to: Uri?, share: (File, String) -> Unit) = run {

@@ -111,12 +111,12 @@ import ly.emad.matn.ui.tones
     val context = LocalContext.current; val add = rememberPaperSources(messages) { vm.add(it) }; val retake = rememberPaperSources(messages) { vm.retake(it) }
     val savePdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { u -> if (u != null) vm.export(ExportKind.PDF, u) { _, _ -> } }
     val saveImage = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/jpeg")) { u -> if (u != null) vm.export(ExportKind.IMAGE, u) { _, _ -> } }
-    var exporting by rememberSaveable { mutableStateOf(false) }; var options by rememberSaveable { mutableStateOf(false) }; var naming by rememberSaveable { mutableStateOf(false) }; var deleting by rememberSaveable { mutableStateOf(false) }; var edges by rememberSaveable { mutableStateOf(false) }
+    var exporting by rememberSaveable { mutableStateOf(false) }; var options by rememberSaveable { mutableStateOf(false) }; var naming by rememberSaveable { mutableStateOf(false) }; var deleting by rememberSaveable { mutableStateOf(false) }; var edges by rememberSaveable { mutableStateOf(false) }; var trail by rememberSaveable { mutableStateOf(false) }
     val doc by vm.document.collectAsStateWithLifecycle()
     LaunchedEffect(vm.gone) { if (vm.gone) leave() }
     BackHandler { when { vm.picked != null -> vm.picked = null; vm.step == Step.REVIEW -> vm.leaveReview(); vm.step == Step.READING -> vm.halt(); else -> leave() } }
     val p = vm.page
-    Column(Modifier.fillMaxSize().background(tones.back)) {
+    if (trail) ly.emad.matn.trail.TrailScreen(vm.id, doc?.title.orEmpty(), vm.repo, { }, null) { trail = false } else Column(Modifier.fillMaxSize().background(tones.back)) {
         when (vm.step) {
             Step.LOADING -> Waiting(stringResource(R.string.paper_new), "", 0f, leave, null)
             Step.IMPORTING -> Waiting(stringResource(R.string.paper_importing), if (vm.of > 0) stringResource(R.string.paper_of, Format.number(vm.at), Format.number(vm.of)) else "", if (vm.of > 0) vm.at.toFloat() / vm.of else 0f, leave, null)
@@ -136,6 +136,7 @@ import ly.emad.matn.ui.tones
         SheetRow(Icons.plus, stringResource(R.string.page_add)) { pick { add.ask() } }
         SheetRow(Icons.whole, stringResource(R.string.edges_again)) { pick { if (p != null && p.changed > 0) edges = true else vm.again() } }
         SheetRow(Icons.pen, stringResource(R.string.rename)) { pick { naming = true } }
+        SheetRow(Icons.history, stringResource(R.string.trail)) { pick { trail = true } }
         if (vm.state.order.size > 1) SheetRow(Icons.trash, stringResource(R.string.page_delete), true) { pick { deleting = true } }
     }
     if (edges) Confirm(stringResource(R.string.edges_again), stringResource(R.string.edges_again_text), stringResource(R.string.cancel), stringResource(R.string.edges_again_go), { edges = false }) { edges = false; vm.again() }

@@ -17,6 +17,8 @@ import ly.emad.matn.model.Look
 import ly.emad.matn.model.ParaStyle
 import ly.emad.matn.model.Runs
 import ly.emad.matn.model.Scripts
+import kotlin.math.max
+import kotlin.math.min
 
 /** خطوط المستند. [key] يتغيّر إذا تغيّرت الخطوط، فيُعاد التخطيط. الملفات تُفتح عند أول استعمال. */
 class EditorFonts(val key: Any?, val get: (Face?, Boolean) -> Typeface?) {
@@ -42,6 +44,15 @@ internal class RunSpan(private val e: EditorEngine, private val f: Fmt, private 
         if (f.italic) p.textSkewX = -.2f
     }
     override fun updateDrawState(p: TextPaint) = updateMeasureState(p)
+}
+/** يقرأ ارتفاع كل سطر كما يحسبه النظام ولا يغيّره. */
+internal class LineSizes : android.text.style.LineHeightSpan {
+    val at = HashMap<Int, IntArray>()
+    override fun chooseHeight(t: CharSequence?, start: Int, end: Int, from: Int, v: Int, f: Paint.FontMetricsInt) { at[start] = intArrayOf(-f.ascent, f.descent) }
+}
+/** يضع لكل سطر ما فوق خطه وما تحته. أعلى أول سطر وأسفل آخر سطر يبقيان على الأقل كما كانا، فلا يُقص حرف. */
+internal class LineFit(private val lines: Map<Int, Int>, private val top: IntArray, private val low: IntArray) : android.text.style.LineHeightSpan {
+    override fun chooseHeight(t: CharSequence?, start: Int, end: Int, from: Int, v: Int, f: Paint.FontMetricsInt) { val k = lines[start] ?: return; f.ascent = -top[k]; f.descent = low[k]; f.top = min(f.top, f.ascent); f.bottom = max(f.bottom, f.descent) }
 }
 /** يرسم الحرف بشكله داخل الكلمة: أولها أو وسطها أو آخرها. */
 internal class FormSpan(private val form: String) : MetricAffectingSpan() {
@@ -130,5 +141,5 @@ data class Current(
     val size: Int,
     val style: ParaStyle, val sameLook: Boolean, val sameAlign: Boolean, val sameList: Boolean, val sameDirection: Boolean,
     /** التحديد كله عناوين، والعنوان غامق دائمًا. */
-    val headings: Boolean, val rtl: Boolean, val canIndent: Boolean, val canOutdent: Boolean, val sameLatin: Boolean = true,
+    val headings: Boolean, val rtl: Boolean, val canIndent: Boolean, val canOutdent: Boolean, val sameLatin: Boolean = true, val sameLine: Boolean = true,
 )
