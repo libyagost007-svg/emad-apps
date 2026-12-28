@@ -479,6 +479,7 @@ public final class SugBar extends View {
             text.setTextSize(look.dp(ACT_SP));
             text.setFakeBoldText(true);
             text.setColor(look.accent);
+            if ("▾".equals(acts.get(i)[1])) text.setTextSize(look.dp(24));
             Paint.FontMetrics fm = text.getFontMetrics();
             c.drawText(i < actText.size() ? actText.get(i) : acts.get(i)[1], r.centerX(), r.centerY() - (fm.ascent + fm.descent) / 2f, text);
             text.setFakeBoldText(false);
