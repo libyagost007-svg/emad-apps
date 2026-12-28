@@ -108,11 +108,11 @@ def bare(s):
 def panel(tool=None):
     """The clipboard, opened from the bar."""
     if kb.state().panel != "clipboard":
-        t = kb.wait_state(lambda s: "الحافظة" in s.named_xy("bar_tool"), 3)
+        if "الحافظة" not in kb.state().named_xy("bar_tool"):          # words in the bar: a fresh field shows its tools
+            field()
+        t = kb.wait_state(lambda s: "الحافظة" in s.named_xy("bar_tool"), 5)
         if t:
             kb.tap(*t.named_xy("bar_tool")["الحافظة"])
-        else:
-            kb.press("الحافظة")
     st = kb.wait_state(lambda s: s.panel == "clipboard", 5)
     time.sleep(0.6)
     st = kb.state()
