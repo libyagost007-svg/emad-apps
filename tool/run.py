@@ -602,6 +602,7 @@ def shell(cmd, env, cwd=None, timeout=None):
 TELL = re.compile(r"\bFAIL(ED|URE)?\b|AssertionError|^e: |error:|Exception:|CRASH|\bexpected\b|✗", re.I)
 
 
+STEP = "########## step"
 NAMED = re.compile(r"\s*(FAIL(ED)?\b[: ]|\d+\) \w+\(|\S+ > \S.*\bFAILED\b)")
 
 
@@ -709,6 +710,9 @@ mkdir -p {ART}/_peer; cp app/build/outputs/apk/release/app-release.apk {ART}/_pe
 def step(st, P, s, i):
     """One step. Returns True when it is the emulator step and must run inside the action."""
     ctx = context(st, P)
+    os.makedirs(MT, exist_ok=True)
+    with open(os.path.join(MT, "log.txt"), "a") as f:
+        f.write(STEP + "\n")
     st["log_from"] = log_lines()
     run, uses = s.get("run"), text(s.get("uses")).split("@")[0]
     name = text(fill(s.get("name"), ctx)) or uses or (run or "").strip().splitlines()[0][:70]
@@ -913,11 +917,15 @@ def counts():
     if m:
         out.append(f"فحوص: نجح {sum(int(a) for a, _ in m)}، فشل {sum(int(b) for _, b in m)}")
     else:
-        n = re.findall(r"^\s*OK \((\d+) tests?\)", t, re.M)
+        # a later step may print the same result again: the count is that of the one step that shows the most
+        def most(kind):
+            return max((re.findall(kind, x, re.M) for x in t.split(STEP)), key=lambda x: sum(int(y if isinstance(y, str) and y.isdigit() else y[0] if isinstance(y, tuple) else 1) for y in x))
+
+        n = most(r"^\s*OK \((\d+) tests?\)")
         if n and not d[0]:
             out.append(f"اختبارات الجهاز: {sum(map(int, n))} نجحت")
-        dev = re.findall(r"^DEVICE (\d+) tests, (\d+) passed, (\d+) failed", t, re.M)
-        lines = re.findall(r"^(PASS|FAIL)[: ]", t, re.M)
+        dev = most(r"^DEVICE (\d+) tests, (\d+) passed, (\d+) failed")
+        lines = most(r"^(PASS|FAIL)[: ]")
         if not n and not d[0] and (dev or lines):
             a, b = (sum(int(x[0]) for x in dev), sum(int(x[2]) for x in dev)) if dev else (len(lines), lines.count("FAIL"))
             out.append(f"اختبارات الجهاز: {a}، الفاشل منها {b}")
