@@ -1,0 +1,7 @@
+#!/bin/bash
+# the run already has its one throwaway key: a step that makes the same key again keeps it
+here=$(cd "$(dirname "$0")" && pwd); PATH=$(printf %s "$PATH" | tr ':' '\n' | grep -vxF "$here" | paste -sd:)
+ks= al=mykey pw=; a=("$@")
+for i in "${!a[@]}"; do case "${a[$i]}" in -keystore) ks="${a[$((i+1))]}";; -alias) al="${a[$((i+1))]}";; -storepass) pw="${a[$((i+1))]}";; esac; done
+case " $* " in *" -genkeypair "*|*" -genkey "*) if [ -s "$ks" ] && keytool -list -keystore "$ks" -storepass "$pw" -alias "$al" > /dev/null 2>&1; then echo "key kept: $ks"; exit 0; fi;; esac
+exec keytool "$@"

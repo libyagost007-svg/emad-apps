@@ -742,7 +742,16 @@ def step(st, P, s, i):
             open(sh, "w", encoding="utf8").write(fill(run, ctx))
             cmd = ["bash", "--noprofile", "--norc", "-eo", "pipefail", sh] if s.get("shell") == "bash" else ["bash", "-e", sh]
             t = s.get("timeout-minutes")
-            code, tail = shell(cmd, {**shell_env(st, P, ctx), **f}, cwd=fill(s.get("working-directory"), ctx), timeout=float(t) * 60 if t else None)
+            for wait in (60, 150, 0):
+                came = log_lines()
+                code, tail = shell(cmd, {**shell_env(st, P, ctx), **f}, cwd=fill(s.get("working-directory"), ctx), timeout=float(t) * 60 if t else None)
+                if not code or not refused(came):
+                    break
+                if wait:   # nothing was built or tested yet, so the same step may simply start again
+                    print(f"library server refused the download: trying this step again after {wait} s", flush=True)
+                    time.sleep(wait)
+                else:
+                    tail = ["تعذّر تنزيل مكتبات البناء من خادمها (ليس عيبًا في التطبيق). أعد التشغيل بعد قليل."] + tail
             ok = code == 0
             st["env"].update(pairs(f["GITHUB_ENV"]))
             outs = pairs(f["GITHUB_OUTPUT"])
@@ -759,6 +768,13 @@ def step(st, P, s, i):
 def log_lines():
     p = os.path.join(MT, "log.txt")
     return open(p, encoding="utf8", errors="replace").read().count("\n") if os.path.exists(p) else 0
+
+
+def refused(came):
+    """Did the build stop only because a library server refused or was busy?"""
+    p = os.path.join(MT, "log.txt")
+    said = "\n".join(open(p, encoding="utf8", errors="replace").read().split("\n")[came:]) if os.path.exists(p) else ""
+    return bool(re.search(r"Could not (GET|HEAD|resolve)", said) and re.search(r"Too Many Requests|Received status code (429|5\d\d)", said) and not re.search(r"There were failing tests|^DEVICE |Tests run", said, re.M))
 
 
 def finish_step(st, s, sid, name, ok, tail, outs):
