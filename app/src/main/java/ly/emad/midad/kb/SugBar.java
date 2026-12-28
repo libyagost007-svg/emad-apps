@@ -454,6 +454,8 @@ public final class SugBar extends View {
         paintPill(c, s, t2, done ? 0.7f : 0, 0, 0, done, i == pressed);
     }
 
+    private final Paint shinePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+
     int pillBody() { return look.dark && !look.themed() ? 0xFF3A3C41 : 0xFFFFFFFF; }
 
     /** glow 0..1 round it, filled 0..1 from the reading start, shine = passes of a band of light over it (0 none). Only its
@@ -482,12 +484,8 @@ public final class SugBar extends View {
             if (rtl) c.drawRect(t2.right - w, t2.top, t2.right, t2.bottom, fill); else c.drawRect(t2.left, t2.top, t2.left + w, t2.bottom, fill);
             if (shine > 0 && shine < 3) {
                 float hb = look.dp(26), x = t2.right + hb - shine % 1 * (t2.width() + 2 * hb);
-                fill.setShader(new android.graphics.LinearGradient(x - hb, 0, x + hb, 0, new int[]{look.accent & 0xFFFFFF, 0xD0000000 | look.accent & 0xFFFFFF, 0xF0FFFFFF,
-                        0xD0000000 | look.accent & 0xFFFFFF, look.accent & 0xFFFFFF}, new float[]{0, 0.35f, 0.5f, 0.65f, 1}, android.graphics.Shader.TileMode.CLAMP));
-                fill.setAlpha(170);
-                c.drawRect(x - hb, t2.top, x + hb, t2.bottom, fill);
-                fill.setShader(null);
-                fill.setAlpha(255);
+                tmp.set(x - hb, t2.top, x + hb, t2.bottom);
+                c.drawBitmap(KeepFx.light(look.accent), null, tmp, shinePaint);
             }
             c.restore();
         }
