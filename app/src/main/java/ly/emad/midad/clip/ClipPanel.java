@@ -78,6 +78,12 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
     private LinearLayout pinnedBox;
     private LinearLayout aboveTop;
     private View addPin;
+    private View findBtn;
+    // 3.1.21 «دمج المنسوخات»: the copies he picked, in his order; the bar below shows how they join
+    private final ClipMerge merge = new ClipMerge();
+    private boolean merging;
+    private LinearLayout mergeBar;
+    private final List<Object[]> mergeViews = new ArrayList<>();   // {View, String name}
     private final List<ClipRules.Item> pinnedShown = new ArrayList<>();
 
     // 3.1.4 his words «نبي نفس تصميم الحافظة بضبط … طبق الاصل»: Keyboard Pro's colours and sizes, measured on his screenshot
@@ -85,7 +91,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
     private int cTab, cRow, cDiv, cBar, cBarLine, cTabText, cUnder, cClock, cText, cIcon;
     static final float TAB_H = 46f, ROW_H = 42f, BAR_H = 38f, TEXT_SP = 16f, TAB_SP = 15f, ICON = 24f, CLOCK = 12f;
     static final float TEXT_LEFT = 62.5f, TEXT_RIGHT = 14f, DOTS_X = 17f, PIN_X = 50.5f;
-    static final float[] BAR_X = {24f, 71.5f, 120f, 168f};   // centres from the left: bin, gear, lock, plus
+    static final float[] BAR_X = {24f, 71.5f, 120f, 168f, 216f};   // centres from the left: bin, gear, lock, plus, and 3.1.21 search
     static final float KBD_RIGHT = 29f;                       // the keyboard key's centre from the right
 
     private void palette() {
@@ -198,6 +204,8 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         tool(ClipIcons.GEAR, "settings", "إعدادات الحافظة", v -> openSettings(null));
         lockBtn = tool(ClipIcons.LOCK, "lock", "قفل الحافظة", v -> toggleLock());
         addPin = tool(ClipIcons.ADD, "add", "أضف", v -> onAdd());
+        // 3.1.21 «بحث في الحافظة», with its switch in the settings («خليها خيار تفعيل والغاء»)
+        findBtn = tool(ClipIcons.SEARCH, "search", "البحث في الحافظة", v -> host.clipSearch());
         for (int i = 0; i < tools.size(); i++) {
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(48), -1, Gravity.LEFT | Gravity.CENTER_VERTICAL);
             lp.leftMargin = dp(BAR_X[i] - 24f);
@@ -207,6 +215,13 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(dp(48), -1, Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         bl.rightMargin = dp(KBD_RIGHT - 24f);
         bottom.addView(back, bl);
+        mergeBar = new LinearLayout(c);
+        mergeBar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        mergeBar.setGravity(Gravity.CENTER_VERTICAL);
+        mergeBar.setBackgroundColor(cBar);
+        mergeBar.setClickable(true);
+        mergeBar.setVisibility(View.GONE);
+        bottom.addView(mergeBar, new FrameLayout.LayoutParams(-1, -1));
         root.addView(bottom, new LinearLayout.LayoutParams(-1, dp(BAR_H)));
         paintTabs();
     }
@@ -456,6 +471,7 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         tab = TabSwipe.indexOf(last) >= 0 ? last : "clip";
         trashArmed = 0;
         lastSwipe = "";
+        endMerge();
         scroll.animate().cancel();
         scroll.setTranslationX(0);
         paintTabs();
@@ -503,6 +519,9 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
     // ------------------------------------------------------------------ building
     private void rebuild() {
         lines.clear();
+        findBtn.setVisibility("clip".equals(tab) && !locked() && host.src().b(Prefs.CLIP_SEARCH, true) ? View.VISIBLE : View.GONE);
+        if (locked()) endMerge();
+        paintMerge();
         unlockBtn = null;
         if (!locked() && "pics".equals(tab)) { rebuildPics(); return; }
         if (locked() || !"clip".equals(tab)) { rebuildOther(); return; }
@@ -511,6 +530,14 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         String topBefore = view == null || view.latest == null ? null : view.latest.id;
         view = ClipStore.view(c, host.src());
         String topNow = view.latest == null ? null : view.latest.id;
+        if (merging) {
+            // a copy that was deleted or ran out of time meanwhile leaves the choice
+            java.util.Set<String> there = new java.util.HashSet<>();
+            for (ClipRules.Item it : view.all()) there.add(it.id);
+            merge.keepOnly(there);
+            if (there.size() < 2) endMerge();
+            paintMerge();
+        }
         // a new copy (a new «آخر نسخ») or a pin change: back to the top, where those show
         if (toTop || (topNow != null && !topNow.equals(topBefore))) y0 = 0;
         toTop = false;
@@ -622,6 +649,32 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         tl.rightMargin = dp(TEXT_RIGHT);
         card.addView(t, tl);
 
+        if (merging) {
+            // picking: the number of its turn stands where the dots and the pin are, and a tap anywhere on the row picks it
+            int n = merge.place(it.id);
+            TextView b = new TextView(c);
+            b.setText(n > 0 ? String.valueOf(n) : "");
+            b.setTextSize(14);
+            b.setTypeface(Typeface.DEFAULT_BOLD);
+            b.setTextColor(0xFFFFFFFF);
+            b.setGravity(Gravity.CENTER);
+            GradientDrawable g = new GradientDrawable();
+            g.setShape(GradientDrawable.OVAL);
+            if (n > 0) g.setColor(col[3]); else g.setStroke(Math.max(1, dp(1.6f)), (cIcon & 0xFFFFFF) | 0x88000000);
+            b.setBackground(g);
+            FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.LEFT | Gravity.CENTER_VERTICAL);
+            bl.leftMargin = dp(18);
+            card.addView(b, bl);
+            card.setContentDescription((n > 0 ? "رقم " + n + " في الدمج: " : "اختر للدمج: ") + t.getText());
+            card.setOnClickListener(v -> { merge.toggle(it.id); rebuild(); });
+            wrap.addView(card, new LinearLayout.LayoutParams(-1, dp(ROW_H)));
+            View dv = new View(c);
+            dv.setBackgroundColor(cDiv);
+            wrap.addView(dv, new LinearLayout.LayoutParams(-1, 1));
+            rows.add(new Object[]{card, it, latest});
+            return wrap;
+        }
+
         ImageView more = iconButton(ClipIcons.DOTS, cIcon, 0, "خيارات", v -> toggleActions(it.id));
         FrameLayout.LayoutParams ml = new FrameLayout.LayoutParams(dp(DOTS_X * 2), -1, Gravity.LEFT);
         card.addView(more, ml);
@@ -655,9 +708,121 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         div.setBackgroundColor(cDiv);
         wrap.addView(div, new LinearLayout.LayoutParams(-1, 1));
 
-        if (it.id.equals(openActions)) { wrap.addView(actions(it, pinned)); openWrap = wrap; }
+        if (it.id.equals(openActions)) { wrap.addView(use(it)); wrap.addView(actions(it, pinned)); openWrap = wrap; }
         rows.add(new Object[]{card, it, latest});
         return wrap;
+    }
+
+    /** 3.1.21: what can be done with this copy («اتصال», «واتساب», its country code, «فتح الرابط», «تنظيف», «دمج»), over as many
+     *  lines as they need; the clipboard's own row looks as before until ⋮ (or a long press) opens them. */
+    private View use(ClipRules.Item it) {
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(4), dp(6), dp(4), 0);
+        List<String[]> l = new ArrayList<>(host.clipChips(it.id, it.text, () -> { if (shown && it.id.equals(openActions)) rebuild(); }));
+        if (view.all().size() > 1) l.add(new String[]{"merge", "دمج مع غيره"});
+        int room = (root.getWidth() > 0 ? root.getWidth() : c.getResources().getDisplayMetrics().widthPixels) - dp(8), used = 0;
+        LinearLayout line = null;
+        for (String[] a : l) {
+            TextView t = chip(a[1], false);
+            t.setTextColor(col[3]);
+            t.setOnClickListener(v -> { if ("merge".equals(a[0])) startMerge(it.id); else host.clipAct(it.id, it.text, a[0]); });
+            t.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+            int w = t.getMeasuredWidth() + dp(6);
+            if (line == null || used + w > room) {
+                line = new LinearLayout(c);
+                line.setGravity(Gravity.CENTER_VERTICAL);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+                if (used > 0) p.topMargin = dp(6);
+                box.addView(line, p);
+                used = 0;
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.setMarginEnd(dp(6));
+            line.addView(t, lp);
+            used += w;
+            acts.add(new Object[]{t, a[0]});
+        }
+        return box;
+    }
+
+    // ------------------------------------------------------------------ 3.1.21 merging
+    private void startMerge(String first) {
+        openActions = null;
+        merging = true;
+        merge.clear();
+        merge.toggle(first);
+        rebuild();
+    }
+
+    private void endMerge() {
+        merging = false;
+        merge.clear();
+        if (mergeBar != null) mergeBar.setVisibility(View.GONE);
+    }
+
+    private String sep() { return Prefs.s(c, Prefs.CLIP_SEP, "line"); }
+
+    private void paintMerge() {
+        mergeViews.clear();
+        boolean on = merging && "clip".equals(tab);
+        mergeBar.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (!on) return;
+        mergeBar.removeAllViews();
+        int n = merge.count();
+        TextView go = mergeChip(n < 2 ? "ألصق" : "ألصق " + n, n > 1);
+        go.setAlpha(n > 1 ? 1f : 0.5f);
+        go.setOnClickListener(v -> pasteMerged());
+        mergeBar.addView(go, mergeLp(1.5f));
+        mergeViews.add(new Object[]{go, "paste"});
+        for (String[] s : ClipMerge.SEPS) {
+            boolean is = s[0].equals(sep());
+            TextView t = mergeChip((is ? "✓ " : "") + s[1], false);
+            if (is) t.setTextColor(col[3]);
+            t.setContentDescription("بين النصوص: " + s[1]);
+            t.setOnClickListener(v -> { try { Prefs.get(c).edit().putString(Prefs.CLIP_SEP, s[0]).apply(); } catch (Throwable ignored) { } paintMerge(); host.changed(); });
+            mergeBar.addView(t, mergeLp(1.15f));
+            mergeViews.add(new Object[]{t, s[0]});
+        }
+        TextView no = mergeChip("إلغاء", false);
+        no.setOnClickListener(v -> { endMerge(); rebuild(); });
+        mergeBar.addView(no, mergeLp(1f));
+        mergeViews.add(new Object[]{no, "cancel"});
+        host.restyle(mergeBar);
+    }
+
+    private TextView mergeChip(String s, boolean on) {
+        TextView t = chip(s, on);
+        t.setPadding(0, 0, 0, 0);
+        t.setSingleLine(true);
+        return t;
+    }
+
+    private LinearLayout.LayoutParams mergeLp(float w) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(BAR_H - 6), w);
+        p.setMargins(dp(2.5f), 0, dp(2.5f), 0);
+        return p;
+    }
+
+    private void pasteMerged() {
+        if (merge.count() < 2) { flash("اختر نصين أو أكثر"); return; }
+        List<String> texts = new ArrayList<>();
+        java.util.Map<String, ClipRules.Item> by = new java.util.HashMap<>();
+        for (ClipRules.Item it : view.all()) by.put(it.id, it);
+        for (String id : merge.ids()) if (by.containsKey(id)) texts.add(by.get(id).text);
+        String all = ClipMerge.join(texts, sep(), host.oneLine());
+        // in pieces: one very long text at once is more than Android passes to an app
+        try { for (int i = 0; i < all.length(); ) {
+            int e = Math.min(all.length(), i + 50_000);
+            if (e < all.length() && Character.isHighSurrogate(all.charAt(e - 1))) e--;
+            host.editor().commit(all.substring(i, e));
+            i = e;
+        } } catch (Throwable ignored) { }
+        int n = texts.size();
+        for (String id : merge.ids()) ClipStore.onPasted(c, id);
+        endMerge();
+        rebuild();
+        flash(n == 2 ? "أُلصق النصّان معًا ✓" : "أُلصقت معًا: " + n + " ✓");
     }
 
     private View actions(ClipRules.Item it, boolean inPinnedList) {
@@ -1280,6 +1445,13 @@ public final class ClipPanel implements Panel, ClipStore.Listener {
         if (!swipeDbg.isEmpty()) sb.append("clip_swipe_dbg ").append(swipeDbg).append('\n');
         sb.append("clip_page_x ").append(Math.round(scroll.getTranslationX())).append('\n');
         if (locked()) sb.append("clip_locked 1\n");
+        if (merging) {
+            sb.append("merge ").append(merge.count()).append('\n');
+            for (Object[] m : mergeViews) {
+                p = center((View) m[0], null);
+                if (p != null) sb.append("merge_btn ").append(m[1]).append(' ').append(p[0]).append(' ').append(p[1]).append('\n');
+            }
+        }
         for (Object[] t : tabViews) {
             p = center((View) t[0], null);
             if (p != null) sb.append("clip_tab ").append(t[1]).append(' ').append(p[0]).append(' ').append(p[1]).append('\n');

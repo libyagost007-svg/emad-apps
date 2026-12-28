@@ -1,0 +1,10 @@
+plugins { id "com.android.application" }
+// 3.1.21: an empty stand-in for a chat app on the emulator only (never released, nothing of any real app in it): it takes the
+// «open this chat» address and shows it, so the WhatsApp button can be checked where the real app can't be installed.
+android {
+    namespace "ly.emad.chatstub"
+    compileSdk 34
+    defaultConfig { applicationId project.hasProperty("stubId") ? project.property("stubId").toString() : "ly.emad.chatstub"; minSdk 30; targetSdk 34; versionCode 1; versionName "1" }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false; abortOnError false }
+}

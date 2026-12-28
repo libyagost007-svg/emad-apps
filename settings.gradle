@@ -3,3 +3,4 @@ dependencyResolutionManagement { repositories { google(); mavenCentral() } }
 rootProject.name = "Midad"
 include ":app"
 include ":otphost"
+include ":chatstub"

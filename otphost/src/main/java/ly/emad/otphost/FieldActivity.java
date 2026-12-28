@@ -57,5 +57,13 @@ public class FieldActivity extends Activity {
         e.requestFocus();
     }
 
-    private void put(String t) { getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("n", t)); }
+    private void put(String t) {
+        ClipData d = ClipData.newPlainText("n", t);
+        if (getIntent().getBooleanExtra("secret", false)) {   // as a bank app or رسائلي marks a code
+            android.os.PersistableBundle b = new android.os.PersistableBundle();
+            b.putBoolean("android.content.extra.IS_SENSITIVE", true);
+            d.getDescription().setExtras(b);
+        }
+        getSystemService(ClipboardManager.class).setPrimaryClip(d);
+    }
 }

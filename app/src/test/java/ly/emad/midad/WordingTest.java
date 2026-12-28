@@ -32,7 +32,8 @@ public class WordingTest {
     static final Pattern AR_WORD = Pattern.compile("[\\u0600-\\u06FF]+");
 
     static boolean skipped(String rel) {
-        return rel.endsWith("text/Correct.java") || rel.endsWith("kb/Defaults.java") || rel.endsWith("text/Phrases.java");
+        return rel.endsWith("text/Correct.java") || rel.endsWith("kb/Defaults.java") || rel.endsWith("text/Phrases.java")
+                || rel.endsWith("clip/ClipActs.java");   // words looked for in a copied text, never shown
     }
 
     static void scanJava(File f, String rel, List<String> bad) throws Exception {

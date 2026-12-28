@@ -70,6 +70,9 @@ public final class Prefs {
     public static final String CLIP_KEEP = "clip_keep";           // "1h" | "1d" | "3d" | "7d" (default) | "30d" | "forever"
     public static final String CLIP_LAST_TOP = "clip_last_top";   // bool false: «آخر نسخ» above the clipboard panel's top bar
     public static final String CLIP_CHIP = "clip_chip";           // bool true: the newest copy shows in the suggestions bar with ×
+    public static final String CLIP_SEARCH = "clip_search";       // bool true: 3.1.21 the search button in the clipboard («خليها خيار تفعيل والغاء»)
+    public static final String CLIP_ACTS = "clip_acts";           // bool true: 3.1.21 call, WhatsApp, country code, open and clean beside the pill
+    public static final String CLIP_SEP = "clip_sep";             // 3.1.21 between merged copies: "line" (default) | "space" | "comma"
     public static final String CLIP_MAX = "clip_max";             // int 10..200, default 50 (oldest unpinned item overwritten)
     public static final String PIC_KEEP = "pic_keep";             // 3.1.13 «الصور»: "10m" | "1h" (default) | "1d"
     public static final String CLIP_LAST_TAB = "clip_last_tab";   // 3.1.13: the clipboard opens on the tab he used last

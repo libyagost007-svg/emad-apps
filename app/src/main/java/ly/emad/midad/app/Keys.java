@@ -53,6 +53,8 @@ public final class Keys {
         s(Prefs.PIC_KEEP, ly.emad.midad.clip.PicShelf.DEFAULT_KEEP);
         b(Prefs.CLIP_LAST_TOP, false);
         b(Prefs.CLIP_CHIP, true);
+        b(Prefs.CLIP_SEARCH, true);
+        b(Prefs.CLIP_ACTS, true);
         // 3.1.6 (his «لما نحفظ تغيير يقولي لايوجد شي للحفظ»): these four were missing here, so the draft ignored their switches
         // and choices on the settings pages: the pills, the clipboard lock, the settings font and the app's colour.
         b(Prefs.EDIT_ROW, true);

@@ -134,9 +134,13 @@ final class Pages {
                     choice(Prefs.PIC_KEEP, ly.emad.midad.clip.PicShelf.DEFAULT_KEEP, "مدة بقاء الصور",
                             "لقطات الشاشة والصور المنسوخة في تبويب «الصور». المثبّتة تبقى، وتختفي الصورة فور إرسالها",
                             ly.emad.midad.clip.PicShelf.KEEPS)));
+            col.addView(Ui.section(c, "البحث في الحافظة"));
+            col.addView(group(sw(Prefs.CLIP_SEARCH, true, "زر البحث 🔍 في الحافظة",
+                    "تكتب أول الكلمة أو الرقم فيظهر المنسوخ القديم. عند إلغائه تعود الحافظة بلا زر البحث")));
             col.addView(Ui.section(c, "آخر منسوخ"));
             col.addView(group(
                     sw(Prefs.CLIP_CHIP, true, "آخر منسوخ في الشريط", "زر أبيض في بداية الشريط، يُلصق عند الضغط عليه، وتخفيه × حتى تنسخ شيئًا جديدًا"),
+                    sw(Prefs.CLIP_ACTS, true, "أزرار المنسوخ في الشريط", "اتصال وواتساب ورمز الدولة لرقم الهاتف، وفتح للرابط، وتنظيف للنص. تبقى كلها في ⋮ بالحافظة عند إلغائها هنا"),
                     sw(Prefs.CLIP_LAST_TOP, false, "آخر منسوخ فوق التبويبات", "يظهر في الحافظة فوق الشريط الذي فيه «أبج» ولا يتحرك مع التمرير")));
             col.addView(Ui.section(c, "ثبّت نص جديد"));
             LinearLayout pin = Ui.vbox(c);

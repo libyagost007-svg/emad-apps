@@ -1,6 +1,6 @@
 name: Build Midad APK
 on:
-  push: { branches: [midad, midad-dev, m3-dev, midad-keys, midad-pill] }
+  push: { branches: [midad, midad-dev, m3-dev, midad-keys, midad-pill, midad-clip] }
   workflow_dispatch:
 permissions: { contents: write }
 jobs:
@@ -39,6 +39,11 @@ jobs:
         run: |
           ./gradlew --no-daemon :otphost:assembleDebug || (sleep 60 && ./gradlew --no-daemon :otphost:assembleDebug)
           cp otphost/build/outputs/apk/debug/otphost-debug.apk OtpHost.apk
+          # empty stand-ins for the chat apps, for the emulator only
+          for a in com.whatsapp com.whatsapp.w4b; do
+            ./gradlew --no-daemon :chatstub:assembleDebug -PstubId=$a || (sleep 60 && ./gradlew --no-daemon :chatstub:assembleDebug -PstubId=$a)
+            cp chatstub/build/outputs/apk/debug/chatstub-debug.apk "Stub-$a.apk"
+          done
       - name: Comparison build without «supportsInlineSuggestions» (test only, never released)
         if: contains(github.event.head_commit.message, '[bisect-attr]')
         run: |
@@ -50,7 +55,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: "Midad-*.apk\nBisect-*.apk", retention-days: 5, if-no-files-found: error }
       - uses: actions/upload-artifact@v4
-        with: { name: otphost, path: "OtpHost.apk", retention-days: 5 }
+        with: { name: otphost, path: "OtpHost.apk\nStub-*.apk", retention-days: 5 }
 
   # اختبارات الجهاز (حوالي 31 دقيقة) مقسومة نصين على محاكيين يخدموا في نفس الوقت؛ كل نص يبدا بالتثبيت والتفعيل وينتهي بمراقبة الانهيارات
   device:
@@ -286,6 +291,38 @@ jobs:
           d=$(mktemp -d); cp -r dev/. "$d"; cd "$d"; git init -q -b out; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
           git add -A; git commit -qm "pill ${{ matrix.api }}"; git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" out:midad-out-pill${{ matrix.api }}
 
+  # 3.1.21 بحث الحافظة، وأزرار المنسوخ (اتصال، واتساب، رمز الدولة، فتح، تنظيف)، ودمج المنسوخات
+  clip:
+    name: "الحافظة ${{ matrix.part }} · ${{ matrix.api }}"
+    needs: build
+    if: (github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]') || contains(github.event.head_commit.message, '[clip]')) && !contains(github.event.head_commit.message, '[only-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix: { api: ["34", "36", "37.2"], part: ["find", "acts", "join"] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - uses: actions/download-artifact@v4
+        with: { name: otphost }
+      - name: Emulator
+        run: |
+          git fetch -q --depth 1 origin idara; git checkout -q FETCH_HEAD -- lab/emu.sh
+          bash lab/emu.sh ${{ matrix.api }}
+      - name: Search, the copied text's buttons, merging
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          python3 -u .github/clip_test.py "Midad-${{ needs.build.outputs.v }}.apk" OtpHost.apk Stub-com.whatsapp.apk Stub-com.whatsapp.w4b.apk dev ${{ matrix.part }} 2>&1 | tee clip.log; grep -q "ALL TESTS PASSED" clip.log
+      - if: always()
+        name: What it saw
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir -p dev; cp clip.log dev/ || true
+          d=$(mktemp -d); cp -r dev/. "$d"; cd "$d"; git init -q -b out; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -A; git commit -qm "clip ${{ matrix.api }} ${{ matrix.part }}"; git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" out:midad-out-clip${{ matrix.api }}-${{ matrix.part }}
+
   # البطارية: الكيبورد مفعّل ومختار، في الخلفية والشاشة مطفية 3 دقايق؛ يفشل النشر لو يصرف أكثر من النسخة اللي قبله
   battery:
     needs: build
@@ -371,7 +408,7 @@ jobs:
             up.log
 
   release:
-    needs: [build, device, battery, otp, keys, pill]
+    needs: [build, device, battery, otp, keys, pill, clip]
     # «[hold]» in the commit message: every check runs, nothing is published (while a fault is still being traced)
     if: github.ref == 'refs/heads/midad' && !contains(github.event.head_commit.message, '[hold]')
     runs-on: ubuntu-latest

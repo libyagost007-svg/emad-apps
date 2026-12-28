@@ -35,6 +35,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private Editor editor;
     private final Editor appEditor;
     private EmojiSearch eSearch;
+    private ClipFind find;
+    private ActStrip actStrip;
     private android.widget.HorizontalScrollView afScroll;
     private LinearLayout afWrap;
     private LinearLayout afRow;
@@ -232,6 +234,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         closeSearch(false);
         closePanelQuiet();
         closeStrip();
+        closeActs();
+        waSeen = null;
         kv.cancelAll();
         hideLens();
         shift = 0;
@@ -309,6 +313,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         closeSearch(false);
         closePanelQuiet();
         closeStrip();
+        closeActs();
         setAutofill(null);
         bar.set(null, 0, barRtl());
         out.schedule();
@@ -350,6 +355,9 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (open != null) openPanel(open);
         closeSearch(false);
         eSearch = null;
+        closeActs();
+        actStrip = null;
+        find = null;
         boolean stripWas = trStrip != null && trStrip.shown();
         closeStrip();
         trStrip = null;
@@ -1054,6 +1062,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         boolean emojiStrip = l != null && !l.isEmpty() && l.get(0).kind == Suggester.Sug.EMOJI_X;
         Suggester.Sug chip = code != null || emojiStrip || lensActive || searching() ? null : chipItem();
         if (chip == null) chipPic = null;
+        // 3.1.21: the copied text's buttons, right after the copy and whenever the bar has no words. Right after a copy the next
+        // words wait until he writes a letter (a word half written keeps its suggestions)
+        List<String[]> acts = chipActs(chip);
+        if (!acts.isEmpty() && keep == null && chip.data.equals(actsFor) && sugFor.isEmpty()) l = null;
+        bar.setActs(acts);
         bar.set(l, keep != null ? 12 : clamp(src.i(Prefs.SUG_COUNT, 3), 1, 7), barRtl(), chip);
         keepOverAutofill();
         if (chipPic != null) {
@@ -1101,6 +1114,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                 if (!w.isEmpty()) wordDone(b, wordTyped(w));
             }
         } else if (Character.isLetter(text.codePointAt(0))) typing = true;
+        actsFor = null;                         // he writes: the words have the bar again, the pill stays
         editor.commit(text);
         if (shift == 1 && "en".equals(page)) { shift = 0; updateKv(); }
         afterEdit();
@@ -1679,6 +1693,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         kv.cancelAll();
         hideLens();
         closeStrip();
+        closeActs();
         page = lang;
         shift = 0;
         updateKv();
@@ -1701,6 +1716,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private void openStrip() {
         closeSearch(false);
         closePanelQuiet();
+        closeActs();
         if (trStrip == null) {
             trStrip = new TranslateStrip(new TranslateStrip.Host() {
                 @Override public Editor editor() { return editor; }
@@ -1744,7 +1760,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         afCount = views == null ? 0 : views.size();
         if (afCount == 0 || searching()) {
             afWrap.setVisibility(View.GONE);
-            bar.setVisibility(View.VISIBLE);
+            bar.setVisibility(aside() ? View.GONE : View.VISIBLE);
             out.schedule();
             return;
         }
@@ -1786,7 +1802,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     private void showAfStrip() {
         if (keepItems() != null) return;
-        if (afCount == 0 || searching() || afWrap.getVisibility() == View.VISIBLE) return;
+        if (afCount == 0 || searching() || aside() || afWrap.getVisibility() == View.VISIBLE) return;
         afWrap.setVisibility(View.VISIBLE);
         bar.setVisibility(View.GONE);
         out.schedule();
@@ -1798,6 +1814,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     @Override public void emojiSearch() {
         closePanelQuiet();
         closeStrip();
+        closeActs();
         if (eSearch == null) {
             eSearch = new EmojiSearch(new EmojiSearch.Host() {
                 @Override public Editor appEditor() { return appEditor; }
@@ -1827,6 +1844,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     }
 
     private void closeSearch(boolean backToPanel) {
+        closeFind(backToPanel);
         if (eSearch == null || !eSearch.shown()) { editor = appEditor; return; }
         eSearch.onHide();
         editor = appEditor;
@@ -1838,7 +1856,272 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         out.schedule();
     }
 
-    private boolean searching() { return eSearch != null && eSearch.shown(); }
+    private boolean searching() { return eSearch != null && eSearch.shown() || finding(); }
+
+    // ================================================================== 3.1.21 the clipboard's search and the copied text's buttons
+    private boolean finding() { return find != null && find.shown(); }
+
+    /** The search or a question stands above the letters: the bar and the select/copy/paste row make room for it. */
+    private boolean aside() { return finding() || actStrip != null && actStrip.shown(); }
+
+    private void rows() {
+        boolean a = aside();
+        editRow.setVisibility(!a && !live && src.b(Prefs.EDIT_ROW, true) ? View.VISIBLE : View.GONE);
+        if (a) { bar.setVisibility(View.GONE); afWrap.setVisibility(View.GONE); }
+        else if (afWrap.getVisibility() != View.VISIBLE) {
+            bar.setVisibility(View.VISIBLE);
+            if (afCount > 0) { afWait = 0; h.removeCallbacks(afCheck); h.post(afCheck); }
+        }
+    }
+
+    @Override public void clipSearch() {
+        if (!src.b(Prefs.CLIP_SEARCH, true) || ly.emad.midad.clip.ClipTabs.locked(ctx)) return;
+        closeSearch(false);
+        closePanelQuiet();
+        closeStrip();
+        closeActs();
+        if (find == null) find = new ClipFind(new ClipFind.Host() {
+            @Override public Context ctx() { return ctx; }
+            @Override public int[] colors() { return Keyboard.this.colors(); }
+            @Override public Prefs.Src src() { return src; }
+            @Override public void pasteClip(ly.emad.midad.clip.ClipRules.Item it) {
+                fb.key(null);
+                closeSearch(false);
+                pasteAs(it.id, it.text);
+            }
+            @Override public void closeFind(boolean back) { Keyboard.this.closeSearch(back); }
+            @Override public void changed() { out.schedule(); }
+        });
+        View v = find.view();
+        if (v.getParent() == null) stripBox.addView(v, new android.widget.FrameLayout.LayoutParams(-1, -2));
+        stripBox.setVisibility(View.VISIBLE);
+        editor = find.buffer;
+        shift = 0;
+        page = lang;
+        updateKv();
+        find.onShow();
+        rows();
+        bar.set(null, 0, barRtl());
+        out.schedule();
+    }
+
+    private void closeFind(boolean backToPanel) {
+        if (!finding()) return;
+        find.onHide();
+        editor = appEditor;
+        View v = find.view();
+        if (v.getParent() == stripBox) stripBox.removeView(v);
+        stripBox.setVisibility(trStrip != null && trStrip.shown() ? View.VISIBLE : View.GONE);
+        rows();
+        if (backToPanel) openPanel("clipboard"); else requestSuggestions();
+        out.schedule();
+    }
+
+    /** Types text as the use of this copy: the pill closes and the copy stays in the clipboard as it was. */
+    private void pasteAs(String itemId, String text) {
+        try { appEditor.commit(text); } catch (Throwable ignored) { }
+        used(itemId);
+        afterEdit();
+    }
+
+    private void used(String itemId) {
+        try { ly.emad.midad.clip.ClipStore.onPasted(ctx, itemId); } catch (Throwable ignored) { }
+    }
+
+    private String actsFor;                     // the copy that came while the keyboard shows and he hasn't written since
+    private String actsSeen;
+    private List<String[]> waSeen;              // WhatsApp apps on the phone, looked at once per field
+
+    private final ly.emad.midad.clip.ClipActs.Picked picked = this::pickedCountry;
+
+    private String pickedCountry(String shape) {
+        try { return Prefs.get(ctx).getString("cc_" + shape, null); } catch (Throwable t) { return null; }
+    }
+
+    private static final String[] CLEAN = {"clean", "تنظيف"};
+
+    private List<String[]> chipActs(Suggester.Sug chip) {
+        if (chip == null || chip.kind != Suggester.Sug.CLIP || live || !src.b(Prefs.CLIP_ACTS, true) || screenLocked()) return new ArrayList<>();
+        if (!chip.data.equals(actsSeen)) { actsSeen = chip.data; actsFor = chip.data; }
+        return clipChips(chip.data, chip.full == null ? chip.text : chip.full, null, true);
+    }
+
+    @Override public List<String[]> clipChips(String id, String text, Runnable done) {
+        return live || screenLocked() ? new ArrayList<>() : clipChips(id, text, done, false);
+    }
+
+    private List<String[]> clipChips(String id, String text, Runnable done, boolean inBar) {
+        List<String[]> l = new ArrayList<>();
+        ly.emad.midad.clip.ClipActs.Found f = ly.emad.midad.clip.ClipActs.ready(id);
+        if (f == null) {
+            ly.emad.midad.clip.ClipActs.read(id, text, picked, () -> h.post(() -> {
+                if (destroyed) return;
+                if (done != null) done.run();
+                updateSuggestions();
+            }));
+            if (!inBar) l.add(CLEAN);
+            return l;
+        }
+        if (f.phones.size() == 1 && f.links.isEmpty()) l.addAll(phoneChips(f.phones.get(0)));
+        else if (!f.phones.isEmpty()) l.add(new String[]{"phones", f.phones.size() == 1 ? "الرقم" : "الأرقام " + f.phones.size()});
+        if (f.links.size() == 1) l.add(new String[]{"open", f.phones.isEmpty() ? "فتح الرابط" : "الرابط"});
+        else if (!f.links.isEmpty()) l.add(new String[]{"links", "الروابط " + f.links.size()});
+        if (!inBar || l.isEmpty() && f.dirty) l.add(CLEAN);
+        return l;
+    }
+
+    private List<String[]> phoneChips(ly.emad.midad.clip.ClipActs.Phone p) {
+        List<String[]> l = new ArrayList<>();
+        if (!p.weak) l.add(new String[]{"call", "اتصال"});
+        if (p.chat && p.sure() && !waApps().isEmpty()) l.add(new String[]{"wa", "واتساب"});
+        if (p.hadCode) { if (p.local != null) l.add(new String[]{"code", "حذف \u2066+" + p.code + "\u2069"}); }
+        else if (!p.places.isEmpty()) {
+            ly.emad.midad.clip.PhoneBook.Place x = p.places.get(0);
+            l.add(new String[]{"code", "LY".equals(x.region) ? "أضف \u2066+218\u2069" : "\u2066+" + x.code + "\u2069 " + x.name});
+            if (p.places.size() > 1) l.add(new String[]{"other", "▾"});
+        }
+        return l;
+    }
+
+    private List<String[]> waApps() {
+        if (waSeen == null) {
+            waSeen = new ArrayList<>();
+            for (String[] a : new String[][]{{"com.whatsapp", "واتساب"}, {"com.whatsapp.w4b", "واتساب للأعمال"}})
+                try { if (ctx.getPackageManager().getApplicationInfo(a[0], 0).enabled) waSeen.add(a); } catch (Throwable ignored) { }
+        }
+        return waSeen;
+    }
+
+    @Override public void onChipAct(String id) {
+        Suggester.Sug s = bar.chip();
+        fb.key(null);
+        if (s != null && s.kind == Suggester.Sug.CLIP) clipAct(s.data, s.full == null ? s.text : s.full, id);
+    }
+
+    private String actId;                       // the copy the open question is about
+
+    @Override public void clipAct(String id, String text, String act) {
+        if (live) return;
+        ly.emad.midad.clip.ClipActs.Found f = ly.emad.midad.clip.ClipActs.ready(id);
+        actId = id;
+        switch (act) {
+            case "clean": strip().clean(text); break;
+            case "phones": if (f != null) strip().phones(f.phones); break;
+            case "links": if (f != null) strip().links(f.links); break;
+            case "open": if (f != null && !f.links.isEmpty()) strip().link(f.links.get(0)); break;
+            default: if (f != null && !f.phones.isEmpty()) phoneAct(f.phones.get(0), act);
+        }
+        if (actStrip != null && actStrip.shown()) showActs();
+    }
+
+    private void phoneAct(ly.emad.midad.clip.ClipActs.Phone p, String act) {
+        switch (act) {
+            // the dialer opens with the number written in it; calling is his press there
+            case "call": go(new Intent(Intent.ACTION_DIAL, android.net.Uri.fromParts("tel", p.dial, null)), "لا يوجد تطبيق اتصال في الهاتف"); break;
+            case "wa":
+                if (waApps().size() > 1) { strip().whatsApps(p, waApps().toArray(new String[0][])); showActs(); }
+                else if (!waApps().isEmpty()) chat(waApps().get(0)[0], p);
+                break;
+            case "other": strip().countries(p); showActs(); break;
+            default: pasteNumber(p.hadCode ? p.local : codeText(p.full));
+        }
+    }
+
+    /** With + where the field takes it, with 00 in a field of digits only. */
+    private String codeText(String full) {
+        int type = info == null ? 0 : info.inputType;
+        return ly.emad.midad.clip.PhoneBook.shown(full, (type & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_NUMBER);
+    }
+
+    private void pasteNumber(String t) {
+        if (t == null) return;
+        String id = actId;
+        closeActs();
+        closePanelQuiet();
+        pasteAs(id, t);
+    }
+
+    private void chat(String pkg, ly.emad.midad.clip.ClipActs.Phone p) {
+        go(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://wa.me/" + p.full)).setPackage(pkg), "تعذّر فتح واتساب");
+    }
+
+    private void go(Intent i, String none) {
+        String id = actId;
+        try {
+            ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Throwable t) {
+            try { android.widget.Toast.makeText(ctx, none, android.widget.Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) { }
+            lastGo = "none";
+            out.schedule();
+            return;
+        }
+        lastGo = i.getAction() + " " + i.getDataString() + " " + i.getPackage();
+        closeActs();
+        closePanelQuiet();
+        used(id);
+        requestSuggestions();
+    }
+
+    /** Test line: the last thing a button opened. */
+    private String lastGo = "-";
+
+    private ActStrip strip() {
+        if (actStrip == null) actStrip = new ActStrip(new ActStrip.Host() {
+            @Override public Context ctx() { return ctx; }
+            @Override public int[] colors() { return Keyboard.this.colors(); }
+            @Override public void phone(ly.emad.midad.clip.ClipActs.Phone p, String act) { fb.key(null); phoneAct(p, act); }
+            @Override public void askLink(ly.emad.midad.clip.ClipActs.Link l) { fb.key(null); actStrip.link(l); }
+            @Override public void open(ly.emad.midad.clip.ClipActs.Link l) {
+                fb.key(null);
+                go(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(l.url)).addCategory(Intent.CATEGORY_BROWSABLE), "لا يوجد متصفح يفتح الرابط");
+            }
+            @Override public void askCountry(ly.emad.midad.clip.ClipActs.Phone p) { actStrip.countries(p); }
+            @Override public void country(ly.emad.midad.clip.ClipActs.Phone p, ly.emad.midad.clip.PhoneBook.Place at) {
+                fb.key(null);
+                // the next number of this shape offers the country he chose first
+                try { Prefs.get(ctx).edit().putString("cc_" + ly.emad.midad.clip.PhoneBook.shape(p.dial), at.region).apply(); } catch (Throwable ignored) { }
+                ly.emad.midad.clip.ClipActs.forgetAll();
+                pasteNumber(codeText(at.full));
+            }
+            @Override public void whatsApp(String pkg, ly.emad.midad.clip.ClipActs.Phone p) { fb.key(null); chat(pkg, p); }
+            @Override public void paste(String text) {
+                fb.key(null);
+                String id = actId;
+                closeActs();
+                pasteAs(id, text);
+            }
+            @Override public List<String[]> phoneChips(ly.emad.midad.clip.ClipActs.Phone p) { return Keyboard.this.phoneChips(p); }
+            @Override public void close() { fb.key(null); closeActs(); }
+            @Override public void changed() { out.schedule(); }
+        });
+        return actStrip;
+    }
+
+    private void showActs() {
+        closePanelQuiet();
+        closeStrip();
+        View v = strip().view();
+        if (v.getParent() == null) stripBox.addView(v, new android.widget.FrameLayout.LayoutParams(-1, -2));
+        stripBox.setVisibility(View.VISIBLE);
+        rows();
+        out.schedule();
+    }
+
+    private void closeActs() {
+        if (actStrip == null || !actStrip.shown()) return;
+        actStrip.onHide();
+        View v = actStrip.view();
+        if (v.getParent() == stripBox) stripBox.removeView(v);
+        stripBox.setVisibility(trStrip != null && trStrip.shown() ? View.VISIBLE : View.GONE);
+        rows();
+        requestSuggestions();
+        out.schedule();
+    }
+
+    @Override public boolean oneLine() {
+        int type = info == null ? 0 : info.inputType;
+        return info != null && (type & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT && (type & InputType.TYPE_TEXT_FLAG_MULTI_LINE) == 0;
+    }
 
     // PanelHost
     @Override public Context ctx() { return ctx; }
@@ -1886,7 +2169,17 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         StringBuilder s = new StringBuilder();
         s.append("panel ").append(panel == null ? "keyboard" : panel.id()).append('\n');
         if (trStrip != null && trStrip.shown()) trStrip.stateLines(s);
-        if (searching()) eSearch.stateLines(s);
+        if (eSearch != null && eSearch.shown()) eSearch.stateLines(s);
+        if (finding()) find.stateLines(s);
+        if (actStrip != null && actStrip.shown()) actStrip.stateLines(s);
+        s.append("act_last ").append(KeyboardView.clean(lastGo)).append('\n');
+        for (int i = 0; i < bar.acts().size(); i++) {
+            RectF r = bar.actCell(i);
+            if (r == null || bar.getWidth() <= 0 || !bar.isShown()) continue;
+            bar.getLocationOnScreen(loc);
+            s.append("chip_act ").append(bar.acts().get(i)[0]).append(' ').append(Math.round(loc[0] + r.centerX())).append(' ').append(Math.round(loc[1] + r.centerY()))
+                    .append(' ').append(KeyboardView.clean(bar.acts().get(i)[1])).append('\n');
+        }
         if (afCount > 0 && afWrap.getVisibility() == View.VISIBLE) {
             s.append("autofill ").append(afCount).append('\n');
             StringBuilder dims = new StringBuilder();

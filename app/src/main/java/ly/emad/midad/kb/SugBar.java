@@ -37,6 +37,8 @@ public final class SugBar extends View {
         default void onSugLong(Suggester.Sug s) { }
         /** The words moved (a slide, a fling, its end) or a touch ended: the test state is written again (test mode only). */
         default void onBarMoved() { }
+        /** 3.1.21: a button of the copied text («call», «wa», «code»…). */
+        default void onChipAct(String id) { }
         /** 3.1.17: the screen came back on while the bar shows. */
         default void onBarWake() { }
     }
@@ -75,6 +77,22 @@ public final class SugBar extends View {
     private final RectF chipCell = new RectF(), chipClose = new RectF();
     private android.graphics.Bitmap chipThumb;
     private boolean pressedChip;
+    /** 3.1.21 «أزرار المنسوخ»: {id, label} beside the pill, while no words show; those that fit, in this order. */
+    private List<String[]> acts = new ArrayList<>();
+    private final List<RectF> actCells = new ArrayList<>();
+    private int pressedAct = -1;
+
+    /** Before {@link #set}: the buttons of the copy in the pill (empty: none). */
+    void setActs(List<String[]> l) { acts = l == null ? new ArrayList<>() : l; pressedAct = pressedAct < acts.size() ? pressedAct : -1; }
+
+    List<String[]> acts() { return acts; }
+    /** Cell of button i while it shows, else null. */
+    RectF actCell(int i) { return clipShown() && toolsShown() && i >= 0 && i < actCells.size() ? actCells.get(i) : null; }
+
+    private int actAt(float x) {
+        for (int i = 0; i < actCells.size(); i++) { RectF r = actCell(i); if (r != null && x >= r.left && x < r.right) return i; }
+        return -1;
+    }
     /** At most this part of the bar's width (3.1.8: 0.52; his «اقل للنصف»). */
     static final float CHIP_PART = 0.26f;
     private boolean rtl = true;
@@ -202,6 +220,7 @@ public final class SugBar extends View {
         fixedCell.setEmpty();
         chipCell.setEmpty();
         chipClose.setEmpty();
+        actCells.clear();
         for (int i = 0; i < toolCells.length; i++) toolCells[i] = null;
         float w = getWidth() > 0 ? getWidth() : getMeasuredWidth();
         float h = getHeight() > 0 ? getHeight() : look.dp(HEIGHT_DP);
@@ -211,7 +230,7 @@ public final class SugBar extends View {
         if (chip != null && !emojiShown()) {
             // the pill: as wide as its text needs, at most a quarter of the bar (half of 3.1.8's), first at the reading start
             text.setTextSize(look.dp(14.5f));
-            float want = (chip.kind == Suggester.Sug.PIC ? look.dp(40) : text.measureText(chip.text)) + look.dp(30 + 34);
+            float want = (chip.kind == Suggester.Sug.PIC ? look.dp(40) : text.measureText(chip.text)) + look.dp(30 + 38);   // 3.1.21: was 34, which cut the last digits of a short code
             // a copied code shows whole (up to about a third of the bar): a cut-off code is no use
             float part = chip.kind == Suggester.Sug.SECRET ? 0.36f : CHIP_PART;
             float pw = Math.max(look.dp(84), Math.min(w * part, want));
@@ -225,8 +244,24 @@ public final class SugBar extends View {
             used += pw + look.dp(4);
         }
         if (toolsShown()) {
+            // 3.1.21: the copied text's buttons, then the tools in the room left (the emoji button and ⋯ keep theirs)
+            if (clipShown()) {
+                text.setTypeface(look.font);
+                text.setTextSize(look.dp(ACT_SP));
+                text.setFakeBoldText(true);
+                float ph = h - look.dp(12), room = w - used - pad - look.dp(2 * 40), gap = look.dp(4);
+                for (String[] a : acts) {
+                    float cw = Math.max(look.dp(38), text.measureText(a[1]) + look.dp(16));
+                    if (cw > room) break;
+                    float l = startX(w, used, cw);
+                    actCells.add(new RectF(l, (h - ph) / 2f, l + cw, (h + ph) / 2f));
+                    used += cw + gap;
+                    room -= cw + gap;
+                }
+                text.setFakeBoldText(false);
+            }
             float rest = w - used - pad;
-            float min = look.dp(46);
+            float min = look.dp(actCells.isEmpty() ? 46 : 38);
             int fit = Math.max(1, Math.min(TOOLS.length, (int) (rest / min)));
             // keep ⋯ (the last) whatever fits
             List<Integer> show = new ArrayList<>();
@@ -378,6 +413,7 @@ public final class SugBar extends View {
         if (!look.themed()) c.drawColor(look.bg); // a theme's background is the keyboard column's background
         if (clipShown()) drawPill(c);
         if (toolsShown()) {
+            drawActs(c);
             drawTools(c);
             return;
         }
@@ -407,6 +443,25 @@ public final class SugBar extends View {
                 c.drawRoundRect(tmp, look.dp(10), look.dp(10), fill);
             }
             drawX(c, closeCell.centerX(), closeCell.centerY(), look.dp(5.5f), look.barText);
+        }
+    }
+
+    static final float ACT_SP = 13.5f;
+
+    private void drawActs(Canvas c) {
+        for (int i = 0; i < actCells.size() && i < acts.size(); i++) {
+            RectF r = actCells.get(i);
+            float rad = r.height() / 2f;
+            fill.setStyle(Paint.Style.FILL);
+            fill.setColor(i == pressedAct ? look.pressed : look.themed() ? pillBody() : (look.accent & 0xFFFFFF) | 0x24000000);
+            c.drawRoundRect(r, rad, rad, fill);
+            text.setTypeface(look.font);
+            text.setTextSize(look.dp(ACT_SP));
+            text.setFakeBoldText(true);
+            text.setColor(look.accent);
+            Paint.FontMetrics fm = text.getFontMetrics();
+            c.drawText(acts.get(i)[1], r.centerX(), r.centerY() - (fm.ascent + fm.descent) / 2f, text);
+            text.setFakeBoldText(false);
         }
     }
 
@@ -780,6 +835,8 @@ public final class SugBar extends View {
                 if (pressedClose) { pressed = -1; pressedTool = -1; invalidate(); return true; }
                 pressedChip = onChip(x);
                 if (pressedChip) { pressed = -1; pressedTool = -1; invalidate(); return true; }
+                pressedAct = actAt(x);
+                if (pressedAct >= 0) { pressed = -1; pressedTool = -1; invalidate(); return true; }
                 pressedTool = toolAt(x);
                 pressed = pressedTool >= 0 ? -1 : at(x);
                 longDone = false;
@@ -804,12 +861,13 @@ public final class SugBar extends View {
                 if (pressedTool >= 0 && toolAt(x) != pressedTool) { pressedTool = -1; invalidate(); }
                 if (pressedClose && !onClose(x)) { pressedClose = false; invalidate(); }
                 if (pressedChip && !onChip(x)) { pressedChip = false; invalidate(); }
+                if (pressedAct >= 0 && actAt(x) != pressedAct) { pressedAct = -1; invalidate(); }
                 return true;
             case MotionEvent.ACTION_CANCEL:
                 gesture += " | cancel after " + moves + " moves" + (sliding ? " sliding" : "");
                 moved();
                 sliding = false;
-                pressed = -1; pressedTool = -1; pressedClose = false; pressedChip = false;
+                pressed = -1; pressedTool = -1; pressedClose = false; pressedChip = false; pressedAct = -1;
                 removeCallbacks(longTask);
                 if (vt != null) { vt.recycle(); vt = null; }
                 invalidate();
@@ -844,6 +902,13 @@ public final class SugBar extends View {
                     pressedChip = false;
                     invalidate();
                     if (onChip(x) && listener != null && chip != null) listener.onPick(chip);
+                    return true;
+                }
+                if (pressedAct >= 0) {
+                    int k = pressedAct;
+                    pressedAct = -1;
+                    invalidate();
+                    if (actAt(x) == k && k < acts.size() && listener != null) listener.onChipAct(acts.get(k)[0]);
                     return true;
                 }
                 int ti = pressedTool;
