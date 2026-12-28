@@ -57,7 +57,10 @@ def field(typ=MULTI, hint="رسالة", extra=""):
 
 def text():
     n = ui.find("desc:f")
-    return kb.nfc(ui.edit_text(n)) if n else None
+    if n is None:
+        return None
+    t = kb.nfc(ui.edit_text(n) or "")
+    return "" if t in ("رسالة", "بحث", "رقم", "كلمة المرور") else t          # Android 14 gives an empty field's hint as its text
 
 
 def pill(st=None):
