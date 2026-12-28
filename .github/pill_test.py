@@ -76,6 +76,9 @@ def copy(t):
     time.sleep(1.6)
 
 
+HINT = {"خانة", "بحث", "رقم", "رسالة", "كلمة المرور"}
+
+
 def field(typ=1, hint="خانة", extra=""):
     sh("am force-stop ly.emad.otphost")
     kb.reset()
@@ -84,16 +87,19 @@ def field(typ=1, hint="خانة", extra=""):
     time.sleep(1.0)
 
 
-def look(spec):
+def look(spec, x):
     if spec.startswith("id:"):
-        l = [n for n in ui.nodes(ui.dump()) if n.visible and n.rid.endswith("/" + spec[3:])]
+        l = [n for n in ui.nodes(x) if n.visible and n.rid.endswith("/" + spec[3:])]
         return l[0] if l else None
-    return ui.find(spec)
+    return ui.find(spec, x)
 
 
 def text():
     n = ui.find("desc:f")
-    return ui.edit_text(n) if n else None
+    if n is None:
+        return None
+    t = ui.edit_text(n) or ""
+    return "" if t in HINT else t          # Android 14 gives an empty field's hint as its text
 
 
 # ------------------------------------------------------------------ setup
@@ -108,28 +114,34 @@ for s in ("window_animation_scale", "transition_animation_scale", "animator_dura
     sh("settings put global %s 0" % s)
 ime()
 print("Android", sh("getprop ro.build.version.release").strip(), "| google app:",
-      " ".join(sh("dumpsys package com.google.android.googlequicksearchbox | grep -m1 versionName").split()),
-      "| chrome:", " ".join(sh("dumpsys package com.android.chrome | grep -m1 versionName").split()), flush=True)
+      sh("dumpsys package com.google.android.googlequicksearchbox | grep versionName").split()[:1],
+      "| chrome:", sh("dumpsys package com.android.chrome | grep versionName").split()[:1], flush=True)
 
 NUM = "5550 1234 5678"            # invented, written in groups as قَبَس copies one
 
 # ------------------------------------------------------------------ real apps on the emulator
-def real(name, starts, tap=None, want=True):
+DECLINE = ["text:NO THANKS", "text:No thanks", "text:No Thanks", "text:Use without an account", "text:Not now", "text:Skip", "text:SKIP",
+           "text:No, thanks", "text:Got it", "text:Stay signed out"]
+
+
+def real(name, starts, tap=None):
+    """A real field of an app that is on the emulator: its offers to sign in are declined, then its search box is tapped."""
     copy(NUM)
     sh("input keyevent 3")
     time.sleep(1.5)
     kb.reset()
     for s in starts:
         print("   ", name, "|", " ".join(sh(s).split())[:160], flush=True)
-        time.sleep(4)
-        if ui.ime_shown():
-            break
-        for t in (tap or []):
-            n = look(t)
-            if n:
-                ui.tap_xy(*n.center)
-                time.sleep(3)
+        time.sleep(3)
+        for _ in range(5):
+            x = ui.dump()
+            n = next((m for m in (ui.find(d, x) for d in DECLINE) if m), None)
+            if n is None and not ui.ime_shown():
+                n = next((m for m in (look(t, x) for t in (tap or [])) if m), None)
+            if n is None:
                 break
+            ui.tap_xy(*n.center)
+            time.sleep(2.5)
         if ui.ime_shown():
             break
     time.sleep(1.5)
@@ -144,16 +156,24 @@ g = real("google", ["am start -W -a android.search.action.GLOBAL_SEARCH",
                     "am start -W -n %s/.SearchActivity" % QSB,
                     "am start -W -n %s/com.google.android.googlequicksearchbox.SearchActivity" % QSB,
                     "am start -W -a android.intent.action.WEB_SEARCH -p " + QSB],
-         ["id:search_container_hotseat", "id:googleapp_search_box", "id:search_box", "text:Search", "desc:Search"])
-if g and not OLD:
+         ["id:search_container_hotseat", "id:googleapp_search_box", "id:search_box", "text:Search…", "text:Search...", "text:Search", "desc:Search"])
+if g and QSB in ui.focus() and not OLD:
     st = kb.wait_state(lambda s: pill(s), 5)
-    check("خانة بحث النظام الحقيقية: المنسوخ يطلع", bool(st), info())
+    check("خانة بحث قوقل الحقيقية: المنسوخ يطلع", bool(st), info())
+    if st:
+        tap_real = pill_xy()
+        kb.tap(*tap_real)
+        time.sleep(1.5)
+        shot("real-google-typed")
+        check("خانة بحث قوقل الحقيقية: لمسة تكتبه ثم يختفي", (kb.state().cursor == len(NUM) or NUM in ui.dump()) and pill() is None, "%r %r" % (pill(), kb.state().cursor))
 sh("input keyevent 3")
 real("launcher", ["input keyevent 3; sleep 1; input swipe 540 1900 540 500 300"], ["id:fallback_search_view", "id:input", "text:Search apps", "text:Search"])
 real("settings", ["am start -W -a android.settings.APP_SEARCH_SETTINGS", "am start -W -a android.settings.SETTINGS"], ["id:search_action_bar", "id:open_search_view_edit_text", "text:Search settings", "text:Search Settings"])
-real("chrome", ["am start -W -n com.android.chrome/com.google.android.apps.chrome.Main"], ["id:url_bar", "id:search_box_text", "text:Use without an account", "id:signin_fre_dismiss_button"])
+real("chrome", ["am start -W -n com.android.chrome/com.google.android.apps.chrome.Main"], ["id:url_bar", "id:search_box_text", "id:signin_fre_dismiss_button"])
 real("contacts", ["am start -W -a android.intent.action.INSERT -t vnd.android.cursor.dir/contact"], ["text:Phone", "text:Phone (Mobile)", "text:Phone (mobile)"])
 sh("input keyevent 3")
+if os.environ.get("PILL_REAL") == "1":      # the real apps' fields alone
+    sys.exit(0)
 
 # ------------------------------------------------------------------ fields of every kind
 NOSUG = 0x80000
@@ -193,10 +213,19 @@ for web, want in (("search", True), ("tel", True), ("number", True), ("password"
     sh("am force-stop ly.emad.otphost")
     kb.reset()
     sh("am start -W -n %s --es web %s" % (FA, web))
-    time.sleep(3)
-    n = [x for x in ui.nodes(ui.dump()) if x.is_edit and x.visible]
-    if n:
+    n = []
+    for _ in range(5):                      # the first page takes the emulator a while
+        time.sleep(1.5)
+        n = [x for x in ui.nodes(ui.dump()) if x.is_edit and x.visible]
+        if n:
+            break
+    if ui.ime_shown():
+        pass                                # the page taps its own field once it is loaded
+    elif n:
         ui.tap_xy(*n[0].center)
+    else:                                   # the page's field isn't always listed: it is at the top of the white page
+        w = next((x for x in ui.nodes(ui.dump()) if "WebView" in x.cls and x.visible), None)
+        ui.tap_xy((w.x1 + w.x2) // 2 if w else 500, w.y1 + 113 if w else 508)
     kb.wait_state(lambda s: s.get("bar_box"), 6)
     time.sleep(1.5)
     p = pill()
