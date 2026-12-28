@@ -1,0 +1,97 @@
+Midad-3.1.19.apk Performing Streamed Install
+Success
+labout/bank.apk Performing Streamed Install
+Success
+labout/flutter.apk Performing Streamed Install
+Success
+labout/compose-new.apk Performing Streamed Install
+Success
+PASS سطر الترحيب كامل غير مقصوص
+NOTE welcome line box (84, 357, 996, 466) ink 370 450
+PASS «المحفوظات» أول الإعدادات فوق «السمات»
+PASS قبل الحفظ لا يظهر شيء
+PASS الصفحة في الإعدادات
+PASS تُفتح بعد القفل
+NOTE secure screen capture: black
+PASS صورة الشاشة سوداء
+PASS اختيار التطبيق
+PASS صفحة التطبيق
+PASS التحذير مرة واحدة قبل أول كلمة مرور
+PASS رجع إلى صفحة التطبيق
+PASS كلمة المرور لا تظهر في الصفحة
+PASS «تأثيرات الكتابة» تحت «المحفوظات» مباشرة
+PASS الاثنا عشر كلها في شاشة واحدة
+PASS والتوضيح تحتها بلا تمرير
+PASS اللمعة هي المختارة أولًا
+PASS مفتاح «إظهار التأثير دائمًا» مخفي والحركة شغالة
+FAIL 1 اللمعة: يُعرض في الصفحة  << (0, 0, 0, 'off')
+FAIL 1 ويكتب رقم التجربة  << None
+FAIL الخانة 0  << 
+FAIL 1 اللمعة: الرقم كامل  << []
+FAIL 1 يظهر فوق لوحة المفاتيح  << ((0, 0, 0, 'off'), 0)
+NOTE fx 1 frames None changed 0 steps 0
+FAIL الخانة 1  << 
+FAIL 1 اللمعة: كلمة المرور كاملة  << []
+PASS 1 لا حرف وحده في الخانة
+FAIL 2 الطيران: يُعرض في الصفحة  << (0, 0, 0, 'off')
+FAIL 2 ويكتب رقم التجربة  << None
+FAIL الخانة 0  << 
+FAIL 2 الطيران: الرقم كامل  << []
+FAIL 2 يظهر فوق لوحة المفاتيح  << ((0, 0, 0, 'off'), 0)
+NOTE fx 2 frames None changed 0 steps 0
+FAIL 2 تعرف مكان الخانة هنا  << None
+FAIL الخانة 1  << 
+FAIL 2 الطيران: كلمة المرور كاملة  << []
+PASS 2 لا حرف وحده في الخانة
+FAIL 3 الموجة: يُعرض في الصفحة  << (0, 0, 0, 'off')
+FAIL 3 ويكتب رقم التجربة  << None
+FAIL الخانة 0  << 
+FAIL 3 الموجة: الرقم كامل  << []
+FAIL 3 يظهر فوق لوحة المفاتيح  << ((0, 0, 0, 'off'), 0)
+NOTE fx 3 frames None changed 0 steps 0
+FAIL الخانة 1  << 
+FAIL 3 الموجة: كلمة المرور كاملة  << []
+PASS 3 لا حرف وحده في الخانة
+FAIL 4 خط النور: يُعرض في الصفحة  << (0, 0, 0, 'off')
+FAIL 4 ويكتب رقم التجربة  << None
+FAIL الخانة 0  << 
+FAIL 4 خط النور: الرقم كامل  << []
+FAIL 4 يظهر فوق لوحة المفاتيح  << ((0, 0, 0, 'off'), 0)
+NOTE fx 4 frames None changed 0 steps 0
+FAIL الخانة 1  << 
+FAIL 4 خط النور: كلمة المرور كاملة  << []
+PASS 4 لا حرف وحده في الخانة
+FAIL 5 الدفعات: يُعرض في الصفحة  << (0, 0, 0, 'off')
+FAIL 5 ويكتب رقم التجربة  << None
+FAIL الخانة 0  << 
+FAIL 5 الدفعات: الرقم كامل  << []
+FAIL 5 يظهر فوق لوحة المفاتيح  << ((0, 0, 0, 'off'), 0)
+NOTE fx 5 frames None changed 0 steps 0
+FAIL الخانة 1  << 
+FAIL 5 الدفعات: كلمة المرور كاملة  << []
+PASS 5 لا حرف وحده في الخانة
+FAIL 6 الشرارة: يُعرض في الصفحة  << (0, 0, 0, 'off')
+FAIL 6 ويكتب رقم التجربة  << None
+FAIL الخانة 0  << 
+FAIL 6 الشرارة: الرقم كامل  << []
+FAIL 6 يظهر فوق لوحة المفاتيح  << ((0, 0, 0, 'off'), 0)
+NOTE fx 6 frames None changed 0 steps 0
+FAIL الخانة 1  << 
+FAIL 6 الشرارة: كلمة المرور كاملة  << []
+PASS 6 لا حرف وحده في الخانة
+FAIL 7 توهّج الحواف: يُعرض في الصفحة  << (0, 0, 0, 'off')
+FAIL 7 ويكتب رقم التجربة  << None
+FAIL الخانة 0  << 
+FAIL 7 توهّج الحواف: الرقم كامل  << []
+FAIL 7 يظهر فوق لوحة المفاتيح  << ((0, 0, 0, 'off'), 0)
+NOTE fx 7 frames None changed 0 steps 0
+FAIL الخانة 1  << 
+FAIL 7 توهّج الحواف: كلمة المرور كاملة  << []
+PASS 7 لا حرف وحده في الخانة
+FAIL 8 قطرة الماء: يُعرض في الصفحة  << (0, 0, 0, 'off')
+FAIL 8 ويكتب رقم التجربة  << None
+FAIL الخانة 0  << 
+FAIL 8 قطرة الماء: الرقم كامل  << []
+FAIL 8 يظهر فوق لوحة المفاتيح  << ((0, 0, 0, 'off'), 0)
+NOTE fx 8 frames None changed 0 steps 0
+FAIL الخانة 1  << 
