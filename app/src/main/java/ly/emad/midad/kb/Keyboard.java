@@ -69,6 +69,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private boolean passwordField;
     private EditorInfo info;
     private boolean noSuggest, noCorrect, noLearn;
+    /** 3.1.20: no pill here (a password); not the same as noSuggest, see {@link ChipField}. */
+    private boolean noChip;
     /** 3.1.15: a plain field that asks for a password, a code, a card or an account number: nothing learned, no words offered. */
     private boolean privateField;
     /** 3.1.15: what he writes here teaches sentences (SentenceTracker). */
@@ -201,6 +203,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                 || var == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS || var == InputType.TYPE_TEXT_VARIATION_URI);
         noSuggest = password || noSug || (info != null && cls != InputType.TYPE_CLASS_TEXT && cls != 0);
         passwordField = password;
+        noChip = info != null && ChipField.secret(type, info.hintText, info.label, info.fieldName);
         noCorrect = noSuggest || addr;
         noLearn = password || (info != null && (info.imeOptions & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0);
         CharSequence hint = info == null ? null : info.hintText, label = info == null ? null : info.label;
@@ -916,13 +919,15 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
      *  letter brought the suggestions or the tools without it), so it came and went between words. Now it is its own part of
      *  the bar and stays, beside the words or the tools, until it is used, closed with × or replaced by a newer copy: the
      *  newest of the copied text and the newest picture (a copied picture or a screenshot) he hasn't sent yet. Never in a
-     *  password field (noSuggest), with the clipboard locked, or (a picture) on the lock screen. */
+     *  password field (noChip), with the clipboard locked, or (a picture) on the lock screen.
+     *  3.1.20: also in the fields that want no word suggestions (search boxes, numbers, phone numbers), which had no pill. On the
+     *  lock screen those stay without it, as they were. */
     private Suggester.Sug chipItem() {
         chipPic = null;
         chipTime = 0;
         Suggester.Sug sec = secretItem();
         if (sec != null) return sec;
-        if (!src.b(Prefs.CLIP_CHIP, true) || noSuggest || ly.emad.midad.clip.ClipTabs.locked(ctx)) return null;
+        if (!src.b(Prefs.CLIP_CHIP, true) || noChip || noSuggest && screenLocked() || ly.emad.midad.clip.ClipTabs.locked(ctx)) return null;
         ly.emad.midad.clip.ClipRules.Item it = null;
         try { it = ly.emad.midad.clip.ClipStore.latest(ctx); } catch (Throwable ignored) { }
         // 3.1.14: × closes the pill as a whole: nothing up to the closed item's time comes back in it (was one closed id,
@@ -936,12 +941,14 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         }
         seenPic = p == null ? 0 : p.time;
         if (p != null && !ChipClosed.shows(p.time, closed)) p = null;
+        int type = info == null ? 0 : info.inputType;
         if (p != null && (it == null || p.time > it.time)) {
+            if (ChipField.digitsOnly(type)) return null;   // a number field takes no picture, and nothing older takes its place
             chipPic = p;
             chipTime = p.time;
             return new Suggester.Sug(p.isShot() ? "لقطة شاشة" : "صورة", Suggester.Sug.PIC, p.id, null, 0);
         }
-        if (it == null) return null;
+        if (it == null || !ChipField.takes(type, it.text)) return null;
         chipTime = it.time;
         return new Suggester.Sug(it.text.replace('\n', ' ').trim(), Suggester.Sug.CLIP, it.id, it.text, 0);
     }
@@ -1614,7 +1621,9 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (s.kind == Suggester.Sug.PIC) { sendPic(); return; }
         if (s.kind == Suggester.Sug.SECRET) { useSecret(); return; }
         if (s.kind == Suggester.Sug.CLIP) {
-            editor.commit(s.full == null ? s.text : s.full);
+            int type = info == null ? 0 : info.inputType;
+            String clip = ChipField.forField(type, s.full == null ? s.text : s.full);
+            if (ChipField.maybeBoxes(type, clip)) typeCodePart(clip); else editor.commit(clip);
             try { ly.emad.midad.clip.ClipStore.onPasted(ctx, s.data); } catch (Throwable ignored) { }
             ChipClosed.close(ctx, chipTime > 0 ? chipTime : System.currentTimeMillis());
             afterEdit();

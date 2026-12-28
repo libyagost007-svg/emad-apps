@@ -1,6 +1,6 @@
 name: Build Midad APK
 on:
-  push: { branches: [midad, midad-dev, m3-dev, midad-keys] }
+  push: { branches: [midad, midad-dev, m3-dev, midad-keys, midad-pill] }
   workflow_dispatch:
 permissions: { contents: write }
 jobs:
@@ -254,6 +254,38 @@ jobs:
           d=$(mktemp -d); cp -r dev/. "$d"; cd "$d"; git init -q -b out; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
           git add -A; git commit -qm "keys ${{ matrix.api }} ${{ matrix.part }}"; git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" out:midad-out-keys${{ matrix.api }}${{ matrix.part != 'base' && format('-{0}', matrix.part) || '' }}
 
+  # 3.1.20 المنسوخ في الشريط في كل خانة ينفع فيها اللصق (بحث، رقم، هاتف، ويب)، ولا في خانات كلمة السر
+  pill:
+    name: "المنسوخ في كل خانة · ${{ matrix.api }}"
+    needs: build
+    if: (github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]') || contains(github.event.head_commit.message, '[pill]')) && !contains(github.event.head_commit.message, '[only-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix: { api: ["34", "36", "37.2"] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - uses: actions/download-artifact@v4
+        with: { name: otphost }
+      - name: Emulator
+        run: |
+          git fetch -q --depth 1 origin idara; git checkout -q FETCH_HEAD -- lab/emu.sh
+          bash lab/emu.sh ${{ matrix.api }}
+      - name: The copied text in every kind of field
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          python3 -u .github/pill_test.py "Midad-${{ needs.build.outputs.v }}.apk" OtpHost.apk 2>&1 | tee pill.log; grep -q "ALL TESTS PASSED" pill.log
+      - if: always()
+        name: What it saw
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir -p dev; cp pill.log dev/ || true
+          d=$(mktemp -d); cp -r dev/. "$d"; cd "$d"; git init -q -b out; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -A; git commit -qm "pill ${{ matrix.api }}"; git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" out:midad-out-pill${{ matrix.api }}
+
   # البطارية: الكيبورد مفعّل ومختار، في الخلفية والشاشة مطفية 3 دقايق؛ يفشل النشر لو يصرف أكثر من النسخة اللي قبله
   battery:
     needs: build
@@ -339,7 +371,7 @@ jobs:
             up.log
 
   release:
-    needs: [build, device, battery, otp, keys]
+    needs: [build, device, battery, otp, keys, pill]
     # «[hold]» in the commit message: every check runs, nothing is published (while a fault is still being traced)
     if: github.ref == 'refs/heads/midad' && !contains(github.event.head_commit.message, '[hold]')
     runs-on: ubuntu-latest

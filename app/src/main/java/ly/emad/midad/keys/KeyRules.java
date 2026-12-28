@@ -51,6 +51,12 @@ public final class KeyRules {
         return NONE;
     }
 
+    /** The field says it asks for a password (its hint, label or name), whatever its type. */
+    public static boolean asksPass(CharSequence hint, CharSequence label, String name) {
+        return has(hint, PASS_AR, PASS_EN) || has(label, PASS_AR, PASS_EN)
+                || has(name == null ? null : name.substring(name.lastIndexOf('/') + 1), PASS_AR, PASS_EN);
+    }
+
     private static boolean empty(CharSequence s) { return s == null || s.toString().trim().isEmpty(); }
 
     private static boolean has(CharSequence s, String[] ar, String[] en) {
