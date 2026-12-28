@@ -113,7 +113,7 @@ final class KeepFx {
         RectF k = r.k, h = r.chip;
         float cx = h.centerX(), cy = h.centerY(), w = k.width();
         switch (r.fx) {
-            case 1: shimmer(c, h, u, f, ac); break;
+            case 1: if (!ly.emad.midad.core.TestMode.flag(bar.getContext(), "norings")) shimmer(c, h, u, f, ac); break;
             case 2: fly(c, r, u, ac); break;
             case 3: wave(c, r, u, f, ac); break;
             case 4: topLine(c, r, q, f, ac); break;

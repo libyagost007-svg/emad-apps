@@ -214,6 +214,29 @@ jobs:
           git init -q && git checkout -q -b "$b" && git add . && git -c user.name=ci -c user.email=ci@local commit -qm "otp ${{ github.sha }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$b"
 
+  fxlab:
+    name: "fxlab ${{ matrix.w }} · ${{ matrix.api }}"
+    needs: build
+    if: contains(github.event.head_commit.message, '[fxlab]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ["34"]
+        w: ["1-noshine", "1-norings", "1-none", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
+        include: [{ api: "36", w: "1" }, { api: "36", w: "7" }]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - run: |
+          git fetch -q --depth 1 origin idara; git checkout -q FETCH_HEAD -- lab
+          bash lab/emu.sh ${{ matrix.api }}
+      - run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          python3 -u .github/fxlab.py "Midad-${{ needs.build.outputs.v }}.apk" ${{ matrix.w }}
+
   # 3.1.18 «المحفوظات»: رقم وكلمة مرور مخترعين في شريط مِداد، في صفحات دخول مخترعة (من lab في فرع idara)
   keys:
     name: "المحفوظات ${{ matrix.part }} · ${{ matrix.api }}"

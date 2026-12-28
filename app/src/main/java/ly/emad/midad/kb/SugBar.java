@@ -480,7 +480,7 @@ public final class SugBar extends View {
             float w = t2.width() * filled;
             fill.setColor(Math.round(0x66 * Math.min(1, glow * 1.6f)) << 24 | look.accent & 0xFFFFFF);
             if (rtl) c.drawRect(t2.right - w, t2.top, t2.right, t2.bottom, fill); else c.drawRect(t2.left, t2.top, t2.left + w, t2.bottom, fill);
-            if (shine > 0 && shine < 3) {
+            if (shine > 0 && shine < 3 && !ly.emad.midad.core.TestMode.flag(getContext(), "noshine")) {
                 float hb = look.dp(26), x = t2.right + hb - shine % 1 * (t2.width() + 2 * hb);
                 fill.setShader(new android.graphics.LinearGradient(x - hb, 0, x + hb, 0, new int[]{look.accent & 0xFFFFFF, 0xD0000000 | look.accent & 0xFFFFFF, 0xF0FFFFFF,
                         0xD0000000 | look.accent & 0xFFFFFF, look.accent & 0xFFFFFF}, new float[]{0, 0.35f, 0.5f, 0.65f, 1}, android.graphics.Shader.TileMode.CLAMP));
