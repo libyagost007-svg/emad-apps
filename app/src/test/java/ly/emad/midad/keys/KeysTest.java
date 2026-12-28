@@ -267,6 +267,7 @@ public class KeysTest {
         assertEquals(KeyTyper.STOPPED, h.end);
         // his own key while it still flies: the whole value first
         h = new Host();
+        h.f.put("0990000009");
         t = new KeyTyper(h);
         t.start("1", N, false, KeyRules.plan(2, N, false));
         t.rush();

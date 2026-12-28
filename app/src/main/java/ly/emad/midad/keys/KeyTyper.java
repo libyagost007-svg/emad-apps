@@ -46,9 +46,8 @@ public final class KeyTyper {
         typed.setLength(0);
         steps = plan.steps;
         ms = plan.ms;
-        clear();
         host.progress(id, 0);
-        // the flight: the first character is typed when it lands
+        // the flight: the field stays as it is until the first character lands
         if (plan.lead > 0) host.post(tick, plan.lead); else tick();
         return true;
     }
@@ -73,6 +72,7 @@ public final class KeyTyper {
             // the app started its field again (it does when it rewrites the text), or it moved the focus inside its own page
             if (!KeyRules.goesOn(typed.toString(), all(), secret)) { end(STOPPED); return; }
         }
+        if (at == 0) clear();
         String s = steps.get(at++);
         host.editor().commit(s);
         typed.append(s);
@@ -115,6 +115,7 @@ public final class KeyTyper {
         if (!busy() || at >= steps.size()) { if (busy()) finishNow(); return; }
         host.cancel(tick);
         if (!restarted) {
+            if (at == 0) clear();
             StringBuilder r = new StringBuilder();
             while (at < steps.size()) r.append(steps.get(at++));
             host.editor().commit(r);

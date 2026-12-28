@@ -103,7 +103,9 @@ final class LiveDock extends LinearLayout {
         h.removeCallbacks(playPass);
         h.postDelayed(secret ? playPass : playNum, 140);
     }
-    private final Runnable playNum = () -> kb.playKeep(false), playPass = () -> kb.playKeep(true);
+    private final Runnable playNum = () -> play(false), playPass = () -> play(true);
+
+    private void play(boolean secret) { kb.playKeep(secret); }
 
     void reloadSoon() { onDraft.run(); }
 
