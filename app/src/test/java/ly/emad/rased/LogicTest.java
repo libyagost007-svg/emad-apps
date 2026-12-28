@@ -102,6 +102,10 @@ public class LogicTest {
         assertTrue(r.empty());
     }
 
+    @Test public void smsUnitInAnyLetterCase() {
+        assertEquals(Long.valueOf(50), Parser.parse("Remaining: 50 Sms").sms);
+    }
+
     @Test public void phoneNumberIsNotBalance() {
         Parser.Reading r = Parser.parse("الرقم 0916595174 رصيده 3.5 د.ل");
         assertEquals(3.5, r.balance, 1e-9);
