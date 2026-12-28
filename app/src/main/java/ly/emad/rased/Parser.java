@@ -58,7 +58,7 @@ final class Parser {
     private static final String CUR = "(?:د\\s*\\.?\\s*ل(?!\\p{L})|دينار|دنانير|LYD|L\\.?D(?!\\p{L})|dinars?(?!\\p{L}))";
     private static final String DATA_U = "(GB|G\\.B|Gb|gb|جيجا(?:بايت)?|جيقا|قيقا|غيغا(?:بايت)?|جيغا|MB|M\\.B|Mb|mb|ميجا(?:بايت)?|ميقا|ميغا(?:بايت)?|ميجابايت|KB|Kb|kb|كيلو(?:بايت)?|TB|تيرا)";
     private static final String MIN_U = "(?:دقيقة|دقائق|دقايق|دقيقه|min(?:ute)?s?\\b|MIN\\b|Min\\b)";
-    private static final String SMS_U = "(?:رسالة|رسائل|رسايل|رساله|SMS|sms)";
+    private static final String SMS_U = "(?:رسالة|رسائل|رسايل|رساله|SMS|Sms|sms)";
 
     private static final Pattern P_CUR_AFTER = Pattern.compile(NUM + "\\s*" + CUR, Pattern.CASE_INSENSITIVE);
     private static final Pattern P_CUR_BEFORE = Pattern.compile("(?:LYD|LD)\\s*" + NUM, Pattern.CASE_INSENSITIVE);
