@@ -19,14 +19,17 @@ if w == "1-norings": sh("settings put global midad_norings 1")
 if w == "1-none": sh("settings put global midad_noshine 1; settings put global midad_norings 1")
 sh("ime enable ly.emad.midad/.MidadIME; ime set ly.emad.midad/.MidadIME")
 sh("am start -W -n ly.emad.midad/.app.MainActivity --es page fx")
+time.sleep(4)
+sh("am start -W -n ly.emad.midad/.app.MainActivity --es page fx")
 ui.wait("desc:تأثير 1: اللمعة", 20)
+time.sleep(3)
 x = ui.dump()
 m = [k for k in ui.nodes(x) if k.desc.startswith("تأثير %d:" % n)]
 print(m and m[0].desc)
-for i in range(3):
+for i in range(8):
     ui.tap_xy(*m[0].center); time.sleep(4); alive("tap %d" % i)
 p = subprocess.Popen(["adb", "shell", "screenrecord --time-limit 12 /sdcard/a.mp4"])
 time.sleep(3); alive("recording")
-for i in range(2):
+for i in range(3):
     ui.tap_xy(*m[0].center); time.sleep(3); alive("rec tap %d" % i)
 p.wait(); alive("end")

@@ -1,5 +1,6 @@
 package ly.emad.midad.kb;
 
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
@@ -113,7 +114,7 @@ final class KeepFx {
         RectF k = r.k, h = r.chip;
         float cx = h.centerX(), cy = h.centerY(), w = k.width();
         switch (r.fx) {
-            case 1: if (!ly.emad.midad.core.TestMode.flag(bar.getContext(), "norings")) shimmer(c, h, u, f, ac); break;
+            case 1: shimmer(c, h, u, f, ac); break;
             case 2: fly(c, r, u, ac); break;
             case 3: wave(c, r, u, f, ac); break;
             case 4: topLine(c, r, q, f, ac); break;
@@ -178,21 +179,40 @@ final class KeepFx {
         }
     }
 
+    private static Bitmap light;
+    private static int lightOf;
+    final Paint pic = new Paint(Paint.FILTER_BITMAP_FLAG);
+
+    /** A band of light, clear at both ends and white in the middle, made once for a colour. It is a small picture and not a
+     *  gradient shader: a five-colour line gradient stopped the graphics of the Android 14 and 16 emulators (3.1.19). */
+    static Bitmap light(int accent) {
+        if (light != null && lightOf == accent) return light;
+        int n = 128;
+        int[] px = new int[n];
+        for (int i = 0; i < n; i++) {
+            float x = Math.abs(i - (n - 1) / 2f) / ((n - 1) / 2f);              // 0 in the middle, 1 at the ends
+            float al = x < 0.2f ? 0.75f - x * 1f : 0.55f * (1 - (x - 0.2f) / 0.8f), w = Math.max(0, 1 - x / 0.2f);
+            int c = 0;
+            for (int s = 16; s >= 0; s -= 8) c |= Math.round((accent >> s & 0xFF) * (1 - w) + 255 * w) << s;
+            px[i] = a(c, al);
+        }
+        light = Bitmap.createBitmap(px, n, 1, Bitmap.Config.ARGB_8888);
+        lightOf = accent;
+        return light;
+    }
+
     /** One slanted band of light over all the keys, the same for any value. */
     private void wave(Canvas c, Run r, float u, float f, int ac) {
         float q = u / 900f, top = r.chip.bottom + d(4), hb = d(110);
         if (q >= 1) return;
         float x = r.k.right + hb - q * (r.k.width() + 2 * hb + d(60));
-        if (sh == null) sh = new LinearGradient(-hb, 0, hb, 0, new int[]{a(ac, 0), a(ac, 0.55f), a(0xFFFFFF, 0.75f), a(ac, 0.55f), a(ac, 0)}, new float[]{0, 0.4f, 0.5f, 0.6f, 1}, Shader.TileMode.CLAMP);
         c.save();
         c.clipRect(r.k.left, top, r.k.right, r.k.bottom);
         c.translate(x, top);
         c.skew(-0.25f, 0);
-        fill.setShader(sh);
-        fill.setAlpha(Math.round(255 * f));
-        c.drawRect(-hb, 0, hb, r.k.bottom - top, fill);
-        fill.setShader(null);
-        fill.setAlpha(255);
+        pic.setAlpha(Math.round(255 * f));
+        t.set(-hb, 0, hb, r.k.bottom - top);
+        c.drawBitmap(light(ac), null, t, pic);
         c.restore();
     }
 
