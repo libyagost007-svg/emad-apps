@@ -160,6 +160,24 @@ if chip("wa"):
         time.sleep(2)
         n = ui.find("desc:stub")
         check("يفتح الذي اختاره", n is not None and "com.whatsapp.w4b https://wa.me/218915550123" in (n.text or ""), n and n.text)
+# ---- × تخفي المنسوخ وأزراره ولا يأتي مكانه أقدم منه
+copy("موعد التسليم")
+copy(LY)
+field()
+wait_chips()
+x = kb.state().xy("clip_close")
+if check("× على المنسوخ موجودة مع الأزرار", x):
+    kb.tap(*x)
+    time.sleep(1)
+    check("تخفيه هو وأزراره ولا يأتي مكانه أقدم", pill() is None and not chips(), "%r %r" % (pill(), chips()))
+# ---- لقطة شاشة أحدث من المنسوخ: بلا أزرار
+import suite as S
+sh("pm grant ly.emad.midad android.permission.READ_MEDIA_IMAGES")
+check("لقطة شاشة جديدة", S.add_screenshot())
+time.sleep(1)
+field()
+if check("لقطة الشاشة في الشريط", kb.wait_state(lambda s: s.get("pic_chip"), 8)):
+    check("الصورة بلا أزرار نص", not chips(), chips())
 # ---- ملغاة من الإعدادات: تبقى في ⋮
 prefs({"clip_acts": False})
 copy(LY)

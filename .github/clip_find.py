@@ -114,3 +114,38 @@ if check("صفحة «الحافظة»: مفتاح البحث موجود", n is n
     check("إلغاؤه من الصفحة يُحفظ", S.prefs().get("clip_search") is False, S.prefs().get("clip_search"))
     field()
     check("ويطبَّق على الحافظة", "search" not in panel().named_xy("clip_tool"), kb.state().named_xy("clip_tool"))
+# ---- أرقامه المحفوظة في «المحفوظات» لا يصل إليها البحث
+prefs({"clip_search": None})
+sh("locksettings set-pin 1357")
+sh("am start -W -n ly.emad.midad/.app.MainActivity")
+time.sleep(1.5)
+ui.tap("desc:المحفوظات", scrolls=4)
+time.sleep(2.2)
+n = ui.find_any(["Use PIN", "استخدام رقم التعريف الشخصي", "استخدام رقم PIN"], ui.dump())[1]
+if n:
+    ui.tap_xy(*n.center)
+    time.sleep(1.2)
+sh("input text 1357")
+time.sleep(0.4)
+sh("input keyevent 66")
+time.sleep(1.8)
+ui.tap("desc:إضافة رقم")
+n = ui.wait("desc:رقم الهاتف", 8)
+if check("إضافة رقم مخترع في «المحفوظات»", n):
+    ui.tap_xy(*n.center)
+    time.sleep(0.7)
+    ui.text_input("0945550177")
+    time.sleep(0.5)
+    if ui.ime_shown():
+        sh("input keyevent 4")
+        time.sleep(0.6)
+    ui.tap("desc:حفظ الرقم")
+    time.sleep(1.2)
+    check("الرقم محفوظ", ui.find("~094") is not None, ui.dump()[-600:])
+    field()
+    if open_find():
+        for c in "0945":
+            kb.press(c)
+        time.sleep(0.8)
+        check("البحث لا يصل إلى «المحفوظات»", kb.state().int("find_count") == 0, results())
+sh("locksettings clear --old 1357")
