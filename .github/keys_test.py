@@ -316,6 +316,13 @@ def effects():
     leaks("كلمة المرور ليست في السجل ولا في الملفات", P)
 
 
+def played(frames):
+    """Typed step by step to the end, and only then the effect's own count (before that the state still tells the last one)."""
+    ok = bool(wait(lambda: got(1) == N1, 6)) and len(trail(1)) >= 6
+    time.sleep(0.5)
+    return ok and bool(wait(lambda: (lambda v: v[1] >= frames and v[3] == "off")(fxstate()), 6))
+
+
 def cases(choose):
     # leaving the field while the first digit still flies, and a second tap on the pill
     for i in (2, 10):
@@ -348,7 +355,7 @@ def cases(choose):
     bank("std")
     field(0)
     pick(N1)
-    check("مع توفير الطاقة: التأثير يظهر", wait(lambda: fxstate()[1] >= 8 and fxstate()[3] == "off", 6) and got(1) == N1 and len(trail(1)) >= 6, (fxstate(), trail(1)))
+    check("مع توفير الطاقة: التأثير يظهر", played(8), (fxstate(), trail(1)))
     sh("cmd power set-mode 0")
     sh("dumpsys battery reset")
     # animations taken off: at once, and the page says so with a way out
@@ -371,7 +378,7 @@ def cases(choose):
     bank("std")
     field(0)
     pick(N1)
-    check("وبعد تشغيله يظهر التأثير", wait(lambda: fxstate()[1] >= 12 and fxstate()[3] == "off", 6) and got(1) == N1 and len(trail(1)) >= 6, (fxstate(), trail(1)))
+    check("وبعد تشغيله يظهر التأثير", played(12), (fxstate(), trail(1)))
     sh("settings put global animator_duration_scale 1")
 
 
