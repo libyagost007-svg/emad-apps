@@ -1,0 +1,5 @@
+#!/bin/bash
+# one published file of the app itself, signed with its real key: this run's build can never go over it, so the test does without it
+if [ -n "$MT_OLDAPK" ]; then case " $* " in *"/releases/download/$MT_OLDAPK/"*) echo x > "$MT_MARK"; exit 22;; esac; fi
+here=$(cd "$(dirname "$0")" && pwd); PATH=$(printf %s "$PATH" | tr ':' '\n' | grep -vxF "$here" | paste -sd:)
+exec curl "$@"

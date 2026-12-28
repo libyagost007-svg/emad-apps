@@ -561,6 +561,8 @@ def shell_env(st, P, ctx):
     e.update({k: text(v) for k, v in ctx["env"].items()})
     e.update({"GITHUB_REF": f"refs/heads/{P['app']}", "GITHUB_REF_NAME": P["app"], "GITHUB_SHA": P["sha"], "GITHUB_EVENT_NAME": "push",
               "MT_REALGIT": shutil.which("git"), "MT_REALGH": shutil.which("gh") or "gh"})
+    if P["conf"].get("old_apk") and not st["own_key"]:
+        e.update({"MT_OLDAPK": P["conf"]["old_apk"], "MT_MARK": os.path.join(MT, "old.txt")})
     e["PATH"] = ":".join([os.path.join(HERE, "bin")] + st["path"][::-1] + [os.environ["PATH"]])
     return e
 
@@ -666,7 +668,11 @@ def download(w):
         pat = text(w.get("pattern")) or "*"
         todo = [(p, base if truthy(w.get("merge-multiple")) else os.path.join(base, n)) for n, ps in have.items() if fnmatch.fnmatch(n, pat) for p in ps]
     for p, d in todo:
-        shutil.copytree(p, d, dirs_exist_ok=True)
+        for root, _, files in os.walk(p):   # not copytree: it also tries to change the owner's settings of a folder like /tmp
+            to = os.path.normpath(os.path.join(d, os.path.relpath(root, p)))
+            os.makedirs(to, exist_ok=True)
+            for n in files:
+                shutil.copy2(os.path.join(root, n), os.path.join(to, n))
         print("download:", os.path.basename(p), "->", d)
     return True
 
@@ -761,6 +767,9 @@ def step(st, P, s, i):
                 else:
                     tail = ["تعذّر تنزيل مكتبات البناء من خادمها (ليس عيبًا في التطبيق). أعد التشغيل بعد قليل."] + tail
             ok = code == 0
+            if os.path.exists(os.path.join(MT, "old.txt")):
+                os.remove(os.path.join(MT, "old.txt"))
+                skip(st, "تركيب النسخة الجديدة فوق المنشورة " + P["conf"]["old_apk"], W_REALKEY)
             st["env"].update(pairs(f["GITHUB_ENV"]))
             outs = pairs(f["GITHUB_OUTPUT"])
             st["path"] += [x for x in open(f["GITHUB_PATH"], encoding="utf8").read().split("\n") if x]

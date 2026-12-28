@@ -30,7 +30,8 @@
   "workflow": "rasaili.yml"
  },
  "madd": {
-  "workflow": "madd.yml"
+  "workflow": "madd.yml",
+  "old_apk": "madd-v1.0"
  },
  "jalib": {
   "workflow": "jalib.yml"
