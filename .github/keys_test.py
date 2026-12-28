@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """3.1.18 «المحفوظات» على المحاكي: يحفظ رقمين وكلمة مرور مخترعة، يختار «مصرف المثال»، ويجرّب الشريط والكتابة بالتأثير.
-   keys_test.py Midad.apk <lab dir> [base|fx]      النجاح = سطر «ALL TESTS PASSED». كل الأرقام والأسماء مخترعة."""
+   keys_test.py Midad.apk <lab dir> [base|fx1|fx2]      النجاح = سطر «ALL TESTS PASSED». كل الأرقام والأسماء مخترعة."""
 import os
 import re
 import subprocess
@@ -12,7 +12,7 @@ import kb  # noqa: E402
 import ui  # noqa: E402
 
 APK, LAB = sys.argv[1], sys.argv[2]
-PART = sys.argv[3] if len(sys.argv) > 3 else "base"      # base | fx (3.1.19: the twelve effects)
+PART = sys.argv[3] if len(sys.argv) > 3 else "base"      # base | fx1 | fx2 (3.1.19: the effects 1-6 and their odd cases | 7-12, dark, other kinds of apps)
 OUT = "dev"
 os.makedirs(OUT + "/shots", exist_ok=True)
 N1, N2, P = "0910000001", "0920000002", "Ab7kiwi9Zq"
@@ -171,6 +171,8 @@ def setup():
         if os.path.exists(a):
             print(a, ui.run(["install", "-r", "-g", a], timeout=180).strip()[-40:])
     sh("settings put global midad_test 1")
+    # a banner of the emulator's own («Enable Google Play services») sat on «حفظ» for a moment and took the tap
+    sh("settings put global heads_up_notifications_enabled 0")
     sh("settings put secure show_ime_with_hard_keyboard 1")
     sh("pm disable-user --user 0 com.google.android.gms")
     sh("ime enable ly.emad.midad/.MidadIME")
@@ -206,6 +208,9 @@ def save():
     if n:
         ui.tap_xy(*n.center)
         time.sleep(0.7)
+    left = [m.desc for m in ui.nodes(ui.dump()) if "غير محفوظ" in m.desc or "غير محفوظ" in m.text]
+    if left:
+        check("الحفظ من صفحة التأثيرات", False, left)
 
 
 class Raw:
@@ -266,8 +271,10 @@ def effects():
     check("اللمعة هي المختارة أولًا", bool(n[0] and n[0].selected) and not any(m.selected for m in n[1:] if m))
     check("مفتاح «إظهار التأثير دائمًا» مخفي والحركة شغالة", not ui.find("text:إظهار التأثير دائمًا", x))
     shot("e0-page")
-    record("fx-page", 40, lambda: [(ui.tap("desc:تأثير %d: %s" % (i + 1, FX[i])), time.sleep(0.6)) for i in range(12)])
-    for i, t in enumerate(FX, 1):
+    if PART != "fx2":
+        record("fx-page", 40, lambda: [(ui.tap("desc:تأثير %d: %s" % (i + 1, FX[i])), time.sleep(0.6)) for i in range(12)])
+    first = PART != "fx2"
+    for i, t in list(enumerate(FX, 1))[:6] if first else list(enumerate(FX, 1))[6:]:
         fxpage()
         ui.tap("desc:تأثير %d: %s" % (i, t))
         st = wait(lambda: (lambda v: v if v[0] == i and v[3] == "off" and v[1] > 0 else None)(fxstate(True)), 6)
@@ -294,7 +301,7 @@ def effects():
     sh("am force-stop ly.emad.midad")
     sh("ime set ly.emad.midad/.MidadIME")
     fxpage()
-    n = ui.find("desc:تأثير 12: الصاروخ")
+    n = ui.find("desc:تأثير 6: الشرارة" if first else "desc:تأثير 12: الصاروخ")
     check("اختياره يبقى بعد إعادة التشغيل", bool(n and n.selected))
 
     def choose(i):
@@ -303,6 +310,13 @@ def effects():
         time.sleep(0.5)
         save()
 
+    (cases if first else apps)(choose)
+    ui.run(["root"])
+    time.sleep(2.5)
+    leaks("كلمة المرور ليست في السجل ولا في الملفات", P)
+
+
+def cases(choose):
     # leaving the field while the first digit still flies, and a second tap on the pill
     for i in (2, 10):
         choose(i)
@@ -359,6 +373,9 @@ def effects():
     pick(N1)
     check("وبعد تشغيله يظهر التأثير", wait(lambda: fxstate()[1] >= 12 and fxstate()[3] == "off", 6) and got(1) == N1 and len(trail(1)) >= 6, (fxstate(), trail(1)))
     sh("settings put global animator_duration_scale 1")
+
+
+def apps(choose):
     # the dark look, and the pages of a real bank's kind (Flutter, Compose)
     sh("cmd uimode night yes")
     time.sleep(1)
@@ -404,9 +421,6 @@ def effects():
         time.sleep(2.2)
         e = edits()
         check("Compose %d: كامل" % i, bool(e) and N1 in e[0].raw and (i != 2 or fxstate()[2] == 1), ([n.raw for n in e], fxstate()))
-    ui.run(["root"])
-    time.sleep(2.5)
-    leaks("كلمة المرور ليست في السجل ولا في الملفات", P)
 
 
 def finish():
@@ -486,7 +500,7 @@ def main():
     sh("input keyevent 3")
     time.sleep(1)
 
-    if PART == "fx":
+    if PART.startswith("fx"):
         effects()
         return finish()
     # 2. numbers in the bar, typed with the effect

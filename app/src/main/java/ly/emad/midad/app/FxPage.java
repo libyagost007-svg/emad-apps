@@ -30,6 +30,7 @@ final class FxPage extends Page {
     private final TextView[] cells = new TextView[FX.length];
     private TextView about;
     private LinearLayout still;
+    private View again;
 
     FxPage(MainActivity a) { super(a); }
     @Override String id() { return "fx"; }
@@ -66,8 +67,8 @@ final class FxPage extends Page {
             row.addView(t, lp);
         }
         col.addView(grid);
-        View n = noteBox("اضغط الرقم أو كلمة المرور في الشريط بالأسفل لإعادة العرض، ثم «حفظ». الرقم هنا للتجربة فقط.");
-        col.addView(n);
+        again = noteBox("اضغط الرقم أو كلمة المرور في الشريط بالأسفل لإعادة العرض، ثم «حفظ». الرقم هنا للتجربة فقط.");
+        col.addView(again);
         col.setPadding(0, Ui.dp(c, 2), 0, Ui.dp(c, 4));
         listen(this::mark);
         mark();
@@ -79,7 +80,9 @@ final class FxPage extends Page {
         int on = KeyRules.effect(d.s(Prefs.KEEP_FX, "1"));
         for (int i = 0; i < cells.length; i++) Ui.setChip(cells[i], i == on - 1);
         about.setText(FX[on - 1][0] + ": " + FX[on - 1][1]);
-        still.setVisibility(motionOff() ? View.VISIBLE : View.GONE);
+        boolean off = motionOff();
+        still.setVisibility(off ? View.VISIBLE : View.GONE);
+        again.setVisibility(off ? View.GONE : View.VISIBLE);   // the page stays whole above the keyboard, without scrolling
     }
 
     private boolean motionOff() {
