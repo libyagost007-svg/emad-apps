@@ -54,7 +54,7 @@ public final class Keys {
         b(Prefs.CLIP_LAST_TOP, false);
         b(Prefs.CLIP_CHIP, true);
         b(Prefs.CLIP_SEARCH, true);
-        b(Prefs.CLIP_ACTS, true);
+        for (String k : Prefs.CLIP_ACTS) b(k, true);
         // 3.1.6 (his «لما نحفظ تغيير يقولي لايوجد شي للحفظ»): these four were missing here, so the draft ignored their switches
         // and choices on the settings pages: the pills, the clipboard lock, the settings font and the app's colour.
         b(Prefs.EDIT_ROW, true);

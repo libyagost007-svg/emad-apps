@@ -1940,8 +1940,18 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     private static final String[] CLEAN = {"clean", "تنظيف"};
 
+    private boolean actOn(String pref) { return src.b(pref, true); }
+
+    /** All five switched off: the copied text isn't even looked at, and the pill stands as in 3.1.20. */
+    private boolean anyAct() {
+        for (String k : Prefs.CLIP_ACTS) if (actOn(k)) return true;
+        return false;
+    }
+
+    private boolean fromBar;                    // the open question came from the bar's buttons, where his switches count
+
     private List<String[]> chipActs(Suggester.Sug chip) {
-        if (chip == null || chip.kind != Suggester.Sug.CLIP || live || !src.b(Prefs.CLIP_ACTS, true) || screenLocked()) return new ArrayList<>();
+        if (chip == null || chip.kind != Suggester.Sug.CLIP || live || !anyAct() || screenLocked()) return new ArrayList<>();
         if (!chip.data.equals(actsSeen)) { actsSeen = chip.data; actsFor = chip.data; }
         return clipChips(chip.data, chip.full == null ? chip.text : chip.full, null, true);
     }
@@ -1962,18 +1972,25 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             if (!inBar) l.add(CLEAN);
             return l;
         }
-        if (f.phones.size() == 1 && f.links.isEmpty()) l.addAll(phoneChips(f.phones.get(0)));
-        else if (!f.phones.isEmpty()) l.add(new String[]{"phones", f.phones.size() == 1 ? "الرقم" : "الأرقام " + f.phones.size()});
-        if (f.links.size() == 1) l.add(new String[]{"open", f.phones.isEmpty() ? "فتح الرابط" : "الرابط"});
-        else if (!f.links.isEmpty()) l.add(new String[]{"links", "الروابط " + f.links.size()});
-        if (!inBar || l.isEmpty() && f.dirty) l.add(CLEAN);
+        if (f.phones.size() == 1 && f.links.isEmpty()) l.addAll(phoneChips(f.phones.get(0), inBar));
+        else if (!f.phones.isEmpty() && anyPhone(f, inBar)) l.add(new String[]{"phones", f.phones.size() == 1 ? "الرقم" : "الأرقام " + f.phones.size()});
+        boolean open = !inBar || actOn(Prefs.ACT_OPEN);
+        if (open && f.links.size() == 1) l.add(new String[]{"open", f.phones.isEmpty() ? "فتح الرابط" : "الرابط"});
+        else if (open && !f.links.isEmpty()) l.add(new String[]{"links", "الروابط " + f.links.size()});
+        if (!inBar || l.isEmpty() && f.dirty && actOn(Prefs.ACT_CLEAN)) l.add(CLEAN);
         return l;
     }
 
-    private List<String[]> phoneChips(ly.emad.midad.clip.ClipActs.Phone p) {
+    private boolean anyPhone(ly.emad.midad.clip.ClipActs.Found f, boolean inBar) {
+        for (ly.emad.midad.clip.ClipActs.Phone p : f.phones) if (!phoneChips(p, inBar).isEmpty()) return true;
+        return false;
+    }
+
+    private List<String[]> phoneChips(ly.emad.midad.clip.ClipActs.Phone p, boolean inBar) {
         List<String[]> l = new ArrayList<>();
-        if (!p.weak) l.add(new String[]{"call", "اتصال"});
-        if (p.chat && p.sure() && !waApps().isEmpty()) l.add(new String[]{"wa", "واتساب"});
+        if (!p.weak && (!inBar || actOn(Prefs.ACT_CALL))) l.add(new String[]{"call", "اتصال"});
+        if (p.chat && p.sure() && (!inBar || actOn(Prefs.ACT_WA)) && !waApps().isEmpty()) l.add(new String[]{"wa", "واتساب"});
+        if (inBar && !actOn(Prefs.ACT_CODE)) return l;
         if (p.hadCode) { if (p.local != null) l.add(new String[]{"code", "حذف \u2066+" + p.code + "\u2069"}); }
         else if (!p.places.isEmpty()) {
             ly.emad.midad.clip.PhoneBook.Place x = p.places.get(0);
@@ -1995,13 +2012,16 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     @Override public void onChipAct(String id) {
         Suggester.Sug s = bar.chip();
         fb.key(null);
-        if (s != null && s.kind == Suggester.Sug.CLIP) clipAct(s.data, s.full == null ? s.text : s.full, id);
+        if (s != null && s.kind == Suggester.Sug.CLIP) act(s.data, s.full == null ? s.text : s.full, id, true);
     }
 
     private String actId;                       // the copy the open question is about
 
-    @Override public void clipAct(String id, String text, String act) {
+    @Override public void clipAct(String id, String text, String act) { act(id, text, act, false); }
+
+    private void act(String id, String text, String act, boolean bar) {
         if (live) return;
+        fromBar = bar;
         ly.emad.midad.clip.ClipActs.Found f = ly.emad.midad.clip.ClipActs.ready(id);
         actId = id;
         switch (act) {
@@ -2090,7 +2110,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                 closeActs();
                 pasteAs(id, text);
             }
-            @Override public List<String[]> phoneChips(ly.emad.midad.clip.ClipActs.Phone p) { return Keyboard.this.phoneChips(p); }
+            @Override public List<String[]> phoneChips(ly.emad.midad.clip.ClipActs.Phone p) { return Keyboard.this.phoneChips(p, fromBar); }
             @Override public void close() { fb.key(null); closeActs(); }
             @Override public void changed() { out.schedule(); }
         });
