@@ -12,11 +12,11 @@
   "workflow": "qabas.yml"
  },
  "ledger": {
-  "workflow": "ledger.yml"
+  "workflow": "ledger.yml",
+  "unit": "testManagerDebugUnitTest"
  },
  "nasikh": {
   "workflow": "nasikh.yml",
-  "whole": true,
   "judged_by": {
    "test": "finish",
    "newer": "finish"

@@ -332,6 +332,14 @@ def plan():
     gh = github(app, os.environ["GITHUB_REPOSITORY"], sha)
     wenv = fill(wf.get("env") or {}, {"github": gh, "secrets": {}})
     jobs, dropped, notrun = wf["jobs"], {}, []
+    # logic tests in app/src/test that the app's own run file never starts would silently not run: they get a part of their own
+    if not any("UnitTest" in x for j in jobs.values() for x in runs_of(j)) and \
+            any(re.search(r"@Test\b", open(p, encoding="utf8", errors="replace").read()) for p in glob.glob("app/src/test/**/*.*", recursive=True) if p.endswith((".kt", ".java"))):
+        task = conf.get("unit", "testDebugUnitTest")
+        jobs["logic"] = {"timeout-minutes": 25, "steps": [
+            {"uses": "actions/setup-java", "with": {"java-version": conf.get("java", 17)}},
+            {"name": "اختبارات المنطق في app/src/test", "run": f"chmod +x gradlew; for i in 1 2; do ./gradlew --no-daemon {task} && exit 0; "
+             "grep -rqs '<failure' app/build/test-results && exit 1; sleep 30; done; exit 1"}]}
     for jid, job in jobs.items():
         r = runs_of(job)
         jc = text(job.get("if"))
@@ -384,7 +392,7 @@ def plan():
 
     slugs = [p["slug"] for p in parts]
     assert len(slugs) == len(set(slugs)), "two parts with one name"
-    if want and conf.get("whole"):
+    if want and any(p["job"] in conf.get("judged_by", {}) and (p["slug"] in want or p["job"] in want) for p in parts):
         notrun.append({"what": "parts=" + ",".join(want), "why": "أجزاء هذا التطبيق تُحكم معًا، فشُغّلت كلها"})
         want = []
     if want:
