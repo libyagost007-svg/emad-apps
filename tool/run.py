@@ -497,25 +497,36 @@ def shell_env(st, P, ctx):
     return e
 
 
-def shell(cmd, env, cwd=None, timeout=None, log=None):
-    """Runs a command, shows its output as it comes, and keeps the end of it."""
+def shell(cmd, env, cwd=None, timeout=None):
+    """Runs a command, shows its output as it comes, and keeps the end of it. It ends when the command ends: an emulator or a
+    log reader left running in the background holds the output open, so the output goes through a file and not a pipe."""
     tail = collections.deque(maxlen=60)
-    p = subprocess.Popen(cmd, env=env, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", bufsize=1, start_new_session=bool(timeout))
-    import threading
-    hit = []
-    t = threading.Timer(timeout, lambda: (hit.append(1), os.killpg(p.pid, 9))) if timeout else None
-    if t:
-        t.start()
-    with open(log or os.path.join(MT, "log.txt"), "a", encoding="utf8") as f:
-        for line in p.stdout:
-            sys.stdout.write(line)
-            sys.stdout.flush()
-            f.write(line)
-            tail.append(line.rstrip()[:400])
-    code = p.wait()
-    if t:
-        t.cancel()
-    return (124 if hit else code), list(tail)
+    raw = os.path.join(MT, "raw.txt")
+    end = time.time() + timeout if timeout else None
+    with open(raw, "wb") as w:
+        p = subprocess.Popen(cmd, env=env, cwd=cwd, stdout=w, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+    rest, hit = b"", False
+    with open(raw, "rb") as r, open(os.path.join(MT, "log.txt"), "a", encoding="utf8") as f:
+        while True:
+            over = p.poll() is not None
+            part = r.read()
+            rest += part
+            *lines, rest = rest.split(b"\n")
+            if over and rest:
+                lines, rest = lines + [rest], b""
+            for line in lines:
+                t = line.decode("utf8", "replace").rstrip("\r")
+                print(t, flush=True)
+                f.write(t + "\n")
+                tail.append(t.rstrip()[:400])
+            if over:
+                break
+            if end and time.time() > end:
+                hit, end = True, None
+                os.killpg(p.pid, 9)
+            if not part:
+                time.sleep(0.3)
+    return (124 if hit else p.returncode), list(tail)
 
 
 TELL = re.compile(r"\bFAIL(ED|URE)?\b|AssertionError|^e: |error:|Exception:|CRASH|\bexpected\b|✗", re.I)
