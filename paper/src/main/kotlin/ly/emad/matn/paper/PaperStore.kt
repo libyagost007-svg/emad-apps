@@ -47,7 +47,7 @@ class PaperStore(private val context: Context) {
         save(id, s.copy(pages = s.pages + made.size, order = s.order + made)); return made
     }
     private fun head(u: Uri): ByteArray = try { (context.contentResolver.openInputStream(u) ?: throw NotAPicture("gone")).use { i -> ByteArray(8).let { b -> val n = i.read(b); if (n <= 0) throw NotAPicture("empty"); b.copyOf(n) } } } catch (e: SecurityException) { throw NotAPicture("denied") }
-    private fun decode(s: ImageDecoder.Source): Bitmap = try { ImageDecoder.decodeBitmap(s) { d, i, _ -> d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE; d.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB)); val k = maxOf(i.size.width, i.size.height).toFloat() / LONGEST; if (k > 1f) d.setTargetSize(maxOf(1, (i.size.width / k).toInt()), maxOf(1, (i.size.height / k).toInt())) } } catch (e: ImageDecoder.DecodeException) { throw NotAPicture(e.javaClass.simpleName) }
+    internal fun decode(s: ImageDecoder.Source): Bitmap = try { ImageDecoder.decodeBitmap(s) { d, i, _ -> d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE; d.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB)); val k = maxOf(i.size.width, i.size.height).toFloat() / LONGEST; if (k > 1f) d.setTargetSize(maxOf(1, (i.size.width / k).toInt()), maxOf(1, (i.size.height / k).toInt())) } } catch (e: ImageDecoder.DecodeException) { throw NotAPicture(e.javaClass.simpleName) }
 
     private fun read(f: File): Bitmap? = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 })
     fun source(id: Long, n: Int): Bitmap = read(File(page(id, n), "src.jpg")) ?: throw NotAPicture("missing")
