@@ -106,7 +106,10 @@ import suite as S
 S.open_page("clipboard")
 n = S.find_scrolling("~زر البحث", 8)
 if check("صفحة «الحافظة»: مفتاح البحث موجود", n is not None):
+    sh("input swipe 540 1050 540 550 600")
+    time.sleep(1.2)
     shot("settings-search")
+    n = S.find_scrolling("~زر البحث", 3)
     ui.tap_xy(*n.center)
     time.sleep(1)
     S.press_save()
