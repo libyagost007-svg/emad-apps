@@ -600,14 +600,22 @@ def shell(cmd, env, cwd=None, timeout=None):
 TELL = re.compile(r"\bFAIL(ED|URE)?\b|AssertionError|^e: |error:|Exception:|CRASH|\bexpected\b|✗", re.I)
 
 
+NAMED = re.compile(r"\s*(FAIL(ED)?\b[: ]|\d+\) \w+\(|\S+ > \S.*\bFAILED\b)")
+
+
 def note_failure(st, name, tail):
     """What failed: the lines that say so, wherever they stood, then the end of the output."""
     if not st["fail"]:
         log, said = os.path.join(MT, "log.txt"), []
         if tail and os.path.exists(log):
-            lines = open(log, encoding="utf8", errors="replace").read().split("\n")[st.get("log_from", 0):]
-            for i, l in enumerate(lines):
-                if TELL.search(l) and len(said) < 30:
+            every = open(log, encoding="utf8", errors="replace").read().split("\n")
+            lines = every[st.get("log_from", 0):]
+            # the app's own step that counts may come after the step that tested, so the test's name is looked for everywhere
+            named = next((x for x in (lines, every) if any(NAMED.match(l) for l in x)), None)
+            for i, l in enumerate(named or lines):
+                if named and NAMED.match(l) and len(said) < 30:
+                    said += [x.rstrip()[:300] for k, x in enumerate(named[i:i + 4]) if x.strip() and (not k or x[:1] in " \t") and x.rstrip()[:300] not in said]
+                elif not named and TELL.search(l) and len(said) < 30:
                     said += [x.rstrip()[:300] for x in lines[i:i + 2] if x.strip() and x.rstrip()[:300] not in said]
         st["fail"] = {"step": name, "said": said, "tail": tail[-30:]}
 
@@ -899,6 +907,11 @@ def counts():
         n = re.findall(r"^\s*OK \((\d+) tests?\)", t, re.M)
         if n and not d[0]:
             out.append(f"اختبارات الجهاز: {sum(map(int, n))} نجحت")
+        dev = re.findall(r"^DEVICE (\d+) tests, (\d+) passed, (\d+) failed", t, re.M)
+        lines = re.findall(r"^(PASS|FAIL)[: ]", t, re.M)
+        if not n and not d[0] and (dev or lines):
+            a, b = (sum(int(x[0]) for x in dev), sum(int(x[2]) for x in dev)) if dev else (len(lines), lines.count("FAIL"))
+            out.append(f"اختبارات الجهاز: {a}، الفاشل منها {b}")
     return "؛ ".join(out)
 
 
