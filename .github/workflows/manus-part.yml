@@ -9,7 +9,7 @@ on:
 permissions: { contents: read }
 jobs:
   part:
-    name: "${{ inputs.slug }}"
+    name: اختبار
     runs-on: ubuntu-latest
     timeout-minutes: ${{ fromJSON(inputs.part).timeout }}
     env: { MT_PART: "${{ inputs.part }}", MT_TOKEN: "${{ github.token }}" }

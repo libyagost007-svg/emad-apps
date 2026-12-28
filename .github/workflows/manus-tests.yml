@@ -25,14 +25,14 @@ jobs:
         with: { name: plan, path: /tmp/plan/, retention-days: 1 }
 
   first:
-    name: "1"
+    name: "${{ matrix.x.slug }}"
     needs: plan
     strategy: { fail-fast: false, max-parallel: 12, matrix: { x: "${{ fromJSON(needs.plan.outputs.s1) }}" } }
     uses: ./.github/workflows/manus-part.yml
     with: { part: "${{ toJSON(matrix.x) }}", slug: "${{ matrix.x.slug }}", sha: "${{ needs.plan.outputs.sha }}" }
 
   second:
-    name: "2"
+    name: "${{ matrix.x.slug }}"
     needs: [plan, first]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.s2 != '[]' }}
     strategy: { fail-fast: false, max-parallel: 12, matrix: { x: "${{ fromJSON(needs.plan.outputs.s2) }}" } }
@@ -40,7 +40,7 @@ jobs:
     with: { part: "${{ toJSON(matrix.x) }}", slug: "${{ matrix.x.slug }}", sha: "${{ needs.plan.outputs.sha }}" }
 
   third:
-    name: "3"
+    name: "${{ matrix.x.slug }}"
     needs: [plan, second]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.s3 != '[]' }}
     strategy: { fail-fast: false, max-parallel: 12, matrix: { x: "${{ fromJSON(needs.plan.outputs.s3) }}" } }

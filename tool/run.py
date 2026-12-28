@@ -518,9 +518,19 @@ def shell(cmd, env, cwd=None, timeout=None, log=None):
     return (124 if hit else code), list(tail)
 
 
+TELL = re.compile(r"\bFAIL(ED|URE)?\b|AssertionError|^e: |error:|Exception:|CRASH|\bexpected\b|✗", re.I)
+
+
 def note_failure(st, name, tail):
+    """What failed: the lines that say so, wherever they stood, then the end of the output."""
     if not st["fail"]:
-        st["fail"] = {"step": name, "tail": tail[-45:]}
+        log, said = os.path.join(MT, "log.txt"), []
+        if tail and os.path.exists(log):
+            lines = open(log, encoding="utf8", errors="replace").read().split("\n")[st.get("log_from", 0):]
+            for i, l in enumerate(lines):
+                if TELL.search(l) and len(said) < 30:
+                    said += [x.rstrip()[:300] for x in lines[i:i + 2] if x.strip() and x.rstrip()[:300] not in said]
+        st["fail"] = {"step": name, "said": said, "tail": tail[-30:]}
 
 
 def upload(w):
@@ -606,6 +616,7 @@ mkdir -p {ART}/_peer; cp app/build/outputs/apk/release/app-release.apk {ART}/_pe
 def step(st, P, s, i):
     """One step. Returns True when it is the emulator step and must run inside the action."""
     ctx = context(st, P)
+    st["log_from"] = log_lines()
     run, uses = s.get("run"), text(s.get("uses")).split("@")[0]
     name = text(fill(s.get("name"), ctx)) or uses or (run or "").strip().splitlines()[0][:70]
     ctx = context(st, P, fill(s.get("env") or {}, ctx))
@@ -664,7 +675,15 @@ def step(st, P, s, i):
     return False
 
 
+def log_lines():
+    p = os.path.join(MT, "log.txt")
+    return open(p, encoding="utf8", errors="replace").read().count("\n") if os.path.exists(p) else 0
+
+
 def finish_step(st, s, sid, name, ok, tail, outs):
+    c = counts()   # now, because a later step may clean the folder
+    if len(c) >= len(st.get("count", "")):
+        st["count"] = c
     soft = truthy(s.get("continue-on-error"))
     if sid:
         st["steps"][sid] = {"outputs": outs, "outcome": "success" if ok else "failure", "conclusion": "success" if ok or soft else "failure"}
@@ -805,7 +824,7 @@ def post():
         outs = {k: text(v) for k, v in fill(job.get("outputs") or {}, context(st, P)).items()}
     os.makedirs(os.path.join(MT, "res"), exist_ok=True)
     r = {"slug": x["slug"], "job": x["job"], "status": status, "why": st.get("blocked") and f"سبقه جزء لم ينجح: {st['blocked']}" or "", "outputs": outs,
-         "skipped": st["skipped"], "fail": st["fail"], "count": counts(), "seconds": int(time.time() - st["t0"])}
+         "skipped": st["skipped"], "fail": st["fail"], "count": st.get("count", ""), "seconds": int(time.time() - st["t0"])}
     json.dump(r, open(os.path.join(MT, "res", "result.json"), "w", encoding="utf8"), ensure_ascii=False)
     print(f"{x['slug']}: {status} {r['count']}")
     if status != "passed":
@@ -851,8 +870,9 @@ def summary():
         tx += ["== FAILED"]
         for r in bad:
             f = r["fail"] or {"step": "؟", "tail": []}
-            md += [f"**{r['slug']}**: توقف في «{f['step']}». {r['count']}", "", "```", *[t.replace("```", "'''") for t in f["tail"]], "```", ""]
-            tx += [f"--- {r['slug']}: {f['step']} | {r['count']}", *["    " + t for t in f["tail"]]]
+            show = (f.get("said") or []) + ["..."] + f["tail"] if f.get("said") else f["tail"]
+            md += [f"**{r['slug']}**: توقف في «{f['step']}». {r['count']}", "", "```", *[t.replace("```", "'''") for t in show], "```", ""]
+            tx += [f"--- {r['slug']}: {f['step']} | {r['count']}", *["    " + t for t in show]]
         tx += [""]
     if none:
         md += ["### ما لم يعمل (لا يُحسب ناجحًا)", "", *[f"- **{n['what']}**: {n['why']}" for n in none], ""]
