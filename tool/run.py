@@ -437,8 +437,9 @@ def plan():
                "parts": [x for s in stages.values() for x in s], "version": name, "code": code, "warn": warn},
               open("/tmp/plan/plan.json", "w", encoding="utf8"), ensure_ascii=False)
     # one throwaway key for the whole run, so that files made by different parts install beside each other
-    subprocess.run("keytool -genkeypair -keystore /tmp/plan/throwaway.keystore -storepass android -keypass android -alias androiddebugkey "
-                   "-keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Throwaway test key' 2>/dev/null", shell=True, check=True)
+    for alias in ["androiddebugkey"] + conf.get("aliases", []):
+        subprocess.run(f"keytool -genkeypair -keystore /tmp/plan/throwaway.keystore -storepass android -keypass android -alias {alias} "
+                       "-keyalg RSA -keysize 2048 -validity 30 -dname 'CN=Throwaway test key' 2>/dev/null", shell=True, check=True)
     output(sha=sha, **{f"s{i}": json.dumps(s, ensure_ascii=False) for i, s in stages.items()})
     for i, s in stages.items():
         print(f"stage {i}: {len(s)} parts: " + " ".join(x["slug"] for x in s))
