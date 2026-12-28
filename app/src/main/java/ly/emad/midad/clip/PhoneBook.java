@@ -44,7 +44,19 @@ public final class PhoneBook {
     private static final Locale AR = new Locale("ar");
 
     public static String name(String region) {
-        if ("PS".equals(region)) return "فلسطين";
+        switch (region) {                       // the everyday short name, where the phone gives the state's full one
+            case "PS": return "فلسطين";
+            case "SA": return "السعودية";
+            case "AE": return "الإمارات";
+            case "GB": return "بريطانيا";
+            case "US": return "أمريكا";
+            case "HK": return "هونغ كونغ";
+            case "MO": return "ماكاو";
+            case "MM": return "ميانمار";
+            case "DO": return "الدومينيكان";
+            case "CF": return "أفريقيا الوسطى";
+            default:
+        }
         String n = new Locale("", region).getDisplayCountry(AR);
         return n == null || n.isEmpty() ? region : n;
     }

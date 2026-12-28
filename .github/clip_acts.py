@@ -139,6 +139,10 @@ if check("نص فيه زوائد: زر تنظيف", chip("clean")):
         check("والأصل باق كما كان", "clean" in m, "%r %r" % (m, [x["text"] for x in kb.state().clips]))
         shot("menu")
 # ---- واتساب
+copy("0512345678")
+field()
+c = wait_chips()
+check("شكل مشترك: كل الأزرار ظاهرة على عرض شاشته", {"call", "code", "other"} <= set(c), c)
 for a in (CHAT,):
     check("install chat stub", "Success" in ui.run(["install", "-r", a], timeout=120))
 copy(LY)

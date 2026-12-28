@@ -79,6 +79,7 @@ public final class SugBar extends View {
     private boolean pressedChip;
     /** 3.1.21 «أزرار المنسوخ»: {id, label} beside the pill, while no words show; those that fit, in this order. */
     private List<String[]> acts = new ArrayList<>();
+    private final List<String> actText = new ArrayList<>();   // their words as they fit
     private final List<RectF> actCells = new ArrayList<>();
     private int pressedAct = -1;
 
@@ -250,9 +251,28 @@ public final class SugBar extends View {
                 text.setTextSize(look.dp(ACT_SP));
                 text.setFakeBoldText(true);
                 float ph = h - look.dp(12), room = w - used - pad - look.dp(2 * 40), gap = look.dp(4);
-                for (String[] a : acts) {
-                    float cw = Math.max(look.dp(38), text.measureText(a[1]) + look.dp(16));
-                    if (cw > room) break;
+                float air = look.dp(16);
+                int longest = 0;
+                actText.clear();
+                for (String[] a : acts) { actText.add(a[1]); if (text.measureText(a[1]) > text.measureText(actText.get(longest))) longest = actText.size() - 1; }
+                // all of them have to show: tighter first, then the longest name is cut («‎+20 مص…»); the number of its country stays
+                float over = -room - gap;
+                for (String t : actText) over += Math.max(look.dp(38), text.measureText(t) + air) + gap;
+                if (over > 0 && !actText.isEmpty()) {
+                    air = look.dp(10);
+                    over = -room - gap;
+                    for (String t : actText) over += Math.max(look.dp(32), text.measureText(t) + air) + gap;
+                    if (over > 0) {
+                        String t = actText.get(longest);
+                        float fit = Math.max(look.dp(48), text.measureText(t) - over);
+                        int k = t.length();
+                        while (k > 1 && text.measureText(t, 0, k) + text.measureText("…") > fit) k--;
+                        actText.set(longest, t.substring(0, k).trim() + "…");
+                    }
+                }
+                for (String t : actText) {
+                    float cw = Math.max(look.dp(air > look.dp(12) ? 38 : 32), text.measureText(t) + air);
+                    if (cw > room + 1) break;
                     float l = startX(w, used, cw);
                     actCells.add(new RectF(l, (h - ph) / 2f, l + cw, (h + ph) / 2f));
                     used += cw + gap;
@@ -460,7 +480,7 @@ public final class SugBar extends View {
             text.setFakeBoldText(true);
             text.setColor(look.accent);
             Paint.FontMetrics fm = text.getFontMetrics();
-            c.drawText(acts.get(i)[1], r.centerX(), r.centerY() - (fm.ascent + fm.descent) / 2f, text);
+            c.drawText(i < actText.size() ? actText.get(i) : acts.get(i)[1], r.centerX(), r.centerY() - (fm.ascent + fm.descent) / 2f, text);
             text.setFakeBoldText(false);
         }
     }
