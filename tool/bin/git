@@ -1,0 +1,4 @@
+#!/bin/bash
+# «git push» does nothing here: a test run keeps no results in the repository
+i=1; while [ $i -le $# ]; do a="${!i}"; case "$a" in -c|-C) i=$((i+2));; -*) i=$((i+1));; push) echo "git push left out (test run)"; exit 0;; *) break;; esac; done
+exec "${MT_REALGIT:-/usr/bin/git}" "$@"

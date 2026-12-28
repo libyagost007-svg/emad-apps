@@ -1,0 +1,65 @@
+name: Manus part
+# One part of an app's own tests. Called by manus-tests.yml only.
+on:
+  workflow_call:
+    inputs:
+      part: { type: string, required: true }
+      slug: { type: string, required: true }
+      sha: { type: string, required: true }
+permissions: { contents: read }
+jobs:
+  part:
+    name: "${{ inputs.slug }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ fromJSON(inputs.part).timeout }}
+    env: { MT_PART: "${{ inputs.part }}", MT_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp -r tool "$RUNNER_TEMP/tool"
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.sha }}" }
+      - if: fromJSON(inputs.part).java != ''
+        uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "${{ fromJSON(inputs.part).java }}" }
+      - if: fromJSON(inputs.part).node != ''
+        uses: actions/setup-node@v4
+        with: { node-version: "${{ fromJSON(inputs.part).node }}", package-manager-cache: false }
+      - if: fromJSON(inputs.part).python != ''
+        uses: actions/setup-python@v5
+        with: { python-version: "${{ fromJSON(inputs.part).python }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: plan, path: "${{ runner.temp }}/mt-in/plan" }
+      - if: fromJSON(inputs.part).needs != ''
+        uses: actions/download-artifact@v4
+        with: { pattern: "res--@(${{ fromJSON(inputs.part).needs }})--*", path: "${{ runner.temp }}/mt-in/res" }
+      - if: fromJSON(inputs.part).needs != ''
+        uses: actions/download-artifact@v4
+        with: { pattern: "art--@(${{ fromJSON(inputs.part).needs }})--*", path: "${{ runner.temp }}/mt-in/art" }
+      - id: pre
+        name: خطوات التطبيق قبل المحاكي
+        run: python3 "$RUNNER_TEMP/tool/run.py" pre
+      - if: steps.pre.outputs.emu == 'true'
+        name: المحاكي
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ steps.pre.outputs.api_level }}
+          target: ${{ steps.pre.outputs.target }}
+          arch: ${{ steps.pre.outputs.arch }}
+          profile: ${{ steps.pre.outputs.profile }}
+          cores: ${{ steps.pre.outputs.cores }}
+          ram-size: ${{ steps.pre.outputs.ram_size }}
+          disk-size: ${{ steps.pre.outputs.disk_size }}
+          emulator-boot-timeout: ${{ steps.pre.outputs.emulator_boot_timeout }}
+          disable-animations: ${{ steps.pre.outputs.disable_animations }}
+          emulator-options: ${{ steps.pre.outputs.emulator_options }}
+          script: python3 "$RUNNER_TEMP/tool/run.py" emu
+      - if: ${{ !cancelled() }}
+        name: بقية الخطوات والنتيجة
+        run: python3 "$RUNNER_TEMP/tool/run.py" post
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with: { name: "res--${{ fromJSON(inputs.part).job }}--${{ inputs.slug }}", path: "${{ runner.temp }}/mt/res/", retention-days: 7, if-no-files-found: ignore }
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with: { name: "art--${{ fromJSON(inputs.part).job }}--${{ inputs.slug }}", path: "${{ runner.temp }}/mt/art/", retention-days: 1, if-no-files-found: ignore }

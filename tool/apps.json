@@ -1,0 +1,96 @@
+{
+ "midad": {
+  "workflow": "midad.yml",
+  "peer": {
+   "json": ".github/otp-joint.json",
+   "file": "Rasaili.apk",
+   "job": "build"
+  },
+  "extra_minutes": 5
+ },
+ "qabas": {
+  "workflow": "qabas.yml"
+ },
+ "ledger": {
+  "workflow": "ledger.yml"
+ },
+ "nasikh": {
+  "workflow": "nasikh.yml",
+  "whole": true,
+  "judged_by": {
+   "test": "finish",
+   "newer": "finish"
+  }
+ },
+ "rasaili": {
+  "workflow": "rasaili.yml"
+ },
+ "madd": {
+  "workflow": "madd.yml"
+ },
+ "jalib": {
+  "workflow": "jalib.yml"
+ },
+ "khana": {
+  "workflow": "khana.yml",
+  "skip": [
+   "publish"
+  ]
+ },
+ "mirsal": {
+  "workflow": "mirsal.yml"
+ },
+ "roam": {
+  "workflow": "roam.yml"
+ },
+ "sada": {
+  "workflow": "build.yml",
+  "all_tests": true
+ },
+ "idara": {
+  "workflow": "idara.yml"
+ },
+ "souq": {
+  "workflow": "souq.yml"
+ },
+ "amr": {
+  "workflow": "amr.yml"
+ },
+ "laqta": {
+  "workflow": "laqta.yml"
+ },
+ "marsam": {
+  "workflow": "marsam.yml"
+ },
+ "subat": {
+  "workflow": "subat.yml"
+ },
+ "rasad": {
+  "workflow": "rasad.yml"
+ },
+ "zil": {
+  "workflow": "zil.yml"
+ },
+ "rased": {
+  "workflow": "rased.yml"
+ },
+ "muawid": {
+  "workflow": "muawid.yml"
+ },
+ "munazzif": {
+  "workflow": "munazzif.yml"
+ },
+ "mothabbit": {
+  "workflow": "mothabbit.yml"
+ },
+ "miqat": {
+  "workflow": "miqat.yml"
+ },
+ "statusmonitor": {
+  "workflow": "statusmonitor.yml",
+  "all_tests": false
+ },
+ "lamsa": {
+  "workflow": "lamsa.yml"
+ }
+}

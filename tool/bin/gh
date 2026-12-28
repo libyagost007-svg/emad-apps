@@ -1,0 +1,4 @@
+#!/bin/bash
+# reading only: a release is never made, changed or deleted from a test run
+case "$1 $2" in "release create"|"release delete"|"release upload"|"release edit"|"workflow "*|"secret "*|"pr "*|"repo "*) echo "gh $1 $2 left out (test run)"; exit 0;; esac
+exec "${MT_REALGH:-/usr/bin/gh}" "$@"

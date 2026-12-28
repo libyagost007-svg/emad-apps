@@ -1,0 +1,66 @@
+name: Manus tests
+# Tests one app by name. The app and the branch are read from run.txt.
+# It can only read the repository: it cannot publish, delete or push, and it receives no secret.
+on:
+  push: { branches: ["manus/test-*"] }
+permissions: { contents: read }
+concurrency: { group: "${{ github.ref_name }}", cancel-in-progress: true }
+jobs:
+  plan:
+    name: الخطة
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs: { s1: "${{ steps.p.outputs.s1 }}", s2: "${{ steps.p.outputs.s2 }}", s3: "${{ steps.p.outputs.s3 }}", sha: "${{ steps.p.outputs.sha }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        run: python3 tool/run.py choose
+      - run: cp -r tool "$RUNNER_TEMP/tool"
+      - uses: actions/checkout@v4
+        with: { ref: "${{ steps.c.outputs.ref }}" }
+      - id: p
+        env: { MT_APP: "${{ steps.c.outputs.app }}", MT_REF: "${{ steps.c.outputs.ref }}", MT_PARTS: "${{ steps.c.outputs.parts }}" }
+        run: python3 "$RUNNER_TEMP/tool/run.py" plan
+      - uses: actions/upload-artifact@v4
+        with: { name: plan, path: /tmp/plan/, retention-days: 1 }
+
+  first:
+    name: "1"
+    needs: plan
+    strategy: { fail-fast: false, max-parallel: 12, matrix: { x: "${{ fromJSON(needs.plan.outputs.s1) }}" } }
+    uses: ./.github/workflows/manus-part.yml
+    with: { part: "${{ toJSON(matrix.x) }}", slug: "${{ matrix.x.slug }}", sha: "${{ needs.plan.outputs.sha }}" }
+
+  second:
+    name: "2"
+    needs: [plan, first]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.s2 != '[]' }}
+    strategy: { fail-fast: false, max-parallel: 12, matrix: { x: "${{ fromJSON(needs.plan.outputs.s2) }}" } }
+    uses: ./.github/workflows/manus-part.yml
+    with: { part: "${{ toJSON(matrix.x) }}", slug: "${{ matrix.x.slug }}", sha: "${{ needs.plan.outputs.sha }}" }
+
+  third:
+    name: "3"
+    needs: [plan, second]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.s3 != '[]' }}
+    strategy: { fail-fast: false, max-parallel: 12, matrix: { x: "${{ fromJSON(needs.plan.outputs.s3) }}" } }
+    uses: ./.github/workflows/manus-part.yml
+    with: { part: "${{ toJSON(matrix.x) }}", slug: "${{ matrix.x.slug }}", sha: "${{ needs.plan.outputs.sha }}" }
+
+  result:
+    name: النتيجة
+    needs: [plan, first, second, third]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: plan, path: "${{ runner.temp }}/mt-in/plan" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "res--*", path: "${{ runner.temp }}/mt-in/res" }
+      - id: s
+        run: python3 tool/run.py summary
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: summary, path: /tmp/summary/, retention-days: 14 }
