@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { ref: "${{ steps.c.outputs.ref }}" }
       - id: p
-        env: { MT_APP: "${{ steps.c.outputs.app }}", MT_REF: "${{ steps.c.outputs.ref }}", MT_PARTS: "${{ steps.c.outputs.parts }}" }
+        env: { MT_APP: "${{ steps.c.outputs.app }}", MT_REF: "${{ steps.c.outputs.ref }}", MT_PARTS: "${{ steps.c.outputs.parts }}", MT_ANDROID: "${{ steps.c.outputs.android }}" }
         run: python3 "$RUNNER_TEMP/tool/run.py" plan
       - uses: actions/upload-artifact@v4
         with: { name: plan, path: /tmp/plan/, retention-days: 1 }

@@ -20,6 +20,10 @@
   "judged_by": {
    "test": "finish",
    "newer": "finish"
+  },
+  "verdict": {
+   "test": "grep -q '^OK (' out/test.txt && ! grep -q FAILURES out/test.txt && { [ \"$SHARD\" != 0 ] || [ \"$(grep -c '^OK (' out/edge.txt)\" = 4 ]; }",
+   "newer": "grep -q '^OK (' out/test.txt && ! grep -q FAILURES out/test.txt"
   }
  },
  "rasaili": {

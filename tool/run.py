@@ -19,6 +19,8 @@ ART = os.path.join(MT, "art")           # files this part hands on
 STATE = os.path.join(MT, "state.json")
 MESSAGE = "[apk]"                       # opens the parts that some apps run only in a release round
 MAX_STAGE = 3
+API = {"10": "29", "11": "30", "12": "31", "13": "33", "14": "34", "15": "35", "16": "36", "17": "37.2"}   # android=14,15 in run.txt
+EMU = re.compile(r"lab/emu\.sh|emu-img\.sh|avdmanager create|emulator -avd")
 
 PUBLISH = re.compile(r"gh release (create|delete|upload|edit)|action-gh-release")
 GUARD = re.compile(r"release-guard\.py")
@@ -263,7 +265,11 @@ def choose():
     if ref != app and not (re.fullmatch(r"manus/[A-Za-z0-9._/-]+", ref) and ".." not in ref and not ref.startswith("manus/test-")):
         stop(f"الفرع {ref!r} غير مقبول. اترك branch= فارغًا لاختبار فرع التطبيق نفسه، أو اكتب فرعًا يبدأ بـ manus/ (وليس manus/test-).")
     parts = [p for p in re.split(r"[\s,]+", d.get("parts", "")) if p]
-    output(app=app, ref=ref, parts=",".join(parts))
+    droid = [re.sub(r"\.0$", "", v) for v in re.split(r"[\s,،]+", d.get("android", "")) if v]
+    wrong = [v for v in droid if v not in API]
+    if wrong:
+        stop(f"نسخة أندرويد غير مقبولة: {'، '.join(wrong)}. اكتب أرقامًا من هذه القائمة وبينها فواصل: " + "، ".join(API))
+    output(app=app, ref=ref, parts=",".join(parts), android=",".join(dict.fromkeys(droid)))
     print(f"app={app} branch={ref} parts={','.join(parts) or 'all'}")
 
 
@@ -313,6 +319,48 @@ def unseen_tests(wf):
                     if re.search(r"Test", c) and not re.search(rf"\b{c}\b", words):
                         out.append(c)
     return sorted(set(out))
+
+
+def on_android(parts, jobs, versions, floor, notrun):
+    """android=14,15,16: every emulator part of the app once on each of these versions, whatever versions its run file has."""
+    emu = {j for j, job in jobs.items() if any(EMU.search(text(s.get("run"))) or "android-emulator-runner" in text(s.get("uses")) for s in job["steps"])}
+
+    def after_emu(j):
+        return any(n in emu or after_emu(n) for n in jobs[j]["_needs"] if n in jobs)
+
+    out, groups = [], {}
+    for p in parts:
+        m, j = p["matrix"], p["job"]
+        if j in emu and re.search("battery", p["slug"] + text(m.get("cls"))):
+            notrun.append({"what": p["slug"], "why": "قياس البطارية على أندرويد 14 فقط، ليُقارن بالنسخة المنشورة"})
+        elif j in emu:
+            groups.setdefault((j, json.dumps({k: v for k, v in m.items() if k not in ("part", "run", "name", "api", "img", "gpu", "profile")}
+                                             if any(k in m for k in ("cls", "mode", "shard", "api", "img")) and not ("part" in m and "cls" not in m) else
+                                             {k: v for k, v in m.items() if k not in ("api", "img")}, sort_keys=True, default=text)), []).append(p)
+        elif after_emu(j):
+            notrun.append({"what": p["slug"], "why": "يجمع نتائج نسخ أندرويد الثابتة في ملف التطبيق"})
+        else:
+            out.append(p)
+    used = set()
+    for (j, _), ps in groups.items():
+        first = ps[0]
+        label = re.sub(r"(-?(29|31|33|34|35|36|37)(\.\d)?)(?=ar$|$|-)", "", first["slug"]).rstrip("-0123456789" if "mode" in first["matrix"] else "-")
+        label = re.sub(r"-a$", "", label) if "mode" in first["matrix"] else label
+        while label in used:
+            label += "x"
+        used.add(label)
+        key = next((k for k in ("api", "img") if any(k in p["matrix"] for p in ps)), "api")
+        for v in versions:
+            if floor and float(API[v]) < floor:
+                notrun.append({"what": f"{label}-android{v}", "why": f"التطبيق لا يعمل على أندرويد {v}: أقل نسخة يدعمها هي API {floor}", "android": v})
+                continue
+            want = float(API[v])
+            near = min(ps, key=lambda p: abs(num(p["matrix"].get(key, 34)) - want))
+            old = next((p["matrix"][key] for p in ps if key in p["matrix"] and int(num(p["matrix"][key])) == int(want)), None)
+            kind = near["matrix"].get(key)
+            val = old if old is not None else API[v] if isinstance(kind, str) else (int(want) if want == int(want) else want)
+            out.append({**near, "slug": f"{label}-android{v}", "matrix": {**near["matrix"], key: val}, "android": v, "api": text(val), "from": [p["slug"] for p in ps]})
+    return out
 
 
 def version(src):
@@ -390,15 +438,26 @@ def plan():
             parts.append({"job": jid, "slug": slug, "matrix": m, "java": java, "node": node, "python": py,
                           "timeout": int(job.get("timeout-minutes") or 60) + 15 + conf.get("extra_minutes", 0)})
 
+    droid = [v for v in os.environ.get("MT_ANDROID", "").split(",") if v]
+    if droid:
+        lo = re.search(r"minSdk(?:Version)?\s*=?\s*(\d+)", open(glob.glob("app/build.gradle*")[0], encoding="utf8").read())
+        parts = on_android(parts, jobs, droid, int(lo.group(1)) if lo else 0, notrun)
     slugs = [p["slug"] for p in parts]
     assert len(slugs) == len(set(slugs)), "two parts with one name"
-    if want and any(p["job"] in conf.get("judged_by", {}) and (p["slug"] in want or p["job"] in want) for p in parts):
+    if want and not droid and any(p["job"] in conf.get("judged_by", {}) and (p["slug"] in want or p["job"] in want) for p in parts):
         notrun.append({"what": "parts=" + ",".join(want), "why": "أجزاء هذا التطبيق تُحكم معًا، فشُغّلت كلها"})
         want = []
     if want:
-        keep = {p["slug"] for p in parts if p["slug"] in want or p["job"] in want or text(p["matrix"].get("part")) in want}
+        def asked(p):
+            m = p["matrix"]
+            names = {p["slug"], p["job"], text(m.get("part")), text(m.get("run")), text(m.get("mode")), re.sub(r"-android\d+$", "", p["slug"]), *p.get("from", [])}
+            names |= {c.split(".")[-1].split("#")[0] for c in re.split(r"[,\s]+", text(m.get("cls"))) if c}
+            return bool(names & set(want))
+
+        keep = {p["slug"] for p in parts if asked(p)}
         if not keep:
-            stop("لا يوجد جزء بهذا الاسم. الأجزاء المتاحة: " + "، ".join(slugs))
+            names = sorted({re.sub(r"-android\d+$", "", x) for x in slugs})
+            stop(f"لا يوجد جزء باسم {'، '.join(want)}. اترك parts= فارغًا لتشغيل الكل، أو اختر من: " + "، ".join(names))
         need, todo = set(), {p["job"] for p in parts if p["slug"] in keep}
         while todo:
             j = todo.pop()
@@ -426,7 +485,7 @@ def plan():
             continue
         needs = [n for n in jobs[p["job"]]["_needs"] if n not in dropped]
         p["needs"] = "|".join(needs)
-        stages[d].append({k: p[k] for k in ("slug", "job", "matrix", "java", "node", "python", "timeout", "needs")})
+        stages[d].append({k: p[k] for k in ("slug", "job", "matrix", "java", "node", "python", "timeout", "needs", "android", "api") if k in p})
     if not stages[1]:
         stop("لم يبق أي جزء قابل للتشغيل في ملف هذا التطبيق")
     for c in [] if conf.get("all_tests") else unseen_tests(open(path, encoding="utf8").read()):
@@ -442,7 +501,7 @@ def plan():
             warn.append(f"لم يرتفع رقم النسخة: في فرعك versionName={name} وversionCode={code}، وفي فرع التطبيق {n0} و{c0}. ارفع الاثنين قبل طلب الدمج.")
     os.makedirs("/tmp/plan", exist_ok=True)
     json.dump({"app": app, "ref": ref, "sha": sha, "conf": conf, "env": wf.get("env") or {}, "jobs": jobs, "dropped": dropped, "notrun": notrun,
-               "parts": [x for s in stages.values() for x in s], "version": name, "code": code, "warn": warn},
+               "parts": [x for s in stages.values() for x in s], "version": name, "code": code, "warn": warn, "android": droid},
               open("/tmp/plan/plan.json", "w", encoding="utf8"), ensure_ascii=False)
     # one throwaway key for the whole run, so that files made by different parts install beside each other
     for alias in ["androiddebugkey"] + conf.get("aliases", []):
@@ -650,6 +709,8 @@ def step(st, P, s, i):
     try:
         if uses == "reactivecircus/android-emulator-runner":
             w = fill(s.get("with") or {}, ctx)
+            if st["x"].get("api"):
+                w["api-level"] = st["x"]["api"]
             st["emu"] = {"script": text(w.get("script")), "env": {k: text(v) for k, v in fill(s.get("env") or {}, ctx).items()}, "name": name, "id": sid}
             d = {"api-level": "", "target": "default", "arch": "x86", "profile": "", "cores": "2", "ram-size": "", "disk-size": "",
                  "emulator-boot-timeout": "600", "disable-animations": "true",
@@ -837,6 +898,13 @@ def post():
             if walk(st, P):
                 note_failure(st, "محاكٍ ثانٍ في الجزء نفسه", ["هذه الأداة تدعم محاكيًا واحدًا في كل جزء"])
                 st["failed"] = True
+    judge = P["conf"].get("verdict", {}).get(x["job"])
+    if judge and st["ran"] and not st["failed"] and not st.get("blocked"):
+        ctx = context(st, P)
+        code, tail = shell(["bash", "-c", judge], shell_env(st, P, ctx))
+        if code:
+            st["failed"], st["log_from"] = True, 0
+            note_failure(st, "نتيجة اختبارات الجهاز", tail or ["لم يكتب التطبيق سطر النجاح OK"])
     job = P["jobs"][x["job"]]
     status = "notrun" if st.get("blocked") else "failed" if st["failed"] else "passed" if st["ran"] else "notrun"
     outs = {}
@@ -877,11 +945,23 @@ def summary():
                 none.append({"what": p["slug"], "why": f"نتيجته يحكم عليها الجزء {judge}، وهو لم ينجح"})
     hard = [n for n in none if n.get("hard")]
     done = not bad and not hard and good
+    droid = {}
+    for v in P.get("android", []):
+        mine = [p["slug"] for p in P["parts"] if p.get("android") == v]
+        got = [res[x]["status"] if x in res else "notrun" for x in mine]
+        droid[v] = (got.count("passed"), got.count("failed"), got.count("notrun") + sum(n.get("android") == v for n in P["notrun"]))
     head = "نجح كل ما شُغّل" if done else "لم تنجح التجارب"
     line = f"app={P['app']} branch={P['ref']} version={P['version']} versionCode={P['code']} commit={P['sha'][:8]} passed={len(good)} failed={len(bad)} not_run={len(none)}"
+    word = lambda c: "failed" if c[1] else "not_run" if c[2] or not c[0] else "passed"
+    line += "".join(f" android{v}={word(c)}" for v, c in droid.items())
     md = [f"## {head}: {P['app']} {P['version']}", "", f"الفرع `{P['ref']}`، الالتزام `{P['sha'][:8]}`، رقم النسخة {P['code']}.", "",
           f"| نجح | فشل | لم يعمل |", "|---|---|---|", f"| {len(good)} | {len(bad)} | {len(none)} |", ""]
     tx = [head, "RESULT " + line, ""]
+    if droid:
+        ar = {"passed": "نجح", "failed": "فشل", "not_run": "لم يعمل كله"}
+        md += ["### على كل نسخة أندرويد", "", "| أندرويد | النتيجة | نجح | فشل | لم يعمل |", "|---|---|---|---|---|",
+               *[f"| {v} | {ar[word(c)]} | {c[0]} | {c[1]} | {c[2]} |" for v, c in droid.items()], ""]
+        tx += ["== ANDROID", *[f"  Android {v}: {word(c)} (passed {c[0]}, failed {c[1]}, not run {c[2]})" for v, c in droid.items()], ""]
     for w in P["warn"]:
         md += [f"**تنبيه:** {w}", ""]
         tx += ["WARNING " + w, ""]
