@@ -1,0 +1,51 @@
+5 يظهر فوق لوحة المفاتيح
+((3, 44, 0, 'off'), 3400)
+panel keyboard
+otp_field 0
+keep 1 0 0
+keep_fx 3 44 0 off
+lang ar
+page numpad
+shift 0
+numrow 1
+design مِداد (الافتراضي)
+lens 0
+lens_move -
+touch_root 9 873 1470 1
+touch_bar 9
+touch_keys 0
+insets 1168 1080 2146 root 2146
+show 1 kb 2 hkh 1
+slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:1707 ActivityThread$H/null:_159:822 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:796 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:583
+timing suggest:73/316 barDraw:47/1194 keysDraw:36/42
+otp_next -
+otp_trace1 59319:V-1 59320:N k0 L0 s18 60875:F 64081:I0 71250:I0 80524:I0 81594:I0 64902:I0 68125:I2130771974 68132:V2130771974 68134:N k0 L0 s25 77700:Ff 77701:I2130771973 77701:V2130771973 77702:N k0 L0 s27 85465:F 85468:I0 5110:I0 8715:I2130771974 8720:V2130771974 8721:N k0 L0 s31 19542:Ff 19543:I2130771973 19543:V2130771973 19544:N k0 L0 s33 27490:F 27503:I0 46559:I0 49745:I2130771974 49751:V2130771974 49753:N k0 L0 s37 59255:Ff 59256:I2130771973 59256:V2130771973 59257:N k0 L0 s39 66706:F 66712:I0 86344:I0 89690:I2130771974 89699:V2130771974 89701:N k0 L0 s43 5862:Ff 5863:I2130771973 5863:V2130771973 5865:N k0 L0 s45 13872:F 14075:I0 33256:I0 36506:I2130771974 36518:V2130771974 36519:N k0 L0 s49
+otp_auto -
+accent 0A84FF
+font phone
+look default
+ui_font ios
+bar_box 0 1412 1080 1528
+cursor 10
+teaches 0
+sug_for 
+sug_scroll 0 0
+sug_cut 0 2
+sug_slide -
+sug_gesture down 873 in 0 max 0 area 137..1064 tool -1 chip 0 | up 873 after 0 moves
+keep_chip phone 0910000001 873 1470
+keep_chip phone 0920000002 490 1470
+pic_last -
+chip_seen 0 0 0 1798425193076
+bar_emoji 76 1470
+edit_row تحديد_الكل 919 1354
+edit_row نسخ 660 1354
+edit_row لصق 444 1354
+edit_row الكلمة 220 1354
+key_up -
+long_ms 350
+press dark 90
+preview_ms 70
+popup_ms 180 expand
+langs ar,en
+keys_area 0 1528 1080 746
