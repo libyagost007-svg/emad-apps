@@ -412,56 +412,86 @@ public final class SugBar extends View {
 
     // ------------------------------------------------------------------ 3.1.18 saved numbers and passwords
     static final float KEEP_SP = 15.5f;
-    /** The one being typed into the field, how far it got (0..1), and when it was done (its ✓ shows for a moment). */
+    /** The one being typed into the field and when it was done: its ✓ shows for a moment, also with no effect. */
     private String keepId;
-    private float keepP, keepShown;
     private long keepDoneAt;
     static final long KEEP_DONE_MS = 900;
 
-    void keep(String id, float p, boolean done) {
-        if (id == null || !id.equals(keepId)) keepShown = 0;
+    void keep(String id, boolean done) {
         keepId = id;
-        keepP = p;
         keepDoneAt = done ? android.os.SystemClock.uptimeMillis() : 0;
         invalidate();
         if (done) postDelayed(() -> { if (keepDoneAt > 0 && android.os.SystemClock.uptimeMillis() - keepDoneAt >= KEEP_DONE_MS - 20) { keepId = null; keepDoneAt = 0; invalidate(); } }, KEEP_DONE_MS);
     }
 
-    /** A pill with a phone or a lock; while its value is being typed the accent fills it from the reading start and it glows. */
+    /** 3.1.19: the effect that plays with it (null: animations are off, only its ✓ shows). */
+    private KeepFx.Run keepRun;
+
+    void keepRun(KeepFx.Run r) { keepRun = r; invalidate(); }
+
+    /** A pill with a phone or a lock; while its value is being typed it follows the effect he chose. */
     private void drawKeep(Canvas c, int i) {
         Suggester.Sug s = items.get(i);
         RectF r = cells.get(i);
-        boolean busy = s.data != null && s.data.equals(keepId);
+        long now = android.os.SystemClock.uptimeMillis();
         t2.set(r.left + look.dp(3), r.top + look.dp(5), r.right - look.dp(3), r.bottom - look.dp(5));
+        KeepFx.Run run = keepRun;
+        if (run != null && s.data != null && s.data.equals(run.sug.data)) {
+            if (run.over(now)) { keepRun = null; paintPill(c, s, t2, 0, 0, 0, false, i == pressed); return; }
+            run.pShown += (run.p - run.pShown) * 0.4f;
+            if (Math.abs(run.p - run.pShown) < 0.01f) run.pShown = run.p;
+            float al = KeepFx.alpha(run, now), z = KeepFx.scale(run, now);
+            if (al > 0) {
+                int n = al < 1 ? c.saveLayerAlpha(r.left, r.top, r.right, r.bottom, Math.round(255 * al)) : c.save();
+                c.scale(z, z, t2.centerX(), t2.centerY());
+                paintPill(c, s, t2, KeepFx.glow(run, now), KeepFx.fill(run), run.fx == 1 ? (now - run.t0) / 520f : 0, run.ticked(now), i == pressed);
+                c.restoreToCount(n);
+            }
+            postInvalidateOnAnimation();
+            return;
+        }
+        boolean done = s.data != null && s.data.equals(keepId) && keepDoneAt > 0;
+        paintPill(c, s, t2, done ? 0.7f : 0, 0, 0, done, i == pressed);
+    }
+
+    int pillBody() { return look.dark && !look.themed() ? 0xFF3A3C41 : 0xFFFFFFFF; }
+
+    /** glow 0..1 round it, filled 0..1 from the reading start, shine = passes of a band of light over it (0 none). Only its
+     *  own words are drawn: the number itself, or a password's name. */
+    void paintPill(Canvas c, Suggester.Sug s, RectF t2, float glow, float filled, float shine, boolean done, boolean down) {
         float rad = t2.height() / 2f;
         fill.setStyle(Paint.Style.FILL);
-        if (busy) {
-            float beat = keepDoneAt > 0 ? Math.max(0, 1f - (android.os.SystemClock.uptimeMillis() - keepDoneAt) / (float) KEEP_DONE_MS) : 1f;
+        if (glow > 0) {
             stroke.setStyle(Paint.Style.STROKE);
             for (int g = 3; g >= 1; g--) {
-                stroke.setStrokeWidth(look.dp(2.2f * g));
-                stroke.setColor((Math.round(120 * beat / g) << 24) | look.accent & 0xFFFFFF);
+                stroke.setStrokeWidth(look.dp(2.4f * g));
+                stroke.setColor((Math.round(150 * glow / g) << 24) | look.accent & 0xFFFFFF);
                 c.drawRoundRect(t2, rad, rad, stroke);
             }
         }
-        int body = look.dark && !look.themed() ? 0xFF3A3C41 : 0xFFFFFFFF, ink = look.dark && !look.themed() ? 0xFFF1F3F4 : 0xFF1F2023;
-        fill.setColor(i == pressed ? look.pressed : body);
+        int ink = look.dark && !look.themed() ? 0xFFF1F3F4 : 0xFF1F2023;
+        fill.setColor(down ? look.pressed : pillBody());
         c.drawRoundRect(t2, rad, rad, fill);
-        if (busy) {
-            keepShown += (keepP - keepShown) * 0.4f;
-            if (Math.abs(keepP - keepShown) < 0.01f) keepShown = keepP;
+        if (glow > 0 && filled > 0 || shine > 0 && shine < 3) {
             c.save();
             path.reset();
             path.addRoundRect(t2, rad, rad, Path.Direction.CW);
             c.clipPath(path);
-            float w = t2.width() * keepShown;
-            fill.setColor(look.accent & 0xFFFFFF | 0x59000000);
+            float w = t2.width() * filled;
+            fill.setColor(Math.round(0x66 * Math.min(1, glow * 1.6f)) << 24 | look.accent & 0xFFFFFF);
             if (rtl) c.drawRect(t2.right - w, t2.top, t2.right, t2.bottom, fill); else c.drawRect(t2.left, t2.top, t2.left + w, t2.bottom, fill);
+            if (shine > 0 && shine < 3) {
+                float hb = look.dp(26), x = t2.right + hb - shine % 1 * (t2.width() + 2 * hb);
+                fill.setShader(new android.graphics.LinearGradient(x - hb, 0, x + hb, 0, new int[]{look.accent & 0xFFFFFF, 0xD0000000 | look.accent & 0xFFFFFF, 0xF0FFFFFF,
+                        0xD0000000 | look.accent & 0xFFFFFF, look.accent & 0xFFFFFF}, new float[]{0, 0.35f, 0.5f, 0.65f, 1}, android.graphics.Shader.TileMode.CLAMP));
+                fill.setAlpha(170);
+                c.drawRect(x - hb, t2.top, x + hb, t2.bottom, fill);
+                fill.setShader(null);
+                fill.setAlpha(255);
+            }
             c.restore();
-            postInvalidateOnAnimation();
         }
         float s0 = look.dp(16), ix = rtl ? t2.right - look.dp(12) - s0 / 2f : t2.left + look.dp(12) + s0 / 2f, cy = t2.centerY();
-        boolean done = busy && keepDoneAt > 0;
         stroke.setStyle(Paint.Style.STROKE);
         stroke.setColor(look.accent);
         stroke.setStrokeWidth(look.dp(1.8f));

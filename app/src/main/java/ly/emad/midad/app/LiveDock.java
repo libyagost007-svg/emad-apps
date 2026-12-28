@@ -93,6 +93,18 @@ final class LiveDock extends LinearLayout {
 
     private void reloadNow() { kb.setSrc(draft); }
 
+    /** 3.1.19 «تأثيرات الكتابة»: the test keyboard's bar holds a made-up number and password. */
+    void tryKeep(boolean on) { kb.tryKeep(on); if (!on) field.setText(""); }
+
+    /** Plays the effect in the draft, once the keyboard has read it. */
+    void playKeep(boolean secret) {
+        if (folded) setFolded(false);
+        h.removeCallbacks(playNum);
+        h.removeCallbacks(playPass);
+        h.postDelayed(secret ? playPass : playNum, 140);
+    }
+    private final Runnable playNum = () -> kb.playKeep(false), playPass = () -> kb.playKeep(true);
+
     void reloadSoon() { onDraft.run(); }
 
     Runnable onFold;

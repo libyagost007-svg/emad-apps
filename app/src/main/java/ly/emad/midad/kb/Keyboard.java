@@ -300,6 +300,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         kv.cancelAll();
         // the clipboard locks again once he leaves the field (the unlock sheet opens it after this)
         typer.stop();
+        endFx();
         if (!live) ly.emad.midad.clip.ClipTabs.relock();
         hideLens();
         closeSearch(false);
@@ -368,6 +369,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     public void destroy() {
         destroyed = true;
         typer.stop();
+        endFx();
         ly.emad.midad.keys.KeyVault.unlisten(keepRefresh);
         kv.cancelAll();
         h.removeCallbacksAndMessages(null);
@@ -556,10 +558,16 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         @Override public Editor editor() { return appEditor; }
         @Override public void post(Runnable r, long ms) { h.postDelayed(r, ms); }
         @Override public void cancel(Runnable r) { h.removeCallbacks(r); }
-        @Override public void progress(String id, float p) { bar.keep(id, p, false); }
+        @Override public void progress(String id, float p) { bar.keep(id, false); if (keepRun != null) keepRun.p = p; }
         @Override public void ended(String id, int result) {
             keepEnd = result;
-            bar.keep(result == ly.emad.midad.keys.KeyTyper.DONE ? id : null, 1f, result == ly.emad.midad.keys.KeyTyper.DONE);
+            boolean ok = result == ly.emad.midad.keys.KeyTyper.DONE;
+            bar.keep(ok ? id : null, ok);
+            if (ok && keepRun != null) {
+                keepRun.done = SystemClock.uptimeMillis();
+                // a field that says nothing about itself hides the saved items once it holds text: not before the effect is over
+                h.postDelayed(keepOver, keepRun.left(keepRun.done) + 30);
+            } else cutFx();
             if (result == ly.emad.midad.keys.KeyTyper.LOST) say("لم تأخذ الخانة القيمة كاملة، راجعها قبل المتابعة");
             if (!destroyed) afterEdit();
         }
@@ -580,11 +588,111 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (keepKind != ly.emad.midad.keys.KeyRules.NONE && keepKind != ly.emad.midad.keys.KeyRules.MAYBE) { noLearn = true; teaches = false; }
     }
 
+    // ------------------------------------------------------------------ 3.1.19 «تأثيرات الكتابة»: the twelve effects
+    private KeepFx.Run keepRun;
+    private final int[] lp = new int[2];
+    private String fxLast = "0 0 0";
+    private final Runnable keepOver = () -> { endFx(); if (!destroyed) updateSuggestions(); };
+
+    /** Animations taken off on the phone («إزالة الحركات»): typed at once, unless he asked for the effect all the same. Power
+     *  saving is not that: it stops animations too, without his word, and the effect he chose still plays. */
+    private boolean fxMoves() {
+        float s = 1;
+        try { s = android.provider.Settings.Global.getFloat(ctx.getContentResolver(), android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f); } catch (Throwable ignored) { }
+        return s != 0 || src.b(Prefs.KEEP_FX_ALWAYS, false);
+    }
+
+    private void typeKeep(Suggester.Sug s, String value) {
+        boolean secret = s.n == 1;
+        endFx();
+        keepEnd = -1;
+        if (!fxMoves()) { typer.start(s.data, value, secret, ly.emad.midad.keys.KeyRules.atOnce(value)); return; }
+        int fx = ly.emad.midad.keys.KeyRules.effect(src.s(Prefs.KEEP_FX, "1"));
+        ly.emad.midad.keys.KeyRules.Plan plan = ly.emad.midad.keys.KeyRules.plan(fx, value, secret);
+        // a password only as a fixed row of dots, whatever its length
+        KeepFx.Run r = new KeepFx.Run(fx, SystemClock.uptimeMillis(), secret ? KeepFx.DOTS : s.text, s, plan);
+        popups.getLocationInWindow(lp);
+        column.getLocationInWindow(loc);
+        float l = loc[0] - lp[0], t = loc[1] - lp[1];
+        r.k.set(l, t, l + column.getWidth(), t + column.getHeight());
+        bar.getLocationInWindow(loc);
+        l = loc[0] - lp[0];
+        t = loc[1] - lp[1];
+        RectF cell = null;
+        List<Suggester.Sug> on = bar.items();
+        for (int i = 0; i < on.size(); i++) if (s.data.equals(on.get(i).data)) cell = bar.visibleCell(i);
+        if (cell == null) cell = new RectF(bar.getWidth() / 2f - look.dp(50), 0, bar.getWidth() / 2f + look.dp(50), bar.getHeight());
+        r.chip.set(l + cell.left + look.dp(3), t + cell.top + look.dp(5), l + cell.right - look.dp(3), t + cell.bottom - look.dp(5));
+        keepRun = r;
+        bar.keepRun(r);
+        popups.keepFx(r, bar);
+        if (fx == 2) { caretAt(appEditor.caret()); appEditor.watchCaret(true); }
+        typer.start(s.data, value, secret, plan);
+        if (fx == 2 && live) h.post(caretLive);
+    }
+
+    /** From the field's app, only while a value flies to it. */
+    public void caretMoved(android.view.inputmethod.CursorAnchorInfo a) {
+        if (keepRun == null || a == null) return;
+        float x = a.getInsertionMarkerHorizontal(), t = a.getInsertionMarkerTop(), b = a.getInsertionMarkerBottom();
+        if (Float.isNaN(x) || Float.isNaN(t) || Float.isNaN(b)) return;
+        float[] q = {x, (t + b) / 2f};
+        a.getMatrix().mapPoints(q);
+        caretAt(q);
+    }
+
+    private void caretAt(float[] screen) {
+        if (keepRun == null || screen == null) return;
+        popups.getLocationOnScreen(lp);
+        keepRun.caret = new float[]{screen[0] - lp[0], screen[1] - lp[1]};
+    }
+
+    private final Runnable caretLive = new Runnable() {
+        @Override public void run() { if (keepRun != null && typer.busy()) { caretAt(appEditor.caret()); h.postDelayed(this, 40); } }
+    };
+
+    /** Another field, his own key, a value the field didn't take: the effect leaves at once. */
+    private void cutFx() {
+        if (keepRun == null) return;
+        if (keepRun.cut == 0) keepRun.cut = SystemClock.uptimeMillis();
+        h.removeCallbacks(keepOver);
+        h.postDelayed(keepOver, 160);
+    }
+
+    private void endFx() {
+        h.removeCallbacks(keepOver);
+        if (keepRun == null) return;
+        fxLast = keepRun.fx + " " + keepRun.frames + " " + (keepRun.caret == null ? 0 : 1);
+        if (keepRun.fx == 2) appEditor.watchCaret(false);
+        keepRun = null;
+        bar.keepRun(null);
+        popups.keepFx(null, bar);
+    }
+
+    // ---- the settings page «تأثيرات الكتابة»: a made-up number and password in the test keyboard
+    private static final String TRY_NUMBER = "0910000001";
+    private boolean tryKeep;
+
+    public void tryKeep(boolean on) { tryKeep = on && live; endFx(); typer.stop(); updateSuggestions(); }
+
+    public void playKeep(boolean secret) {
+        List<Suggester.Sug> l = tryKeep ? keepItems() : null;
+        if (l == null) return;
+        typer.stop();
+        typeKeep(l.get(secret ? 1 : 0), secret ? KeepFx.DOTS : TRY_NUMBER);
+    }
+
     private List<Suggester.Sug> keepItems() {
+        if (tryKeep) {
+            List<Suggester.Sug> l = new ArrayList<>();
+            l.add(new Suggester.Sug(TRY_NUMBER, Suggester.Sug.KEEP, "try-phone", null, 0));
+            l.add(new Suggester.Sug("كلمة المرور", Suggester.Sug.KEEP, "try-pass", null, 1));
+            return l;
+        }
         if (keepKind == ly.emad.midad.keys.KeyRules.NONE || keepApp == null) return null;
         ly.emad.midad.keys.KeyVault v = ly.emad.midad.keys.KeyVault.now(ctx);
         if (v == null) return null;
-        if (keepKind == ly.emad.midad.keys.KeyRules.MAYBE && !typer.busy() && editor.before(1).length() + editor.after(1).length() > 0) return null;
+        if (keepKind == ly.emad.midad.keys.KeyRules.MAYBE && !typer.busy() && keepRun == null && editor.before(1).length() + editor.after(1).length() > 0) return null;
         List<Suggester.Sug> l = new ArrayList<>();
         for (Object o : v.items(keepApp, keepKind)) {
             if (o instanceof ly.emad.midad.keys.KeyVault.Phone) {
@@ -599,6 +707,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     }
 
     private void useKeep(Suggester.Sug s, boolean allowed) {
+        if (tryKeep) { if (!typer.busy()) playKeep(s.n == 1); return; }
         if (typer.busy() || info == null || keepApp == null) return;
         ly.emad.midad.keys.KeyVault v = ly.emad.midad.keys.KeyVault.now(ctx);
         if (v == null) return;
@@ -615,10 +724,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         otpLeft = null;
         keepPkg = info.packageName;
         keepType = info.inputType;
-        boolean move = true;
-        try { move = android.animation.ValueAnimator.areAnimatorsEnabled(); } catch (Throwable ignored) { }
-        keepEnd = -1;
-        typer.start(s.data, value, s.n == 1, move);
+        typeKeep(s, value);
     }
 
     private void say(String s) {
@@ -974,6 +1080,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     @Override public void onText(KeyDef k, String text) {
         typer.rush();
+        cutFx();
         smartUndo = null;
         if (otpLeft != null) trace("U text");
         otpLeft = null;                         // he types himself: a code still waiting for the next box is dropped
@@ -995,6 +1102,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     @Override public void onCommand(KeyDef k, String cmd, boolean longPress) {
         if (cmd == null) return;
         typer.rush();
+        cutFx();
         if (otpLeft != null) trace("U cmd");
         otpLeft = null;
         if (!Cmd.DELETE.equals(cmd)) smartUndo = null;
@@ -1492,6 +1600,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         fb.key(null);
         if (s.kind == Suggester.Sug.KEEP) { useKeep(s, false); return; }
         typer.rush();
+        cutFx();
         if (s.kind == Suggester.Sug.EMOJI_X) { multiplyEmoji(s); return; }
         if (s.kind == Suggester.Sug.OTP) { fillOtp(); return; }
         if (s.kind == Suggester.Sug.EMOJI) {
@@ -1789,6 +1898,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         s.append("otp_field ").append(otpKind).append('\n');
         if (otp != null) s.append("otp ").append(otp.money ? "money" : "plain").append('\n');   // never the code itself
         s.append("keep ").append(keepKind).append(' ').append(keepEnd).append(' ').append(typer.busy() ? 1 : 0).append('\n');
+        s.append("keep_fx ").append(keepRun != null ? keepRun.fx + " " + keepRun.frames + " " + (keepRun.caret == null ? 0 : 1) + " on" : fxLast + " off").append('\n');
         s.append("lang ").append(lang).append('\n');
         s.append("page ").append(page).append('\n');
         if (!smartLast.isEmpty()) s.append("smart ").append(smartLast).append('\n');

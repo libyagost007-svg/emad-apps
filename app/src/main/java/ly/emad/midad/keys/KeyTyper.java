@@ -36,15 +36,20 @@ public final class KeyTyper {
 
     /** False = one is being typed already (a second tap changes nothing). */
     public boolean start(String id, String value, boolean secret, boolean animate) {
+        return value != null && start(id, value, secret, animate ? KeyRules.plan(1, value, secret) : KeyRules.atOnce(value));
+    }
+
+    public boolean start(String id, String value, boolean secret, KeyRules.Plan plan) {
         if (busy() || value == null || value.isEmpty()) return false;
         this.id = id; this.value = value; this.secret = secret;
         asked = false; waited = false; restarted = false; tries = 0; at = 0;
         typed.setLength(0);
-        steps = animate ? KeyRules.steps(value, secret) : java.util.Collections.singletonList(value);
-        ms = KeyRules.stepMs(steps.size(), secret);
+        steps = plan.steps;
+        ms = plan.ms;
         clear();
         host.progress(id, 0);
-        tick();
+        // the flight: the first character is typed when it lands
+        if (plan.lead > 0) host.post(tick, plan.lead); else tick();
         return true;
     }
 

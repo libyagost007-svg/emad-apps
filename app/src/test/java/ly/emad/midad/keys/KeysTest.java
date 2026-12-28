@@ -62,7 +62,12 @@ public class KeysTest {
             List<String> s = KeyRules.steps(b.toString(), true);
             assertEquals(b.toString(), String.join("", s));
             if (n > 1) for (String x : s) assertTrue(n + " " + s, x.length() >= 2);
-            assertTrue(KeyRules.stepMs(s.size(), true) * s.size() <= 1000);
+            for (int fx = 1; fx <= KeyRules.EFFECTS; fx++) {
+                KeyRules.Plan p = KeyRules.plan(fx, b.toString(), true);
+                assertEquals(b.toString(), String.join("", p.steps));
+                if (n > 1) for (String x : p.steps) assertTrue(fx + " " + p.steps, x.length() >= 2);
+                assertTrue(p.lead + p.ms * p.steps.size() <= 1400);
+            }
         }
         assertEquals(10, KeyRules.steps(N, false).size());
     }
@@ -231,5 +236,50 @@ public class KeysTest {
         new KeyTyper(h).start("1", P, true, false);
         assertEquals(P, h.f.t.toString());
         assertEquals(1, h.f.commits);
+    }
+
+    // ------------------------------------------------------------------ 3.1.19 the twelve effects
+    @Test public void everyEffectTypesTheWholeValue() {
+        for (int fx = 1; fx <= KeyRules.EFFECTS; fx++) for (boolean secret : new boolean[]{false, true})
+            for (String v : secret ? new String[]{P, "4821", "abc", "كلمةسر9", "a very long pass phrase, 40 characters!!"} : new String[]{N, "+218910000001", "00218910000001", "123456"}) {
+                Host h = new Host();
+                KeyRules.Plan p = KeyRules.plan(fx, v, secret);
+                assertEquals(v, String.join("", p.steps));
+                assertTrue(fx + " takes " + (p.lead + p.ms * p.steps.size()), p.lead + p.ms * p.steps.size() <= 1400);
+                assertTrue(new KeyTyper(h).start("1", v, secret, p));
+                if (fx == 2) assertEquals("nothing before it lands", "", h.f.t.toString());
+                h.all();
+                assertEquals(fx + "", v, h.f.t.toString());
+                assertEquals(KeyTyper.DONE, h.end);
+            }
+        assertEquals(3, KeyRules.plan(5, N, false).steps.size());
+        assertEquals(1, KeyRules.plan(6, P, true).steps.size());
+    }
+
+    @Test public void leavingWhileItStillFlies() {
+        Host h = new Host();
+        KeyTyper t = new KeyTyper(h);
+        t.start("1", N, false, KeyRules.plan(2, N, false));
+        t.stop();
+        h.f = new Field();
+        h.all();
+        assertEquals("", h.f.t.toString());
+        assertEquals(KeyTyper.STOPPED, h.end);
+        // his own key while it still flies: the whole value first
+        h = new Host();
+        t = new KeyTyper(h);
+        t.start("1", N, false, KeyRules.plan(2, N, false));
+        t.rush();
+        h.all();
+        assertEquals(N, h.f.t.toString());
+    }
+
+    @Test public void theChoiceInTheSettings() {
+        assertEquals(1, KeyRules.effect(null));
+        assertEquals(1, KeyRules.effect(""));
+        assertEquals(1, KeyRules.effect("0"));
+        assertEquals(1, KeyRules.effect("13"));
+        assertEquals(1, KeyRules.effect("x"));
+        for (int i = 1; i <= 12; i++) assertEquals(i, KeyRules.effect("" + i));
     }
 }

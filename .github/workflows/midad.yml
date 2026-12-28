@@ -216,14 +216,14 @@ jobs:
 
   # 3.1.18 «المحفوظات»: رقم وكلمة مرور مخترعين في شريط مِداد، في صفحات دخول مخترعة (من lab في فرع idara)
   keys:
-    name: "المحفوظات · ${{ matrix.api }}"
+    name: "المحفوظات ${{ matrix.part }} · ${{ matrix.api }}"
     needs: build
     if: (github.ref == 'refs/heads/midad' || contains(github.event.head_commit.message, '[test]') || contains(github.event.head_commit.message, '[keys]')) && !contains(github.event.head_commit.message, '[only-')
     runs-on: ubuntu-latest
     timeout-minutes: 50
     strategy:
       fail-fast: false
-      matrix: { api: ["34", "36", "37.2"] }
+      matrix: { api: ["34", "36", "37.2"], part: ["base", "fx"] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -245,14 +245,14 @@ jobs:
       - name: Saved numbers and passwords
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          python3 -u .github/keys_test.py "Midad-${{ needs.build.outputs.v }}.apk" labout 2>&1 | tee keys.log; grep -q "ALL TESTS PASSED" keys.log
+          python3 -u .github/keys_test.py "Midad-${{ needs.build.outputs.v }}.apk" labout ${{ matrix.part }} 2>&1 | tee keys.log; grep -q "ALL TESTS PASSED" keys.log
       - if: always()
         name: What it saw
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           mkdir -p dev; cp keys.log dev/ || true
           d=$(mktemp -d); cp -r dev/. "$d"; cd "$d"; git init -q -b out; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-          git add -A; git commit -qm "keys ${{ matrix.api }}"; git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" out:midad-out-keys${{ matrix.api }}
+          git add -A; git commit -qm "keys ${{ matrix.api }} ${{ matrix.part }}"; git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" out:midad-out-keys${{ matrix.api }}${{ matrix.part == 'fx' && '-fx' || '' }}
 
   # البطارية: الكيبورد مفعّل ومختار، في الخلفية والشاشة مطفية 3 دقايق؛ يفشل النشر لو يصرف أكثر من النسخة اللي قبله
   battery:

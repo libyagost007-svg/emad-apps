@@ -34,7 +34,7 @@ public final class MainActivity extends Activity {
     private FrameLayout root;
     private LinearLayout column;
     private FrameLayout body;
-    private LiveDock dock;
+    LiveDock dock;
     private View home;
     private Page page;
 
@@ -562,7 +562,7 @@ public final class MainActivity extends Activity {
         LinearLayout list = Ui.vbox(this);
         Ui.card(list);
         list.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 4));
-        String[] subs = {"كل سمات مِداد", "الأزرق، الخط، أزرار النسخ واللصق", "انقل، كبّر، لوّن، وأضف أزرارًا وصفوفًا", "الاقتراحات، الليبي، التصحيح، صف الأرقام",
+        String[] subs = {"12 تأثيرًا عند كتابة رقم أو كلمة مرور محفوظة", "كل سمات مِداد", "الأزرق، الخط، أزرار النسخ واللصق", "انقل، كبّر، لوّن، وأضف أزرارًا وصفوفًا", "الاقتراحات، الليبي، التصحيح، صف الأرقام",
                 "حروف تكتبها فتظهر جملة", "مدة البقاء، العدد، صور الشاشة", "شكل الرموز التعبيرية", "السرعات والتأثيرات",
                 "تبديل اللغة والعدسة", "زر يترجم المنسوخ", "صوت واهتزاز الأزرار", "نسخك المحفوظة من الإعدادات"};
         list.addView(Ui.navRow(this, "المحفوظات", "أرقامك وكلمات مرورك في الشريط، في تطبيقات تختارها", v -> {

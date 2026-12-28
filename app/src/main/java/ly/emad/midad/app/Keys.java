@@ -29,6 +29,8 @@ public final class Keys {
     static {
         s(Prefs.DESIGN, "");
         b(Prefs.NUMBER_ROW, true);
+        s(Prefs.KEEP_FX, "1");
+        b(Prefs.KEEP_FX_ALWAYS, false);
         b(Prefs.SYMBOL_HINTS, true);
         s(Prefs.LANG_SWITCH, "both");
         s(Prefs.LENS_SPEED, "calm");

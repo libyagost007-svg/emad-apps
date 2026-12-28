@@ -205,7 +205,23 @@ public final class Popups extends View {
         if (pShown) more |= drawPreview(c, now);
         if (uShown) more |= drawPopup(c, now);
         if (lShown) more |= drawLens(c, now);
+        if (keepRun != null) {
+            keepFx.draw(c, keepRun, now, look, keepBar);
+            if (keepRun.over(now)) keepRun = null; else more = true;
+        }
         if (more) postInvalidateOnAnimation();
+    }
+
+    // ---- 3.1.19 the effects of «تأثيرات الكتابة»
+    private KeepFx keepFx;
+    private KeepFx.Run keepRun;
+    private SugBar keepBar;
+
+    void keepFx(KeepFx.Run r, SugBar bar) {
+        if (r != null && keepFx == null) keepFx = new KeepFx();
+        keepRun = r;
+        keepBar = bar;
+        invalidate();
     }
 
     private void shadowedBox(Canvas c, RectF r, float rad, int color) {

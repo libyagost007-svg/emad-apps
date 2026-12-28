@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """3.1.18 «المحفوظات» على المحاكي: يحفظ رقمين وكلمة مرور مخترعة، يختار «مصرف المثال»، ويجرّب الشريط والكتابة بالتأثير.
-   keys_test.py Midad.apk <lab dir>      النجاح = سطر «ALL TESTS PASSED». كل الأرقام والأسماء مخترعة."""
+   keys_test.py Midad.apk <lab dir> [base|fx]      النجاح = سطر «ALL TESTS PASSED». كل الأرقام والأسماء مخترعة."""
 import os
 import re
 import subprocess
@@ -12,6 +12,7 @@ import kb  # noqa: E402
 import ui  # noqa: E402
 
 APK, LAB = sys.argv[1], sys.argv[2]
+PART = sys.argv[3] if len(sys.argv) > 3 else "base"      # base | fx (3.1.19: the twelve effects)
 OUT = "dev"
 os.makedirs(OUT + "/shots", exist_ok=True)
 N1, N2, P = "0910000001", "0920000002", "Ab7kiwi9Zq"
@@ -96,11 +97,17 @@ def field(i, pkg=BANK):
     return True
 
 
-def pick(name):
+def spot(name):
     c = wait(lambda: next((x for x in chips() if x[0] == name), None), 6)
     if c:
         time.sleep(0.6)             # a person's tap: the keyboard has finished sliding in, and the chip is read again
         c = next((x for x in chips() if x[0] == name), c)
+    return c
+
+
+def pick(name):
+    c = spot(name)
+    if c:
         ui.tap_xy(c[1], c[2])
     return bool(c)
 
@@ -174,6 +181,243 @@ def setup():
     time.sleep(2)
 
 
+# ------------------------------------------------------------------ 3.1.19 the twelve effects
+FX = ["اللمعة", "الطيران", "الموجة", "خط النور", "الدفعات", "الشرارة", "توهّج الحواف", "قطرة الماء", "العدّاد", "الدائرة", "مطر الأرقام", "الصاروخ"]
+
+
+def fxstate(dock=False):
+    v = (kb.state(dock).get("keep_fx") or "0 0 0 off").split()
+    return int(v[0]), int(v[1]), int(v[2]), v[3]
+
+
+def fxpage():
+    sh("am force-stop ly.emad.midad") if False else None
+    sh("am start -W -n ly.emad.midad/.app.MainActivity --es page fx")
+    n = ui.wait("desc:تأثير 1: اللمعة", 12)
+    time.sleep(0.8)
+    return n
+
+
+def save():
+    ui.tap("desc:حفظ الإعدادات")
+    time.sleep(0.7)
+    x = ui.dump()
+    n = next((m for m in ui.nodes(x) if m.visible and ("احفظ على" in m.text or "احفظ على" in m.desc)), None)
+    if n:
+        ui.tap_xy(*n.center)
+        time.sleep(0.7)
+
+
+class Raw:
+    """A screenshot as the phone keeps it (no picture tools needed on the runner)."""
+    def __init__(self, b):
+        import struct
+        self.w, self.h = struct.unpack("<II", b[:8]) if len(b) > 16 else (0, 0)
+        self.off = len(b) - self.w * self.h * 4
+        self.b = b
+
+    def rgb(self, x, y):
+        i = self.off + (y * self.w + x) * 4
+        return self.b[i:i + 3]
+
+
+def moving(name, what, n=8):
+    """The screen before the tap, then n pictures while the effect plays; how much of it changed above, in and under the bar."""
+    c = spot(what)
+    if not c:
+        return 0
+    sh("rm -f /data/local/tmp/f*.raw; screencap /data/local/tmp/f0.raw")
+    sh("input tap %d %d & for i in %s; do screencap /data/local/tmp/f$i.raw; done; wait" % (c[1], c[2], " ".join(str(i) for i in range(1, n + 1))))
+    fr = [Raw(ui.run(["exec-out", "cat /data/local/tmp/f%d.raw" % i], timeout=40, binary=True) or b"") for i in range(n + 1)]
+    a, most, which = fr[0], 0, 0
+    for i, b in enumerate(fr[1:], 1):
+        if b.w != a.w or not a.w:
+            continue
+        d = sum(1 for y in range(int(a.h * 0.5), a.h - 80, 9) for x in range(4, a.w, 11) if sum(abs(p - q) for p, q in zip(a.rgb(x, y), b.rgb(x, y))) > 40)
+        if d > most:
+            most, which = d, i
+    # the fullest picture, kept to be looked at
+    if which:
+        raw = fr[which]
+        import struct
+        import zlib
+        rows = b"".join(b"\0" + b"".join(raw.b[raw.off + (y * raw.w + x) * 4:raw.off + (y * raw.w + x) * 4 + 3] for x in range(0, raw.w, 2)) for y in range(0, raw.h, 2))
+        def ch(t, d):
+            return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+        open("%s/shots/%s.png" % (OUT, name), "wb").write(b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", struct.pack(">IIBBBBB", len(range(0, raw.w, 2)), len(range(0, raw.h, 2)), 8, 2, 0, 0, 0))
+                                                             + ch(b"IDAT", zlib.compress(rows, 6)) + ch(b"IEND", b""))
+    return most
+
+
+def effects():
+    # the home row, the page: all twelve on one screen, the first one chosen
+    sh("am start -W -n ly.emad.midad/.app.MainActivity")
+    a = ui.wait("text:تأثيرات الكتابة", 8)
+    b = ui.wait("text:المحفوظات", 4)
+    check("«تأثيرات الكتابة» تحت «المحفوظات» مباشرة", bool(a and b) and 0 < a.center[1] - b.center[1] < ui.dp(120), (a and a.center, b and b.center))
+    shot("e0-home")
+    fxpage()
+    x = ui.dump()
+    n = [ui.find("desc:تأثير %d: %s" % (i + 1, t), x) for i, t in enumerate(FX)]
+    dock = ui.find("desc:حقل التجربة", x)
+    check("الاثنا عشر كلها في شاشة واحدة", all(m and m.visible for m in n) and dock and max(m.y2 for m in n if m) < dock.y1, [m and m.rect for m in n])
+    note = next((m for m in ui.nodes(x) if "لإعادة العرض" in m.text), None)
+    check("والتوضيح تحتها بلا تمرير", bool(note) and dock and note.y2 <= dock.y1 + 2, (note and note.rect, dock and dock.rect))
+    check("اللمعة هي المختارة أولًا", bool(n[0] and n[0].selected) and not any(m.selected for m in n[1:] if m))
+    check("مفتاح «إظهار التأثير دائمًا» مخفي والحركة شغالة", not ui.find("text:إظهار التأثير دائمًا", x))
+    shot("e0-page")
+    record("fx-page", 40, lambda: [(ui.tap("desc:تأثير %d: %s" % (i + 1, FX[i])), time.sleep(0.6)) for i in range(12)])
+    for i, t in enumerate(FX, 1):
+        fxpage()
+        ui.tap("desc:تأثير %d: %s" % (i, t))
+        st = wait(lambda: (lambda v: v if v[0] == i and v[3] == "off" and v[1] > 0 else None)(fxstate(True)), 6)
+        check("%d %s: يُعرض في الصفحة" % (i, t), bool(st) and st[1] >= 12, fxstate(True))
+        d = ui.find("desc:حقل التجربة")
+        check("%d ويكتب رقم التجربة" % i, bool(d) and "0910000001" in d.raw, d and d.raw)
+        if i > 1:
+            save()
+        bank("std")
+        field(0)
+        px = moving("e%02d-phone" % i, N1)
+        check("%d %s: الرقم كامل" % (i, t), wait(lambda: got(1) == N1, 5), trail(1))
+        st = wait(lambda: (lambda v: v if v[3] == "off" and v[0] == i else None)(fxstate()), 5)
+        check("%d يظهر فوق لوحة المفاتيح" % i, bool(st) and st[1] >= 12 and px > (25 if i in (1, 2, 5, 6) else 120), (fxstate(), px))
+        print("NOTE fx", i, "frames", st, "changed", px, "steps", len(trail(1)), flush=True)
+        if i == 2:
+            check("2 تعرف مكان الخانة هنا", bool(st) and st[2] == 1, st)
+        field(1)
+        moving("e%02d-pass" % i, "Hesabi")
+        check("%d %s: كلمة المرور كاملة" % (i, t), wait(lambda: got(2) == P, 5), trail(2))
+        tr = trail(2)
+        check("%d لا حرف وحده في الخانة" % i, all(len(q) - len(r) != 1 for q, r in zip(tr, [""] + tr)), tr)
+    # the choice stays after مِداد is stopped
+    sh("am force-stop ly.emad.midad")
+    sh("ime set ly.emad.midad/.MidadIME")
+    fxpage()
+    n = ui.find("desc:تأثير 12: الصاروخ")
+    check("اختياره يبقى بعد إعادة التشغيل", bool(n and n.selected))
+
+    def choose(i):
+        fxpage()
+        ui.tap("desc:تأثير %d: %s" % (i, FX[i - 1]))
+        time.sleep(0.5)
+        save()
+
+    # leaving the field while the first digit still flies, and a second tap on the pill
+    for i in (2, 10):
+        choose(i)
+        bank("std")
+        field(0)
+        e, c = edits(), wait(lambda: chips("phone"), 6)
+        if c and len(e) > 1:
+            q = e[1].center
+            ui.run(["shell", "input tap %d %d & sleep 0.15; input tap %d %d; wait" % (c[0][1], c[0][2], q[0], q[1])])
+            time.sleep(2.5)
+            check("%d ترك الخانة في المنتصف: لا شيء في الأخرى" % i, got(2) == "" and fxstate()[3] == "off", (trail(1), trail(2), fxstate()))
+        field(0)
+        c = wait(lambda: chips("phone"), 6)
+        if c:
+            ui.run(["shell", "input tap %d %d; input tap %d %d; input tap %d %d" % ((c[0][1], c[0][2]) * 3)])
+            time.sleep(3)
+            check("%d ضغطات متتالية: الرقم مرة واحدة" % i, got(1) == N1, trail(1))
+    # a field that says nothing about itself keeps the pill until the effect is over
+    choose(1)
+    bank("no")
+    field(0)
+    pick(N1)
+    wait(lambda: got(1) == N1, 5)
+    check("خانة بلا وصف: التأثير يكتمل", wait(lambda: fxstate()[1] >= 12 and fxstate()[3] == "off", 5) and got(1) == N1, fxstate())
+    # power saving stops animations by itself: his effect still plays
+    sh("dumpsys battery unplug")
+    sh("cmd power set-mode 1")
+    time.sleep(1.5)
+    bank("std")
+    field(0)
+    pick(N1)
+    check("مع توفير الطاقة: التأثير يظهر", wait(lambda: fxstate()[1] >= 8 and fxstate()[3] == "off", 6) and got(1) == N1 and len(trail(1)) >= 6, (fxstate(), trail(1)))
+    sh("cmd power set-mode 0")
+    sh("dumpsys battery reset")
+    # animations taken off: at once, and the page says so with a way out
+    sh("settings put global animator_duration_scale 0")
+    bank("std")
+    field(0)
+    pick(N1)
+    wait(lambda: got(1) == N1, 5)
+    check("الحركة موقوفة: دفعة واحدة", trail(1) == [N1], trail(1))
+    fxpage()
+    check("والصفحة تقول ذلك", bool(ui.find("text:إظهار التأثير دائمًا")))
+    x = ui.dump()
+    n = ui.find("desc:تأثير 12: الصاروخ", x)
+    dock = ui.find("desc:حقل التجربة", x)
+    check("والاثنا عشر تبقى ظاهرة معه", bool(n and dock) and n.y2 <= dock.y1 + 2, (n and n.rect, dock and dock.rect))
+    shot("e20-off")
+    ui.tap("text:إظهار التأثير دائمًا")
+    time.sleep(0.4)
+    save()
+    bank("std")
+    field(0)
+    pick(N1)
+    check("وبعد تشغيله يظهر التأثير", wait(lambda: fxstate()[1] >= 12 and fxstate()[3] == "off", 6) and got(1) == N1 and len(trail(1)) >= 6, (fxstate(), trail(1)))
+    sh("settings put global animator_duration_scale 1")
+    # the dark look, and the pages of a real bank's kind (Flutter, Compose)
+    sh("cmd uimode night yes")
+    time.sleep(1)
+    for i in (3, 7, 9):
+        choose(i)
+        if i == 3:
+            shot("e21-page-dark")
+        bank("std")
+        field(0)
+        px = moving("e21-dark-%02d" % i, N1)
+        check("%d في الوضع الداكن" % i, wait(lambda: got(1) == N1, 5) and px > 120, (px, trail(1)))
+    sh("cmd uimode night no")
+    page()
+    time.sleep(1.5)
+    pin()
+    ui.wait("desc:إضافة تطبيق", 10)
+    for name in ("testflutter", "Compose"):
+        ui.tap("desc:إضافة تطبيق")
+        time.sleep(2)
+        if ui.tap("~" + name, scrolls=8):
+            ui.wait("desc:إزالة التطبيق", 8)
+            ui.tap("desc:Hesabi", scrolls=2)
+            time.sleep(0.6)
+        sh("input keyevent 4")
+        time.sleep(1)
+    sh("input keyevent 3")
+    for i in (1, 2, 7):
+        choose(i)
+        app(FL, "--es route /off", ".MainActivity")
+        time.sleep(2)
+        field(0, FL)
+        px = moving("e30-flutter-%02d" % i, N1)
+        ok = wait(lambda: got(1) == N1, 5)
+        st = wait(lambda: (lambda v: v if v[3] == "off" and v[0] == i else None)(fxstate()), 5)
+        check("Flutter %d: كامل والتأثير يظهر" % i, ok and bool(st) and st[1] >= 12 and px > 25, (st, px, trail(1)))
+        field(1, FL)
+        pick("Hesabi")
+        check("Flutter %d: كلمة المرور كاملة" % i, wait(lambda: got(2) == P, 5), trail(2))
+        app(CP, "", "ly.emad.testcompose.Login")
+        time.sleep(1)
+        field(0, CP)
+        pick(N1)
+        time.sleep(2.2)
+        e = edits()
+        check("Compose %d: كامل" % i, bool(e) and N1 in e[0].raw and (i != 2 or fxstate()[2] == 1), ([n.raw for n in e], fxstate()))
+    ui.run(["root"])
+    time.sleep(2.5)
+    leaks("كلمة المرور ليست في السجل ولا في الملفات", P)
+
+
+def finish():
+    crash = [l for l in sh("logcat -d -b crash").splitlines() if "ly.emad.midad" in l]
+    check("لا انهيار", not crash, crash[:5])
+    print("%d passed, %d failed" % (len(good), len(bad)))
+    print("ALL TESTS PASSED" if not bad else "TESTS FAILED: " + " | ".join(bad))
+    return 1 if bad else 0
+
+
+
 def main():
     setup()
     # 0. his picture of 27 Dec: the dots under the last ي of the welcome line were cut. The line's own ink must end inside its box
@@ -242,6 +486,9 @@ def main():
     sh("input keyevent 3")
     time.sleep(1)
 
+    if PART == "fx":
+        effects()
+        return finish()
     # 2. numbers in the bar, typed with the effect
     bank("std")
     field(0)
@@ -433,11 +680,6 @@ def main():
     bank("std")
     field(0)
     check("تطبيق يقلّده بتوقيع آخر: لا شيء", not chips(), kb.state().raw)
-    crash = [l for l in sh("logcat -d -b crash").splitlines() if "ly.emad.midad" in l]
-    check("لا انهيار", not crash, crash[:5])
-    print("%d passed, %d failed" % (len(good), len(bad)))
-    print("ALL TESTS PASSED" if not bad else "TESTS FAILED: " + " | ".join(bad))
-    return 1 if bad else 0
-
+    return finish()
 
 sys.exit(main())

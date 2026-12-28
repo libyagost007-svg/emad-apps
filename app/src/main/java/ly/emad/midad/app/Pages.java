@@ -23,6 +23,7 @@ final class Pages {
 
     /** Page ids (deep link `--es page <id>`) and titles in the order of the home list. */
     static final String[][] ALL = {
+            {"fx", "تأثيرات الكتابة"},
             {"themes", "السمات"}, {"style", "اللون والخط والشريط"}, {"editor", "الترتيب وتعديل الأزرار"}, {"typing", "الكتابة والاقتراحات"},
             {"phrases", "الاختصارات"}, {"clipboard", "الحافظة"}, {"emoji", "الرموز التعبيرية"}, {"motion", "الحركة والسرعة"},
             {"languages", "اللغات وزر المسافة"}, {"translate", "الترجمة العائمة"}, {"feedback", "الصوت والاهتزاز"},
@@ -35,6 +36,7 @@ final class Pages {
 
     static Page make(MainActivity a, String id) {
         switch (id) {
+            case "fx": return new FxPage(a);
             case "themes": return new ThemesPage(a);
             case "style": return new StylePage(a);
             case "editor": return new KeyEditor(a);

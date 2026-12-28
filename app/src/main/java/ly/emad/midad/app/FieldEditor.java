@@ -51,6 +51,16 @@ final class FieldEditor implements Editor {
         return Math.max(a, b);
     }
 
+    @Override public float[] caret() {
+        android.text.Layout l = f.getLayout();
+        if (l == null) return null;
+        int[] at = new int[2];
+        f.getLocationOnScreen(at);
+        int o = end(), n = l.getLineForOffset(o);
+        return new float[]{at[0] + f.getCompoundPaddingLeft() + l.getPrimaryHorizontal(o) - f.getScrollX(),
+                at[1] + f.getExtendedPaddingTop() + (l.getLineTop(n) + l.getLineBottom(n)) / 2f - f.getScrollY()};
+    }
+
     @Override public CharSequence before(int n) {
         int s = start();
         return ed().subSequence(Math.max(0, s - Math.max(0, n)), s).toString();

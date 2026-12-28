@@ -47,6 +47,8 @@ public final class Prefs {
 
     // ---------------------------------------------------------------- keys (all of them; nothing else is stored)
     public static final String DESIGN = "design";                 // JSON of the keyboard design (kb.Design), "" = built-in default
+    public static final String KEEP_FX = "keep_fx";               // "1" (default) .. "12": the effect while a saved number or password is typed
+    public static final String KEEP_FX_ALWAYS = "keep_fx_always"; // bool, default false: shown even with the phone's animations taken off
     public static final String NUMBER_ROW = "number_row";         // bool, default true
     public static final String SYMBOL_HINTS = "symbol_hints";     // bool, default true: corner symbols on Arabic letters
     public static final String LANG_SWITCH = "lang_switch";       // "both" (default) | "swipe" | "key"

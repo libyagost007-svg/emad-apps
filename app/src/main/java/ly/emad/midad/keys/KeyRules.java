@@ -104,12 +104,43 @@ public final class KeyRules {
         return o;
     }
 
-    static final int STEP_MS = 42, STEP_SECRET_MS = 75, MAX_MS = 900;
-
-    public static int stepMs(int steps, boolean secret) {
-        int ms = secret ? STEP_SECRET_MS : STEP_MS;
-        return steps <= 1 ? 0 : Math.max(12, Math.min(ms, MAX_MS / steps));
+    /** 3.1.19: how a value goes in with each of the twelve effects («تأثيرات الكتابة»): its steps, the time between them and
+     *  how long the first one waits (the flight). */
+    public static final class Plan {
+        public final List<String> steps;
+        public final int ms, lead;
+        Plan(List<String> steps, int ms, int lead) { this.steps = steps; this.ms = ms; this.lead = lead; }
     }
+
+    public static final int EFFECTS = 12, GROUP_MS = 230, FLIGHT_MS = 380, MAX_MS = 1000;
+    /** Time for one character, by the effect's number (5 goes in three groups, 6 all at once). */
+    private static final int[] CHAR_MS = {0, 66, 64, 64, 62, 0, 0, 72, 64, 80, 74, 68, 62};
+
+    /** The effect's number from the setting; anything else is the first one. */
+    public static int effect(String s) {
+        try { int n = Integer.parseInt(s.trim()); return n >= 1 && n <= EFFECTS ? n : 1; } catch (Throwable t) { return 1; }
+    }
+
+    public static Plan plan(int fx, String v, boolean secret) {
+        List<String> one = steps(v, secret);
+        if (fx == 6) return new Plan(java.util.Collections.singletonList(v), 0, 0);
+        if (fx == 5) {
+            // three groups; a password's groups are never one character long
+            int groups = Math.min(3, one.size());
+            List<String> g = new ArrayList<>();
+            for (int i = 0, from = 0; i < groups; i++) {
+                int to = one.size() * (i + 1) / groups;
+                g.add(String.join("", one.subList(from, to)));
+                from = to;
+            }
+            return new Plan(g, GROUP_MS, 0);
+        }
+        int ms = one.size() < 2 ? 0 : Math.min(CHAR_MS[fx] * (secret ? 2 : 1), MAX_MS / one.size());
+        return new Plan(one, ms, fx == 2 ? FLIGHT_MS : 0);
+    }
+
+    /** Animations taken off on the phone: all at once. */
+    public static Plan atOnce(String v) { return new Plan(java.util.Collections.singletonList(v), 0, 0); }
 
     public static final int OK = 0, AGAIN = 1, SHORT = 2, UNKNOWN = 3;
 

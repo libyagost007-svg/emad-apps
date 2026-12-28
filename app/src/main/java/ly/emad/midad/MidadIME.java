@@ -206,6 +206,12 @@ public class MidadIME extends InputMethodService {
         kb.selectionChanged(os, oe, ns, ne);
     }
 
+    /** 3.1.19: comes only while a saved value flies to the field (Editor.watchCaret). */
+    @Override public void onUpdateCursorAnchorInfo(android.view.inputmethod.CursorAnchorInfo a) {
+        super.onUpdateCursorAnchorInfo(a);
+        if (kb != null) kb.caretMoved(a);
+    }
+
     @Override public boolean onEvaluateFullscreenMode() { return false; }
 
     /** Android asks this before it shows the keys; the answer and the configuration behind it go in the test lines. */

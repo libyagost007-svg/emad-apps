@@ -40,6 +40,13 @@ public final class ImeEditor implements Editor {
         selE = ei == null ? -1 : ei.initialSelEnd;
     }
 
+    @Override public void watchCaret(boolean on) {
+        try {
+            InputConnection ic = ic();
+            if (ic != null) ic.requestCursorUpdates(on ? InputConnection.CURSOR_UPDATE_IMMEDIATE | InputConnection.CURSOR_UPDATE_MONITOR : 0);
+        } catch (Throwable ignored) { }
+    }
+
     @Override public boolean tookSome() { return selS > 0; }
 
     private static CharSequence nz(CharSequence s) { return s == null ? "" : s; }

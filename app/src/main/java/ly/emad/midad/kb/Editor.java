@@ -21,6 +21,10 @@ public interface Editor {
     default void clearAround(int b, int a) { if (select(0, b + a)) commit(""); }
     /** 3.1.18: false when the field reports its cursor still at the start (or never reported one): what was typed didn't land. */
     default boolean tookSome() { return true; }
+    /** 3.1.19 «الطيران»: asks the field's app to tell where its cursor is (onUpdateCursorAnchorInfo), only while a value flies. */
+    default void watchCaret(boolean on) { }
+    /** Where the cursor is on the screen {x, y}, when it can be read at once (the settings' test field); else null. */
+    default float[] caret() { return null; }
     /** Enter: the field's action (search/send/next) or a new line. */
     void enter();
     /** Moves the cursor by chars (negative = left in memory order). */

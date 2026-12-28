@@ -29,7 +29,7 @@ PREFS_XML = "/data/data/%s/shared_prefs/midad3.xml" % PKG
 START = time.time()
 BUDGET = float(os.environ.get("MIDAD_BUDGET", 42 * 60))
 
-PAGES = ["themes", "style", "editor", "typing", "phrases", "clipboard", "emoji", "motion", "languages", "translate", "feedback", "profiles"]
+PAGES = ["fx", "themes", "style", "editor", "typing", "phrases", "clipboard", "emoji", "motion", "languages", "translate", "feedback", "profiles"]
 # the app's own labels (app/MainActivity.java, LiveDock.java, KeyEditor.java, Pages.java …): every lookup below matches them exactly
 DOCK = "desc:لوحة التجربة"            # LiveDock: the live test keyboard view
 DOCK_FIELD = "desc:حقل التجربة"         # LiveDock: its test field (hint DOCK_HINT)
