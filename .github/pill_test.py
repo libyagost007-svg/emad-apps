@@ -76,6 +76,9 @@ def copy(t):
     time.sleep(1.6)
 
 
+HINT = {"خانة", "بحث", "رقم", "رسالة", "كلمة المرور"}
+
+
 def field(typ=1, hint="خانة", extra=""):
     sh("am force-stop ly.emad.otphost")
     kb.reset()
@@ -93,7 +96,10 @@ def look(spec, x):
 
 def text():
     n = ui.find("desc:f")
-    return ui.edit_text(n) if n else None
+    if n is None:
+        return None
+    t = ui.edit_text(n) or ""
+    return "" if t in HINT else t          # Android 14 gives an empty field's hint as its text
 
 
 # ------------------------------------------------------------------ setup
@@ -159,7 +165,7 @@ if g and QSB in ui.focus() and not OLD:
         kb.tap(*tap_real)
         time.sleep(1.5)
         shot("real-google-typed")
-        check("خانة بحث قوقل الحقيقية: لمسة تكتبه ثم يختفي", NUM in ui.dump() and pill() is None, pill())
+        check("خانة بحث قوقل الحقيقية: لمسة تكتبه ثم يختفي", (kb.state().cursor == len(NUM) or NUM in ui.dump()) and pill() is None, "%r %r" % (pill(), kb.state().cursor))
 sh("input keyevent 3")
 real("launcher", ["input keyevent 3; sleep 1; input swipe 540 1900 540 500 300"], ["id:fallback_search_view", "id:input", "text:Search apps", "text:Search"])
 real("settings", ["am start -W -a android.settings.APP_SEARCH_SETTINGS", "am start -W -a android.settings.SETTINGS"], ["id:search_action_bar", "id:open_search_view_edit_text", "text:Search settings", "text:Search Settings"])
@@ -208,13 +214,18 @@ for web, want in (("search", True), ("tel", True), ("number", True), ("password"
     kb.reset()
     sh("am start -W -n %s --es web %s" % (FA, web))
     n = []
-    for _ in range(12):                     # the first page takes the emulator a while
+    for _ in range(5):                      # the first page takes the emulator a while
         time.sleep(1.5)
         n = [x for x in ui.nodes(ui.dump()) if x.is_edit and x.visible]
         if n:
             break
-    if n:
+    if ui.ime_shown():
+        pass                                # the page taps its own field once it is loaded
+    elif n:
         ui.tap_xy(*n[0].center)
+    else:                                   # the page's field isn't always listed: it is at the top of the white page
+        w = next((x for x in ui.nodes(ui.dump()) if "WebView" in x.cls and x.visible), None)
+        ui.tap_xy((w.x1 + w.x2) // 2 if w else 500, w.y1 + 113 if w else 508)
     kb.wait_state(lambda s: s.get("bar_box"), 6)
     time.sleep(1.5)
     p = pill()

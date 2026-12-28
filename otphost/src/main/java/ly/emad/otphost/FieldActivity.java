@@ -35,6 +35,17 @@ public class FieldActivity extends Activity {
         if (web != null) {
             android.webkit.WebView w = new android.webkit.WebView(this);
             w.getSettings().setJavaScriptEnabled(true);
+            w.setWebViewClient(new android.webkit.WebViewClient() {
+                @Override public void onPageFinished(android.webkit.WebView v, String u) {
+                    v.postDelayed(() -> {
+                        v.requestFocus();
+                        long t = android.os.SystemClock.uptimeMillis();
+                        float x = v.getWidth() / 3f, y = 44 * getResources().getDisplayMetrics().density;
+                        v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, x, y, 0));
+                        v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 60, android.view.MotionEvent.ACTION_UP, x, y, 0));
+                    }, 900);
+                }
+            });
             w.loadData("<html><body style='margin:24px'><input id=f type='" + web + "' style='width:90%;font-size:28px'></body></html>", "text/html", "utf-8");
             col.addView(w, new LinearLayout.LayoutParams(-1, 500));
             setContentView(col);
