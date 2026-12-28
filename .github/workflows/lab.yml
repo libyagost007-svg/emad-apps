@@ -1,0 +1,39 @@
+name: Midad pill lab
+on:
+  push: { branches: [midad-pill] }
+permissions: { contents: write }
+jobs:
+  repro:
+    name: "3.1.19 · ${{ matrix.api }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { api: ["34", "36", "37.2"] } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17, cache: gradle }
+      - name: The build on his phone, and the test screen
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          git checkout -q daa7eff6dd15aa31d5ca0e25e71700c52d5b9343 -- app
+          keytool -genkeypair -keystore app/app.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 100 -dname "CN=lab"
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease || (sleep 60 && ./gradlew --no-daemon assembleRelease)
+          cp app/build/outputs/apk/release/app-release.apk phone.apk
+          ./gradlew --no-daemon :otphost:assembleDebug || (sleep 60 && ./gradlew --no-daemon :otphost:assembleDebug)
+          cp otphost/build/outputs/apk/debug/otphost-debug.apk OtpHost.apk
+      - name: Emulator
+        run: |
+          git fetch -q --depth 1 origin idara; git checkout -q FETCH_HEAD -- lab/emu.sh
+          bash lab/emu.sh ${{ matrix.api }}
+      - name: The pill in every kind of field
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          PILL_OLD=1 PILL_REAL=1 python3 -u .github/pill_test.py phone.apk OtpHost.apk 2>&1 | tee pill.log
+      - if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir -p dev; cp pill.log dev/ || true
+          d=$(mktemp -d); cp -r dev/. "$d"; cd "$d"; git init -q -b out; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -A; git commit -qm "pill ${{ matrix.api }}"; git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" out:midad-out-pillold${{ matrix.api }}
