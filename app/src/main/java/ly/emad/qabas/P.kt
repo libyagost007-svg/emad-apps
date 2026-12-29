@@ -21,4 +21,7 @@ object P {
     /** Whether this phone has let a page come back by itself after half a screen: only seen by doing. */
     fun back(c: Context) = sp(c).getBoolean("back", false)
     fun back(c: Context, v: Boolean) { if (back(c) != v) sp(c).edit().putBoolean("back", v).apply() }
+    /** Which way he takes to the double of WhatsApp: its own first page, or the phone's list. */
+    fun door(c: Context) = sp(c).getBoolean("door", false)
+    fun door(c: Context, v: Boolean) = sp(c).edit().putBoolean("door", v).apply()
 }

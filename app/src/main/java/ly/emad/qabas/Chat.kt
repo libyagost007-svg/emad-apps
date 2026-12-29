@@ -38,12 +38,8 @@ object Chat {
 
     /** An ordinary copy: straight to the chat, and to that copy alone. */
     fun straight(k: Copy, d: String): Intent = plain(d).setPackage(k.pkg)
-    /** The phone's own small list for one app and its double. Only where the phone itself says that it would offer both: otherwise it would open the first one without a word. */
-    fun choice(c: Context, k: Copy, d: String): Intent? { if (deaf) return null; val i = web(d).setPackage(k.pkg); val l = runCatching { c.packageManager.queryIntentActivities(i, 0) }.getOrDefault(emptyList()); return if (l.size >= 2) Intent.createChooser(i, "اختر النسخة") else null }
-    /** For the tests: a phone that doesn't speak of the double in its lists. */
-    @JvmField @Volatile var deaf = false
-    /** The phone's own list, for a double that it doesn't speak of. */
-    fun any(d: String): Intent = Intent.createChooser(web(d), "اختر النسخة")
+    /** The phone's own list for one app and its double: only the phone may hand something to the double. It doesn't tell any app whether it will offer both, so its list must stand there even with one name in it, or the first copy would open without a word. */
+    fun list(k: Copy, d: String): Intent = Intent.createChooser(web(d).setPackage(k.pkg), "اختر النسخة").putExtra("android.intent.extra.AUTO_LAUNCH_SINGLE_CHOICE", false)
     /** The double itself, on its first page: the phone lets no app hand it a number there. */
     fun door(c: Context, k: Copy) = c.getSystemService(LauncherApps::class.java).startMainActivity(k.door, k.user, null, null)
 }

@@ -194,14 +194,16 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     private fun chat(n: () -> String): View? = if (copies.isEmpty() || Chat.digits(n()) == null) null else Skin.pill(c, "واتساب", R.drawable.s_chat) { talk(n()) }
     /** One copy opens at once; of several he picks one, near his thumb, with the number standing over them. */
     private fun talk(n: String) { val d = Chat.digits(n) ?: return; val l = copies; if (l.size == 1 && !l[0].twin) { chatIn(l[0], d); return }
-        open("فتح المحادثة في واتساب") { val doubt = offers.getOrNull(active)?.let { fixed == null && it.text == n && !it.sure } == true; note().apply { visibility = VISIBLE; textDirection = TEXT_DIRECTION_LTR; textAlignment = TEXT_ALIGNMENT_VIEW_END; setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 17f); typeface = Skin.strong; setTextColor(Skin.INK); text = Chat.show(d); contentDescription = "الرقم +$d" }
+        open("فتح المحادثة في واتساب") { val doubt = offers.getOrNull(active)?.let { fixed == null && it.text == n && !it.sure } == true; note().apply { visibility = VISIBLE; textDirection = TEXT_DIRECTION_LTR; textAlignment = TEXT_ALIGNMENT_VIEW_START; setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 17f); typeface = Skin.strong; setTextColor(Skin.INK); text = Chat.show(d); contentDescription = "الرقم +$d" }
             if (doubt) note().apply { visibility = VISIBLE; setTextColor(Skin.RED); text = "في الرقم خانات غير مؤكدة، فقارنه بالصورة أولًا." } else if (Chat.wired(d)) note().apply { visibility = VISIBLE; text = "هذا رقم أرضي، وقد لا يكون عليه واتساب." }
             copies(l) { chatIn(it, d) }
-            if (l.any { it.twin && Chat.choice(c, it, d) == null }) line("اختيار من نافذة الهاتف") { if (host.go(Chat.any(d))) last = "chat:any:$d" else flash("تعذّر فتح نافذة الهاتف") } } }
-    /** The double can't be handed a number by another app. Where the phone offers its own list for the two, that list opens the chat itself; elsewhere the double opens with the number copied, ready to be pasted into its search. */
-    private fun chatIn(k: Chat.Copy, d: String) { if (!k.twin) { if (host.go(Chat.straight(k, d))) last = "chat:${k.pkg}:$d" else flash("تعذّر فتح المحادثة"); return }
-        val i = Chat.choice(c, k, d); if (i != null) { if (host.go(i)) last = "chat:list:$d" else flash("تعذّر فتح المحادثة"); return }
-        if (!Out.words(c, "+$d")) { flash("تعذّر النسخ"); return }; val app = c.applicationContext; if (host.run { Chat.door(c, k) }) { last = "chat:door:$d"; Go.word(app, "نُسخ الرقم. اضغط «محادثة جديدة» ثم الصقه في البحث.") } else flash("تعذّر فتح النسخة المكررة") }
+            // the way he took to the double last time is the one behind its line now, and the other one stands under it
+            l.firstOrNull { it.twin }?.let { k -> if (P.door(c)) line("اختيار من نافذة الهاتف") { P.door(c, false); list(k, d) } else line("فتح النسخة المكررة والرقم منسوخ") { P.door(c, true); door(k, d) } } } }
+    private fun chatIn(k: Chat.Copy, d: String) { if (k.twin) { if (P.door(c)) door(k, d) else list(k, d) } else if (host.go(Chat.straight(k, d))) last = "chat:${k.pkg}:$d" else flash("تعذّر فتح المحادثة") }
+    /** No app can hand the double a number. The phone's own list can, where the phone offers both in it. */
+    private fun list(k: Chat.Copy, d: String) { if (host.go(Chat.list(k, d))) last = "chat:list:$d" else flash("تعذّر فتح نافذة الهاتف") }
+    /** Where it doesn't, the double opens on its first page with the number copied, ready to be pasted into its search. */
+    private fun door(k: Chat.Copy, d: String) { if (!Out.words(c, "+$d")) { flash("تعذّر النسخ"); return }; val app = c.applicationContext; if (host.run { Chat.door(c, k) }) { last = "chat:door:$d"; Go.word(app, "نُسخ الرقم. اضغط «محادثة جديدة» ثم الصقه في البحث.") } else flash("تعذّر فتح النسخة المكررة") }
     /** The calendar's own page for a new event. Nothing is kept before he presses save there. */
     private fun plan(f: Kind.Found) = Skin.pill(c, "إضافة إلى التقويم", R.drawable.s_cal) { val d = f.date!!; if (host.go(Out.event(d.day!!, d.time, join()))) last = "event:${d.day}" + (d.time?.let { " $it" } ?: "") else flash("لا يوجد تطبيق تقويم") }
     /** What is known of the thing he chose, before he does anything with it: the whole day, a bank number that proves itself, or what is missing. */
