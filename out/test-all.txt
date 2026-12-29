@@ -1,6 +1,51 @@
 === part 0 ===
-(missing)
+
+ly.emad.nasikh.FlowTest:.
+ly.emad.nasikh.ScenarioTest:.................
+
+Time: 787.423
+
+OK (18 tests)
+
+
 === part 1 ===
-(missing)
+
+ly.emad.nasikh.ScenarioTest:..................
+
+Time: 450.603
+
+OK (18 tests)
+
+
 === part 2 ===
-(missing)
+
+ly.emad.nasikh.ScenarioTest:................
+Error in s53_eachPictureOwnPage(ly.emad.nasikh.ScenarioTest):
+java.lang.AssertionError: A4 expected:<[595, 842]> but was:<[595, 841]>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at ly.emad.nasikh.ScenarioTest.s53_eachPictureOwnPage$lambda$384(ScenarioTest.kt:853)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$-r9-EjAw9qEAGX1MsidAwQWDHvY(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda9.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
+	at ly.emad.nasikh.ScenarioTest.s53_eachPictureOwnPage(ScenarioTest.kt:847)
+.
+
+Time: 665.227
+There was 1 failure:
+1) s53_eachPictureOwnPage(ly.emad.nasikh.ScenarioTest)
+java.lang.AssertionError: A4 expected:<[595, 842]> but was:<[595, 841]>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at ly.emad.nasikh.ScenarioTest.s53_eachPictureOwnPage$lambda$384(ScenarioTest.kt:853)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$-r9-EjAw9qEAGX1MsidAwQWDHvY(Unknown Source:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda9.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
+	at ly.emad.nasikh.ScenarioTest.s53_eachPictureOwnPage(ScenarioTest.kt:847)
+
+FAILURES!!!
+Tests run: 18,  Failures: 1
+
+
