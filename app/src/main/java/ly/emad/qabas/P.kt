@@ -24,4 +24,7 @@ object P {
     /** Which way he takes to the double of WhatsApp: its own first page, or the phone's list. */
     fun door(c: Context) = sp(c).getBoolean("door", false)
     fun door(c: Context, v: Boolean) = sp(c).edit().putBoolean("door", v).apply()
+    /** How often a short word of help was shown. */
+    fun hints(c: Context, k: String) = sp(c).getInt("hint-$k", 0)
+    fun hint(c: Context, k: String) = sp(c).edit().putInt("hint-$k", hints(c, k) + 1).apply()
 }

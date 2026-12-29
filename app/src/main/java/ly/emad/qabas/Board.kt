@@ -23,7 +23,6 @@ import ly.emad.qabas.Look.lp
 class Board(private val c: Context, pic: Bitmap, private val host: Host, private val whole: Boolean = true, val told: Told? = null) : FrameLayout(c), Ice.Touch {
     /** Where the board lives: over any app (the phone's assistant) or in a page of its own. */
     interface Host { fun close(); fun go(i: Intent): Boolean; /** Opens something that no intent of ours can name. */ fun run(f: () -> Unit): Boolean; /** A sheet lies over the board: going back closes that first. */ fun held(y: Boolean) {} }
-    private class Ref(val row: Int, val w: Match.Word)
     private class Offer(val label: String, val icon: Int, val text: String, val k: Kind.K?, val bad: Set<Int>, val code: Qr.Say? = null, val hand: Boolean = false, val of: Kind.Found? = null) { val sure get() = bad.isEmpty() && !hand }
 
     val scene = Scene(c, pic, told); val ice = Ice(c, pic, this, whole)
@@ -32,22 +31,22 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     private val sign = if (told == null) null else Look.row(c).apply { layoutDirection = LAYOUT_DIRECTION_RTL; background = Look.round(0xFAFFFFFF.toInt(), c.dp(20f)); elevation = c.dp(4f); setPadding(c.dp(14), c.dp(9), c.dp(16), c.dp(9)); contentDescription = told!!.name; addView(Skin.icon(c, R.drawable.i_lock), lp(c.dp(17), c.dp(17))); addView(Skin.text(c, told!!.name, 13f).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, lp(Look.WRAP, Look.WRAP).apply { marginStart = c.dp(8) }) }
     private fun top(y: Boolean) { cross.visibility = if (y) VISIBLE else GONE; if (!y) sign?.visibility = GONE }
     private val edge = c.dp(13.5f); private val halo = c.dp(Skin.HALO).toInt(); private var inTop = 0; private var inLow = 0; private var textual = false; private var none = false
-    private var goal: Aim.Goal? = null; private var frame: Box? = null; private var flat: List<Ref> = emptyList(); private var from = 0; private var till = -1
+    private var goal: Aim.Goal? = null; private var frame: Box? = null; private var sel: List<Page.W> = emptyList()
     private var offers: List<Offer> = emptyList(); private var active = 0; private var busy = false; private var pending: Aim.Goal? = null; private var gone = false; private var turn = 0
     private var fixed: String? = null; private var moved = false; private var many: List<Offer> = emptyList(); private var words = ""; private val copied = HashSet<String>()
     /** For the tests: what is chosen now, and what would be copied. */
-    val chosen get() = if (till < from) "" else join(); val target get() = offers.getOrNull(active)?.let { fixed ?: it.text } ?: ""; val sure get() = offers.getOrNull(active)?.sure ?: false; val hand get() = offers.getOrNull(active)?.hand ?: false; val flaw get() = offers.getOrNull(active)?.of?.flaw ?: ""; val marked: Set<Int> get() = offers.getOrNull(active)?.bad ?: emptySet(); val own get() = till >= from && flat.subList(from, till + 1).all { it.w.own }; val ready get() = scene.rows != null && !busy; val said get() = offers.map { it.label }; var last = ""; private set; var trace = ""; private set
+    val chosen get() = if (sel.isEmpty()) "" else join(); val target get() = offers.getOrNull(active)?.let { fixed ?: it.text } ?: ""; val sure get() = offers.getOrNull(active)?.sure ?: false; val hand get() = offers.getOrNull(active)?.hand ?: false; val flaw get() = offers.getOrNull(active)?.of?.flaw ?: ""; val marked: Set<Int> get() = offers.getOrNull(active)?.bad ?: emptySet(); val own get() = sel.isNotEmpty() && sel.all { it.w.own }; val ready get() = scene.rows != null && !busy; val said get() = offers.map { it.label }; var last = ""; private set; var trace = ""; private set
 
     init {
         Look.init(c); layoutDirection = LAYOUT_DIRECTION_RTL; clipChildren = false; addView(ice, LayoutParams(Look.FULL, Look.FULL))
         pills.layoutDirection = LAYOUT_DIRECTION_RTL; pills.clipChildren = false; pills.visibility = GONE; val side = (edge - halo).toInt(); addView(pills, LayoutParams(Look.WRAP, Look.WRAP, Gravity.TOP or Gravity.LEFT).apply { leftMargin = side; rightMargin = side })
         addView(cross, LayoutParams(c.dp(48), c.dp(48), Gravity.TOP or Gravity.LEFT).apply { leftMargin = c.dp(22) })
-        bubble.background = Look.round(0xFAFFFFFF.toInt(), c.dp(24f)); bubble.elevation = c.dp(6f); bubble.gravity = Gravity.CENTER; bubble.setPadding(c.dp(20), c.dp(11), c.dp(20), c.dp(11)); bubble.visibility = GONE; addView(bubble, LayoutParams(Look.WRAP, Look.WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = c.dp(72) })
+        bubble.background = Look.round(0xFAFFFFFF.toInt(), c.dp(24f)); bubble.elevation = c.dp(6f); bubble.gravity = Gravity.CENTER; bubble.maxWidth = c.resources.displayMetrics.widthPixels - c.dp(44); bubble.setLineSpacing(0f, 1.12f); bubble.setPadding(c.dp(20), c.dp(11), c.dp(20), c.dp(11)); bubble.visibility = GONE; addView(bubble, LayoutParams(Look.WRAP, Look.WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = c.dp(72) })
         sign?.let { v -> addView(v, LayoutParams(Look.WRAP, Look.WRAP, Gravity.TOP or Gravity.RIGHT).apply { rightMargin = edge.toInt(); leftMargin = c.dp(76) }); v.postDelayed({ v.animate().alpha(0f).setDuration(400).withEndAction { v.visibility = GONE }.start() }, 5000) }
         setOnApplyWindowInsetsListener { _, i -> val s = i.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout()); if (i.getInsets(android.view.WindowInsets.Type.tappableElement()).bottom == 0) edges(); val k = i.getInsets(android.view.WindowInsets.Type.ime()).bottom
             sys = s.bottom; inTop = s.top; inLow = maxOf(s.bottom + footRoom(), k); foot?.let { (it.layoutParams as LayoutParams).bottomMargin = s.bottom + c.dp(8); it.requestLayout() }; panel?.lift(maxOf(s.bottom, k)); (cross.layoutParams as LayoutParams).topMargin = s.top - c.dp(4); sign?.let { (it.layoutParams as LayoutParams).topMargin = s.top + c.dp(2); it.requestLayout() }; (bubble.layoutParams as LayoutParams).bottomMargin = maxOf(s.bottom + footRoom(), k) + c.dp(64); cross.requestLayout(); bubble.requestLayout(); if (!whole) { val tall = if (height > 0) height else (c as? android.app.Activity)?.windowManager?.currentWindowMetrics?.bounds?.height() ?: 9999; val low = tall < c.dp(560); ice.room(inTop + c.dp(if (low) 40 else 104), s.bottom + c.dp(if (low) 14 else 72) + (if (foot != null) c.dp(18) else 0)) }; post { place(false) }; i }
         idle(); scene.fail = { busy = false; if (!gone) { frame = frame ?: pendingBox(); mark(); pending = null; empty("تعذّرت قراءة النص") } }
-        scene.find { if (foot != null && scene.rows!!.isEmpty()) bare(); pending?.let { pending = null; take(it) }; hunt(); seek() }
+        scene.find { if (foot != null && scene.rows!!.isEmpty()) bare(); pending?.let { pending = null; take(it) }; hunt(); seek(); if (frame == null && !waiting && drag == 0 && scene.rows!!.isNotEmpty() && told == null && scene.codes.isEmpty() && P.hints(c, "press") < 3) { P.hint(c, "press"); flash("لتحديد جزء من النص: اضغط مطوّلًا على كلمة ثم اسحب", 3000) } }
     }
     private var sys = 0; private var foot: View? = null; private fun footRoom() = if (foot == null) 0 else c.dp(72)
     /** Tools of the page itself, for a picture from the gallery: they stay at the foot of the screen, under everything of the board. */
@@ -70,7 +69,7 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     private fun hits(g: Aim.Goal): List<Qr.Code> { val b = g.box; return scene.codes.filter { val z = it.box; if (g.how == Aim.How.AREA) z.cx in b.l..b.r && z.cy in b.t..b.b || minOf(z.r, b.r) - maxOf(z.l, b.l) > z.w * .6f && minOf(z.b, b.b) - maxOf(z.t, b.t) > z.h * .6f else b.cx in z.l..z.r && b.cy in z.t..z.b } }
     private var found: List<Qr.Code> = emptyList()
     private fun named(l: List<Qr.Code>) = l.mapIndexed { i, x -> val s = Qr.say(x.text); Offer(if (l.size > 1) "رمز QR ${i + 1}" else "رمز QR", if (s.k == null) R.drawable.i_tile else sign(s.k), s.copy, s.k, emptySet(), s) }
-    fun say(n: List<Node>) { if (n.isNotEmpty()) scene.say(n) { if (!gone) ice.links(scene.phones()); if (!busy && !moved && fixed == null && scene.rows != null) goal?.let { take(it, quiet = true) } } }
+    fun say(n: List<Node>) { if (n.isNotEmpty()) scene.say(n) { if (!gone) ice.links(scene.phones()); if (!gone && moved && fixed == null) { if (drag != 0) late = true else if (sel.isNotEmpty()) { val was = join(); renew(); if (join() != was) goal?.let { tell(it, false, true) } } }; if (!busy && !moved && fixed == null && scene.rows != null) goal?.let { take(it, quiet = true) } } }
     fun end() { gone = true; ice.stop(); scene.end(); Scene.pool.execute { } }
 
     // ---- choosing
@@ -87,7 +86,7 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     @Suppress("ClickableViewAccessibility") override fun onTouchEvent(e: android.view.MotionEvent): Boolean { if (eat) { if (e.actionMasked != 2 || field != null || shut || kotlin.math.hypot(e.x - sx, e.y - sy) < c.dp(9f)) return true; eat = false; val q = android.view.MotionEvent.obtain(e.downTime, e.eventTime, 0, sx, sy, 0); ice.onTouchEvent(q); q.recycle() }; return ice.onTouchEvent(e) }
     private var shut = false
     private val waiting get() = busy || pending != null
-    override fun began() { turn++; moved = false; goal = null; pending = null; fixed = null; many = emptyList(); copied.clear(); frame = null; from = 0; till = -1; offers = emptyList(); textual = false; ice.text(false); ice.select(null, emptyList(), emptyList(), null, true, 0f); hideKeys(); clear() }
+    override fun began() { turn++; moved = false; goal = null; pending = null; fixed = null; many = emptyList(); copied.clear(); frame = null; sel = emptyList(); offers = emptyList(); textual = false; drag = 0; busy = false; late = false; ice.text(false); ice.select(null, emptyList()); hideKeys(); clear() }
     /** Takes everything he could press off the screen. */
     private fun clear() { bar?.let { removeView(it) }; bar = null; card?.let { removeView(it) }; card = null; unmenu(); pills.removeAllViews(); pills.visibility = GONE }
     private fun unmenu() { menu?.let { removeView(it) }; menu = null }
@@ -99,45 +98,76 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
         val g = again?.invoke() ?: g0; again = null; goal = g; val me = ++turn; val dp = c.dp(1f) * (scene.shown.width / width.toFloat().coerceAtLeast(1f)).coerceAtLeast(.5f); val rows = scene.rows!!
         // a code among what he meant: its patches are no writing, and alone it is the answer
         found = hits(g); val lines0 = if (scene.codes.isEmpty()) g.rows else g.rows.filter { k -> scene.codes.none { z -> rows[k].cx in z.box.l..z.box.r && rows[k].cy in z.box.t..z.box.b } }
-        if (found.isNotEmpty() && (g.how != Aim.How.AREA || lines0.isEmpty())) { trace = "${g.how} code"; busy = false; flat = emptyList(); from = 0; till = -1; many = emptyList(); words = ""; textual = false; ice.text(false); val d = c.dp(4f); frame = clip(if (keep) g.box else found.map { it.box }.reduce { a, b -> a.join(b) }.grow(d)); mark(); if (!quiet) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); offers = named(found); active = 0; fixed = null; bubble.removeCallbacks(hush); hush.run(); draw(!quiet); return }
+        if (found.isNotEmpty() && (g.how != Aim.How.AREA || lines0.isEmpty())) { trace = "${g.how} code"; busy = false; sel = emptyList(); many = emptyList(); words = ""; textual = false; ice.text(false); val d = c.dp(4f); frame = clip(if (keep) g.box else found.map { it.box }.reduce { a, b -> a.join(b) }.grow(d)); mark(); if (!quiet) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); offers = named(found); active = 0; fixed = null; bubble.removeCallbacks(hush); hush.run(); draw(!quiet); return }
         if (g.how == Aim.How.AREA && found.isEmpty() && !quiet && g.box.w > 40 * dp && g.box.h > 40 * dp && maxOf(g.box.w, g.box.h) < 3 * minOf(g.box.w, g.box.h)) scene.look(clip(g.box)) { if (!gone) { ice.codes(scene.codes.map { it.box }); if (goal === g && !busy && !moved && fixed == null && hits(g).isNotEmpty()) take(g, quiet = true, keep = keep) } }
-        if (lines0.isEmpty()) { trace = "${g.how} nothing at ${g.box.l.toInt()},${g.box.t.toInt()},${g.box.r.toInt()},${g.box.b.toInt()}"; flat = emptyList(); from = 0; till = -1; frame = if (g.how == Aim.How.TOUCH) null else clip(g.box); if (frame == null || told != null) { frame = null; ice.select(null, emptyList(), emptyList(), null, true, 0f); val z = told?.gaps?.firstOrNull { z -> if (g.how == Aim.How.AREA) z.cx in g.box.l..g.box.r && z.cy in g.box.t..g.box.b else g.box.cx in z.l..z.r && g.box.cy in z.t..z.b }; if (z == null) idle("لا يوجد نص هنا") else kept(z); return }; mark(); empty("لم يُعثر على نص هنا"); return }
+        if (lines0.isEmpty()) { trace = "${g.how} nothing at ${g.box.l.toInt()},${g.box.t.toInt()},${g.box.r.toInt()},${g.box.b.toInt()}"; sel = emptyList(); frame = if (g.how == Aim.How.TOUCH) null else clip(g.box); if (frame == null || told != null) { frame = null; ice.select(null, emptyList()); val z = told?.gaps?.firstOrNull { z -> if (g.how == Aim.How.AREA) z.cx in g.box.l..g.box.r && z.cy in g.box.t..g.box.b else g.box.cx in z.l..z.r && g.box.cy in z.t..z.b }; if (z == null) idle("لا يوجد نص هنا") else kept(z); return }; mark(); empty("لم يُعثر على نص هنا"); return }
         busy = true; trace = "${g.how} rows=${g.rows} box=${g.box.l.toInt()},${g.box.t.toInt()},${g.box.r.toInt()},${g.box.b.toInt()} quiet=$quiet"; if (!quiet) reading()
         scene.read(order(lines0, rows)) { lines -> busy = false; if (me != turn || gone) return@read
-            val all = ArrayList<Ref>(); val yes = ArrayList<Int>()
-            for ((k, ws) in lines) { val at = all.size; for (w in ws) all += Ref(k, w); val b = ws.map { Box(it.x0, rows[k].t, it.x1, rows[k].b) }; for (i in Aim.words(g, b, { n -> ws[n].text.count { it.isDigit() } >= 2 }, dp)) yes += at + i }
+            val yes = ArrayList<Page.W>(); val p = page()
+            for ((k, ws) in lines) { val l = p.put(k, ws); val b = ws.map { Box(it.x0, rows[k].t, it.x1, rows[k].b) }; val i = Aim.words(g, b, { n -> ws[n].text.count { it.isDigit() } >= 2 }, dp, k); yes += l.filter { it.at in i } }
             // a touch on a number written in groups means all of it
-            if (g.how == Aim.How.TOUCH && yes.size == 1) all.getOrNull(yes[0])?.let { x -> scene.phone(x.row, yes[0])?.let { yes.clear(); yes += it.from; yes += it.to } }
-            flat = all; if (yes.isEmpty()) { from = 0; till = -1; frame = clip(g.box); mark(); empty("لم يُعثر على نص هنا"); return@read }
-            from = yes.min(); till = yes.max(); val pad = 7 * dp; val u = union().grow(pad, pad * .6f); frame = clip(if (keep) g.box else if (g.how == Aim.How.AREA) u.join(g.box) else u); mark(); if (!quiet) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); tell(g, !quiet)
+            if (g.how == Aim.How.TOUCH && yes.size == 1) yes += whole(yes[0])
+            sel = p.read(yes); if (sel.isEmpty()) { frame = clip(g.box); mark(); empty("لم يُعثر على نص هنا"); return@read }
+            val pad = 7 * dp; val u = union().grow(pad, pad * .6f); frame = clip(if (keep) g.box else if (g.how == Aim.How.AREA) u.join(g.box) else u); mark(); if (!quiet) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); tell(g, !quiet)
             if (!quiet && !keep && g.how != Aim.How.AREA && many.size < 2 && P.quick(c) && sure && offers.isNotEmpty()) copy() }
     }
     private fun clip(b: Box) = Box(b.l.coerceAtLeast(0f), b.t.coerceAtLeast(0f), b.r.coerceAtMost(scene.shown.width.toFloat()), b.b.coerceAtMost(scene.shown.height.toFloat()))
-    /** Top to bottom, and on one height from the right. */
-    private fun order(k: List<Int>, r: List<Box>): List<Int> { val left = k.sortedBy { r[it].cy }.toMutableList(); val o = ArrayList<Int>(); while (left.isNotEmpty()) { val a = r[left[0]]; val row = left.filter { kotlin.math.abs(r[it].cy - a.cy) < a.h * .5f }; left.removeAll(row); o += row.sortedByDescending { r[it].cx } }; return o }
-    private fun union(): Box { val r = scene.rows!!; return flat.subList(from, till + 1).map { Box(it.w.x0, r[it.row].t, it.w.x1, r[it.row].b) }.reduce { a, b -> a.join(b) } }
-    override fun handle(start: Boolean, x: Float, y: Float, last: Boolean) {
-        val r = scene.rows ?: return; if (flat.isEmpty()) return
-        moved = true; val k = flat.indices.minByOrNull { val z = r[flat[it].row]; val w = flat[it].w; maxOf(0f, maxOf(z.t - y, y - z.b)) * 3 + kotlin.math.abs(z.cy - y) * .2f + maxOf(0f, maxOf(w.x0 - x, x - w.x1)) }!!
-        val a = if (start) minOf(k, till) else from; val b = if (start) till else maxOf(k, from); if (a != from || b != till) { from = a; till = b; fixed = null; performHapticFeedback(HapticFeedbackConstants.TEXT_HANDLE_MOVE); val d = c.dp(6f); val u = union().grow(d, d * .6f); frame = clip(if (goal?.how == Aim.How.AREA) goal!!.box.join(u) else u); mark() }; if (last) tell(goal!!, false)
-    }
-    private fun mark() {
-        if (till < from) { ice.select(frame, emptyList(), emptyList(), null, true, 0f); return }
-        val r = scene.rows!!; val s = flat.subList(from, till + 1); val marks = s.groupBy { it.row }.map { (k, l) -> RectF(l.minOf { it.w.x0 }, r[k].t, l.maxOf { it.w.x1 }, r[k].b) }; val bad = s.filter { it.w.bad.isNotEmpty() }.map { RectF(it.w.x0, r[it.row].t, it.w.x1, r[it.row].b) }
-        val a = s.first(); val b = s.last(); val rtl = s.any { x -> x.w.text.any(Order::rtl) }; val ra = r[a.row]; val rb = r[b.row]
-        ice.select(frame, marks, bad, PointF(if (rtl) a.w.x1 else a.w.x0, ra.t) to PointF(if (rtl) b.w.x0 else b.w.x1, rb.t), rtl, rb.h)
+    private fun order(k: List<Int>, r: List<Box>) = Page.order(k, r)
+    private fun union(): Box { val r = scene.rows!!; return sel.map { Box(it.l, r[it.row].t, it.r, r[it.row].b) }.reduce { a, b -> a.join(b) } }
+
+    // ---- the writing in hand: from one word to another, and word by word
+    private var leaf: Page? = null
+    /** The lines of this screen; those that were read already are at hand. */
+    private fun page(): Page = leaf ?: Page(scene.rows!!) { k -> val z = scene.rows!![k]; scene.codes.any { q -> z.cx in q.box.l..q.box.r && z.cy in q.box.t..q.box.b } }.also { leaf = it }
+    private fun line(k: Int): Boolean { if (drag == 0 || !page().has(k)) scene.now(k)?.let { page().put(k, it) }; return page().has(k) }
+    /** A number written in groups, or the word alone. */
+    private fun whole(w: Page.W): List<Page.W> { val s = scene.phone(w.row, w.at) ?: return listOf(w); return page().line(w.row).filter { it.at in s.from..s.to } }
+    private fun unit() = c.dp(1f) * (scene.shown.width / width.toFloat().coerceAtLeast(1f)).coerceAtLeast(.5f)
+    /** 1: from the word he pressed on; 2: one more stretch beside what he has; 3, 4: the handle at the beginning, at the end; 5: one word in or out. */
+    private var drag = 0; private var base: List<Page.W> = emptyList(); private var pin: List<Page.W> = emptyList(); private var on = 0; private var fx = 0f; private var fy = 0f; private var rest = false; private val asked = HashSet<Int>(); private var late = false
+    override fun text(x: Float, y: Float): Boolean = scene.rows != null && page().under(x, y, 16 * unit(), 5 * unit()) != null
+    /** A long press on a word takes the writing in hand there: 1 = yes, 0 = nothing is written there, -1 = the lines are not found yet. */
+    override fun hold(x: Float, y: Float): Int { if (scene.rows == null) return -1; val k = page().under(x, y, 16 * unit(), 10 * unit()) ?: return 0; if (hits(Aim.Goal(Aim.How.TOUCH, listOf(k), Box(x, y, x, y))).isNotEmpty()) return 0; begin(1, k, x, y); return 1 }
+    override fun tap(x: Float, y: Float) { if (scene.rows == null) return; val k = page().under(x, y, 16 * unit(), 10 * unit()) ?: return; begin(5, k, x, y); rest = true; follow() }
+    private fun begin(m: Int, k: Int, x: Float, y: Float) { if (m != 1) base = sel else { base = emptyList(); clear(); top(false) }; turn++; drag = m; on = k; fx = x; fy = y; pin = emptyList(); rest = false; asked.clear(); moved = true; fixed = null; goal = null; busy = false; found = emptyList(); px = x; if (line(k)) pinned() else ask(k); if (m == 1) follow() }
+    private var px = 0f; private fun pinned() { pin = page().word(on, px)?.let { whole(it) } ?: emptyList() }
+    override fun pull(x: Float, y: Float, x0: Float, y0: Float, last: Boolean) { if (drag == 0) { val k = page().under(x0, y0, 16 * unit(), 5 * unit()) ?: return; begin(2, k, x0, y0) }; fx = x; fy = y; rest = last; follow() }
+    override fun handle(start: Boolean, x: Float, y: Float, last: Boolean) { if (scene.rows == null || sel.isEmpty()) return; val m = if (start) 3 else 4; if (drag != m) { val g = sel; begin(m, (if (start) g.minBy { page().pos(it) } else g.maxBy { page().pos(it) }).row, x, y) }; fx = x; fy = y; rest = last; follow() }
+    /** A line that nobody has read yet: what he sees follows as soon as it is. */
+    private fun ask(k: Int) { if (!asked.add(k)) return; val me = turn; busy = true; scene.read(listOf(k)) { m -> if (gone || me != turn || drag == 0) return@read; m[k]?.let { page().put(k, it) }; if (!page().has(k)) page().put(k, emptyList()); if (pin.isEmpty() && k == on) pinned(); follow() } }
+    private fun follow() { val p = page(); if (pin.isEmpty() && drag != 3 && drag != 4) { if (p.has(on) && p.line(on).isEmpty()) { if (base.isEmpty()) stop() else if (rest) { sel = base; settle() } }; return }
+        val k = if (drag == 5) on else p.row(fx, fy, on) ?: return; if (!line(k)) { ask(k); return }
+        val was = sel; val q = (if (drag == 3 || drag == 4) p.edge(k, fx, drag == 3) else p.word(k, fx)) ?: return
+        val far = if (drag == 5) emptyList() else p.between(on, k).filter { !line(it) }; far.forEach { ask(it) }
+        sel = p.read(when (drag) { 5 -> if (base.containsAll(pin)) base - pin.toSet() else base + pin; 3, 4 -> p.pull(base, q, drag == 3); else -> { val a = pin.minBy { p.pos(it) }; val b = pin.maxBy { p.pos(it) }; (if (drag == 2) base else emptyList()) + if (p.pos(q) < p.pos(a)) p.range(q, b) else p.range(a, if (p.pos(q) > p.pos(b)) q else b) } })
+        if (sel.isEmpty()) { stop(); return }
+        if (sel != was || frame == null) { performHapticFeedback(HapticFeedbackConstants.TEXT_HANDLE_MOVE); val d = 6 * unit(); frame = clip(union().grow(d, d * .6f)); if (!textual) { textual = true; ice.text(true) }; mark() }
+        busy = !rest || far.isNotEmpty(); if (!busy) settle() }
+    private fun settle() { drag = 0; busy = false; if (late) renew(); goal = Aim.Goal(Aim.How.AREA, sel.map { it.row }.distinct(), frame!!); trace = "TEXT ${sel.size} words"; tell(goal!!, false, true); hint() }
+    /** Nothing is left in hand. */
+    private fun stop() { drag = 0; busy = false; sel = emptyList(); frame = null; textual = false; ice.text(false); ice.select(null, emptyList()); idle() }
+    /** The app's own words came while he was choosing: the same places, in its spelling. */
+    private fun renew() { late = false; if (sel.isEmpty()) return; val p = page(); val old = p.runs(sel); old.map { it[0].row }.distinct().forEach { line(it) }; val l = p.read(p.again(old)); if (l.isNotEmpty()) { sel = l; mark() } }
+    /** Said the first few times only. */
+    private fun hint() { val n = P.hints(c, "words"); if (n < 3 && told == null) { P.hint(c, "words"); flash("المس كلمة لإضافتها أو إزالتها، واسحب المقبضين لتغيير النطاق", 3400) } }
+    private fun mark() { val p = scene.rows ?: return; if (sel.isEmpty()) { ice.select(frame, emptyList()); return }
+        fun box(l: List<Page.W>) = RectF(l.minOf { it.l }, p[l[0].row].t, l.maxOf { it.r }, p[l[0].row].b)
+        val a = sel.minBy { page().pos(it) }; val b = sel.maxBy { page().pos(it) }; val ra = page().rtl(a.row); val rb = page().rtl(b.row)
+        ice.select(frame, page().runs(sel).map(::box), sel.filter { it.w.bad.isNotEmpty() }.map { box(listOf(it)) }, Ice.End(if (ra) a.r else a.l, p[a.row].t, p[a.row].h, ra), Ice.End(if (rb) b.l else b.r, p[b.row].t, p[b.row].h, !rb))
     }
 
     // ---- understanding
-    private fun join(): String { val s = flat.subList(from, till + 1); val o = StringBuilder(); var row = -1; for (x in s) { if (o.isNotEmpty()) o.append(if (x.row != row && !beside(row, x.row)) "\n" else " "); o.append(x.w.text); row = x.row }; return o.toString() }
+    private fun join(): String { val o = StringBuilder(); var row = -1; for (x in sel) { if (o.isNotEmpty()) o.append(if (x.row != row && !beside(row, x.row)) "\n" else " "); o.append(x.w.text); row = x.row }; return o.toString() }
+    /** The same text, letter for letter, with a break wherever a word was left out: two numbers that only stand beside each other because of that are two. */
+    private fun apart(t: String): String { val o = StringBuilder(t); var at = 0; for (i in 1 until sel.size) { at += sel[i - 1].w.text.length; if (sel[i].row == sel[i - 1].row && sel[i].at != sel[i - 1].at + 1) o.setCharAt(at, '\n'); at++ }; return o.toString() }
     private fun beside(a: Int, b: Int): Boolean { val r = scene.rows!!; return kotlin.math.abs(r[a].cy - r[b].cy) < r[a].h * .5f }
-    private fun tell(g: Aim.Goal, fresh: Boolean = true) {
-        val t = join(); val bad = HashSet<Int>(); val pen = HashSet<Int>(); var at = 0; for (x in flat.subList(from, till + 1)) { for (i in x.w.bad) bad += at + i; if (x.w.hand) pen += at until at + x.w.text.length; at += x.w.text.length + 1 }
+    private fun tell(g: Aim.Goal, fresh: Boolean = true, exact: Boolean = false) {
+        val t = join(); val bad = HashSet<Int>(); val pen = HashSet<Int>(); var at = 0; for (x in sel) { for (i in x.w.bad) bad += at + i; if (x.w.hand) pen += at until at + x.w.text.length; at += x.w.text.length + 1 }
         // a bank number carries its own proof: read from a picture, it must pass it
-        val mine = flat.subList(from, till + 1).all { it.w.own }; val f = Kind.all(t); val o = ArrayList<Offer>(); val nums = Kind.numbers(f).takeIf { l -> l.distinctBy { it.clean }.size > 1 } ?: emptyList()
+        val mine = own; val f = Kind.all(apart(t)); val o = ArrayList<Offer>(); val nums = Kind.numbers(f).takeIf { l -> l.distinctBy { it.clean }.size > 1 } ?: emptyList()
         for (x in f) { if (x !in nums && (x.k == Kind.K.NUMBER && f.count { it.k != Kind.K.DATE } > 1 || x.k == Kind.K.AMOUNT && f.any { it.k != Kind.K.AMOUNT && it.k != Kind.K.DATE })) continue; val q = if (x.k != Kind.K.IBAN || mine) bad.filter { it in x.at } else if (Kind.proven(x.clean)) emptyList() else x.at.toList(); val pos = if (q.isEmpty()) emptySet() else if (x.text.length == x.clean.length) q.map { it - x.at.first }.toSet() else places(x, q); if (o.none { it.text == x.clean }) o += Offer(name(x.k), sign(x.k), x.clean, x.k, pos, hand = x.at.any { it in pen }, of = x) }
         val only = f.size == 1 && t.trim().length - f[0].text.length <= 2; if (!only) o += Offer(if (o.isEmpty()) "النص المحدّد" else "النص كله", R.drawable.s_text, t, null, bad + pen.filter { t.getOrNull(it)?.isDigit() == true })
-        val seen = named(found); val main = o.indexOfFirst { it.k == Kind.K.PHONE }.takeIf { it >= 0 } ?: o.indexOfFirst { it.k != null && it.k != Kind.K.DATE }; many = o.filter { x -> nums.any { it.clean == x.text } }; words = if (many.isEmpty()) "" else Kind.words(t, nums.map { it.at }); offers = seen + o; active = seen.size + (if (only) 0 else if (many.isNotEmpty()) o.size - 1 else if (g.how != Aim.How.AREA && main >= 0) main else o.size - 1); fixed = null; draw(fresh)
+        val seen = named(found); val main = o.indexOfFirst { it.k == Kind.K.PHONE }.takeIf { it >= 0 } ?: o.indexOfFirst { it.k != null && it.k != Kind.K.DATE }; many = o.filter { x -> nums.any { it.clean == x.text } }; words = if (many.isEmpty()) "" else Kind.words(t, nums.map { it.at }); offers = seen + o; active = seen.size + (if (only) 0 else if (many.isNotEmpty()) o.size - 1 else if (!exact && g.how != Aim.How.AREA && main >= 0) main else o.size - 1); fixed = null; draw(fresh)
     }
     /** The digits in doubt, counted inside the cleaned number. */
     private fun places(x: Kind.Found, q: List<Int>): Set<Int> { val raw = Kind.west(x.text); val o = HashSet<Int>(); val lead = x.clean.count { it.isDigit() } - raw.count { it.isDigit() }; var n = 0; val pos = x.clean.indices.filter { x.clean[it].isDigit() }; for (i in raw.indices) { if (raw[i].isDigit()) { if (i + x.at.first in q) pos.getOrNull(n + lead)?.let { o += it }; n++ } }; return o.ifEmpty { x.clean.indices.toSet() } }
@@ -153,9 +183,9 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     /** Reading takes a moment; only when it takes longer than that is it worth a word. */
     private fun reading() { clear(); top(false); val me = turn; postDelayed({ if (!gone && waiting && me == turn) { flash("جارٍ القراءة…"); bubble.removeCallbacks(hush); wait(me) } }, 700) }
     private fun wait(me: Int) { postDelayed({ if (waiting && me == turn && !gone) wait(me) else if (bubble.text == "جارٍ القراءة…") hush.run() }, 60) }
-    private fun empty(t: String) { if (told != null) { frame = null; ice.select(null, emptyList(), emptyList(), null, true, 0f); idle(t); return }; offers = emptyList(); clear(); none = true; top(false); val a = line(); a.pill(dots()); pills.addView(a); pills.visibility = VISIBLE; tools(); flash(t); place(true) }
+    private fun empty(t: String) { if (told != null) { frame = null; ice.select(null, emptyList()); idle(t); return }; offers = emptyList(); clear(); none = true; top(false); val a = line(); a.pill(dots()); pills.addView(a); pills.visibility = VISIBLE; tools(); flash(t); place(true) }
     /** A picture that the app keeps to itself, a code perhaps: said plainly, with the way that the app itself may offer. */
-    private fun kept(z: Box) { offers = emptyList(); clear(); none = true; top(false); frame = clip(z.grow(c.dp(3f))); ice.select(frame, emptyList(), emptyList(), null, true, 0f); val k = Skin.card(c); k.setPadding(c.dp(16), c.dp(12), c.dp(16), c.dp(14)); k.contentDescription = "صورة لا يتيحها التطبيق"
+    private fun kept(z: Box) { offers = emptyList(); clear(); none = true; top(false); frame = clip(z.grow(c.dp(3f))); ice.select(frame, emptyList()); val k = Skin.card(c); k.setPadding(c.dp(16), c.dp(12), c.dp(16), c.dp(14)); k.contentDescription = "صورة لا يتيحها التطبيق"
         k.addView(Look.row(c).apply { layoutDirection = LAYOUT_DIRECTION_RTL; addView(Skin.icon(c, R.drawable.i_lock), lp(c.dp(17), c.dp(17))); addView(Skin.text(c, "صورة لا يتيحها التطبيق", 14.5f, Skin.strong).apply { textDirection = TEXT_DIRECTION_RTL; textAlignment = TEXT_ALIGNMENT_VIEW_START }, lp(0, Look.WRAP, 1f).apply { marginStart = c.dp(7) }) }, lp(Look.FULL, Look.WRAP))
         k.addView(Skin.text(c, "إن كانت رمز QR فلا يمكن قراءته من هنا. انسخ الرمز من التطبيق نفسه ثم اضغط الزر، أو شاركه منه إلى «قَبَس».", 13.5f, color = Skin.SOFT).apply { setLineSpacing(0f, 1.12f); textDirection = TEXT_DIRECTION_RTL; textAlignment = TEXT_ALIGNMENT_VIEW_START }, lp(Look.FULL, Look.WRAP, 0f, 0, c.dp(7))); put(k); card = k
         val a = line(); a.pill(Skin.pill(c, "قراءة المنسوخ", R.drawable.s_copy) { host.go(Intent(c, Ask::class.java).setAction(Ask.PASTE)) }); pills.addView(a); pills.visibility = VISIBLE; place(true) }
@@ -172,7 +202,7 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
         // several things in one block: each has its pill, and the one in use is filled
         val each = many.isNotEmpty() && o.k == null && o.code == null && fixed == null
         if (each) each() else if (offers.size > 1) { val l = line(); offers.forEachIndexed { i, x -> l.pill(Skin.pill(c, if (x.k == null || x.code != null || x.text.length > 18) x.label else "\u2066${x.text}\u2069", x.icon, "اختيار " + (if (x.k == null || x.code != null) x.label else x.text), i == active) { active = i; fixed = null; draw(false) }) }; slide(l, active, true) }
-        val a = line(); if (o.code == null) a.pill(Skin.pill(c, "", R.drawable.s_text, "تحديد النص", textual) { textual = !textual; ice.text(textual); draw(false) })
+        val a = line(); if (o.code == null) a.pill(Skin.pill(c, "", R.drawable.s_text, "تحديد النص", textual) { textual = !textual; ice.text(textual); if (textual) { /* with the words marked, all that is marked is meant */ if (fixed == null) offers.indexOfLast { it.k == null && it.code == null }.let { if (it >= 0) active = it }; hint() }; draw(false) })
         when (o.k) { Kind.K.PHONE -> { a.pill(Skin.pill(c, "اتصال", R.drawable.s_call) { val x = target; if (host.go(Out.call(c, x, o.sure))) last = "call:$x" else flash("لا يوجد تطبيق للاتصال") }); chat { target }?.let { a.pill(it) }; a.pill(keep { target }) }; Kind.K.DATE -> o.of?.let { f -> a.pill(plan(f)) }; Kind.K.LINK -> if (o.of?.flaw == null) a.pill(Skin.pill(c, "فتح الرابط", R.drawable.s_link) { if (host.go(Out.open(target))) last = "open:$target" else flash("لا يوجد تطبيق يفتح الرابط") }); Kind.K.EMAIL -> a.pill(Skin.pill(c, "كتابة رسالة", R.drawable.s_mail) { if (host.go(Out.mail(target))) last = "mail:$target" else flash("لا يوجد تطبيق بريد") }); else -> {} }
         if (each && words.isNotEmpty()) a.pill(Skin.pill(c, "نسخ الكلمات", R.drawable.s_copy) { copy(words) })
         // words with one number among them: what can be done with the number stands ready beside the text itself
@@ -187,7 +217,7 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
         tools(); place(fresh)
     }
     /** The phone's own page for a new contact, with the number in it, and the words beside it as a name when they can be one. He saves it there himself. */
-    private fun keep(n: () -> String) = Skin.pill(c, "حفظ جهة", R.drawable.s_person) { val x = n(); val f = if (till < from) emptyList() else Kind.all(join()); val w = if (f.isEmpty()) "" else Kind.words(join(), f.map { it.at }).trim(' ', ':', '.', '،', '-'); if (host.go(Out.person(x, w.takeIf { it.length in 2..40 && '\n' !in it && it.split(' ').size <= 4 && it.any(Char::isLetter) } ?: ""))) last = "keep:$x" else flash("لا يوجد تطبيق لجهات الاتصال") }
+    private fun keep(n: () -> String) = Skin.pill(c, "حفظ جهة", R.drawable.s_person) { val x = n(); val f = if (sel.isEmpty()) emptyList() else Kind.all(join()); val w = if (f.isEmpty()) "" else Kind.words(join(), f.map { it.at }).trim(' ', ':', '.', '،', '-'); if (host.go(Out.person(x, w.takeIf { it.length in 2..40 && '\n' !in it && it.split(' ').size <= 4 && it.any(Char::isLetter) } ?: ""))) last = "keep:$x" else flash("لا يوجد تطبيق لجهات الاتصال") }
     // ---- WhatsApp
     private val copies: List<Chat.Copy> by lazy { chats ?: Chat.copies(c) }
     /** Only where a WhatsApp is on the phone, and only for a whole number. */
@@ -221,7 +251,7 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     /** Closes what lies over the board. False when there was nothing. */
     fun shut(): Boolean { val p = panel ?: return false; talk++; panel = null; removeView(p); host.held(false); return true }
     /** The chosen lines as they stand on the screen, so that a sentence that ran on into the next line is one again. */
-    private fun lines(): List<Tongue.Line> { val r = scene.rows ?: return emptyList(); val o = ArrayList<Tongue.Line>(); var low = Float.NaN; var i = from; while (i <= till) { var j = i; while (j + 1 <= till && (flat[j + 1].row == flat[i].row || beside(flat[j].row, flat[j + 1].row))) j++; val s = flat.subList(i, j + 1); val t = s.minOf { r[it.row].t }; val b = s.maxOf { r[it.row].b }; o += Tongue.Line(s.joinToString(" ") { it.w.text }, s.maxOf { it.w.x1 } - s.minOf { it.w.x0 }, b - t, if (low.isNaN()) 0f else t - low); low = b; i = j + 1 }; return o }
+    private fun lines(): List<Tongue.Line> { val r = scene.rows ?: return emptyList(); val o = ArrayList<Tongue.Line>(); var low = Float.NaN; var i = 0; while (i < sel.size) { var j = i; while (j + 1 < sel.size && (sel[j + 1].row == sel[i].row || beside(sel[j].row, sel[j + 1].row))) j++; val s = sel.subList(i, j + 1); val t = s.minOf { r[it.row].t }; val b = s.maxOf { r[it.row].b }; o += Tongue.Line(s.joinToString(" ") { it.w.text }, s.maxOf { it.r } - s.minOf { it.l }, b - t, if (low.isNaN()) 0f else t - low); low = b; i = j + 1 }; return o }
     private fun translate(want: Tongue.To? = null) { val src = fixed ?: join(); if (src.isBlank()) return; val (why, best) = Tongue.aim(src); val to = want ?: best; val me = ++talk; spokenNow = ""; spokenAll = false; spokenLost = emptyList()
         if (why == Tongue.Why.OTHER && want == null) { open("الترجمة بين العربية والإنجليزية فقط") { body(14.5f).text = "النص مكتوب بلغة أخرى، فلا يترجمه «قَبَس» حتى لا يعطيك معنى خاطئًا. يمكنك نسخه وإرساله إلى تطبيق آخر."; buttons(Triple("نسخ النص", R.drawable.s_copy) { copy(src) }, Triple("إغلاق", 0) { shut() }) }; return }
         val l = if (fixed != null) src.split('\n') else Tongue.flow(lines()); val doubt = offers.getOrNull(active)?.bad?.isNotEmpty() == true && fixed == null
@@ -252,7 +282,7 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
         for (r in if (rows.size > 3) sets.chunked((sets.size + 2) / 3) else rows) { val l = line(); for (g in r) l.addView(g, LinearLayout.LayoutParams(Look.WRAP, Skin.pillHeight(c)).apply { if (l.childCount > 0) marginStart = -c.dp(4) }); slide(l, 0, true) } }
     private fun one(t: String) { if (Out.words(c, t)) { last = "copy:$t"; copied += t; performHapticFeedback(HapticFeedbackConstants.CONFIRM); draw(false); flash("تم نسخ الرقم") } else flash("تعذّر النسخ") }
     /** What was read without certainty stands on a card with the same place in the picture enlarged; nothing hides that it needs his eye. */
-    private fun doubt(o: Offer, bad: Set<Int>) { val t = fixed ?: o.text; val number = o.k != null && o.k != Kind.K.EMAIL && o.k != Kind.K.LINK; val r = scene.rows!!; val s = flat.subList(from, till + 1); val pen = o.hand && fixed == null; val w = s.filter { it.w.bad.isNotEmpty() || it.w.hand }; val k = Skin.card(c); k.setPadding(c.dp(16), c.dp(10), c.dp(8), c.dp(13))
+    private fun doubt(o: Offer, bad: Set<Int>) { val t = fixed ?: o.text; val number = o.k != null && o.k != Kind.K.EMAIL && o.k != Kind.K.LINK; val r = scene.rows!!; val s = sel; val pen = o.hand && fixed == null; val w = s.filter { it.w.bad.isNotEmpty() || it.w.hand }; val k = Skin.card(c); k.setPadding(c.dp(16), c.dp(10), c.dp(8), c.dp(13))
         k.addView(Look.row(c).apply { layoutDirection = LAYOUT_DIRECTION_RTL; addView(Skin.icon(c, if (bad.isEmpty() && !pen) R.drawable.i_check else R.drawable.s_warn, if (bad.isEmpty() && !pen) 0xFF1E9E77.toInt() else Skin.RED), lp(c.dp(17), c.dp(17))); addView(Skin.text(c, if (pen) "رقم بخطّ اليد، قارنه بالصورة" else if (bad.isEmpty()) "صحّحته بنفسك" else o.of?.flaw ?: "قارن الأرقام المعلّمة بالصورة", 13f, Skin.strong, if (bad.isEmpty() && !pen) Skin.INK else Skin.RED).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }, lp(0, Look.WRAP, 1f).apply { marginStart = c.dp(7) }); addView(Skin.pill(c, "تصحيح", R.drawable.s_edit) { correct(t) }, LinearLayout.LayoutParams(Look.WRAP, Skin.pillHeight(c))) }, lp(Look.FULL, Look.WRAP))
         if ((bad.isNotEmpty() || pen) && w.isNotEmpty()) { val b = w[0].let { Box(it.w.x0, r[it.row].t, it.w.x1, r[it.row].b) }.grow(c.dp(6f), c.dp(3f)); val z = if (w[0].w.hand) scene.strip(w[0].row, clip(b)) else scene.cut(clip(b)); k.addView(ImageView(c).apply { setImageBitmap(z); scaleType = ImageView.ScaleType.FIT_CENTER; background = Look.round(z.getPixel(0, z.height / 2) or 0xFF000000.toInt(), c.dp(12f)); clipToOutline = true; contentDescription = "الصورة الأصلية مكبّرة" }, lp(Look.FULL, c.dp(if (w[0].w.hand) 56 else 44), 0f, 0, c.dp(2), c.dp(8))) }
         val shown: String; val marks: Set<Int>; if (number) { val q = spaced(t, bad); shown = q.first; marks = q.second } else if (bad.isEmpty()) { shown = t.replace("\n", "  "); marks = emptySet() } else { val b = StringBuilder(); val m = HashSet<Int>(); var at = 0; for (x in t.split(' ', '\n')) { if (x.indices.any { at + it in bad }) { if (b.isNotEmpty()) b.append("   "); for (i in x.indices) { if (at + i in bad) m += b.length; b.append(x[i]) } }; at += x.length + 1 }; shown = b.toString(); marks = m }
@@ -304,7 +334,7 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     private fun edit() { val u = Out.temp(c, piece()); if (host.go(Intent(c, Edit::class.java).setData(u))) last = "edit" }
     private fun pin() { val u = Out.temp(c, piece()); if (host.go(Intent(c, Pin::class.java).setData(u))) last = "pin" }
     private fun done(s: String) { flash(s); turn++; performHapticFeedback(HapticFeedbackConstants.CONFIRM); postDelayed({ if (!gone) host.close() }, 620) }
-    private fun flash(s: String) { bubble.text = s; bubble.visibility = VISIBLE; bubble.announceForAccessibility(s); bubble.removeCallbacks(hush); bubble.postDelayed(hush, 1500) }
+    private fun flash(s: String, ms: Long = 1500) { bubble.text = s; bubble.visibility = VISIBLE; bubble.announceForAccessibility(s); bubble.removeCallbacks(hush); bubble.postDelayed(hush, ms) }
     private val hush = Runnable { bubble.visibility = GONE }
 
     private var field: android.widget.EditText? = null
