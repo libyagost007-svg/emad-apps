@@ -1,1 +1,0 @@
-ly.emad.nasikh.ScenarioTest#s50_saveToOwnFolder,ly.emad.nasikh.ScenarioTest#s51_picturesInGallery,ly.emad.nasikh.ScenarioTest#s52_oldPicturesMove,ly.emad.nasikh.ScenarioTest#s53_eachPictureOwnPage,ly.emad.nasikh.ScenarioTest#s54_privatePictures
