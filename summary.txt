@@ -1,0 +1,10 @@
+PASS ReadTest.a_clearScreens
+PASS ReadTest.b_poorPictures
+PASS ReadTest.c_awfulPictures
+PASS ReadTest.d_arabicWords
+PASS ReadTest.e_boxesStandOnTheWords
+PASS ReadTest.f_whatIsAPhone
+PASS ReadTest.g_ibansInGroups
+PASS ReadTest.h_writtenByHand
+PASS ReadTest.i_printedOverAVideo
+DEVICE 9 tests, 9 passed, 0 failed, 0 skipped

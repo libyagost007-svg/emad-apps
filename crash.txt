@@ -1,0 +1,12 @@
+12-29 16:49:28.043  4827  4827 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 16:49:28.068  4827  4827 I AndroidRuntime: Using default boot image
+12-29 16:49:28.068  4827  4827 I AndroidRuntime: Leaving lock profiling enabled
+12-29 16:49:28.277  4827  4827 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-29 16:50:29.897  5011  5046 I QABASTEST: READ clear: 240 numbers, lines found 240, right 240, sure 240, sure but wrong 0, 184 ms a line | 
+12-29 16:51:07.001  5011  5046 I QABASTEST: READ poor: 160 numbers, lines found 160, right 160, sure 159, sure but wrong 0, 164 ms a line | 
+12-29 16:51:35.818  5011  5046 I QABASTEST: READ awful: 160 numbers, lines found 160, right 158, sure 14, sure but wrong 1, 119 ms a line | 0950742051->0950747051 305070783099261930->305070783099251930! 
+12-29 16:52:02.032  5011  5046 I QABASTEST: READ arabic letters right: 0.99511635
+12-29 16:52:40.490  5011  5046 I QABASTEST: READ ibans: 84, right 84, sure but wrong 0
+12-29 16:52:56.374  5011  5046 I QABASTEST: PEN 24: right 23, nearly 1, known as handwriting 24, wrong with no sign at all 0, 368 ms each | 746507529170342 -> 746507579170342 H M; 
+12-29 16:53:13.755  5011  5046 I QABASTEST: VIDEO 48: right 48, sure but wrong 0 | 
+12-29 16:53:13.778  4827  4827 I AndroidRuntime: VM exiting with result code 0.
