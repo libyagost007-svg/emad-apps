@@ -38,8 +38,8 @@ object Chat {
 
     /** An ordinary copy: straight to the chat, and to that copy alone. */
     fun straight(k: Copy, d: String): Intent = plain(d).setPackage(k.pkg)
-    /** The phone's own list for one app and its double: only the phone may hand something to the double. It doesn't tell any app whether it will offer both, so its list must stand there even with one name in it, or the first copy would open without a word. */
-    fun list(k: Copy, d: String): Intent = Intent.createChooser(web(d).setPackage(k.pkg), "اختر النسخة").putExtra("android.intent.extra.AUTO_LAUNCH_SINGLE_CHOICE", false)
+    /** One app and its double: only the phone may hand something to the double. Started plainly, without a list of our own round it, the phone looks into the second profile too and asks which of the two (a list made by an app holds the first one only). A phone that doesn't ask opens the first copy with the same chat. */
+    fun list(k: Copy, d: String): Intent = web(d).setPackage(k.pkg)
     /** The double itself, on its first page: the phone lets no app hand it a number there. */
     fun door(c: Context, k: Copy) = c.getSystemService(LauncherApps::class.java).startMainActivity(k.door, k.user, null, null)
 }
