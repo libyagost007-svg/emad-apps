@@ -1,0 +1,9 @@
+PASS AskTest.a_yesFreezes
+PASS AskTest.b_noLeavesHisAppAlone
+PASS AskTest.c_protectedStaysProtected
+PASS AskTest.d_sharedPicture
+PASS AskTest.e_brokenPicture
+PASS AskTest.f_provider
+PASS AskTest.g_openedInHalfAScreen
+PASS AskTest.h_halfIsKept
+DEVICE 8 tests, 8 passed, 0 failed, 0 skipped
