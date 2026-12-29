@@ -61,4 +61,9 @@ class PickLogicTest {
         val o = Match.own(seen, n, 400f, 30f)!!; assertEquals("للحجز 0910000123 · 0920000456 Sahel Food هنا", o.joinToString(" ") { it.text }); assertEquals(550f, o[1].x0, 1f); assertEquals(310f, o[3].x0, 1f); assertEquals(100f, o[4].x0, 1f); assertEquals(300f, o[5].x1, 1f)
         val m = listOf(Node("للحجز Sahel Food 0920000456 · 0910000123 هنا", 0f, 0f, 900f, 60f)); assertEquals(m[0].text, Match.own(seen, m, 400f, 30f)!!.joinToString(" ") { it.text })
         assertNull(Match.turned(listOf(w("جهاز", 5f, 6f), w("iPhone", 1f, 2f), w("17", 3f, 4f), w("Pro", 4f, 5f)))); assertNull(Match.turned(listOf(w("للحجز", 5f, 6f), w("0910000123", 1f, 2f), w("0920000456", 3f, 4f)))) }
+    /** With a text in hand, a stretch goes on from word to word, and only a whole loop begins anew. */
+    @Test fun aLoopAmongTheWords() { fun l(vararg p: Float): Boolean { val n = p.size / 2; fun at(i: Int, d: Int): Float { val k = minOf(i / 8, n - 2); val f = (i - k * 8) / 8f; return p[2 * k + d] * (1 - f) + p[2 * k + 2 + d] * f }; val m = (n - 1) * 8 + 1; return Aim.loop(FloatArray(m) { at(it, 0) }, FloatArray(m) { at(it, 1) }, 40f) }
+        assertTrue(l(500f, 0f, 200f, 20f, 50f, 60f, 200f, 110f, 500f, 120f, 800f, 110f, 950f, 60f, 800f, 20f, 510f, 4f))
+        assertFalse("down into the next line", l(900f, 20f, 800f, 40f, 700f, 60f, 600f, 90f, 500f, 110f, 400f, 120f)); assertFalse("along a line and back a little", l(900f, 20f, 700f, 22f, 500f, 25f, 300f, 26f, 400f, 24f, 500f, 23f))
+        assertFalse("down, far along and half the way back", l(900f, 20f, 890f, 60f, 880f, 110f, 500f, 112f, 100f, 115f, 200f, 113f, 400f, 112f)); assertFalse("round a line that stays a line", l(500f, 0f, 200f, 5f, 50f, 20f, 200f, 38f, 500f, 40f, 800f, 38f, 950f, 20f, 800f, 5f, 510f, 0f)) }
 }
