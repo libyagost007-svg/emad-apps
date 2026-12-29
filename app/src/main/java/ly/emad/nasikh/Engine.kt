@@ -503,6 +503,14 @@ object Engine {
     /** عنوان ملف فيه كذا مستند: «3 مستندات 22-12-2026». */
     fun groupTitle(ds: List<Doc>) = if (ds.size == 1) ds[0].shownTitle else pagesOf(ds.size) + " " + SimpleDateFormat("dd-MM-yyyy", Locale.US).format(Date())
 
+    /** ورقة ممسوحة حوافها بيضاء (هوامشها فيها)؟ الصورة الملونة لا، فتاخذ هامش أبيض حواليها في الـPDF. */
+    fun papery(p: PageItem): Boolean = runCatching {
+        val b = checkNotNull(BitmapFactory.decodeFile(p.view.path, BitmapFactory.Options().apply { inSampleSize = 4 })); val w = b.width; val h = b.height; val m = maxOf(2, minOf(w, h) / 50); var white = 0; var all = 0
+        for (y in 0 until h step 2) for (x in 0 until w step 2) { if (x >= m && x < w - m && y >= m && y < h - m) continue
+            val c = b.getPixel(x, y); val lo = minOf(c shr 16 and 255, c shr 8 and 255, c and 255); val hi = maxOf(c shr 16 and 255, c shr 8 and 255, c and 255); all++; if (lo > 205 && hi - lo < 28) white++ }
+        b.recycle(); white * 100 >= all * 85
+    }.getOrDefault(false)
+
     /** PDF واحد لمستند أو أكثر. لو أكثر من مستند: كل واحد يبدأ من صفحة جديدة، وعنوانه يطلع في فهرس الملف. */
     suspend fun pdfOf(ds: List<Doc>, title: String = groupTitle(ds)): File {
         ready(ds)
@@ -513,7 +521,8 @@ object Engine {
             val f = File(shareDir(), Namer.clean(title).ifEmpty { "مستند" } + ".pdf")
             // صفحة «طبقتين» لو موجودة (أخف وأوضح)، وإلا الصورة العادية
             // صفحة جواز: صفحة الـPDF بمقاسها الحقيقي (125×88 ملم)، فالدقة المكتوبة حقيقية والطباعة بنفس الحجم
-            val paths = Array(ps.size) { val p = ps[it]; (if (p.hasMrc) p.mrc.path else p.out().path) + if (p.doc.paper == "passport" && !p.card) "#mm=125x88" else "" }
+            // غيرها (من 2.7): كل صورة على ورقة A4 بروحها. قبلها كانت الصفحة بقد الصورة بالضبط، والصورتين ورا بعض تتلاصقا في القارئ كأنهن وحدة
+            val paths = Array(ps.size) { val p = ps[it]; (if (p.hasMrc) p.mrc.path else p.out().path) + if (p.doc.paper == "passport" && !p.card) "#mm=125x88" else if (p.card || papery(p)) "#a4=1" else "#a4=2" }
             val wh = IntArray(ps.size * 2) { val p = ps[it / 2]; if (p.hasMrc) (if (it % 2 == 0) p.mw else p.mh) else if (it % 2 == 0) p.w else p.h }
             val ok = if (marks.isEmpty()) Native.pdf(paths, wh, f.path, title) else Native.pdfMarked(paths, wh, f.path, title, marks.toIntArray(), names.toTypedArray())
             check(ok) { if (lowSpace()) FULL else "تعذّرت كتابة الملف، أعد المحاولة" }
@@ -548,41 +557,80 @@ object Engine {
     /** الملفات حسب اختيار المستخدم: PDF واحد، ولا صورة لكل صفحة. */
     suspend fun export(ds: List<Doc>, asImages: Boolean): List<File> = if (asImages) images(ds) else listOf(pdfOf(ds))
 
-    /** مجلد ناسخ الخاص: Documents/ناسخ في ذاكرة الهاتف (من 2.5؛ قبلها كان Download/ناسخ). */
+    /** ملفات PDF: مجلد ناسخ الخاص Documents/ناسخ (من 2.5؛ قبلها كان Download/ناسخ). */
     val FOLDER = Environment.DIRECTORY_DOCUMENTS + "/ناسخ"
     const val FOLDER_SHOWN = "مجلد «ناسخ» داخل مجلد Documents في الذاكرة الداخلية"
+    /** الصور: ألبوم «ناسخ» في الاستوديو (من 2.7؛ 2.5 و2.6 كانت تحطها في Documents، وتطبيقات الصور تعرض DCIM وPictures). */
+    val ALBUM = Environment.DIRECTORY_PICTURES + "/ناسخ"
+    const val ALBUM_SHOWN = "الاستوديو (المعرض)، ألبوم «ناسخ»"
+    /** صور «مستنداتي الخاصة»: ما تدخلش للألبوم إلا لو طلبها بنفسه. */
+    val PRIVATE = "$FOLDER/خاص"
+    const val PRIVATE_SHOWN = "مجلد «ناسخ» ثم «خاص» داخل مجلد Documents في الذاكرة الداخلية"
     private val files get() = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+    private val pics get() = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
 
-    /** يحفظ الملفات في مجلد ناسخ (أندرويد 10 فما فوق)، ويتأكد إن كل ملف موجود بحجمه الكامل. */
-    suspend fun saveFiles(files: List<File>): List<Saved> = withContext(Dispatchers.IO) {
-        check(Build.VERSION.SDK_INT >= 29); val out = mutableListOf<Saved>()
+    /** وقت الحفظ داخل الصورة نفسها: الاستوديو يرتب بتاريخ التصوير، وصورة بلا تاريخ تضيع بين القديمات.
+     *  الصفحة الأولى أحدث بثانية من الثانية، فتطلع قبلها. البكسلات ما تتلمسش. */
+    private fun stamp(fs: List<File>) { val now = System.currentTimeMillis()
+        fs.filter { it.name.endsWith(".jpg") }.forEachIndexed { i, f -> runCatching {
+            val t = Date(now - i * 1000L); val z = SimpleDateFormat("Z", Locale.US).format(t).let { it.take(3) + ":" + it.drop(3) }; val s = SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US).format(t)
+            ExifInterface(f).apply { for (k in listOf(ExifInterface.TAG_DATETIME, ExifInterface.TAG_DATETIME_ORIGINAL, ExifInterface.TAG_DATETIME_DIGITIZED)) setAttribute(k, s); for (k in listOf(ExifInterface.TAG_OFFSET_TIME, ExifInterface.TAG_OFFSET_TIME_ORIGINAL)) setAttribute(k, z); saveAttributes() } }.onFailure { android.util.Log.e("nasikh", "exif", it) } } }
+
+    /** يحفظ الملفات (أندرويد 10 فما فوق): الـPDF في مجلد ناسخ، والصور في ألبوم ناسخ. ويتأكد إن كل ملف موجود بحجمه الكامل. */
+    suspend fun saveFiles(files: List<File>, album: Boolean = true): List<Saved> = withContext(Dispatchers.IO) {
+        check(Build.VERSION.SDK_INT >= 29); val out = mutableListOf<Saved>(); stamp(files)
         for (f in files) {
-            val mime = if (f.name.endsWith(".pdf")) "application/pdf" else "image/jpeg"
-            val v = ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, f.name); put(MediaStore.MediaColumns.MIME_TYPE, mime); put(MediaStore.MediaColumns.RELATIVE_PATH, FOLDER); put(MediaStore.MediaColumns.IS_PENDING, 1) }
-            val r = app.contentResolver; val u = checkNotNull(r.insert(this@Engine.files, v)) { "تعذّر فتح مجلد ناسخ" }
+            val pdf = f.name.endsWith(".pdf"); val mime = if (pdf) "application/pdf" else "image/jpeg"; val shown = !pdf && album
+            val v = ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, f.name); put(MediaStore.MediaColumns.MIME_TYPE, mime); put(MediaStore.MediaColumns.RELATIVE_PATH, if (pdf) FOLDER else if (album) ALBUM else PRIVATE); put(MediaStore.MediaColumns.IS_PENDING, 1) }
+            val r = app.contentResolver; val u = checkNotNull(r.insert(if (shown) pics else this@Engine.files, v)) { if (shown) "تعذّر فتح المعرض" else "تعذّر فتح مجلد ناسخ" }
             try { checkNotNull(r.openOutputStream(u)).use { o -> f.inputStream().use { it.copyTo(o) } }; r.update(u, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null) } catch (e: Throwable) { r.delete(u, null, null); throw if (lowSpace()) IllegalStateException(FULL) else e }
             // نتأكدوا إن الملف فعلا موجود بحجمه، وناخذوا اسمه الحقيقي (لو فيه ملف بنفس الاسم، أندرويد يزيد «(1)»)
-            val (name, len) = r.query(u, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) to c.getLong(1) else null } ?: (null to 0L)
+            val (name, len) = nameSize(u) ?: (null to 0L)
             if (name == null || len != f.length()) { r.delete(u, null, null); error("لم يكتمل حفظ الملف، أعد المحاولة") }
-            out.add(Saved(name, u, mime))
+            out.add(Saved(name, u, mime, shown))
         }
         out
     }
 
-    /** الملفات اللي حفظتها نسخ قبل 2.5 في Download/ناسخ (وما زالت ملك التطبيق). */
-    fun oldSaved(): List<Uri> = runCatching { app.contentResolver.query(files, arrayOf(MediaStore.MediaColumns._ID), "${MediaStore.MediaColumns.RELATIVE_PATH} = ? OR ${MediaStore.MediaColumns.RELATIVE_PATH} = ?", arrayOf(Environment.DIRECTORY_DOWNLOADS + "/ناسخ/", Environment.DIRECTORY_DOWNLOADS + "/ناسخ"), null)?.use { c -> buildList { while (c.moveToNext()) add(android.content.ContentUris.withAppendedId(files, c.getLong(0))) } } }.getOrNull() ?: listOf()
+    private fun nameSize(u: Uri): Pair<String, Long>? = app.contentResolver.query(u, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) to c.getLong(1) else null }
 
-    /** ينقل الملفات القديمة لمجلد ناسخ الجديد (نقل بس، ما يمسح شي). يرجع عدد اللي انتقلوا. */
-    suspend fun moveOld(): Int = withContext(Dispatchers.IO) { var n = 0; for (u in oldSaved()) runCatching { if (app.contentResolver.update(u, ContentValues().apply { put(MediaStore.MediaColumns.RELATIVE_PATH, FOLDER) }, null, null) > 0) n++ }; n }
+    /** ينقل ملف لمكان ثاني بلا نسخ ولا حذف. لو فيه هناك ملف بنفس الاسم ياخذ رقم، والاثنين يقعدوا. */
+    private fun move(u: Uri, to: String): Boolean {
+        val (name, size) = nameSize(u) ?: return false; val dot = name.lastIndexOf('.').let { if (it < 0) name.length else it }
+        for (k in 0..50) {
+            val v = ContentValues().apply { put(MediaStore.MediaColumns.RELATIVE_PATH, to); if (k > 0) put(MediaStore.MediaColumns.DISPLAY_NAME, name.take(dot) + " (${k + 1})" + name.drop(dot)) }
+            if (runCatching { app.contentResolver.update(u, v, null, null) > 0 }.getOrDefault(false)) return nameSize(u)?.second == size
+        }
+        return false
+    }
 
-    /** يحفظ الملفات في مجلد اختاره المستخدم. */
-    suspend fun saveFilesTo(tree: Uri, files: List<File>) = withContext(Dispatchers.IO) {
-        val r = app.contentResolver; val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, android.provider.DocumentsContract.getTreeDocumentId(tree))
+    /** ملفات حفظتها النسخ القديمة (وما زالت ملك التطبيق) في مكانها القديم. */
+    private fun strays(images: Boolean, vararg dirs: String): List<Uri> {
+        val c = MediaStore.MediaColumns.RELATIVE_PATH; val at = dirs.flatMap { listOf("$it/", it) }
+        return app.contentResolver.query(files, arrayOf(MediaStore.MediaColumns._ID), "(${at.joinToString(" OR ") { "$c = ?" }}) AND ${MediaStore.MediaColumns.MIME_TYPE} ${if (images) "LIKE" else "NOT LIKE"} 'image/%'", at.toTypedArray(), null)?.use { q -> buildList { while (q.moveToNext()) add(android.content.ContentUris.withAppendedId(files, q.getLong(0))) } } ?: listOf()
+    }
+
+    /** ملفات PDF اللي حفظتها نسخ قبل 2.5 في Download/ناسخ. */
+    fun oldSaved(): List<Uri> = runCatching { strays(false, Environment.DIRECTORY_DOWNLOADS + "/ناسخ") }.getOrDefault(listOf())
+
+    /** الصور اللي حفظتها النسخ القديمة برا مجلدات الصور، فما تبانش في الاستوديو. null = ما قدرناش نقروا. */
+    fun oldPics(): List<Uri>? = if (Build.VERSION.SDK_INT < 29) listOf() else runCatching { strays(true, FOLDER, Environment.DIRECTORY_DOWNLOADS + "/ناسخ") }.getOrNull()
+
+    /** ينقل ملفات PDF القديمة لمجلد ناسخ (نقل بس، ما يمسح شي). يرجع عدد اللي انتقلوا. */
+    suspend fun moveOld(): Int = withContext(Dispatchers.IO) { oldSaved().count { move(it, FOLDER) } }
+
+    /** ينقل الصور القديمة لألبوم ناسخ في الاستوديو (نقل بس، ما يمسح شي). */
+    suspend fun movePics(us: List<Uri>? = null): Int = withContext(Dispatchers.IO) { (us ?: oldPics() ?: listOf()).count { move(it, ALBUM) } }
+
+    /** يحفظ الملفات في مجلد اختاره المستخدم. يرجع اسم المجلد. */
+    suspend fun saveFilesTo(tree: Uri, files: List<File>): String = withContext(Dispatchers.IO) {
+        val r = app.contentResolver; val id = android.provider.DocumentsContract.getTreeDocumentId(tree); val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, id); stamp(files)
         for (f in files) {
             val mime = if (f.name.endsWith(".pdf")) "application/pdf" else "image/jpeg"
             val u = checkNotNull(android.provider.DocumentsContract.createDocument(r, parent, mime, f.name)) { "تعذّرت الكتابة في هذا المجلد" }
             checkNotNull(r.openOutputStream(u)).use { o -> f.inputStream().use { it.copyTo(o) } }
         }
+        runCatching { r.query(parent, arrayOf(android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } }.getOrNull().orEmpty()
     }
 
     /** نية إرسال الملفات: ملف واحد SEND، وأكثر SEND_MULTIPLE، والموضوع اسم المستند. */

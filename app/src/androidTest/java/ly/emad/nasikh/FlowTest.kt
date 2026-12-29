@@ -164,7 +164,7 @@ class FlowTest {
             // PDF إلى صور
             val pg0 = Tools.renderPage(pu, 0, 800); var inkN = 0; for (y in 0 until pg0.height step 10) for (x in 0 until pg0.width step 10) if ((pg0.getPixel(x, y) and 0xff) < 128) inkN++
             log.append("pdf page0 ${pg0.width}x${pg0.height} dark=$inkN\n"); assertTrue("الصفحة فيها محتوى", inkN > 50)
-            var saved = -1; ins.runOnMainSync { Engine.scope.launch { saved = Tools.savePages(pu, listOf(0, 1), "اختبار") {} } }; until(60000, "حفظ الصور") { saved >= 0 }
+            var saved = -1; ins.runOnMainSync { Engine.scope.launch { saved = Tools.savePages(pu, listOf(0, 1), "اختبار").size } }; until(60000, "حفظ الصور") { saved >= 0 }
             assertEquals(2, saved)
             val cnt = c.contentResolver.query(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, arrayOf(android.provider.MediaStore.Images.Media._ID), android.provider.MediaStore.Images.Media.DISPLAY_NAME + " LIKE ?", arrayOf("اختبار%"), null)?.use { it.count } ?: 0
             log.append("gallery images=$cnt\n"); assertTrue("الصور في المعرض", cnt >= 2)

@@ -1,6 +1,5 @@
 package ly.emad.nasikh
 
-import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -8,9 +7,7 @@ import android.graphics.Color as AColor
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Build
-import android.os.Environment
 import android.os.ParcelFileDescriptor
-import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -76,27 +73,20 @@ object Tools {
 
     fun name(u: Uri): String = runCatching { app.contentResolver.query(u, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull()?.substringBeforeLast('.') ?: "ملف"
 
-    /** يحفظ الصفحات المختارة صورا في المعرض، مجلد «ناسخ». يرجع عدد المحفوظ. */
-    suspend fun savePages(u: Uri, pages: List<Int>, base: String, progress: (Int) -> Unit): Int = withContext(Dispatchers.IO) {
+    /** الصفحات المختارة صور في مجلد مؤقت. */
+    private fun toFiles(u: Uri, pages: List<Int>, base: String): List<File> { val dir = Engine.shareDir()
+        return withPdf(u) { r -> pages.map { i -> val b = renderOne(r, i, 3300); File(dir, "${Namer.clean(base)} - ${i + 1}.jpg").also { f -> f.outputStream().use { check(b.compress(Bitmap.CompressFormat.JPEG, 92, it)) { Engine.FULL } }; b.recycle() } } } }
+
+    /** يحفظ الصفحات المختارة صورا في ألبوم «ناسخ» في الاستوديو. */
+    suspend fun savePages(u: Uri, pages: List<Int>, base: String): List<Saved> {
         check(Build.VERSION.SDK_INT >= 29) { "الحفظ في المعرض يحتاج أندرويد 10 فما فوق" }
-        var n = 0
-        withPdf(u) { r ->
-            for (i in pages) {
-                val b = renderOne(r, i, 3300)
-                val v = ContentValues().apply { put(MediaStore.Images.Media.DISPLAY_NAME, "${Namer.clean(base)} - ${i + 1}.jpg"); put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg"); put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/ناسخ"); put(MediaStore.Images.Media.IS_PENDING, 1) }
-                val cr = app.contentResolver; val out = checkNotNull(cr.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v)) { "تعذّر فتح المعرض" }
-                try { checkNotNull(cr.openOutputStream(out)).use { check(b.compress(Bitmap.CompressFormat.JPEG, 92, it)) }; cr.update(out, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null) } catch (e: Throwable) { cr.delete(out, null, null); throw e }
-                b.recycle(); n++; progress(n)
-            }
-        }
-        n
+        val fs = withContext(Dispatchers.IO) { toFiles(u, pages, base) }
+        return Engine.saveFiles(fs).also { fs.forEach { it.delete() } }
     }
 
     /** نفس الصفحات للمشاركة. */
     suspend fun shareIntent(u: Uri, pages: List<Int>, base: String): Intent = withContext(Dispatchers.IO) {
-        val dir = Engine.shareDir()
-        val uris = ArrayList<Uri>()
-        withPdf(u) { r -> for (i in pages) { val b = renderOne(r, i, 3300); val f = File(dir, "${Namer.clean(base)} - ${i + 1}.jpg"); f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 92, it) }; b.recycle(); uris.add(FileProvider.getUriForFile(app, "ly.emad.nasikh.files", f)) } }
+        val uris = ArrayList(toFiles(u, pages, base).map { FileProvider.getUriForFile(app, "ly.emad.nasikh.files", it) })
         val s = Intent(Intent.ACTION_SEND_MULTIPLE).setType("image/jpeg").putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         s.clipData = android.content.ClipData.newRawUri(base, uris[0]).apply { uris.drop(1).forEach { addItem(android.content.ClipData.Item(it)) } }
         Intent.createChooser(s, base).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -150,7 +140,7 @@ object Tools {
     }
     fun go(p: Boolean) { plain = p; pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     ToolFrame("صور إلى PDF") {
-        Text("اختر صورة أو أكثر من المعرض، وستُجمع كلها في ملف PDF واحد. بعدها يمكنك ترتيبها بالسحب.", color = Mist, fontSize = 15.sp, lineHeight = 22.sp)
+        Text("اختر صورة أو أكثر من المعرض، وستُجمع في ملف PDF واحد، كل صورة في صفحة A4 مستقلة. بعدها يمكنك ترتيبها بالسحب.", color = Mist, fontSize = 15.sp, lineHeight = 22.sp)
         Spacer(Modifier.height(20.dp))
         Choice(Icons.Rounded.Image, "كما هي", "لقطات الشاشة والصور العادية، بدون أي تعديل", true) { go(true) }
         Spacer(Modifier.height(12.dp))
@@ -191,7 +181,7 @@ object Tools {
         val sel = chosen.sorted()
         Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), Arrangement.spacedBy(12.dp)) {
             WideButton("حفظ في الصور (${sel.size})", Icons.Rounded.Download, Modifier.weight(1.4f), enabled = sel.isNotEmpty(), busy = working == "save") {
-                working = "save"; Engine.scope.launchSafe({ working = null }) { val k = Tools.savePages(u, sel, name) {}; Nav.say("تم حفظ $k صور في المعرض، في مجلد «ناسخ»") }
+                working = "save"; Engine.scope.launchSafe({ working = null }) { Nav.saved = Tools.savePages(u, sel, name) }
             }
             WideButton("مشاركة", Icons.Rounded.Share, Modifier.weight(1f), primary = false, enabled = sel.isNotEmpty(), busy = working == "share") {
                 working = "share"; Engine.scope.launchSafe({ working = null }) { ctx.startActivity(Tools.shareIntent(u, sel, name)) }

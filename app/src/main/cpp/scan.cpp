@@ -453,6 +453,17 @@ static bool jpgSize(const std::string& path, int& w, int& h) {
 static bool copyIn(FILE* f, const std::string& path) { FILE* g = fopen(path.c_str(), "rb"); if (!g) return false; char buf[16384]; size_t r; bool ok = true; while ((r = fread(buf, 1, sizeof buf, g)) > 0) if (fwrite(buf, 1, r, f) != r) ok = false; fclose(g); return ok; }
 static long fsize(const std::string& path) { FILE* g = fopen(path.c_str(), "rb"); if (!g) return -1; fseek(g, 0, SEEK_END); long n = ftell(g); fclose(g); return n; }
 
+// كل صورة على ورقة A4 بروحها: طولية ولا عرضية حسب الصورة، في الوسط، والباقي أبيض. الصورة نفسها ما تتلمسش (نفس البكسلات).
+// ورقة ممسوحة شكلها قريب من A4 تملأ الصفحة (هوامشها فيها أصلا). أي شي ثاني (صورة ملونة، فاتورة) ياخذ هامش 12 ملم،
+// وما يتكبرش فوق 130 نقطة في البوصة: هذا عرض شاشة الهاتف نفسها، فالصورة الصغيرة ما تطلعش مغبشة.
+Sheet sc_sheet(int w, int h, int sheet) {
+    const double A = 595.28, B = 841.89; bool wide = w > h; Sheet s{wide ? B : A, wide ? A : B, 0, 0, 0, 0};
+    double m = 12 * 72 / 25.4, r = max(w, h) / (double)max(1, min(w, h)); bool full = sheet == 1 && fabs(r / 1.41421 - 1) < .08; if (full) m = 0;
+    double k = min((s.W - 2 * m) / w, (s.H - 2 * m) / h); if (!full) k = min(k, 72 / 130.0);
+    s.w = w * k; s.h = h * k; if (full && s.W - s.w < 3) s.w = s.W; if (full && s.H - s.h < 3) s.h = s.H; // فرق ملّيمتر: بلا خيط أبيض في الحافة
+    s.x = (s.W - s.w) / 2; s.y = (s.H - s.h) / 2; return s;
+}
+
 // كل صفحة 4 كائنات: الصفحة، محتواها، صورتها، وصورة الخلفية لو الصفحة «طبقتين» (M):
 // الكتابة السودة قناع أبيض وأسود بدقة عالية (G4)، والباقي (أختام، توقيع، ألوان) صورة JPG تحتها
 bool sc_pdf(const vector<Page>& pg, const char* out, const std::u16string& title, const vector<Mark>& marks) {
@@ -468,12 +479,13 @@ bool sc_pdf(const vector<Page>& pg, const char* out, const std::u16string& title
     for (size_t i = 0; i < pg.size() && ok; i++) { const Page& p = pg[i]; int o = 4 + i * S; double L = 841.89, W = p.w >= p.h ? L : L * p.w / p.h, H = p.w >= p.h ? L * p.h / p.w : L;
         if (p.w < p.h ? fabs(p.h / (double)p.w - 1.4142) < .005 : fabs(p.w / (double)p.h - 1.4142) < .005) { W = p.w < p.h ? 595.28 : 841.89; H = p.w < p.h ? 841.89 : 595.28; }
         if (p.mmw > 0 && p.mmh > 0) { double a = max(p.mmw, p.mmh) * 72 / 25.4, b = min(p.mmw, p.mmh) * 72 / 25.4; W = p.w >= p.h ? a : b; H = p.w >= p.h ? b : a; } // مقاس الوثيقة الحقيقي
+        Sheet at{W, H, 0, 0, W, H}; if (p.sheet && !(p.mmw > 0 && p.mmh > 0)) { at = sc_sheet(p.w, p.h, p.sheet); W = at.W; H = at.H; }
         bool M = p.kind == 'M'; std::string mpath = M ? p.path + ".m.g4" : p.path, bpath = p.path + ".bg.jpg"; int bw = 0, bh = 0;
         if (M && !jpgSize(bpath, bw, bh)) { ok = false; break; }
         off[o] = ftell(f);
         if (M) fprintf(f, "%d 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 %.2f %.2f]/Resources<</XObject<</B %d 0 R/I %d 0 R>>>>/Contents %d 0 R>>\nendobj\n", o, W, H, o + 3, o + 2, o + 1);
         else fprintf(f, "%d 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 %.2f %.2f]/Resources<</XObject<</I %d 0 R>>>>/Contents %d 0 R>>\nendobj\n", o, W, H, o + 2, o + 1);
-        char cs[160]; int n = M ? snprintf(cs, sizeof cs, "q %.2f 0 0 %.2f 0 0 cm /B Do Q q 0 g %.2f 0 0 %.2f 0 0 cm /I Do Q", W, H, W, H) : snprintf(cs, sizeof cs, "q %.2f 0 0 %.2f 0 0 cm /I Do Q", W, H);
+        char cs[220]; int n = M ? snprintf(cs, sizeof cs, "q %.2f 0 0 %.2f %.2f %.2f cm /B Do Q q 0 g %.2f 0 0 %.2f %.2f %.2f cm /I Do Q", at.w, at.h, at.x, at.y, at.w, at.h, at.x, at.y) : snprintf(cs, sizeof cs, "q %.2f 0 0 %.2f %.2f %.2f cm /I Do Q", at.w, at.h, at.x, at.y);
         off[o + 1] = ftell(f); fprintf(f, "%d 0 obj\n<</Length %d>>stream\n%s\nendstream\nendobj\n", o + 1, n, cs);
         long len = fsize(mpath); if (len < 0) { ok = false; break; } off[o + 2] = ftell(f);
         if (M) fprintf(f, "%d 0 obj\n<</Type/XObject/Subtype/Image/Width %d/Height %d/ImageMask true/BitsPerComponent 1/Filter/CCITTFaxDecode/DecodeParms<</K -1/Columns %d/Rows %d>>/Length %ld>>stream\n", o + 2, p.w, p.h, p.w, p.h, len);

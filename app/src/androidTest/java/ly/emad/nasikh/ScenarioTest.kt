@@ -70,7 +70,7 @@ class ScenarioTest {
 
     @Before fun reset() {
         androidx.test.uiautomator.Configurator.getInstance().waitForIdleTimeout = 0L
-        Store.init(c); Muhla.init(c); Kart.init(c); Backup.init(c); CamTest.photo = null; CamTest.slow = 1; Prefs.cardMode = false; Prefs.passMode = false; Prefs.multi = false; Prefs.images = false; Prefs.auto = true; Prefs.modeBtn = true; Prefs.askEach = false; Pick.stop(); ins.runOnMainSync { Nav.saved = null; Share.close(); Tabs.cur = 0; Snaps.clear(); Muhla.clear(); Kart.clear(); Vault.clear(); Vault.unlocked = false; Vault.noLock = false; Backup.stop() }; Kart.lastIntent = null; Engine.snapDebug = File(out, "snapdbg")
+        Store.init(c); Muhla.init(c); Kart.init(c); Backup.init(c); CamTest.photo = null; CamTest.slow = 1; Prefs.cardMode = false; Prefs.passMode = false; Prefs.multi = false; Prefs.images = false; Prefs.auto = true; Prefs.modeBtn = true; Prefs.askEach = false; Prefs.picsAsked = true; main { OldPics.ask = false; OldPics.n = 0 }; Pick.stop(); ins.runOnMainSync { Nav.saved = null; Share.close(); Tabs.cur = 0; Snaps.clear(); Muhla.clear(); Kart.clear(); Vault.clear(); Vault.unlocked = false; Vault.noLock = false; Backup.stop() }; Kart.lastIntent = null; Engine.snapDebug = File(out, "snapdbg")
     }
 
     @Test fun s01_cameraPermissionDenied() = scenario("s01", "أول مرة يفتح الكاميرا ويرفض الإذن مرتين") {
@@ -301,6 +301,19 @@ class ScenarioTest {
     /** الملفات المحفوظة في مجلد ناسخ الخاص (Documents/ناسخ). */
     private val mfiles get() = android.provider.MediaStore.Files.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY)
     private fun downloads(): Int { val q = c.contentResolver.query(mfiles, arrayOf(android.provider.MediaStore.MediaColumns._ID), "${android.provider.MediaStore.MediaColumns.RELATIVE_PATH} = ?", arrayOf("Documents/ناسخ/"), null); return q?.use { it.count } ?: 0 }
+    /** صور ألبوم «ناسخ» كما يشوفها أي تطبيق معرض: من مجموعة الصور، واسم الألبوم اسم المجلد. الأحدث الأول. */
+    private class Pic(val uri: android.net.Uri, val name: String, val size: Long, val path: String, val bucket: String, val taken: Long)
+    private fun gallery(where: String = "Pictures/ناسخ/"): List<Pic> { val i = android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        return c.contentResolver.query(i, arrayOf("_id", "_display_name", "_size", "relative_path", "bucket_display_name", "datetaken"), "relative_path = ?", arrayOf(where), "datetaken DESC")!!.use { q -> buildList { while (q.moveToNext()) add(Pic(android.content.ContentUris.withAppendedId(i, q.getLong(0)), q.getString(1), q.getLong(2), q.getString(3), q.getString(4) ?: "", q.getLong(5))) } } }
+    private fun album() = gallery().size
+    /** يفتح تطبيق المعرض اللي في المحاكي ويصوّره (للنظر، مش شرط نجاح). */
+    private fun lookInGallery(s: String) { runCatching {
+        val i = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK); val pk = c.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY), 0)?.activityInfo?.packageName ?: "com.google.android.apps.photos"
+        for (p in listOf("READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO", "POST_NOTIFICATIONS")) sh("pm grant $pk android.permission.$p")
+        c.startActivity(i); Thread.sleep(9000); shot("gallery_$s"); note("gallery app=$pk front=${dev.currentPackageName}"); runCatching { dev.dumpWindowHierarchy(File(out, "${name}_gallery_$s.xml")) }; dev.pressHome(); Thread.sleep(800) }.onFailure { note("gallery $s: ${it.message}") } }
+    /** صورة مخترعة ملونة من الحافة للحافة (زي كتيّب مفتوح متصوّر). */
+    private fun colorPhoto(w: Int, h: Int, base: Int): File = File(c.cacheDir, "col${w}x$h.jpg").also { f -> val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); b.eraseColor(base); val cv = android.graphics.Canvas(b); val p = android.graphics.Paint()
+        for (k in 0..11) { p.color = android.graphics.Color.rgb(40 + k * 14, 90, 200 - k * 12); cv.drawRect(w * .1f, h * (.06f + k * .075f), w * .9f, h * (.1f + k * .075f), p) }; f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 92, it) }; b.recycle() }
     /** آخر ملف في مجلد ناسخ: اسمه وحجمه ورابطه. */
     private fun newest(): Triple<String, Long, android.net.Uri>? = c.contentResolver.query(mfiles, arrayOf(android.provider.MediaStore.MediaColumns._ID, android.provider.MediaStore.MediaColumns.DISPLAY_NAME, android.provider.MediaStore.MediaColumns.SIZE), "${android.provider.MediaStore.MediaColumns.RELATIVE_PATH} = ?", arrayOf("Documents/ناسخ/"), "${android.provider.MediaStore.MediaColumns.DATE_ADDED} DESC, ${android.provider.MediaStore.MediaColumns._ID} DESC")?.use { q -> if (q.moveToFirst()) Triple(q.getString(1), q.getLong(2), android.content.ContentUris.withAppendedId(mfiles, q.getLong(0))) else null }
 
@@ -333,7 +346,7 @@ class ScenarioTest {
         val raw = pdf.readBytes().toString(Charsets.ISO_8859_1); fun hex(t: String) = t.map { String.format("%04X", it.code) }.joinToString("")
         assertTrue("فهرس الملف", raw.contains("/Outlines") && raw.contains(hex("طلب إجازة")) && raw.contains(hex("إفادة")))
         assertTrue("اسم الملف المجمّع", pdf.name.startsWith("مستندان "))
-        val before = downloads(); run("حفظ الصور") { Engine.saveFiles(imgs) }; val after = downloads(); note("downloads $before -> $after"); assertEquals(before + 2, after)
+        val before = album(); val dl = downloads(); run("حفظ الصور") { Engine.saveFiles(imgs) }; val after = album(); note("album $before -> $after"); assertEquals("في ألبوم المعرض", before + 2, after); assertEquals("مش في Documents", dl, downloads())
     }
 
     @Test fun s25_shareSheet() = scenario("s25", "يضغط مشاركة: يختار صور، ويحفظ في الهاتف من نفس النافذة") {
@@ -342,9 +355,9 @@ class ScenarioTest {
         val found = Share.resolve(c, false, false).map { it.t.label }; note("apps on emulator: $found")
         assertNotNull(find("حفظ في الهاتف")); assertNotNull(find("المزيد"))
         tap("صور (2)"); Thread.sleep(400); assertTrue("اختار صور", Prefs.images); shot("images")
-        val before = downloads(); tap("حفظ في الهاتف"); until(60000, "الحفظ") { downloads() >= before + 2 }; Thread.sleep(800)
-        assertNull("النافذة تسكرت", Share.docs); note("saved images: ${downloads() - before}")
-        assertNotNull("شريط الحفظ فيه «فتح الملف»", find("فتح الملف")); tapText("إخفاء"); Thread.sleep(600)
+        val before = album(); tap("حفظ في الهاتف"); until(60000, "الحفظ") { album() >= before + 2 }; Thread.sleep(800)
+        assertNull("النافذة تسكرت", Share.docs); note("saved images: ${album() - before}")
+        assertNotNull("المكان مكتوب صح", find("ألبوم «ناسخ»")); assertNotNull("شريط الحفظ فيه «فتح الصورة»", find("فتح الصورة")); tapText("إخفاء"); Thread.sleep(600)
         // رجوع يسكّر النافذة بس، ما يطلعش من المستند
         tapText("مشاركة"); assertNotNull(find("احفظ أو أرسل")); dev.pressBack(); Thread.sleep(800); assertNull(Share.docs); assertTrue(Nav.stack.last() is Scr.Docu)
         // الإرسال المباشر: النية فيها الملفات والموضوع
@@ -556,7 +569,8 @@ class ScenarioTest {
         assertTrue("أخف بربع على الأقل", pdf.length() < jpgs * 3 / 4); assertTrue(gp.length() < g.pages[0].out(false).length() * 3 / 4); assertFalse("الصغيرة تقعد JPG", d.pages[1].hasMrc)
         // نرسموا الصفحة من الـPDF (زي أي قارئ PDF) ونقارنوها بالصورة العادية
         val pg = d.pages[0]; val W = pg.w; val H = pg.h
-        val r = android.os.ParcelFileDescriptor.open(pdf, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> android.graphics.pdf.PdfRenderer(fd).use { rr -> assertEquals(2, rr.pageCount); rr.openPage(0).use { o -> Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888).also { it.eraseColor(android.graphics.Color.WHITE); o.render(it, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY) } } } }
+        val r = android.os.ParcelFileDescriptor.open(pdf, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> android.graphics.pdf.PdfRenderer(fd).use { rr -> assertEquals(2, rr.pageCount); rr.openPage(0).use { o -> val at = Native.sheet(pg.mw, pg.mh, if (Engine.papery(pg)) 1 else 2); note("sheet ${at.toList()} papery=${Engine.papery(pg)}"); val mx = android.graphics.Matrix().apply { postTranslate(-at[2], -(at[1] - at[3] - at[5])); postScale(W / at[4], H / at[5]) }
+            Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888).also { it.eraseColor(android.graphics.Color.WHITE); o.render(it, null, mx, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY) } } } }
         val j = BitmapFactory.decodeFile(pg.out(false).path); assertEquals(W, j.width)
         fun lum(c: Int) = ((c shr 16 and 255) * 77 + (c shr 8 and 255) * 150 + (c and 255) * 29) shr 8
         var diff = 0L; var inkJ = 0; var inkBoth = 0; var n = 0
@@ -791,5 +805,68 @@ class ScenarioTest {
         launch(); tapDesc("الإعدادات"); Thread.sleep(800); assertNotNull(find("محفوظة سابقًا", 5000) ?: find("محفوظ سابقًا", 2000)); shot("settings_old")
         val n0 = downloads(); tapText("نقلها إلى مجلد ناسخ"); until(20000, "النقل") { Engine.oldSaved().isEmpty() }; assertEquals("انتقل لمجلد ناسخ", n0 + 1, downloads())
         assertEquals("الملف المنقول يتفتح", 2, pages(ou)); dev.pressBack()
+    }
+
+    // ===== 2.7: الصور في ألبوم الاستوديو، وكل صورة صفحة بروحها في الـPDF =====
+    @Test fun s51_picturesInGallery() = scenario("s51", "يحفظ مستنده صور: يلقاهن في ألبوم «ناسخ» في المعرض، بتاريخ اليوم وبترتيب الصفحات، و«فتح الصورة» يخدم، ومرتين بنفس الاسم يقعدوا الاثنين") {
+        // قبل 2.7: نفس طريقة 2.6 بالضبط (Documents/ناسخ)
+        launch(); val d = docOf("p5.jpg", "p6.jpg"); main { d.title = "صور للمعرض"; d.autoTitle = false; Store.keep(d) }
+        val f0 = run("صور") { Engine.images(listOf(d)) }[0]; val v = android.content.ContentValues().apply { put("_display_name", "قبل.jpg"); put("mime_type", "image/jpeg"); put("relative_path", "Documents/ناسخ"); put("is_pending", 1) }
+        val ou = c.contentResolver.insert(mfiles, v)!!; c.contentResolver.openOutputStream(ou)!!.use { o -> f0.inputStream().use { it.copyTo(o) } }; c.contentResolver.update(ou, android.content.ContentValues().apply { put("is_pending", 0) }, null, null); Thread.sleep(1500)
+        c.contentResolver.query(ou, arrayOf("_data", "media_type", "datetaken", "bucket_display_name"), null, null, null)!!.use { q -> q.moveToFirst(); note("2.6 way: ${q.getString(0)} media_type=${q.getInt(1)} datetaken=${q.getString(2)} bucket=${q.getString(3)} inImages=${gallery("Documents/ناسخ/").size}") }
+        lookInGallery("before"); c.contentResolver.delete(ou, null, null)
+        val t0 = System.currentTimeMillis(); val had = album(); launch(); main { Prefs.images = true; Nav.go(Scr.Docu(d, false)) }; Thread.sleep(1500); tapText("حفظ"); until(60000, "الحفظ") { album() == had + 2 }
+        assertNotNull("تم حفظ صورتين", find("تم حفظ صورتين")); assertNotNull("المكان", find("الاستوديو (المعرض)، ألبوم «ناسخ»")); shot("saved")
+        until(15000, "التاريخ انقرا") { gallery().take(2).all { it.taken > 0 } }
+        val g = gallery().take(2); g.forEach { note("album pic ${it.path}${it.name} bucket=${it.bucket} ${it.size / 1024}KB taken=${it.taken - t0}ms") }
+        assertTrue("اسم الألبوم", g.all { it.bucket == "ناسخ" }); assertTrue("بتاريخ توا، فيطلعوا الأول في المعرض", g.all { it.taken in t0 - 5000..System.currentTimeMillis() + 2000 })
+        assertTrue("الصفحة الأولى قبل الثانية", g[0].name.contains("- 1") && g[1].name.contains("- 2"))
+        val b = c.contentResolver.openInputStream(g[0].uri)!!.use { BitmapFactory.decodeStream(it) }; assertEquals("نفس الصورة بلا نقص", d.pages[0].w, b.width); assertEquals(d.pages[0].h, b.height)
+        tapText("فتح الصورة"); Thread.sleep(3500); shot("open"); note("opened in ${dev.currentPackageName}"); launch(); main { Nav.go(Scr.Docu(d, false)) }; Thread.sleep(1500)
+        tapText("حفظ"); until(60000, "الحفظ الثاني") { album() == had + 4 }; assertEquals("أسماء مختلفة", 4, gallery().take(4).map { it.name }.toSet().size)
+        lookInGallery("after"); Prefs.images = false
+        // PDF يقعد في مجلده
+        launch(); main { Nav.go(Scr.Docu(d, false)) }; Thread.sleep(1500); val dl = downloads(); tapText("حفظ"); until(60000, "PDF") { downloads() == dl + 1 }; assertEquals("الـPDF ما يدخلش المعرض", had + 4, album()); assertNotNull(find("Documents")); assertNotNull(find("فتح الملف"))
+    }
+
+    @Test fun s52_oldPicturesMove() = scenario("s52", "صور حفظتها نسخة قديمة في Documents وDownload: يسأله مرة وحدة، ينقلهن للألبوم بلا نقص، واسم مكرر ما يضيعش، وملف PDF ما يتحركش") {
+        launch(); val d = docOf("p5.jpg"); val f = run("صور") { Engine.images(listOf(d)) }[0]; run("تنظيف") { Engine.movePics() }
+        fun old(dir: String, n: String, mime: String = "image/jpeg", extra: Int = 0): android.net.Uri { val u = c.contentResolver.insert(mfiles, android.content.ContentValues().apply { put("_display_name", n); put("mime_type", mime); put("relative_path", dir) })!!; c.contentResolver.openOutputStream(u)!!.use { o -> f.inputStream().use { it.copyTo(o) }; o.write(ByteArray(extra)) }; return u }
+        val n = "قديمة ${System.nanoTime() % 100000}"; val a = old("Documents/ناسخ", "$n.jpg", extra = 11); val b = old("Download/ناسخ", "$n.jpg", extra = 22); val clash = old("Pictures/ناسخ", "$n.jpg", extra = 33); val pdf = old("Documents/ناسخ", "$n.pdf", "application/pdf"); Thread.sleep(1200)
+        val had = album(); assertEquals("يلقى الصورتين", 2, Engine.oldPics()!!.size)
+        Prefs.picsAsked = false; run("فحص") { OldPics.check() }; launch(); assertNotNull("السؤال في الشاشة الأولى", find("لا تظهر في المعرض (2)")); shot("ask")
+        // «لاحقًا»: ما يعاودش يسأل، والزر يقعد في الإعدادات
+        tapText("لاحقًا"); Thread.sleep(600); assertTrue(Prefs.picsAsked); run("فحص ثاني") { OldPics.check() }; assertFalse("ما يسألش مرتين", OldPics.ask); assertEquals("ما تحركش شي", had, album())
+        tapDesc("الإعدادات"); Thread.sleep(1200); shot("settings"); tapText("إظهارها في المعرض"); until(20000, "النقل") { Engine.oldPics()!!.isEmpty() }; Thread.sleep(800); shot("moved")
+        assertEquals("انتقلوا للألبوم", had + 2, album()); val names = gallery().filter { it.name.startsWith(n) }; note("after: ${names.map { it.name + " " + it.size }}"); assertEquals("الثلاثة موجودين بأسماء مختلفة", 3, names.map { it.name }.toSet().size)
+        assertEquals("كل ملف بحجمه", setOf(f.length() + 11, f.length() + 22, f.length() + 33), names.map { it.size }.toSet())
+        for (u in listOf(a, b, clash)) assertTrue("يتفتح", c.contentResolver.openInputStream(u)!!.use { BitmapFactory.decodeStream(it) }.width > 500)
+        c.contentResolver.query(pdf, arrayOf("relative_path"), null, null, null)!!.use { q -> q.moveToFirst(); assertEquals("الـPDF في مكانه", "Documents/ناسخ/", q.getString(0)) }
+    }
+
+    @Test fun s53_eachPictureOwnPage() = scenario("s53", "ورقة ممسوحة وصورة كتيّب ملونة في PDF واحد، وصورتين ملونات، وصورة صغيرة وعريضة: كل وحدة على ورقة A4 بروحها وبينهن أبيض، حتى في قارئ يلصق الصفحات") {
+        launch(); val d = docOf("p5.jpg"); fun plain(f: File) { val x = File(d.dir, "t" + System.nanoTime()); f.copyTo(x); main { Engine.add(d, x, null, true) } }
+        plain(colorPhoto(1500, 2250, 0xFFC9A26B.toInt())); plain(colorPhoto(1500, 2250, 0xFF6B8FC9.toInt())); plain(colorPhoto(2000, 1500, 0xFF7BB07B.toInt())); plain(colorPhoto(400, 300, 0xFFB07B9C.toInt()))
+        until(300000, "المعالجة") { d.pages.size == 5 && d.pages.all { it.done } }; assertEquals("ورقة مسح", listOf(true, false, false, false, false), d.pages.map { Engine.papery(it) })
+        val pdf = run("PDF") { Engine.pdfOf(listOf(d)) }; val sum = d.pages.sumOf { if (it.hasMrc) it.mrcMask.length() + it.mrcBg.length() else it.out().length() }; note("pdf=${pdf.length()} pictures=$sum"); assertTrue("الحجم ما زادش", pdf.length() - sum < 6000)
+        val W = 1080; val pages = android.os.ParcelFileDescriptor.open(pdf, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> android.graphics.pdf.PdfRenderer(fd).use { r -> assertEquals("خمس صفحات", 5, r.pageCount); (0 until 5).map { i -> r.openPage(i).use { o ->
+            note("page $i ${o.width}x${o.height}"); assertEquals("A4", setOf(595, 842), setOf(o.width, o.height)); assertEquals("الاتجاه", d.pages[i].w > d.pages[i].h, o.width > o.height)
+            Bitmap.createBitmap(W, W * o.height / o.width, Bitmap.Config.ARGB_8888).also { it.eraseColor(android.graphics.Color.WHITE); o.render(it, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY) } } } } }
+        // قارئ بلا فراغ: الصفحات لاصقات في بعض
+        val all = Bitmap.createBitmap(W, pages.sumOf { it.height }, Bitmap.Config.ARGB_8888); val cv = android.graphics.Canvas(all); var y = 0; val cuts = ArrayList<Int>(); pages.forEach { cv.drawBitmap(it, 0f, y.toFloat(), null); y += it.height; cuts.add(y) }
+        Bitmap.createScaledBitmap(all, W / 2, all.height / 2, true).compress(Bitmap.CompressFormat.JPEG, 85, File(out, "s53_scroll.jpg").outputStream())
+        fun white(yy: Int) = (0 until W step 6).all { x -> val p = all.getPixel(x, yy); minOf(p shr 16 and 255, p shr 8 and 255, p and 255) > 245 }
+        for (i in 0 until 4) { var up = 0; while (white(cuts[i] - 1 - up)) up++; var dn = 0; while (cuts[i] + dn < all.height && white(cuts[i] + dn)) dn++; note("gap after page ${i + 1}: $up above, $dn below"); assertTrue("بياض تحت الخط الفاصل ($dn)", dn >= 55); if (i > 0) assertTrue("وفوقه ($up)", up >= 55) }
+        // الصغيرة ما تتكبرش، والكبيرة بكل بكسلاتها
+        val s = Native.sheet(400, 300, 2); assertEquals("130 نقطة في البوصة على الأقل", 130f, 400 / (s[4] / 72), .5f); val raw = pdf.readBytes().toString(Charsets.ISO_8859_1); assertTrue("بنفس الدقة", raw.contains("/Width ${d.pages[1].w}/Height ${d.pages[1].h}"))
+        // بطاقة ومستندين في ملف واحد يقعدوا زي ما هم
+        val e = docOf("p2.jpg", mode = Mode.BW); val two = run("PDF") { Engine.pdfOf(listOf(d, e)) }; assertEquals(6, android.os.ParcelFileDescriptor.open(two, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { android.graphics.pdf.PdfRenderer(it).use { r -> r.pageCount } })
+        main { Store.keep(d); d.title = "كل صورة صفحة"; Nav.go(Scr.Docu(d, false)) }; Thread.sleep(1500); shot("doc")
+    }
+
+    @Test fun s54_privatePictures() = scenario("s54", "يحفظ مستند خاص صور: ما يدخلش المعرض وحده، ويقوله وين، وزر يظهره لو يبي") {
+        launch(); val d = Vault.create(Mode.COLOR); val x = File(d.dir, "t" + System.nanoTime()); photo("p5.jpg").copyTo(x, true); main { Engine.add(d, x, null) }; until(300000, "المعالجة") { d.pages.size == 1 && d.pages[0].done }; main { d.title = "خاص للتجربة ${System.nanoTime() % 10000}"; d.autoTitle = false }
+        assertTrue(Vault.owns(d)); val had = album(); val files = run("صور") { Engine.export(listOf(d), true) }; val s = run("حفظ") { Engine.saveFiles(files, !Vault.owns(d)) }; assertEquals("ما دخلتش الألبوم", had, album()); assertFalse(s[0].album); assertTrue("ما تنحسبش من القديمات", Engine.oldPics()!!.isEmpty())
+        main { Nav.saved = s }; assertNotNull("يقول علاش", find("من مستنداتك الخاصة")); shot("bar"); tapText("إظهارها في المعرض"); until(15000, "النقل") { album() == had + 1 }; assertNotNull("المكان تبدل", find("ألبوم «ناسخ»")); shot("shown"); main { Nav.saved = null; Store.delete(d) }
     }
 }
