@@ -38,7 +38,7 @@ object Chat {
 
     /** An ordinary copy: straight to the chat, and to that copy alone. */
     fun straight(k: Copy, d: String): Intent = plain(d).setPackage(k.pkg)
-    /** One app and its double: only the phone may hand something to the double. Started plainly, without a list of our own round it, the phone looks into the second profile too and asks which of the two (a list made by an app holds the first one only, and so does an address that carries the BROWSABLE category: the phone's rule for its second profile names none). A phone that doesn't ask opens the first copy with the same chat. */
+    /** One app and its double: only the phone may hand something to the double. Asked with a plain web address it looks into the second profile too and asks which of the two. With the BROWSABLE category it would not: the phone's rule for that profile names none, and the first copy would open at once. A phone that doesn't ask opens the first copy with the same chat. */
     fun list(k: Copy, d: String): Intent = web(d).setPackage(k.pkg)
     /** The double itself, on its first page: the phone lets no app hand it a number there. */
     fun door(c: Context, k: Copy) = c.getSystemService(LauncherApps::class.java).startMainActivity(k.door, k.user, null, null)
