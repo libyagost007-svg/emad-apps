@@ -128,8 +128,11 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     override fun text(x: Float, y: Float): Boolean = scene.rows != null && page().under(x, y, 16 * unit(), 5 * unit()) != null
     /** A long press on a word takes the writing in hand there: 1 = yes, 0 = nothing is written there, -1 = the lines are not found yet. */
     override fun hold(x: Float, y: Float): Int { if (scene.rows == null) return -1; val k = page().under(x, y, 16 * unit(), 10 * unit()) ?: return 0; if (hits(Aim.Goal(Aim.How.TOUCH, listOf(k), Box(x, y, x, y))).isNotEmpty()) return 0; begin(1, k, x, y); return 1 }
+    /** It was no press after all: what was chosen before is chosen again. */
+    override fun unhold(): Boolean { val g = prior; prior = emptyList(); turn++; drag = 0; busy = false; sel = g; return g.isNotEmpty() }
+    private var prior: List<Page.W> = emptyList()
     override fun tap(x: Float, y: Float) { if (scene.rows == null) return; val k = page().under(x, y, 16 * unit(), 10 * unit()) ?: return; begin(5, k, x, y); rest = true; follow() }
-    private fun begin(m: Int, k: Int, x: Float, y: Float) { if (m != 1) base = sel else { base = emptyList(); clear(); top(false) }; turn++; drag = m; on = k; fx = x; fy = y; pin = emptyList(); rest = false; asked.clear(); moved = true; fixed = null; goal = null; busy = false; found = emptyList(); px = x; if (line(k)) pinned() else ask(k); if (m == 1) follow() }
+    private fun begin(m: Int, k: Int, x: Float, y: Float) { if (m != 1) base = sel else { prior = if (textual) sel else emptyList(); base = emptyList(); clear(); top(false) }; turn++; drag = m; on = k; fx = x; fy = y; pin = emptyList(); rest = false; asked.clear(); moved = true; fixed = null; goal = null; busy = false; found = emptyList(); px = x; if (line(k)) pinned() else ask(k); if (m == 1) follow() }
     private var px = 0f; private fun pinned() { pin = page().word(on, px)?.let { whole(it) } ?: emptyList() }
     override fun pull(x: Float, y: Float, x0: Float, y0: Float, last: Boolean) { if (drag == 0) { val k = page().under(x0, y0, 16 * unit(), 5 * unit()) ?: return; begin(2, k, x0, y0) }; fx = x; fy = y; rest = last; follow() }
     override fun handle(start: Boolean, x: Float, y: Float, last: Boolean) { if (scene.rows == null || sel.isEmpty()) return; val m = if (start) 3 else 4; if (drag != m) { val g = sel; begin(m, (if (start) g.minBy { page().pos(it) } else g.maxBy { page().pos(it) }).row, x, y) }; fx = x; fy = y; rest = last; follow() }
