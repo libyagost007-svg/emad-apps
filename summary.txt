@@ -1,0 +1,15 @@
+PASS PickTest.a_loopThenHandle
+PASS PickTest.b_lineAndAHalf
+PASS PickTest.c_backwardsAndInsideALine
+PASS PickTest.d_handleIntoTheNextLine
+PASS PickTest.e_neverJumps
+PASS PickTest.f_wordByWord
+PASS PickTest.g_addsAStretch
+PASS PickTest.h_loopWithAStep
+PASS PickTest.i_numbersStayWhole
+PASS PickTest.j_apart
+PASS PickTest.k_oddMoments
+PASS PickTest.l_englishAndHelp
+PASS PickTest.m_paragraph
+PASS PickTest.n_twoColumns
+DEVICE 14 tests, 14 passed, 0 failed, 0 skipped

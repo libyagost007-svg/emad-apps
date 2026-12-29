@@ -1,0 +1,5 @@
+stroke l0 | sess=shown=true board=ready=true rows=6 chosen=التسليم يوم الأحد بعد الساعة العاشرة target=التسليم يوم الأحد بعد الساعة العاشرة sure=true own=true said=[النص المحدّد] last= trace=LINE rows=[3] box=356,497,1037,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+own steps 1@0 2@12 3@35 4@38 5@63 6@74 7@84 
+picture steps 1@0 2@12 3@35 4@38 5@63 6@74 7@84 
+stroke l0 | sess=shown=true board=ready=true rows=6 chosen=التسليم يوم الأحد بعد الساعة العاشرة target=التسليم يوم الأحد بعد الساعة العاشرة sure=true own=true said=[النص المحدّد] last= trace=LINE rows=[3] box=356,497,1037,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke l1 | sess=shown=true board=ready=true rows=6 chosen=للاستفسار اتصل على الرقم الموجود أدناه target=للاستفسار اتصل على الرقم الموجود أدناه sure=true own=true said=[النص المحدّد] last= trace=LINE rows=[4] box=314,608,1037,626 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
