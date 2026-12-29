@@ -21,3 +21,7 @@
 - Handwriting: a sloping line is laid straight before it is read, several looks vote, a small net of its own (pen.onnx) gives a vote and says whether a hand wrote it. Such a number is always shown beside its picture; it is never copied by the quick copy.
 - His own apps: only those on the phone are shown (`<queries>`); none of them there means the phone's own list at once.
 - A printed line beside a number (clear Arabic words, or separators with no strong sign of a hand) is never handed to the handwriting reader: it once swallowed a printed date. A number among Latin words is mended by itself (O910000123).
+- WhatsApp (1.3, Chat.kt): every copy on the phone. An ordinary copy gets the number by whatsapp://send with its package, an address that Android never hands on to the double. The double lives in another profile and no app may hand it anything: LauncherApps lists it and can only open its first page. Where the phone itself resolves the https address for both, its own list is shown and the double gets the number there; otherwise its first page opens with the number copied. Nothing is ever sent.
+- A contact gets a Libyan number both ways, +218 first, in the phone's own page; no contacts permission, so whether the name exists already is not known.
+- "التقاط ذكي" is a second launcher sign (activity-alias Smart) for the same press; Go stays as it was, or his place for it in the side panel would be lost.
+- chatstub: an empty stand-in for a chat app, only with -PstubId, only on the emulator.
