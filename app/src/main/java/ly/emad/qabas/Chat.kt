@@ -24,7 +24,7 @@ object Chat {
     fun wired(d: String) = d.startsWith("218") && !d.startsWith("2189")
 
     private fun plain(d: String) = Intent(Intent.ACTION_VIEW, Uri.parse("whatsapp://send?phone=$d"))
-    private fun web(d: String) = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$d")).addCategory(Intent.CATEGORY_BROWSABLE)
+    private fun web(d: String) = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$d"))
 
     /** The copies that stand among the ordinary apps: the two known ones, and any other that opens such a chat and names itself so. */
     private fun here(c: Context): List<String> { val pm = c.packageManager; val more = runCatching { pm.queryIntentActivities(plain("0"), 0).map { it.activityInfo.packageName }.filter { "whatsapp" in it.lowercase() } }.getOrDefault(emptyList()); return (listOf(MAIN, WORK) + more).distinct().filter { p -> runCatching { pm.getApplicationInfo(p, 0).enabled }.getOrDefault(false) } }
@@ -38,7 +38,7 @@ object Chat {
 
     /** An ordinary copy: straight to the chat, and to that copy alone. */
     fun straight(k: Copy, d: String): Intent = plain(d).setPackage(k.pkg)
-    /** One app and its double: only the phone may hand something to the double. Started plainly, without a list of our own round it, the phone looks into the second profile too and asks which of the two (a list made by an app holds the first one only). A phone that doesn't ask opens the first copy with the same chat. */
+    /** One app and its double: only the phone may hand something to the double. Started plainly, without a list of our own round it, the phone looks into the second profile too and asks which of the two (a list made by an app holds the first one only, and so does an address that carries the BROWSABLE category: the phone's rule for its second profile names none). A phone that doesn't ask opens the first copy with the same chat. */
     fun list(k: Copy, d: String): Intent = web(d).setPackage(k.pkg)
     /** The double itself, on its first page: the phone lets no app hand it a number there. */
     fun door(c: Context, k: Copy) = c.getSystemService(LauncherApps::class.java).startMainActivity(k.door, k.user, null, null)
