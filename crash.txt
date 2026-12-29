@@ -1,0 +1,10 @@
+12-29 16:56:16.056  6229  6229 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 16:56:16.059  6229  6229 I AndroidRuntime: Using default boot image
+12-29 16:56:16.059  6229  6229 I AndroidRuntime: Leaving lock profiling enabled
+12-29 16:56:16.117  6229  6229 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-29 16:57:13.445  6244  6265 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=6 chosen=التسليم يوم الأحد بعد الساعة العاشرة target=التسليم يوم الأحد بعد الساعة العاشرة sure=true own=true said=[النص المحدّد] last= trace=LINE rows=[3] box=356,497,1037,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:57:43.836  6244  6265 I QABASTEST: own steps 1@0 2@12 3@35 4@38 5@63 6@73 7@85 
+12-29 16:58:08.102  6244  6265 I QABASTEST: picture steps 1@0 2@13 3@35 4@38 5@63 6@73 7@85 
+12-29 16:58:34.549  6244  6265 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=6 chosen=التسليم يوم الأحد بعد الساعة العاشرة target=التسليم يوم الأحد بعد الساعة العاشرة sure=true own=true said=[النص المحدّد] last= trace=LINE rows=[3] box=356,497,1037,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:58:40.452  6244  6265 I QABASTEST: stroke l1 | sess=shown=true board=ready=true rows=6 chosen=للاستفسار اتصل على الرقم الموجود أدناه target=للاستفسار اتصل على الرقم الموجود أدناه sure=true own=true said=[النص المحدّد] last= trace=LINE rows=[4] box=314,608,1037,626 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 17:01:09.045  6229  6229 I AndroidRuntime: VM exiting with result code 0.
