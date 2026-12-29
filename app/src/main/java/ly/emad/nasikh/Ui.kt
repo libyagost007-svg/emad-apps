@@ -129,7 +129,11 @@ suspend fun picture(f: File, ver: Int, px: Int): Bitmap? {
 @Composable fun Sheet(p: PageItem, px: Int, modifier: Modifier = Modifier, corner: Dp = 6.dp, fit: ContentScale = ContentScale.Crop, whole: Boolean = false, back: Color = Color.White) {
     // الصورة وعدد اللفات اللي فيها: لو دوّرها، الصورة الظاهرة تلف على طول، والصورة المجهزة تاخذ مكانها لما توجد
     var shown by remember(p) { mutableStateOf<Pair<Bitmap, Int>?>(null) }; val bmp = shown?.first
-    LaunchedEffect(p, p.ver, px) { val t = p.vturns; picture(p.view, p.ver, px)?.let { shown = it to t } }
+    LaunchedEffect(p, p.ver, px) {
+        // الصفحة لسا ما تجهزتش: نورّوه الصورة الأصلية على طول، باش يعرف لو تحتاج تدوير بلا ما يستنى
+        if (whole && p.ver == 0 && shown == null && !p.view.exists()) quick(p, px)?.let { if (shown == null) shown = it to 0 }
+        val t = p.vturns; picture(p.view, p.ver, px)?.let { shown = it to t }
+    }
     Box(modifier.clip(RoundedCornerShape(corner)).background(if (p.ver == 0 && bmp == null) Color(0xFFC9D8EA) else back).then(if (p.busy || (bmp == null && !p.failed)) Modifier.sweep(Color(0xFF1C9BE0)) else Modifier), Alignment.Center) {
         androidx.compose.animation.Crossfade(shown, animationSpec = tween(420), label = "sheet") { s -> if (s != null) {
             val b = s.first; val a by animateFloatAsState((p.turns - s.second) * 90f, spring(.8f, 380f), label = "turn")
@@ -142,6 +146,15 @@ suspend fun picture(f: File, ver: Int, px: Int): Bitmap? {
         if (p.failed) Text(if (p.dark) "الصورة مظلمة\nأعد التقاطها" else "لم تُضبط\nأعد التقاطها", color = Color(0xFFB3261E), fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
+
+/** الصورة كما انلقطت، مصغّرة وفي اتجاهها، قبل ما تكمّل المعالجة. */
+private suspend fun quick(p: PageItem, px: Int): Bitmap? = withContext(Dispatchers.IO) { runCatching {
+    val f = if (p.raw.exists()) p.raw else p.src; val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(f.path, o); if (o.outWidth <= 0) return@runCatching null
+    o.inJustDecodeBounds = false; o.inSampleSize = 1; while (maxOf(o.outWidth, o.outHeight) / (o.inSampleSize * 2) >= px) o.inSampleSize *= 2
+    val d = when (androidx.exifinterface.media.ExifInterface(f).getAttributeInt(androidx.exifinterface.media.ExifInterface.TAG_ORIENTATION, 1)) { 3 -> 180f; 6 -> 90f; 8 -> 270f; else -> 0f }
+    val b = BitmapFactory.decodeFile(f.path, o) ?: return@runCatching null
+    if (d == 0f) b else Bitmap.createBitmap(b, 0, 0, b.width, b.height, android.graphics.Matrix().apply { postRotate(d) }, true)
+}.getOrNull() }
 
 /** زر تدوير على الصفحة نفسها: كل ضغطة ربع لفة. */
 @Composable fun TurnButton(p: PageItem, n: Int, modifier: Modifier = Modifier) =

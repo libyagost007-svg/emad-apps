@@ -269,7 +269,7 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
                 }
             }
                 // آخر صفحة انلقطت: تدوير من غير ما يفتحها
-                if (askable) doc.pages.lastOrNull()?.let { TurnButton(it, doc.pages.size, Modifier.padding(end = 16.dp)) } }
+                if (askable && !waiting()) doc.pages.lastOrNull()?.let { TurnButton(it, doc.pages.size, Modifier.padding(end = 16.dp)) } }
             Row(Modifier.fillMaxWidth().padding(18.dp, 6.dp, 18.dp, 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f), Alignment.CenterStart) {
                     // الورقة اللي لسا تحت الكاميرا انلقطت في المستند اللي قبل، فما تتعاودش في الجديد. أول ورقة جديدة تنلقط لما تتبدل

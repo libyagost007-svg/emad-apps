@@ -81,7 +81,7 @@ object Tabs { var cur by mutableIntStateOf(0) }
         Text("صوّر الورقة من أي زاوية، وستظهر كأنها من ماسحة ضوئية", Modifier.padding(top = 10.dp), color = Mist, fontSize = 16.sp)
         Hero(Modifier.weight(1f).fillMaxWidth().padding(vertical = 18.dp))
         if (OldPics.ask) Column(Modifier.padding(bottom = 14.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Deep).padding(16.dp, 14.dp), Arrangement.spacedBy(10.dp)) {
-            Text("صور محفوظة سابقًا لا تظهر في المعرض (${OldPics.n})", fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 23.sp)
+            Text("صور محفوظة سابقًا ليست في ألبوم المعرض (${OldPics.n})", fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 23.sp)
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
                 WideButton("إظهارها في المعرض", Icons.Rounded.PhotoLibrary, Modifier.weight(1f), busy = OldPics.busy) { OldPics.move() }
                 WideButton("لاحقًا", null, Modifier.weight(.42f), primary = false, enabled = !OldPics.busy) { OldPics.later() }
@@ -271,7 +271,7 @@ object Pick {
             Text("الصور: ${Engine.ALBUM_SHOWN}", fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 23.sp)
             Text("ملفات PDF: ${Engine.FOLDER_SHOWN}", fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 23.sp)
             if (OldPics.n > 0) {
-                Text("صور محفوظة سابقًا لا تظهر في المعرض (${OldPics.n})", color = Mist, fontSize = 14.sp)
+                Text("صور محفوظة سابقًا ليست في ألبوم المعرض (${OldPics.n})", color = Mist, fontSize = 14.sp)
                 WideButton("إظهارها في المعرض", Icons.Rounded.PhotoLibrary, Modifier.fillMaxWidth(), busy = OldPics.busy) { OldPics.move() }
             }
             if (old > 0) {
