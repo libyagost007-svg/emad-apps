@@ -17,7 +17,7 @@ object Chat {
     class Copy(val pkg: String, val name: String, val note: String, val icon: Drawable?, val user: UserHandle? = null, val door: ComponentName? = null) { val twin get() = user != null }
 
     /** The whole number with its country, digits only: the way a chat is addressed. Null: no phone number. */
-    fun digits(n: String): String? { val p = Kind.phone(Kind.west(n).filter { it in '0'..'9' || it == '+' }) ?: return null; return if (p.startsWith("+")) p.drop(1) else if (p.startsWith("0")) "218" + p.drop(1) else null }
+    fun digits(n: String): String? { val p = Kind.phone(Kind.west(n).filter { it in '0'..'9' || it == '+' }) ?: return null; return Kind.world(p).drop(1) }
     /** The way it is read: the country, then the rest in small groups. */
     fun show(d: String): String = if (d.startsWith("218") && d.length in 11..12) "+218 ${d.substring(3, 5)} ${d.substring(5, d.length - 4)} ${d.takeLast(4)}" else "+$d"
     /** A land line in Libya: most have no WhatsApp on them. */

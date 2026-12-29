@@ -18,11 +18,13 @@ object Out {
     fun words(c: Context, s: String): Boolean = runCatching { c.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("قَبَس", s)) }.isSuccess
     /** The dialler with the number in it. With direct calls on, the call itself; a number in doubt never calls by itself. */
     fun call(c: Context, n: String, sure: Boolean): Intent { val go = sure && P.direct(c) && c.checkSelfPermission(android.Manifest.permission.CALL_PHONE) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        return Intent(if (go) Intent.ACTION_CALL else Intent.ACTION_DIAL, Uri.fromParts("tel", n, null)) }
+        return Intent(if (go) Intent.ACTION_CALL else Intent.ACTION_DIAL, Uri.fromParts("tel", dial(n), null)) }
+    /** As he sees it, but a number of Egypt written without its country needs that to be called from here. */
+    fun dial(n: String): String = Kind.phone(n)?.takeIf { it.startsWith("01") }?.let { Kind.world(it) } ?: n
     fun open(u: String): Intent = Intent(Intent.ACTION_VIEW, Uri.parse(if (u.startsWith("http://", true) || u.startsWith("https://", true)) u else "https://$u")).addCategory(Intent.CATEGORY_BROWSABLE)
     fun mail(a: String): Intent = Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", a, null))
     /** One name with the number written both ways: with the country's code first, then the way it is dialled at home. A number of another country has only its one way. */
-    fun ways(n: String): List<String> = Kind.phone(n)?.let { p -> if (p.startsWith("+218")) listOf(p, "0" + p.drop(4)) else if (p.startsWith("0")) listOf("+218" + p.drop(1), p) else listOf(p) } ?: listOf(n)
+    fun ways(n: String): List<String> = Kind.phone(n)?.let { Kind.world(it) }?.let { p -> if (p.startsWith("+218")) listOf(p, "0" + p.drop(4)) else listOf(p) } ?: listOf(n)
     fun person(n: String, name: String): Intent = Intent(Intent.ACTION_INSERT).setType(android.provider.ContactsContract.Contacts.CONTENT_TYPE).apply { val w = ways(n); val t = android.provider.ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE; putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, w[0]).putExtra(android.provider.ContactsContract.Intents.Insert.PHONE_TYPE, t); if (w.size > 1) putExtra(android.provider.ContactsContract.Intents.Insert.SECONDARY_PHONE, w[1]).putExtra(android.provider.ContactsContract.Intents.Insert.SECONDARY_PHONE_TYPE, t); if (name.isNotEmpty()) putExtra(android.provider.ContactsContract.Intents.Insert.NAME, name) }
     /** A day without an hour is told by its noon: midnight here is still the day before in the time that calendars count whole days in. */
     fun event(d: java.time.LocalDate, t: java.time.LocalTime?, words: String): Intent { val z = java.time.ZoneId.systemDefault(); val a = d.atTime(t ?: java.time.LocalTime.NOON).atZone(z).toInstant().toEpochMilli(); val l = words.trim(); val name = l.split('\n').firstOrNull { x -> x.any(Char::isLetter) }?.trim()?.take(80) ?: ""

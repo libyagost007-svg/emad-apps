@@ -28,8 +28,13 @@ object Kind {
         if (n.startsWith("0") && libya(n.drop(1))) return n
         if (n.startsWith("218") && libya(n.drop(3).removePrefix("0"))) return "+218" + n.drop(3).removePrefix("0")
         if (n.length == 9 && Regex("9[1-5]\\d{7}").matches(n)) return "0$n"
+        if (egypt(n)) return n
         return null
     }
+    /** A mobile of Egypt as it is written there: 010, 011, 012 or 015 and eight digits. No number in Libya looks like it. */
+    private fun egypt(n: String) = Regex("01[0125]\\d{8}").matches(n)
+    /** The whole number with its country, from what [phone] gives: 218 only ever stands before a number of Libya. */
+    fun world(p: String): String = if (p.startsWith("+")) p else if (egypt(p)) "+20" + p.drop(1) else "+218" + p.drop(1)
     /** A number that begins like a phone and has a digit too few or too many. */
     fun halfPhone(d: String): String? { if (phone(d) != null) return null; val n = d.filter { it in '0'..'9' }
         if (d.startsWith("+") || d.startsWith("00218")) { val r = n.removePrefix("00"); return if (r.startsWith("218")) "رقم هاتف غير مكتمل أو فيه رقم زائد" else if (r.length in 4..7) "رقم هاتف غير مكتمل" else null }
@@ -69,10 +74,14 @@ object Kind {
         return all(ws.joinToString(" ") { it.text }).filter { it.k == K.PHONE || it.k == K.ACCOUNT || it.k == K.IBAN }.mapNotNull { f -> val k = ws.indices.filter { at[it] <= f.at.last && at[it] + ws[it].text.length > f.at.first }; if (k.isEmpty()) return@mapNotNull null
             val b = k.map { val w = ws[it]; val l = w.text.length.toFloat(); val p = maxOf(0, f.at.first - at[it]) / l; val q = minOf(w.text.length, f.at.last + 1 - at[it]) / l; val d = w.x1 - w.x0; if (w.text.any(Order::rtl)) w.x1 - q * d to w.x1 - p * d else w.x0 + p * d to w.x0 + q * d }
             Spot(k.first(), k.last(), b.minOf { it.first }, b.maxOf { it.second }, f.clean) } }
-    /** Two phone numbers written beside each other, with a space or a dash. */
+    /** Numbers written beside each other with a space, a dash or a point between them, one phone among them at least. Nothing but phones, or pieces set apart by a sign with room on both its sides. */
     private fun split(t: String, at: Int, add: (K, IntRange, String) -> Unit): Unit? {
-        val p = Regex("[^ \\-–]+").findAll(t).toList(); if (p.size < 2) return null; val q = p.map { phone(it.value.filter { c -> c in '0'..'9' || c == '+' }) }; if (q.count { it != null } < 2 || q.any { it == null }) return null
-        p.forEachIndexed { i, m -> add(K.PHONE, at + m.range.first..at + m.range.last, q[i]!!) }; return Unit
+        fun num(s: String) = s.filter { c -> c in '0'..'9' || c == '+' }
+        val p = Regex("[^ \\u00a0\\-–.]+").findAll(t).filter { m -> m.value.any { it in '0'..'9' } }.toList(); val q = p.map { phone(num(it.value)) }
+        if (p.size > 1 && q.all { it != null }) { p.forEachIndexed { i, m -> add(K.PHONE, at + m.range.first..at + m.range.last, q[i]!!) }; return Unit }
+        val z = Regex("(?:(?! +[.\\-–]+ ).)+").findAll(t).mapNotNull { m -> val a = m.value.indexOfFirst { it in '0'..'9' || it == '+' || it == '(' }; val b = m.value.indexOfLast { it in '0'..'9' || it == ')' }; if (a < 0 || b < a) null else (m.range.first + a..m.range.first + b) to num(m.value) }.toList()
+        if (z.size < 2 || z.none { phone(it.second) != null }) return null
+        for ((r, d) in z) { val f = phone(d); if (f != null) add(K.PHONE, at + r.first..at + r.last, f) else if (d.length >= 4) add(if (d.length >= 9) K.ACCOUNT else K.NUMBER, at + r.first..at + r.last, d) }; return Unit
     }
     /** The numbers he may want one by one. A short one, a year or a price, only counts where no phone, account or IBAN stands beside it, and an amount where nothing else does. */
     fun numbers(f: List<Found>): List<Found> { val strong = f.any { it.k == K.PHONE || it.k == K.ACCOUNT || it.k == K.IBAN }; val plain = strong || f.any { it.k == K.NUMBER }; return f.filter { when (it.k) { K.PHONE, K.ACCOUNT, K.IBAN -> true; K.NUMBER -> !strong || it.clean.length >= 5; K.AMOUNT -> !plain; else -> false } } }
