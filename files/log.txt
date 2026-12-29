@@ -1,0 +1,79 @@
+API 36 icon to frozen picture: 2879 ms (of them waiting for the panel: 400)
+stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke to answer: 2455 ms
+copied and seen by the other app: 099123456780012 | the app says it copied: copy:099123456780012
+stroke p3 | sess=shown=true board=ready=true rows=16 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[9] box=787,1004,1016,1022 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke p3 | sess=shown=true board=ready=true rows=15 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[9] box=787,1004,1016,1022 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+loop: التسليم يوم الأحد بعد الساعة العاشرة صباحًا. للاستفسار اتصل على 0920000456 أو أرسل إلى hello@example.com وسنرد عليك في اليوم نفسه.
+phone inside the block is sure: true | 
+stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+corner: متجر الزيتونة
+099123456780012
+stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a2 | sess=shown=true board=ready=true rows=15 chosen=088200417735006 target=088200417735006 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[7] box=683,783,1016,801 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke i4 | sess=shown=true board=ready=true rows=15 chosen=LY38 0210 0100 0000 1234 5678 9 target=LY38021001000000123456789 sure=true own=true said=[رقم آيبان] last= trace=LINE rows=[11] box=474,1222,1016,1240 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+saved قبس-20261229-123027-350.png 346x71
+stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke n1 | sess=shown=true board=ready=true rows=15 chosen=متجر الزيتونة target=متجر الزيتونة sure=true own=true said=[النص المحدّد] last= trace=LINE rows=[4] box=739,495,1016,514 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a1 | sess=shown=true board=ready=true rows=19 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke n2 | sess=shown=true board=ready=true rows=15 chosen=ورشة الساحل للصيانة target=ورشة الساحل للصيانة sure=true own=true said=[النص المحدّد] last= trace=LINE rows=[6] box=555,716,1016,735 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke n2 | sess=shown=true board=ready=true rows=20 chosen=ورشة الساحل للصيانة target=ورشة الساحل للصيانة sure=true own=true said=[النص المحدّد] last= trace=LINE rows=[6] box=555,716,1016,735 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+this phone splits the screen for other apps: true
+plain: from the press to the frozen screen 2274 ms
+plain: put into half a screen so far 1 times, pictures put aside 0
+plain: his app had to share the screen: true, picture 1080x2400, like his screen 1.0
+stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+forced: from the press to the frozen screen 2390 ms
+forced: put into half a screen so far 2 times, pictures put aside 0
+forced: his app had to share the screen: true, picture 1080x2400, like his screen 1.0
+stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+forced, really in half: true
+forced-2: from the press to the frozen screen 2199 ms
+forced-2: put into half a screen so far 3 times, pictures put aside 0
+forced-2: his app had to share the screen: true, picture 1080x2400, like his screen 1.0
+stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+forced-3: from the press to the frozen screen 2547 ms
+forced-3: put into half a screen so far 4 times, pictures put aside 0
+forced-3: his app had to share the screen: true, picture 1080x2400, like his screen 1.0
+stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+forced-4: from the press to the frozen screen 2793 ms
+forced-4: put into half a screen so far 5 times, pictures put aside 0
+forced-4: his app had to share the screen: true, picture 1080x2400, like his screen 1.0
+stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+forced-5: from the press to the frozen screen 2032 ms
+forced-5: put into half a screen so far 6 times, pictures put aside 0
+forced-5: his app had to share the screen: true, picture 1080x2400, like his screen 1.0
+stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+two apps, like his screen: 1.0
+from the quick settings: like his screen 1.0, shared false, 12-29 12:35:10.443 picture put aside: moving, came in 726 ms, 12-29 12:35:11.607 frozen after 4, came in 779 ms
+stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+from the quick settings: like his screen 1.0, shared false, 12-29 12:35:26.721 picture put aside: moving, came in 454 ms, 12-29 12:35:27.489 frozen after 3, came in 360 ms
+stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+from the quick settings: like his screen 1.0, shared false, 12-29 12:35:42.911 picture put aside: moving, came in 625 ms, 12-29 12:35:43.802 frozen after 3, came in 502 ms
+stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+from the quick settings: like his screen 0.9947479, shared false, 12-29 12:36:01.907 picture put aside: moving, came in 824 ms, 12-29 12:36:02.733 frozen after 4, came in 428 ms
+stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+video: frozen after 1851 ms
+video lines: 3
+video p3 0910000123 sure true
+video a1 099123456780012 sure true
+video i4 LY380210010000001234567 sure false
+video, look 1: i4 doubted and shown so
+video: frozen after 1529 ms
+video lines: 3
+video p3 0910000123 sure true
+video a1 099123456780012 sure true
+video i4 LY3802100100000012345678S sure false
+video, look 2: i4 doubted and shown so
+video: frozen after 2025 ms
+video lines: 3
+video p3 0910000123 sure true
+video a1 099123456780012 sure true
+video i4 LY3802100100000012345678 sure false
+text words: متجر الزيتونة / ورشة الساحل للصيانة / هاتف الدعم
+canvas,dots words: متجر الزيتونة / ورشة الساحل للصيانة / هاتف الدعم
+chat words: ابعتلي رقم الحساب 10:40

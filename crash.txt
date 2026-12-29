@@ -1,0 +1,84 @@
+12-29 12:26:59.273  4741  4741 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 12:26:59.288  4741  4741 I AndroidRuntime: Using default boot image
+12-29 12:26:59.288  4741  4741 I AndroidRuntime: Leaving lock profiling enabled
+12-29 12:26:59.381  4741  4741 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-29 12:27:07.399  4753  4767 I QABASTEST: API 36 icon to frozen picture: 2879 ms (of them waiting for the panel: 400)
+12-29 12:27:13.424  4753  4767 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:27:13.559  4753  4767 I QABASTEST: stroke to answer: 2455 ms
+12-29 12:27:18.477  4753  4767 I QABASTEST: copied and seen by the other app: 099123456780012 | the app says it copied: copy:099123456780012
+12-29 12:27:28.796  4753  4767 I QABASTEST: stroke p3 | sess=shown=true board=ready=true rows=16 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[9] box=787,1004,1016,1022 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:27:44.447  4753  4767 I QABASTEST: stroke p3 | sess=shown=true board=ready=true rows=15 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[9] box=787,1004,1016,1022 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:28:00.927  4753  4767 I QABASTEST: loop: التسليم يوم الأحد بعد الساعة العاشرة صباحًا. للاستفسار اتصل على 0920000456 أو أرسل إلى hello@example.com وسنرد عليك في اليوم نفسه.
+12-29 12:28:04.768  4753  4767 I QABASTEST: phone inside the block is sure: true | 
+12-29 12:28:55.323  4753  4767 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:28:57.178  4753  4767 I QABASTEST: corner: متجر الزيتونة
+12-29 12:28:57.178  4753  4767 I QABASTEST: 099123456780012
+12-29 12:29:07.675  4753  4767 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:29:09.291  4753  4767 I QABASTEST: stroke a2 | sess=shown=true board=ready=true rows=15 chosen=088200417735006 target=088200417735006 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[7] box=683,783,1016,801 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:29:20.419  4753  4767 I QABASTEST: stroke i4 | sess=shown=true board=ready=true rows=15 chosen=LY38 0210 0100 0000 1234 5678 9 target=LY38021001000000123456789 sure=true own=true said=[رقم آيبان] last= trace=LINE rows=[11] box=474,1222,1016,1240 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:29:51.824  4753  4767 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:30:13.241  4753  4767 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:30:26.705  4753  4767 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:30:29.150  4753  4767 I QABASTEST: saved قبس-20261229-123027-350.png 346x71
+12-29 12:30:35.640  4753  4767 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:30:48.185  4753  4767 I QABASTEST: stroke n1 | sess=shown=true board=ready=true rows=15 chosen=متجر الزيتونة target=متجر الزيتونة sure=true own=true said=[النص المحدّد] last= trace=LINE rows=[4] box=739,495,1016,514 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:31:08.620  4753  4767 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=19 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:31:46.877  4753  4767 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:32:00.315  4753  4767 I QABASTEST: stroke n2 | sess=shown=true board=ready=true rows=15 chosen=ورشة الساحل للصيانة target=ورشة الساحل للصيانة sure=true own=true said=[النص المحدّد] last= trace=LINE rows=[6] box=555,716,1016,735 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:32:18.207  4753  4767 I QABASTEST: stroke n2 | sess=shown=true board=ready=true rows=20 chosen=ورشة الساحل للصيانة target=ورشة الساحل للصيانة sure=true own=true said=[النص المحدّد] last= trace=LINE rows=[6] box=555,716,1016,735 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:32:30.990  4753  4767 I QABASTEST: this phone splits the screen for other apps: true
+12-29 12:32:38.129  4753  4767 I QABASTEST: plain: from the press to the frozen screen 2274 ms
+12-29 12:32:41.848  4753  4767 I QABASTEST: plain: put into half a screen so far 1 times, pictures put aside 0
+12-29 12:32:41.890  4753  4767 I QABASTEST: plain: his app had to share the screen: true, picture 1080x2400, like his screen 1.0
+12-29 12:32:46.955  4753  4767 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:32:59.988  4753  4767 I QABASTEST: forced: from the press to the frozen screen 2390 ms
+12-29 12:33:04.176  4753  4767 I QABASTEST: forced: put into half a screen so far 2 times, pictures put aside 0
+12-29 12:33:04.261  4753  4767 I QABASTEST: forced: his app had to share the screen: true, picture 1080x2400, like his screen 1.0
+12-29 12:33:11.162  4753  4767 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:33:15.362  4753  4767 I QABASTEST: forced, really in half: true
+12-29 12:33:22.860  4753  4767 I QABASTEST: forced-2: from the press to the frozen screen 2199 ms
+12-29 12:33:26.728  4753  4767 I QABASTEST: forced-2: put into half a screen so far 3 times, pictures put aside 0
+12-29 12:33:26.802  4753  4767 I QABASTEST: forced-2: his app had to share the screen: true, picture 1080x2400, like his screen 1.0
+12-29 12:33:32.710  4753  4767 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:33:44.238  4753  4767 I QABASTEST: forced-3: from the press to the frozen screen 2547 ms
+12-29 12:33:46.790  4753  4767 I QABASTEST: forced-3: put into half a screen so far 4 times, pictures put aside 0
+12-29 12:33:47.206  4753  4767 I QABASTEST: forced-3: his app had to share the screen: true, picture 1080x2400, like his screen 1.0
+12-29 12:33:55.045  4753  4767 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:34:07.130  4753  4767 I QABASTEST: forced-4: from the press to the frozen screen 2793 ms
+12-29 12:34:09.804  4753  4767 I QABASTEST: forced-4: put into half a screen so far 5 times, pictures put aside 0
+12-29 12:34:09.940  4753  4767 I QABASTEST: forced-4: his app had to share the screen: true, picture 1080x2400, like his screen 1.0
+12-29 12:34:16.329  4753  4767 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:34:28.064  4753  4767 I QABASTEST: forced-5: from the press to the frozen screen 2032 ms
+12-29 12:34:31.609  4753  4767 I QABASTEST: forced-5: put into half a screen so far 6 times, pictures put aside 0
+12-29 12:34:31.664  4753  4767 I QABASTEST: forced-5: his app had to share the screen: true, picture 1080x2400, like his screen 1.0
+12-29 12:34:37.496  4753  4767 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:34:55.132  4753  4767 I QABASTEST: two apps, like his screen: 1.0
+12-29 12:35:14.802  4753  4767 I QABASTEST: from the quick settings: like his screen 1.0, shared false, 12-29 12:35:10.443 picture put aside: moving, came in 726 ms, 12-29 12:35:11.607 frozen after 4, came in 779 ms
+12-29 12:35:17.431  4753  4767 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:35:31.316  4753  4767 I QABASTEST: from the quick settings: like his screen 1.0, shared false, 12-29 12:35:26.721 picture put aside: moving, came in 454 ms, 12-29 12:35:27.489 frozen after 3, came in 360 ms
+12-29 12:35:33.743  4753  4767 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:35:46.961  4753  4767 I QABASTEST: from the quick settings: like his screen 1.0, shared false, 12-29 12:35:42.911 picture put aside: moving, came in 625 ms, 12-29 12:35:43.802 frozen after 3, came in 502 ms
+12-29 12:35:51.865  4753  4767 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:36:07.032  4753  4767 I QABASTEST: from the quick settings: like his screen 0.9947479, shared false, 12-29 12:36:01.907 picture put aside: moving, came in 824 ms, 12-29 12:36:02.733 frozen after 4, came in 428 ms
+12-29 12:36:09.178  4753  4767 I QABASTEST: stroke a1 | sess=shown=true board=ready=true rows=15 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[5] box=692,563,1016,581 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 12:38:56.509  4753  4767 I QABASTEST: video: frozen after 1851 ms
+12-29 12:39:05.761  4753  4767 I QABASTEST: video lines: 3
+12-29 12:39:10.626  4753  4767 I QABASTEST: video p3 0910000123 sure true
+12-29 12:39:13.487  4753  4767 I QABASTEST: video a1 099123456780012 sure true
+12-29 12:39:18.920  4753  4767 I QABASTEST: video i4 LY380210010000001234567 sure false
+12-29 12:39:18.925  4753  4767 I QABASTEST: video, look 1: i4 doubted and shown so
+12-29 12:39:41.438  4753  4767 I QABASTEST: video: frozen after 1529 ms
+12-29 12:39:51.380  4753  4767 I QABASTEST: video lines: 3
+12-29 12:39:55.653  4753  4767 I QABASTEST: video p3 0910000123 sure true
+12-29 12:39:59.245  4753  4767 I QABASTEST: video a1 099123456780012 sure true
+12-29 12:40:03.146  4753  4767 I QABASTEST: video i4 LY3802100100000012345678S sure false
+12-29 12:40:03.148  4753  4767 I QABASTEST: video, look 2: i4 doubted and shown so
+12-29 12:40:25.906  4753  4767 I QABASTEST: video: frozen after 2025 ms
+12-29 12:40:35.358  4753  4767 I QABASTEST: video lines: 3
+12-29 12:40:40.536  4753  4767 I QABASTEST: video p3 0910000123 sure true
+12-29 12:40:43.930  4753  4767 I QABASTEST: video a1 099123456780012 sure true
+12-29 12:40:47.722  4753  4767 I QABASTEST: video i4 LY3802100100000012345678 sure false
+12-29 12:41:25.563  4753  4767 I QABASTEST: text words: متجر الزيتونة / ورشة الساحل للصيانة / هاتف الدعم
+12-29 12:42:03.951  4753  4767 I QABASTEST: canvas,dots words: متجر الزيتونة / ورشة الساحل للصيانة / هاتف الدعم
+12-29 12:42:41.301  4753  4767 I QABASTEST: chat words: ابعتلي رقم الحساب 10:40
+12-29 12:42:41.853  4741  4741 I AndroidRuntime: VM exiting with result code 0.
