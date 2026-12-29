@@ -77,7 +77,7 @@ import java.util.concurrent.Executors
 import kotlin.math.hypot
 
 /** صورة ثابتة بدل الكاميرا، للاختبار الآلي فقط. */
-object CamTest { @Volatile var photo: File? = null; @Volatile var slow = 1 }
+object CamTest { @Volatile var pick: List<Uri>? = null; @Volatile var photo: File? = null; @Volatile var slow = 1 }
 
 /** متوسط إضاءة إطار المعاينة من عيّنة صغيرة. */
 fun lum(b: ByteBuffer, w: Int, h: Int, st: Int): Int { var s = 0L; var n = 0; var y = 0; while (y < h) { var x = 0; while (x < w) { val i = y * st + x * 4; if (i + 2 < b.limit()) { s += ((b.get(i).toInt() and 255) * 77 + (b.get(i + 1).toInt() and 255) * 150 + (b.get(i + 2).toInt() and 255) * 29) shr 8; n++ }; x += 16 }; y += 16 }; return if (n == 0) 255 else (s / n).toInt() }
@@ -134,7 +134,9 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
     val auto = Prefs.auto; var torch by remember { mutableStateOf(false) }
     // «توقّف بعد كل صورة واسألني»: الصفحة اللي انلقطت توا، والكاميرا تستنى ردّه (ما تصوّرش وما تحللش)
     var asked by remember { mutableStateOf<PageItem?>(null) }; val askable = purpose == null && replace == null
-    val paused = remember { java.util.concurrent.atomic.AtomicBoolean(false) }; SideEffect { paused.set(asked != null) }
+    // صور اختارها من الاستوديو من داخل الكاميرا: تظهر له كلها بزر تدوير لكل وحدة، والكاميرا واقفة لين يكمّل
+    var picked by remember { mutableStateOf<List<PageItem>>(emptyList()) }; fun waiting() = asked != null || picked.isNotEmpty()
+    val paused = remember { java.util.concurrent.atomic.AtomicBoolean(false) }; SideEffect { paused.set(waiting()) }
     val track = remember { Tracker() }; var taking by remember { mutableStateOf(false) }; var hold by remember { mutableFloatStateOf(0f) }
     var fx by remember { mutableStateOf<Fx?>(null) }; val fxT = remember { Animatable(0f) }
     // وضع البطاقة: لقطتان (الوجه ثم الظهر) تصيران صفحة وحدة
@@ -210,7 +212,7 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
         while (true) {
             val f = CamTest.photo ?: break
             if (f != cur) { val n = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = 4 })!! }; buf = ByteBuffer.allocateDirect(n.byteCount).also { n.copyPixelsToBuffer(it) }; still = n; cur = f; track.target = null; track.armed = true }
-            if (asked != null) { delay(60); continue }
+            if (waiting()) { delay(60); continue }
             val b = still!!; track.feed(withContext(Dispatchers.Default) { Native.detectLive(buf!!, b.width, b.height, b.rowBytes) }, 0, b.width, b.height); delay(60)
         }
     }
@@ -220,10 +222,11 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
             val dt = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(.1f); last = now
             val t = track.target; val s = track.shown
             track.shown = if (t == null) null else if (s == null) t else List(4) { mix(s[it], t[it], (dt * 13f).coerceAtMost(1f)) }
-            if (Prefs.auto && asked == null && !taking && fx == null && System.currentTimeMillis() > track.calmUntil && track.armed && t != null && track.steady && track.whole && !track.dim) { hold += dt / .2f; if (hold >= 1f) shoot() } else hold = (hold - dt * 3f).coerceAtLeast(0f)
+            if (Prefs.auto && !waiting() && !taking && fx == null && System.currentTimeMillis() > track.calmUntil && track.armed && t != null && track.steady && track.whole && !track.dim) { hold += dt / .2f; if (hold >= 1f) shoot() } else hold = (hold - dt * 3f).coerceAtLeast(0f)
         }
     }
-    val import = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(60)) { l: List<Uri> -> if (l.isNotEmpty()) Engine.scope.launchSafe({}) { doc.dir.mkdirs(); val bad = Engine.importAll(doc, l); if (bad > 0) Nav.say("تعذّر فتح $bad صور", true) } }
+    fun imported(l: List<Uri>) { if (l.isNotEmpty()) Engine.scope.launchSafe({}) { doc.dir.mkdirs(); val into = doc; val had = into.pages.toList(); val bad = Engine.importAll(into, l); if (bad > 0) Nav.say("تعذّر فتح $bad صور", true); if (into === doc) { asked = null; picked = into.pages.filter { it !in had } } } }
+    val import = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(60)) { l: List<Uri> -> imported(l) }
     val importOne = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u: Uri? -> if (u != null) Engine.scope.launchSafe({}) { val f = Engine.snapFile(); withContext(Dispatchers.IO) { checkNotNull(ctx.contentResolver.openInputStream(u)).use { i -> f.outputStream().use { i.copyTo(it) } } }; snapped(f) } }
 
     Box(Modifier.fillMaxSize().background(Night).onGloballyPositioned { root = it.boundsInRoot().topLeft }) {
@@ -257,7 +260,7 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
                 }
             }
             val strip = rememberLazyListState(); LaunchedEffect(doc.pages.size) { if (doc.pages.isNotEmpty()) strip.animateScrollToItem(doc.pages.lastIndex) }
-            LazyRow(Modifier.fillMaxWidth().height(88.dp), strip, PaddingValues(16.dp, 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().height(88.dp), verticalAlignment = Alignment.CenterVertically) { LazyRow(Modifier.weight(1f).fillMaxHeight(), strip, PaddingValues(16.dp, 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 itemsIndexed(doc.pages, key = { _, p -> p.id }) { i, p ->
                     Box(Modifier.animateItem().then(if (p === (replace ?: doc.pages.lastOrNull())) Modifier.onGloballyPositioned { thumb = it.boundsInRoot() } else Modifier).press { if (replace == null) Nav.go(Scr.View(doc, p)) }) {
                         Sheet(p, 200, Modifier.size(52.dp, 72.dp))
@@ -265,6 +268,8 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
                     }
                 }
             }
+                // آخر صفحة انلقطت: تدوير من غير ما يفتحها
+                if (askable && !waiting()) doc.pages.lastOrNull()?.let { TurnButton(it, doc.pages.size, Modifier.padding(end = 16.dp)) } }
             Row(Modifier.fillMaxWidth().padding(18.dp, 6.dp, 18.dp, 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f), Alignment.CenterStart) {
                     // الورقة اللي لسا تحت الكاميرا انلقطت في المستند اللي قبل، فما تتعاودش في الجديد. أول ورقة جديدة تنلقط لما تتبدل
@@ -272,7 +277,7 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
                         Store.keep(doc); if (doc !in batch) batch.add(doc); doc = Store.create(doc.mode); Nav.say("المستند ${batch.size + 1}: صوّر الورقة الأولى")
                     }
                     else if (purpose != null) RoundIcon(Icons.Rounded.PhotoLibrary, "اختر صورة من الصور", Modifier.padding(start = 12.dp)) { importOne.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                    else if (replace == null) RoundIcon(Icons.Rounded.PhotoLibrary, "إضافة من الصور", Modifier.padding(start = 12.dp)) { import.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                    else if (replace == null) RoundIcon(Icons.Rounded.PhotoLibrary, "إضافة من الصور", Modifier.padding(start = 12.dp)) { CamTest.pick?.let { imported(it) } ?: import.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                 }
                 Shutter(taking || fx != null, hold) { shoot() }
                 Box(Modifier.weight(1f), Alignment.CenterEnd) {
@@ -290,14 +295,25 @@ private class Fx(val bmp: Bitmap, val quad: List<Offset>)
         fx?.let { f -> CaptureFx(f.bmp, f.quad, { fxT.value }, box.translate(-root), thumb.translate(-root)) }
         // «توقّف بعد كل صورة واسألني»: الكاميرا واقفة لين يختار
         val a = asked
-        if (a != null && fx == null) {
+        if (picked.isNotEmpty()) {
+            val ps = picked; androidx.activity.compose.BackHandler { picked = emptyList() }
+            Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }.clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)).background(Deep).navigationBarsPadding().padding(20.dp, 18.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+                TurnPages(ps, doc.pages.indexOf(ps[0]) + 1, when (ps.size) { 1 -> "أُضيفت الصورة"; 2 -> "أُضيفت صورتان"; in 3..10 -> "أُضيفت ${ps.size} صور"; else -> "أُضيفت ${ps.size} صورة" }) { picked = emptyList() }
+            }
+        } else if (a != null && fx == null) {
             androidx.activity.compose.BackHandler { asked = null }
             val n = doc.pages.indexOf(a) + 1
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().pointerInput(Unit) { detectTapGestures { } } /* اللمس ما يعديش للأزرار اللي تحته */.clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)).background(Deep).navigationBarsPadding().padding(20.dp, 14.dp, 20.dp, 18.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
                 Box(Modifier.size(48.dp, 5.dp).clip(CircleShape).background(Raised))
                 Text(if (n > 0) "تم التقاط الصفحة $n" else "تم التقاط الصفحة", color = Color(0xFF6EDCA0), fontWeight = FontWeight.Bold, fontSize = 22.sp)
                 Text("الكاميرا في انتظارك، ولن تصوّر حتى تختار", color = Mist, fontSize = 14.sp)
-                Sheet(a, 300, Modifier.size(84.dp, 116.dp))
+                Row(Modifier.fillMaxWidth(), Arrangement.Center, Alignment.CenterVertically) {
+                    Spacer(Modifier.width(92.dp)); Sheet(a, 400, Modifier.size(128.dp, 128.dp), 8.dp, whole = true, back = Raised)
+                    Column(Modifier.width(92.dp).press { Engine.rotate(a) }.semantics(mergeDescendants = true) { contentDescription = "تدوير" }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(56.dp).clip(CircleShape).background(Beam), Alignment.Center) { Icon(Icons.Rounded.RotateRight, null, Modifier.size(28.dp), tint = Night) }
+                        Text("تدوير", Modifier.padding(top = 6.dp), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                }
                 WideButton("إنهاء وحفظ", Icons.Rounded.DoneAll, Modifier.fillMaxWidth()) { asked = null; finish() }
                 if (canMulti && Prefs.multi) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
                     WideButton("صفحة ثانية", Icons.Rounded.PhotoCamera, Modifier.weight(1f), primary = false) { asked = null }

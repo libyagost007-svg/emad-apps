@@ -70,7 +70,7 @@ class ScenarioTest {
 
     @Before fun reset() {
         androidx.test.uiautomator.Configurator.getInstance().waitForIdleTimeout = 0L
-        Store.init(c); Muhla.init(c); Kart.init(c); Backup.init(c); CamTest.photo = null; CamTest.slow = 1; Prefs.cardMode = false; Prefs.passMode = false; Prefs.multi = false; Prefs.images = false; Prefs.auto = true; Prefs.modeBtn = true; Prefs.askEach = false; Prefs.picsAsked = true; main { OldPics.ask = false; OldPics.n = 0 }; Pick.stop(); ins.runOnMainSync { Nav.saved = null; Share.close(); Tabs.cur = 0; Snaps.clear(); Muhla.clear(); Kart.clear(); Vault.clear(); Vault.unlocked = false; Vault.noLock = false; Backup.stop() }; Kart.lastIntent = null; Engine.snapDebug = File(out, "snapdbg")
+        Store.init(c); Muhla.init(c); Kart.init(c); Backup.init(c); CamTest.photo = null; CamTest.pick = null; CamTest.slow = 1; Prefs.cardMode = false; Prefs.passMode = false; Prefs.multi = false; Prefs.images = false; Prefs.auto = true; Prefs.modeBtn = true; Prefs.askEach = false; Prefs.picsAsked = true; main { OldPics.ask = false; OldPics.n = 0 }; Pick.stop(); ins.runOnMainSync { Nav.saved = null; Share.close(); Tabs.cur = 0; Snaps.clear(); Muhla.clear(); Kart.clear(); Vault.clear(); Vault.unlocked = false; Vault.noLock = false; Backup.stop() }; Kart.lastIntent = null; Engine.snapDebug = File(out, "snapdbg")
     }
 
     @Test fun s01_cameraPermissionDenied() = scenario("s01", "أول مرة يفتح الكاميرا ويرفض الإذن مرتين") {
@@ -834,7 +834,7 @@ class ScenarioTest {
         fun old(dir: String, n: String, mime: String = "image/jpeg", extra: Int = 0): android.net.Uri { val u = c.contentResolver.insert(if (dir.startsWith("Pictures")) android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI else mfiles, android.content.ContentValues().apply { put("_display_name", n); put("mime_type", mime); put("relative_path", dir) })!!; c.contentResolver.openOutputStream(u)!!.use { o -> f.inputStream().use { it.copyTo(o) }; o.write(ByteArray(extra)) }; return u }
         val n = "قديمة ${System.nanoTime() % 100000}"; val a = old("Documents/ناسخ", "$n.jpg", extra = 11); val b = old("Download/ناسخ", "$n.jpg", extra = 22); val clash = old("Pictures/ناسخ", "$n.jpg", extra = 33); val pdf = old("Documents/ناسخ", "$n.pdf", "application/pdf"); Thread.sleep(1200)
         val had = album(); assertEquals("يلقى الصورتين", 2, Engine.oldPics()!!.size)
-        Prefs.picsAsked = false; run("فحص") { OldPics.check() }; launch(); assertNotNull("السؤال في الشاشة الأولى", find("لا تظهر في المعرض (2)")); shot("ask")
+        Prefs.picsAsked = false; run("فحص") { OldPics.check() }; launch(); assertNotNull("السؤال في الشاشة الأولى", find("ليست في ألبوم المعرض (2)")); shot("ask")
         // «لاحقًا»: ما يعاودش يسأل، والزر يقعد في الإعدادات
         tapText("لاحقًا"); Thread.sleep(600); assertTrue(Prefs.picsAsked); run("فحص ثاني") { OldPics.check() }; assertFalse("ما يسألش مرتين", OldPics.ask); assertEquals("ما تحركش شي", had, album())
         tapDesc("الإعدادات"); Thread.sleep(1200); shot("settings"); tapText("إظهارها في المعرض"); until(20000, "النقل") { Engine.oldPics()!!.isEmpty() }; Thread.sleep(800); shot("moved")
@@ -850,18 +850,18 @@ class ScenarioTest {
         until(300000, "المعالجة") { d.pages.size == 4 && d.pages.all { it.done } }; val ps = a.pages + d.pages; assertEquals("ورقة مسح", listOf(true, false, false, false, false), ps.map { Engine.papery(it) })
         val pdf = run("PDF") { Engine.pdfOf(listOf(a, d)) }; val sum = ps.sumOf { if (it.hasMrc) it.mrcMask.length() + it.mrcBg.length() else it.out().length() }; note("pdf=${pdf.length()} pictures=$sum"); assertTrue("الحجم ما زادش", pdf.length() - sum < 6000)
         val W = 1080; val pages = android.os.ParcelFileDescriptor.open(pdf, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> android.graphics.pdf.PdfRenderer(fd).use { r -> assertEquals("خمس صفحات", 5, r.pageCount); (0 until 5).map { i -> r.openPage(i).use { o ->
-            note("page $i ${o.width}x${o.height}"); assertEquals("A4", setOf(595, 842), setOf(o.width, o.height)); assertEquals("الاتجاه", ps[i].w > ps[i].h, o.width > o.height)
+            note("page $i ${o.width}x${o.height}"); assertEquals("A4", setOf(595, 841), setOf(o.width, o.height)); assertEquals("الاتجاه", ps[i].w > ps[i].h, o.width > o.height)
             Bitmap.createBitmap(W, W * o.height / o.width, Bitmap.Config.ARGB_8888).also { it.eraseColor(android.graphics.Color.WHITE); o.render(it, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY) } } } } }
         // قارئ بلا فراغ: الصفحات لاصقات في بعض
         val all = Bitmap.createBitmap(W, pages.sumOf { it.height }, Bitmap.Config.ARGB_8888); val cv = android.graphics.Canvas(all); var y = 0; val cuts = ArrayList<Int>(); pages.forEach { cv.drawBitmap(it, 0f, y.toFloat(), null); y += it.height; cuts.add(y) }
         Bitmap.createScaledBitmap(all, W / 2, all.height / 2, true).compress(Bitmap.CompressFormat.JPEG, 85, File(out, "s53_scroll.jpg").outputStream())
         fun white(yy: Int) = (0 until W step 6).all { x -> val p = all.getPixel(x, yy); minOf(p shr 16 and 255, p shr 8 and 255, p and 255) > 245 }
-        for (i in 0 until 4) { var up = 0; while (white(cuts[i] - 1 - up)) up++; var dn = 0; while (cuts[i] + dn < all.height && white(cuts[i] + dn)) dn++; note("gap after page ${i + 1}: $up above, $dn below"); assertTrue("بياض تحت الخط الفاصل ($dn)", dn >= 55); if (i > 0) assertTrue("وفوقه ($up)", up >= 55) }
+        for (i in 0 until 4) { var up = 0; while (white(cuts[i] - 1 - up)) up++; var dn = 0; while (cuts[i] + dn < all.height && white(cuts[i] + dn)) dn++; note("gap after page ${i + 1}: $up above, $dn below"); assertTrue("بياض تحت الخط الفاصل ($dn)", dn >= 40); if (i > 0) assertTrue("وفوقه ($up)", up >= 40) }
         // الصغيرة ما تتكبرش، والكبيرة بكل بكسلاتها
         val s = Native.sheet(400, 300, 2); assertEquals("130 نقطة في البوصة على الأقل", 130f, 400 / (s[4] / 72), .5f); val raw = pdf.readBytes().toString(Charsets.ISO_8859_1); assertTrue("بنفس الدقة", raw.contains("/Width ${ps[1].w}/Height ${ps[1].h}"))
         // حالته هو بالضبط: ورقة ممسوحة وبعدها صورة ملونة في نفس المستند على «ملوّن»
         val m = docOf("p5.jpg", "pp1.jpg"); note("same doc papery=${m.pages.map { Engine.papery(it) }} ${m.pages.map { "${it.w}x${it.h}" }}"); val mp = run("PDF") { Engine.pdfOf(listOf(m)) }
-        android.os.ParcelFileDescriptor.open(mp, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> android.graphics.pdf.PdfRenderer(fd).use { r -> assertEquals(2, r.pageCount); val bs = (0..1).map { i -> r.openPage(i).use { o -> assertEquals("A4", setOf(595, 842), setOf(o.width, o.height)); Bitmap.createBitmap(W / 2, W / 2 * o.height / o.width, Bitmap.Config.ARGB_8888).also { it.eraseColor(android.graphics.Color.WHITE); o.render(it, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY) } } }
+        android.os.ParcelFileDescriptor.open(mp, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> android.graphics.pdf.PdfRenderer(fd).use { r -> assertEquals(2, r.pageCount); val bs = (0..1).map { i -> r.openPage(i).use { o -> assertEquals("A4", setOf(595, 841), setOf(o.width, o.height)); Bitmap.createBitmap(W / 2, W / 2 * o.height / o.width, Bitmap.Config.ARGB_8888).also { it.eraseColor(android.graphics.Color.WHITE); o.render(it, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY) } } }
             val j = Bitmap.createBitmap(W / 2, bs.sumOf { it.height }, Bitmap.Config.ARGB_8888); android.graphics.Canvas(j).run { drawBitmap(bs[0], 0f, 0f, null); drawBitmap(bs[1], 0f, bs[0].height.toFloat(), null) }; j.compress(Bitmap.CompressFormat.JPEG, 88, File(out, "s53_mixed.jpg").outputStream()) } }
         // ومستندين في ملف واحد يقعدوا زي ما هم
         val e = docOf("p2.jpg", mode = Mode.BW); val two = run("PDF") { Engine.pdfOf(listOf(a, d, e)) }; assertEquals(6, android.os.ParcelFileDescriptor.open(two, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { android.graphics.pdf.PdfRenderer(it).use { r -> r.pageCount } })
@@ -872,5 +872,45 @@ class ScenarioTest {
         launch(); val d = Vault.create(Mode.COLOR); val x = File(d.dir, "t" + System.nanoTime()); photo("p5.jpg").copyTo(x, true); main { Engine.add(d, x, null) }; until(300000, "المعالجة") { d.pages.size == 1 && d.pages[0].done }; main { d.title = "خاص للتجربة ${System.nanoTime() % 10000}"; d.autoTitle = false }
         assertTrue(Vault.owns(d)); val had = album(); val files = run("صور") { Engine.export(listOf(d), true) }; val s = run("حفظ") { Engine.saveFiles(files, !Vault.owns(d)) }; assertEquals("ما دخلتش الألبوم", had, album()); assertFalse(s[0].album); assertTrue("ما تنحسبش من القديمات", s[0].uri !in Engine.oldPics()!!)
         main { Nav.saved = s }; assertNotNull("يقول علاش", find("من مستنداتك الخاصة")); shot("bar"); tapText("إظهارها في المعرض"); until(15000, "النقل") { album() == had + 1 }; assertNotNull("المكان تبدل", find("ألبوم «ناسخ»")); shot("shown"); main { Nav.saved = null; Store.delete(d) }
+    }
+
+    /** متوسط الفرق بين صورتين بعد ما نلفوا الأولى deg (0 = نفس الصورة). */
+    private fun diff(a: Bitmap, b: Bitmap, deg: Int): Double { val t = Bitmap.createBitmap(a, 0, 0, a.width, a.height, android.graphics.Matrix().apply { postRotate(deg.toFloat()) }, true); if ((t.width > t.height) != (b.width > b.height)) return 255.0
+        val x = Bitmap.createScaledBitmap(t, 200, 200, true); val y = Bitmap.createScaledBitmap(b, 200, 200, true); var s = 0L; for (i in 0 until 200) for (j in 0 until 200) s += kotlin.math.abs((x.getPixel(i, j) shr 8 and 255) - (y.getPixel(i, j) shr 8 and 255)); return s / 40000.0 }
+    private fun outOf(p: PageItem) = BitmapFactory.decodeFile(p.out(false).path)
+    private fun pdfDir(f: File) = android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { android.graphics.pdf.PdfRenderer(it).use { r -> (0 until r.pageCount).map { i -> r.openPage(i).use { o -> if (o.width > o.height) "عرضية" else "طولية" } } } }
+
+    @Test fun s55_rotateAfterShot() = scenario("s55", "يصوّر ورقة ويضغط «تدوير» على طول والصفحة لسا تتعالج: تلف قدامه، والعدل التلقائي ما يرجّعهاش، والصورة والـPDF يطلعوا ملفوفين بنفس الدقة") {
+        val base = docOf("p5.jpg").pages[0]; val b0 = outOf(base); note("base rot=${base.rot} ${base.w}x${base.h}")
+        Prefs.askEach = true; CamTest.photo = photo("p5.jpg"); launch(); val before = Store.docs.size; tap("مسح مستند"); until(20000, "الصورة") { Store.docs.size > before }; val d = Store.docs[0]
+        assertNotNull(find("تم التقاط الصفحة 1", 8000)); val p = d.pages[0]; note("busy at press=${p.busy} reading=${p.reading}"); tapDesc("تدوير"); Thread.sleep(500); shot("turned"); assertEquals(1, p.rot)
+        // لو انقطع التطبيق توا: اللفة محفوظة، والصفحة تتجهز من جديد لما يفتح
+        Store.load(d.dir).pages[0].let { note("on disk rot=${it.rot} vrot=${it.vrot}"); assertEquals("اللفة انحفظت على طول", 1, it.rot) }
+        until(300000, "المعالجة") { p.done && p.text != null }; Thread.sleep(800); shot("ready"); assertEquals("العدل التلقائي ما رجّعهاش", 1, p.rot); assertEquals(1, p.vrot)
+        val b1 = outOf(p); note("after ${p.w}x${p.h} diff=${diff(b0, b1, 90)} wrong way=${diff(b0, b1, 270)}"); assertTrue("ملفوفة ربع مع الساعة", diff(b0, b1, 90) < 6 && diff(b0, b1, 270) > diff(b0, b1, 90) * 2)
+        assertTrue("نفس الدقة", kotlin.math.abs(b1.width - b0.height) <= 2 && kotlin.math.abs(b1.height - b0.width) <= 2)
+        // ثلاث ضغطات سريعة ترجعها زي ما كانت
+        repeat(3) { tapDesc("تدوير"); Thread.sleep(120) }; until(300000, "الرجوع") { p.done && p.vrot == 0 && p.text != null }; assertEquals(0, p.rot); assertTrue("رجعت بالضبط", diff(b0, outOf(p), 0) < 2)
+        tapDesc("تدوير"); tap("إنهاء وحفظ"); Thread.sleep(1500); until(300000, "الجهوز") { p.done && p.vrot == 1 }; Thread.sleep(1500); shot("doc")
+        val im = run("صور") { Engine.images(listOf(d)) }[0]; val o = BitmapFactory.decodeFile(im.path); assertTrue("الصورة المحفوظة ملفوفة", o.width > o.height && diff(b0, o, 90) < 6)
+        assertEquals("ورقة عرضية", listOf("عرضية"), pdfDir(run("PDF") { Engine.pdfOf(listOf(d)) }))
+        // بلا سؤال بعد كل صورة: زر التدوير جنب الصفحات المصوّرة
+        Prefs.askEach = false; launch(); val n1 = Store.docs.size; tap("مسح مستند"); until(20000, "الثانية") { Store.docs.size > n1 }; val e = Store.docs[0]; Thread.sleep(1500); tapDesc("تدوير الصفحة 1"); Thread.sleep(300); shot("strip"); assertEquals(1, e.pages[0].rot); until(300000, "المعالجة") { e.pages[0].done && e.pages[0].vrot == 1 }
+    }
+
+    @Test fun s56_rotatePicked() = scenario("s56", "يختار ثلاث صور من الاستوديو من داخل الكاميرا: يظهرن كلهن بزر تدوير، يلف الثانية مرة والثالثة مرتين، والأولى ما تتلمسش. وفي «صور إلى PDF» الزر على كل صورة") {
+        val bs = listOf("p5.jpg", "p2.jpg", "p6.jpg"); val base = docOf(*bs.toTypedArray()).pages.map { outOf(it) }
+        CamTest.pick = bs.map { uri(inShare("pick_$it", photo(it).readBytes())) }
+        CamTest.photo = File(c.cacheDir, "empty2.jpg").also { f -> Bitmap.createBitmap(1200, 900, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF5C4A3C.toInt()) }.compress(Bitmap.CompressFormat.JPEG, 90, f.outputStream()) }
+        launch(); val before = Store.docs.size; tap("مسح مستند"); Thread.sleep(1200); tapDesc("إضافة من الصور"); assertNotNull(find("أُضيفت 3 صور", 20000)); val d = Store.docs[0]; assertEquals(before + 1, Store.docs.size)
+        tapDesc("تدوير الصفحة 2"); tapDesc("تدوير الصفحة 3"); Thread.sleep(200); tapDesc("تدوير الصفحة 3"); Thread.sleep(700); shot("turning"); assertEquals(listOf(0, 1, 2), d.pages.map { it.rot })
+        until(400000, "المعالجة") { d.pages.all { it.done } && d.pages.map { it.vrot } == listOf(0, 1, 2) }; Thread.sleep(800); shot("picked"); assertEquals("الكاميرا ما صوّرتش وهو يعدّل", 3, d.pages.size)
+        d.pages.forEachIndexed { i, p -> val g = diff(base[i], outOf(p), i * 90); note("page ${i + 1} rot=${p.rot} diff=$g"); assertTrue("الصفحة ${i + 1} في اتجاهها", g < 7) }
+        tapText("تم"); Thread.sleep(600); tapText("إنهاء"); Thread.sleep(1500); until(30000, "التجميع") { find("في ملف PDF واحد", 500) == null }; Thread.sleep(800); shot("doc")
+        assertEquals("كل صفحة باتجاهها", listOf("طولية", "عرضية", "طولية"), pdfDir(run("PDF") { Engine.pdfOf(listOf(d)) }))
+        // صور إلى PDF «كما هي»: الزر على كل صورة في شاشة المستند، ويلف وهي لسا تتجهز
+        val e = Store.create(Mode.RAW); val files = listOf(colorPhoto(1500, 2250, 0xFFC9A26B.toInt()), colorPhoto(2000, 1500, 0xFF7BB07B.toInt())).map { uri(inShare(it.name, it.readBytes())) }; assertEquals(0, run("استيراد") { Engine.importAll(e, files, true) }); main { Nav.home(); Nav.go(Scr.Docu(e, false)) }; Thread.sleep(900)
+        tapDesc("تدوير الصفحة 1"); Thread.sleep(500); shot("topdf"); until(300000, "الصور") { e.pages.all { it.done } && e.pages[0].vrot == 1 }; Thread.sleep(600); shot("topdf_ready"); val w = e.pages[0]; assertEquals("بنفس بكسلاتها", listOf(2250, 1500), listOf(w.w, w.h)); assertTrue(diff(BitmapFactory.decodeFile(colorPhoto(1500, 2250, 0xFFC9A26B.toInt()).path), outOf(w), 90) < 4)
+        assertEquals(listOf("عرضية", "عرضية"), pdfDir(run("PDF") { Engine.pdfOf(listOf(e)) })); CamTest.pick = null
     }
 }

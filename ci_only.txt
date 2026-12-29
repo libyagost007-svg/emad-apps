@@ -1,0 +1,1 @@
+ly.emad.nasikh.ScenarioTest#s53_eachPictureOwnPage,ly.emad.nasikh.ScenarioTest#s55_rotateAfterShot,ly.emad.nasikh.ScenarioTest#s56_rotatePicked,ly.emad.nasikh.ScenarioTest#s45_askAfterEach

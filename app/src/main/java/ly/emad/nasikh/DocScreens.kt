@@ -120,7 +120,7 @@ class Dragger {
                         onDragEnd = { drag.id = null; drag.off = Offset.Zero; Store.save(d) }, onDragCancel = { drag.id = null; drag.off = Offset.Zero; Store.save(d) }) { c, a -> c.consume(); drag.move(d, p, a) } }
                     .graphicsLayer { if (lifted) { translationX = drag.off.x; translationY = drag.off.y; scaleX = 1.08f; scaleY = 1.08f; shadowElevation = 24.dp.toPx() } }
                     .press { Nav.go(Scr.View(d, p)) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Sheet(p, 320, Modifier.fillMaxWidth().aspectRatio(.707f).shadow(8.dp, RoundedCornerShape(6.dp))); Text("${i + 1}", Modifier.padding(top = 6.dp), color = Mist, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Box { Sheet(p, 320, Modifier.fillMaxWidth().aspectRatio(.707f).shadow(8.dp, RoundedCornerShape(6.dp)), whole = true); TurnButton(p, i + 1, Modifier.align(Alignment.BottomEnd).padding(4.dp)) }; Text("${i + 1}", Modifier.padding(top = 6.dp), color = Mist, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 }
             }
             item(key = "add") {

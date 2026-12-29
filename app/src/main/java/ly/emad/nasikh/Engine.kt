@@ -42,7 +42,7 @@ object Engine {
 
     /** يكمل أي صفحة قُطعت معالجتها عند إغلاق التطبيق. */
     fun resume() {
-        (Store.docs + Vault.docs).forEach { d -> d.pages.filter { it.raw.exists() || !it.out().exists() }.forEach { p -> scope.launch { full(p) } } }
+        (Store.docs + Vault.docs).forEach { d -> d.pages.filter { it.raw.exists() || !it.out().exists() || it.vrot != it.rot }.forEach { p -> scope.launch { full(p) } } }
         // صفحات من نسخ قديمة ما عندهاش نص محفوظ للبحث
         Store.docs.forEach { d -> d.pages.filter { it.text == null && it.out().exists() && it.quad != null }.forEach { p -> scope.launch { readText(p, rotate = false) } } }
     }
@@ -96,13 +96,19 @@ object Engine {
         return p
     }
 
-    private suspend fun full(p: PageItem) { render(p); if (!p.failed && p.text == null) readText(p, rotate = !p.upright) }
+    /** calm: بعد التدوير نستنوا شوية قبل القراية، باش اللي يضغط مرات ورا بعض ما تنقراش صفحته كل مرة. */
+    private suspend fun full(p: PageItem, calm: Long = 0) {
+        if (!render(p)) return // جا تعديل أحدث، وهو اللي يكمّل
+        if (calm > 0) { val t = p.token; kotlinx.coroutines.delay(calm); if (p.token != t) return }
+        if (!p.failed && p.text == null) readText(p, rotate = !p.upright)
+    }
 
-    suspend fun render(p: PageItem) {
+    /** يرجع true لو هذي آخر معالجة للصفحة (ما جاش بعدها تعديل). */
+    suspend fun render(p: PageItem): Boolean {
         val t = ++p.token; p.busy = true; p.failed = false; p.dark = false
         val d = p.doc; val mode = d.mode
         try {
-            var q = p.quad; val rot = p.rot
+            var q = p.quad; val rot = p.rot; val turns = p.turns
             val size = withContext(work) {
                 if (p.token != t) return@withContext null
                 if (p.raw.exists()) {
@@ -144,12 +150,13 @@ object Engine {
             }
             if (size != null && p.token == t) {
                 if (p.quad == null) p.quad = q
-                p.w = size[0]; p.h = size[1]; p.bw = size[2] == 1; p.mw = size[3]; p.mh = size[4]; p.ver++; Store.save(d)
+                p.w = size[0]; p.h = size[1]; p.bw = size[2] == 1; p.mw = size[3]; p.mh = size[4]; p.vrot = rot; p.vturns = turns; p.ver++; Store.save(d)
             }
         } catch (e: CancellationException) { throw e
         } catch (e: Dark) { if (p.token == t) { p.failed = true; p.dark = true; Nav.say("الصورة مظلمة. شغّل الكشاف وأعد التقاطها", true) }
         } catch (e: Throwable) { android.util.Log.e("nasikh", "render", e); if (p.token == t) { p.failed = true; if (lowSpace()) Nav.say(FULL, true) }
         } finally { if (p.token == t) p.busy = false }
+        return p.token == t
     }
 
     class Dark : Exception()
@@ -173,19 +180,23 @@ object Engine {
 
     fun pixels(q: FloatArray, rot: Int, w: Int, h: Int) = FloatArray(8) { val k = (it / 2 - rot + 8) % 4; if (it % 2 == 0) q[k * 2] * w else q[k * 2 + 1] * h }
 
-    fun setMode(d: Doc, m: Mode) { if (d.mode == m) return; d.mode = m; Store.save(d); d.pages.forEach { p -> scope.launch { render(p) } } }
+    fun setMode(d: Doc, m: Mode) { if (d.mode == m) return; d.mode = m; Store.save(d); d.pages.forEach { p -> scope.launch { full(p, 700) } } }
 
-    fun rotate(p: PageItem) { p.rot = (p.rot + 1) % 4; p.upright = true; scope.launch { render(p) } }
+    /** ربع لفة مع عقارب الساعة. اختياره يغلب العدل التلقائي (upright)، والصفحة تتجهز من الأصل فما تنقصش دقتها،
+     *  وتنقرا من جديد لأن القراية الأولى كانت على اتجاه غلط. */
+    fun rotate(p: PageItem) { p.rot = (p.rot + 1) % 4; p.turns++; p.upright = true; p.text = null; Store.save(p.doc)
+        if (p.card && p.quad == null) return // البطاقة لسا تتجمّع من وجهين: لما تكمّل تطلع باللفة هذي
+        scope.launch { full(p, 700) } }
 
-    fun recrop(p: PageItem, q: FloatArray) { p.quad = q; p.strokes = listOf(); scope.launch { render(p) } }
+    fun recrop(p: PageItem, q: FloatArray) { p.quad = q; p.strokes = listOf(); scope.launch { full(p, 700) } }
 
     /** يضيف خطوط ممحاة مرسومة على الصفحة كما تظهر الآن. */
     fun erase(p: PageItem, drawn: List<Stroke>) {
         p.strokes = p.strokes + drawn.map { s -> Stroke(s.width, FloatArray(s.pts.size).also { o -> for (i in 0 until s.pts.size / 2) { val (u, v) = Frame.toBase(s.pts[2 * i], s.pts[2 * i + 1], p.rot); o[2 * i] = u; o[2 * i + 1] = v } }) }
-        scope.launch { render(p) }
+        scope.launch { full(p, 700) }
     }
 
-    fun clearErase(p: PageItem) { if (p.strokes.isEmpty()) return; p.strokes = listOf(); scope.launch { render(p) } }
+    fun clearErase(p: PageItem) { if (p.strokes.isEmpty()) return; p.strokes = listOf(); scope.launch { full(p, 700) } }
 
     /** قناع الممحاة بحجم الصفحة الناتجة. */
     private fun mask(st: List<Stroke>, rot: Int, w: Int, h: Int): ByteArray? {
@@ -400,7 +411,7 @@ object Engine {
     private suspend fun readText(p: PageItem, rotate: Boolean = true) {
         val d = p.doc; val first = d.pages.firstOrNull() === p
         if (first && d.autoTitle) d.naming = true
-        p.reading = true
+        p.readers++; p.reading = true
         try {
             val q = p.quad ?: return; val t = p.token; val rot0 = p.rot
             val (rot, name, text) = withContext(read) {
@@ -426,10 +437,10 @@ object Engine {
             p.upright = true; p.text = text
             // ما نسمّيوش من راسنا: نحطوا اقتراحات، والمستخدم يختار
             if (d.pages.firstOrNull() === p) d.suggestions = name
-            if (rot != 0) { p.rot = (rot0 + rot) % 4; render(p) } else Store.save(d)
+            if (rot != 0) { p.rot = (rot0 + rot) % 4; p.turns += if (rot == 3) -1 else rot; render(p) } else Store.save(d)
         } catch (e: CancellationException) { throw e
         } catch (e: Throwable) { android.util.Log.e("nasikh", "ocr", e)
-        } finally { p.reading = false; if (first) d.naming = false }
+        } finally { p.reading = --p.readers > 0; if (first && !p.reading) d.naming = false }
     }
 
     private fun turn(b: Bitmap, deg: Int): Bitmap = Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { postRotate(deg.toFloat()) }, true)
