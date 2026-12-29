@@ -1,97 +1,13 @@
 === part 0 ===
 
-ly.emad.nasikh.FlowTest:.
-ly.emad.nasikh.ScenarioTest:..................
+ly.emad.nasikh.ScenarioTest:....
 
-Time: 800.422
+Time: 283.108
 
-OK (19 tests)
+OK (4 tests)
 
 
 === part 1 ===
-
-ly.emad.nasikh.ScenarioTest:...................
-
-Time: 649.399
-
-OK (19 tests)
-
-
+(missing)
 === part 2 ===
-
-ly.emad.nasikh.ScenarioTest:..............
-Error in s53_eachPictureOwnPage(ly.emad.nasikh.ScenarioTest):
-java.lang.AssertionError: A4 expected:<[595, 842]> but was:<[595, 841]>
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.failNotEquals(Assert.java:835)
-	at org.junit.Assert.assertEquals(Assert.java:120)
-	at ly.emad.nasikh.ScenarioTest.s53_eachPictureOwnPage$lambda$384(ScenarioTest.kt:853)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$-r9-EjAw9qEAGX1MsidAwQWDHvY(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda21.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
-	at ly.emad.nasikh.ScenarioTest.s53_eachPictureOwnPage(ScenarioTest.kt:847)
-.
-Error in s55_rotateAfterShot(ly.emad.nasikh.ScenarioTest):
-java.lang.AssertionError: expected:<1> but was:<0>
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.failNotEquals(Assert.java:835)
-	at org.junit.Assert.assertEquals(Assert.java:120)
-	at org.junit.Assert.assertEquals(Assert.java:146)
-	at ly.emad.nasikh.ScenarioTest.s55_rotateAfterShot$lambda$405(ScenarioTest.kt:886)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$ZcOOg6nXMZm88ozLBeacgfkdio0(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda94.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
-	at ly.emad.nasikh.ScenarioTest.s55_rotateAfterShot(ScenarioTest.kt:883)
-
-Error in s56_rotatePicked(ly.emad.nasikh.ScenarioTest):
-java.lang.AssertionError: expected:<[0, 1, 2]> but was:<[0, 1, 0]>
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.failNotEquals(Assert.java:835)
-	at org.junit.Assert.assertEquals(Assert.java:120)
-	at org.junit.Assert.assertEquals(Assert.java:146)
-	at ly.emad.nasikh.ScenarioTest.s56_rotatePicked$lambda$420(ScenarioTest.kt:906)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$NletUTe3qDM1j5ojWuW99S-djRc(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda193.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
-	at ly.emad.nasikh.ScenarioTest.s56_rotatePicked(ScenarioTest.kt:901)
-
-
-Time: 732.968
-There were 3 failures:
-1) s53_eachPictureOwnPage(ly.emad.nasikh.ScenarioTest)
-java.lang.AssertionError: A4 expected:<[595, 842]> but was:<[595, 841]>
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.failNotEquals(Assert.java:835)
-	at org.junit.Assert.assertEquals(Assert.java:120)
-	at ly.emad.nasikh.ScenarioTest.s53_eachPictureOwnPage$lambda$384(ScenarioTest.kt:853)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$-r9-EjAw9qEAGX1MsidAwQWDHvY(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda21.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
-	at ly.emad.nasikh.ScenarioTest.s53_eachPictureOwnPage(ScenarioTest.kt:847)
-2) s55_rotateAfterShot(ly.emad.nasikh.ScenarioTest)
-java.lang.AssertionError: expected:<1> but was:<0>
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.failNotEquals(Assert.java:835)
-	at org.junit.Assert.assertEquals(Assert.java:120)
-	at org.junit.Assert.assertEquals(Assert.java:146)
-	at ly.emad.nasikh.ScenarioTest.s55_rotateAfterShot$lambda$405(ScenarioTest.kt:886)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$ZcOOg6nXMZm88ozLBeacgfkdio0(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda94.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
-	at ly.emad.nasikh.ScenarioTest.s55_rotateAfterShot(ScenarioTest.kt:883)
-3) s56_rotatePicked(ly.emad.nasikh.ScenarioTest)
-java.lang.AssertionError: expected:<[0, 1, 2]> but was:<[0, 1, 0]>
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.failNotEquals(Assert.java:835)
-	at org.junit.Assert.assertEquals(Assert.java:120)
-	at org.junit.Assert.assertEquals(Assert.java:146)
-	at ly.emad.nasikh.ScenarioTest.s56_rotatePicked$lambda$420(ScenarioTest.kt:906)
-	at ly.emad.nasikh.ScenarioTest.$r8$lambda$NletUTe3qDM1j5ojWuW99S-djRc(Unknown Source:0)
-	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda193.invoke(D8$$SyntheticClass:0)
-	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
-	at ly.emad.nasikh.ScenarioTest.s56_rotatePicked(ScenarioTest.kt:901)
-
-FAILURES!!!
-Tests run: 18,  Failures: 3
-
-
+(missing)

@@ -1,4 +1,0 @@
-out/build2.txt:e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
-out/build2.txt-    1. Kotlin compile daemon is ready
-out/build2.txt-
-out/build2.txt-> Task :app:mergeExtDexDebug
