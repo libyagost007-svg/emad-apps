@@ -1,0 +1,36 @@
+Performing Streamed Install
+Success
+ Performing Streamed Install
+Success
+
+PASS before: the phone knows of no such service
+   restricted: ACCESS_RESTRICTED_SETTINGS: deny
+PASS the notice offers the reading
+PASS our page
+   the phone shows: ['Accessibility', 'Navigate up', 'Downloaded apps', 'قَبَس: قراءة النص', 'Off / يقرأ نص الشاشة عندما تضغطه أنت', 'Screen reader', 'TalkBack', 'Off / Speak items on screen', 'Display', 'Display size and text', 'Color and motion', 'Magnification', 'Off', 'Select to Speak', 'Off / Hear selected text', 'Interaction controls', 'Accessibility Menu', 'Off / Control device via large menu', 'Vibration & haptics', 'On']
+PASS our service stands in the phone's list
+   then: ['Restricted setting', 'For your security, this setting is currently unavailable.', 'Learn more', 'OK']
+   the phone refuses at first, as it does with files from outside its store: ['Restricted setting', 'For your security, this setting is currently unavailable.', 'Learn more', 'OK']
+PASS back on our page
+   our help: ['قراءة النص متوقّفة', 'عندما تمنع شاشةٌ التقاطها، يقرأ «قَبَس» النص الذي يتيحه التطبيق نفسه لتنسخه.', 'إن منعك الهاتف', 'اضغط «معلومات التطبيق» أدناه، ثم النقاط الثلاث في أعلى الصفحة، ثم «السماح بالإعدادات المقيّدة». بعدها ارجع واضغط «تفعيل القراءة». ولا يسمح بها الهاتف ما دامت «الحماية المتقدمة» مفعّلة فيه.', 'قبل أن تفعّلها', 'بعض تطبيقات المصارف تنبّهك أو تتوقّف ما دامت خدمةٌ كهذه مفعّلة. إن حدث ذلك فأوقفها من هنا بضغطة، ويبقى «قَبَس» يعمل كما كان.', 'تفعيل القراءة', 'تفعيل القراءة', 'معلومات التطبيق', 'معلومات التطبيق']
+PASS the app's page of the phone
+PASS the three dots
+   menu: ['Allow restricted settings']
+PASS allow restricted settings
+   restricted now: ACCESS_RESTRICTED_SETTINGS: allow; rejectTime=+18s297ms ago
+   the phone shows: ['Accessibility', 'Navigate up', 'Downloaded apps', 'قَبَس: قراءة النص', 'Off / يقرأ نص الشاشة عندما تضغطه أنت', 'Screen reader', 'TalkBack', 'Off / Speak items on screen', 'Display', 'Display size and text', 'Color and motion', 'Magnification', 'Off', 'Select to Speak', 'Off / Hear selected text', 'Interaction controls', 'Accessibility Menu', 'Off / Control device via large menu', 'Vibration & haptics', 'On']
+PASS again to the phone's list
+   then: ['قَبَس: قراءة النص', 'Navigate up', 'Use قَبَس: قراءة النص', 'Options', 'قَبَس: قراءة النص shortcut', 'Off', 'Shortcut settings', 'Settings', 'عندما تضغط «قَبَس» فوق شاشة تمنع التقاطها، يقرأ النص الظاهر الذي يتيحه التطبيق نفسه لتنسخه. لا يعمل من تلقاء نفسه، ولا يقرأ كلمات المرور، ولا يحفظ شيئًا ولا يرسله. وما يحجبه التطبيق يبقى محجوبًا.']
+   the phone asks: ['Allow قَبَس: قراءة النص to have full control of your device?', 'Full control is appropriate for apps that help you with accessibility needs, but not for most apps.', 'View and control screen', 'It can read all content on the screen and display content over other apps.', 'View and perform actions', 'It can track your interactions with an app or a hardware sensor, and interact with apps on your behalf.', 'Allow', 'Deny', 'Uninstall']
+PASS on
+PASS our page says it is on
+PASS the words of the protected screen are here
+PASS still on after a restart
+PASS and reads after a restart
+PASS from the settings to our page
+PASS off with one press
+   where it still stands: []
+PASS and on no list any more
+PASS and the app works as before
+PASS no crash
+
