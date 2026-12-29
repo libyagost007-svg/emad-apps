@@ -1,0 +1,18 @@
+PASS ScreensTest.a_settings
+PASS ScreensTest.b_rolePage
+FAIL ScreensTest.c_board
+   java.lang.AssertionError: button 17 اختيار 0920000456 | sess=shown=true board=ready=true rows=16 chosen=099123456780012
+   0910000123
+   الساعة target=099123456780012
+   0910000123
+   الساعة sure=true own=false said=[رقم طويل, رقم هاتف, النص كله] last= trace=TEXT 3 words broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+   	at org.junit.Assert.fail(Assert.java:89)
+   	at ly.emad.qabas.Kit.must(Kit.java:25)
+   	at ly.emad.qabas.Kit.press(Kit.java:77)
+   	at ly.emad.qabas.ScreensTest.c_board(ScreensTest.java:29)
+PASS ScreensTest.d_practice
+PASS ScreensTest.e_roleInHalfAScreen
+PASS ScreensTest.f_smallWindows
+PASS ScreensTest.g_check
+PASS ScreensTest.h_listen
+DEVICE 8 tests, 7 passed, 1 failed, 0 skipped

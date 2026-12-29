@@ -1,0 +1,154 @@
+INSTRUMENTATION_STATUS: class=ly.emad.qabas.ScreensTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+ly.emad.qabas.ScreensTest:
+INSTRUMENTATION_STATUS: test=a_settings
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.qabas.ScreensTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=a_settings
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.qabas.ScreensTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=b_rolePage
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.qabas.ScreensTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=b_rolePage
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.qabas.ScreensTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=c_board
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.qabas.ScreensTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: button 17 اختيار 0920000456 | sess=shown=true board=ready=true rows=16 chosen=099123456780012
+0910000123
+الساعة target=099123456780012
+0910000123
+الساعة sure=true own=false said=[رقم طويل, رقم هاتف, النص كله] last= trace=TEXT 3 words broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.qabas.Kit.must(Kit.java:25)
+	at ly.emad.qabas.Kit.press(Kit.java:77)
+	at ly.emad.qabas.ScreensTest.c_board(ScreensTest.java:29)
+
+INSTRUMENTATION_STATUS: stream=
+Error in c_board(ly.emad.qabas.ScreensTest):
+java.lang.AssertionError: button 17 اختيار 0920000456 | sess=shown=true board=ready=true rows=16 chosen=099123456780012
+0910000123
+الساعة target=099123456780012
+0910000123
+الساعة sure=true own=false said=[رقم طويل, رقم هاتف, النص كله] last= trace=TEXT 3 words broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.qabas.Kit.must(Kit.java:25)
+	at ly.emad.qabas.Kit.press(Kit.java:77)
+	at ly.emad.qabas.ScreensTest.c_board(ScreensTest.java:29)
+
+INSTRUMENTATION_STATUS: test=c_board
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=ly.emad.qabas.ScreensTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=d_practice
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.qabas.ScreensTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=d_practice
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.qabas.ScreensTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=e_roleInHalfAScreen
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.qabas.ScreensTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=e_roleInHalfAScreen
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.qabas.ScreensTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=f_smallWindows
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.qabas.ScreensTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=f_smallWindows
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.qabas.ScreensTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=g_check
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.qabas.ScreensTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=g_check
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=ly.emad.qabas.ScreensTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=h_listen
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=ly.emad.qabas.ScreensTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=8
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=h_listen
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 330.617
+There was 1 failure:
+1) c_board(ly.emad.qabas.ScreensTest)
+java.lang.AssertionError: button 17 اختيار 0920000456 | sess=shown=true board=ready=true rows=16 chosen=099123456780012
+0910000123
+الساعة target=099123456780012
+0910000123
+الساعة sure=true own=false said=[رقم طويل, رقم هاتف, النص كله] last= trace=TEXT 3 words broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+	at org.junit.Assert.fail(Assert.java:89)
+	at ly.emad.qabas.Kit.must(Kit.java:25)
+	at ly.emad.qabas.Kit.press(Kit.java:77)
+	at ly.emad.qabas.ScreensTest.c_board(ScreensTest.java:29)
+
+FAILURES!!!
+Tests run: 8,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1
