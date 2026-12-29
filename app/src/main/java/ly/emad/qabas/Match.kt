@@ -16,7 +16,8 @@ object Match {
     fun tail(s: String, arabic: Boolean): String? { if (s.length < 3 || s[0] !in ".,:") return null; val n = s.substring(1); return if (n.any { it !in '0'..'9' && it !in "+-" } || !arabic && n.count { it in '0'..'9' } < 7) null else n + s[0] }
 
     /** The old Arabic zero is a dot, so a point between two numbers may be read as one. Such a zero alone between two western numbers is that point, and so is any lone zero beside a whole phone number; a zero in a row of a table stays what it is. */
-    fun dots(l: List<Word>): List<Word> { fun num(w: Word?) = w != null && Order.digits(w.text).length >= 3 && w.text.none { it.isLetter() }; fun west(w: Word) = w.text.none { it in '٠'..'٩' || it in '۰'..'۹' }
+    fun dots(l: List<Word>): List<Word> { fun num(w: Word?) = w != null && Order.digits(w.text).length >= 3 && w.text.none { it.isLetter() }
+        fun west(w: Word) = w.text.none { it in '٠'..'٩' || it in '۰'..'۹' }
         fun phone(i: Int, d: Int): Boolean { var k = i + d; var t = ""; while (num(l.getOrNull(k))) { val x = Order.digits(l[k].text); t = if (d > 0) t + x else x + t; k += d }; return Kind.phone(t) != null }
         return l.mapIndexed { i, w -> val a = l.getOrNull(i - 1); val b = l.getOrNull(i + 1); val old = w.text == "٠" || w.text == "۰"; if ((old || w.text == "0") && num(a) && num(b) && (old && west(a!!) && west(b!!) || phone(i, -1) || phone(i, 1))) Word("·", w.x0, w.x1, w.p, own = w.own, hand = w.hand) else w } }
 
@@ -56,6 +57,7 @@ object Match {
                 x0 = minOf(x0, l); x1 = maxOf(x1, e) }
             val i = g.maxByOrNull { it.value.size }!!.key; val sd = Order.digits(line[i].text); val od = Order.digits(t)
             // the picture has this very number in another place of the line: the two run in different orders, and a touch on one would give the other
+            if (od.length >= 7) { val spots = seen.indices.filter { Order.plain(seen[it]) in '0'..'9' }; val at = String(CharArray(spots.size) { Order.plain(seen[spots[it]]) }).indexOf(od); if (at >= 0 && hit.count { it in spots[at]..spots[at + od.length - 1] } * 2 < od.length) return null }
             if (od.length >= 7) { val near = hit.map { idx[it] }.distinct().minOf { Order.distance(Order.digits(line[it].text), od) }; if (line.indices.any { it !in g.keys && Order.digits(line[it].text).length >= 7 && Order.distance(Order.digits(line[it].text), od) < near }) return null }
             // the picture is sure of other digits: one of the two is wrong, so say so
             if (od.length >= 3 && sd != od && line[i].bad.isEmpty() && g.size == 1) { if (Order.distance(sd, od) > 2) return null; alt = line[i].text }

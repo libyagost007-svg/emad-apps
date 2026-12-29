@@ -62,5 +62,6 @@ class MoreLogicTest {
     @Test fun theAppsWordsKeepTheirPlaces() { val n = listOf(Node("المبيعات 0910000123 | 0920000456 | 0940000789", 0f, 0f, 1000f, 100f)); val all = setOf(0, 1, 2)
         for (l in listOf(listOf(w("0940000789", 0f, 200f, all), w("|", 210f, 215f), w("0920000456", 220f, 420f, all), w("|", 430f, 435f), w("0910000123", 440f, 640f, all)), listOf(w("0940000789|092000045610910000123", 0f, 640f, all)))) Match.own(l, n, 400f, 50f)?.let { o -> for (x in o) if (Order.digits(x.text).length >= 7) { val m = (x.x0 + x.x1) / 2; assertEquals(x.text, if (m < 213) "0940000789" else if (m < 432) "0920000456" else "0910000123", x.text) } }
         val r = Match.own(listOf(w("المبيعات", 660f, 800f), w("0910000123", 440f, 640f), w("|", 430f, 435f), w("0920000456", 220f, 420f), w("|", 210f, 215f), w("0940000789", 0f, 200f)), n, 400f, 50f)!!; assertEquals("0910000123", r[1].text); assertEquals(440f, r[1].x0, 1f) }
-    @Test fun aWholeArabicWord() { fun g(s: String, p: Float = .9f) = s.map { Glyph(it, 0f, p) }; assertTrue(Order.word(g("0940000789 | تاعيبملا"))); assertFalse(Order.word(g("LYدا 0210"))); assertFalse(Order.word(g("تاعيبملا", .4f))); assertFalse(Order.word(g("٠٩١٠٠٠٠١٢٣"))) }
+    @Test fun aWholeArabicWord() { fun g(s: String, p: Float = .9f) = s.map { Glyph(it, 0f, p) }
+        assertTrue(Order.word(g("0940000789 | تاعيبملا"))); assertFalse(Order.word(g("LYدا 0210"))); assertFalse(Order.word(g("تاعيبملا", .4f))); assertFalse(Order.word(g("٠٩١٠٠٠٠١٢٣"))) }
 }
