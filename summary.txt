@@ -1,0 +1,12 @@
+PASS WaTest.a_noneOnThePhone
+PASS WaTest.b_onlyOne
+PASS WaTest.c_twoOfThem
+PASS WaTest.d_writtenInOtherWays
+PASS WaTest.e_amongWordsAndNumbers
+PASS WaTest.f_contactBothWays
+PASS WaTest.g_secondIcon
+PASS WaTest.i_manyCopies
+PASS WaTest.w_theDouble
+PASS WaTest.x_theDoubleByThePhonesList
+PASS WaTest.y_theDoubleByItsOwnDoor
+DEVICE 11 tests, 11 passed, 0 failed, 0 skipped

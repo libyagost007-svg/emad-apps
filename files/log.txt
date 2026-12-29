@@ -1,0 +1,64 @@
+stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke l1 | sess=shown=true board=ready=true rows=4 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[3] box=42,608,283,626 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke l0 | sess=shown=true board=ready=true rows=3 chosen=+218 91 000 0123 target=+218910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,371,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+WAYS +218 91 000 0123 sess=shown=true board=ready=true rows=3 chosen=+218 91 000 0123 target=+218910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,371,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke l0 | sess=shown=true board=ready=true rows=3 chosen=00218910000123 target=+218910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,365,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+WAYS 00218910000123 sess=shown=true board=ready=true rows=3 chosen=00218910000123 target=+218910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,365,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke l0 | sess=shown=true board=ready=true rows=3 chosen=٠٩١٠٠٠٠١٢٣ target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=882,497,1037,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+WAYS ٠٩١٠٠٠٠١٢٣ sess=shown=true board=ready=true rows=3 chosen=٠٩١٠٠٠٠١٢٣ target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=882,497,1037,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke l0 | sess=shown=true board=ready=true rows=3 chosen=+20 100 000 0123 target=+201000000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,379,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+WAYS +20 100 000 0123 sess=shown=true board=ready=true rows=3 chosen=+20 100 000 0123 target=+201000000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,379,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke l0 | sess=shown=true board=ready=true rows=3 chosen=01000000123 target=01000000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,307,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+WAYS 01000000123 sess=shown=true board=ready=true rows=3 chosen=01000000123 target=01000000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,307,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0612000123 target=0612000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,280,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+WAYS 0612000123 sess=shown=true board=ready=true rows=3 chosen=0612000123 target=0612000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,280,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0612000123 target=0612000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,280,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke l0 | sess=shown=true board=ready=true rows=4 chosen=091000012 target=091000012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[2] box=42,497,262,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke l1 | sess=shown=true board=ready=true rows=4 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[3] box=42,608,387,626 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke l1 | sess=shown=true board=ready=true rows=4 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[3] box=42,608,283,626 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke l1 | sess=shown=true board=ready=true rows=4 chosen=+218 92 000 0456 target=+218920000456 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[3] box=42,608,385,626 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke l1 | sess=shown=true board=ready=true rows=4 chosen=+20 100 000 0123 target=+201000000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[3] box=42,608,379,626 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+CONTACT page com.google.android.contacts/com.google.android.apps.contacts.editorlite.ContactsEditorlite
+pressed there: null / Save
+CONTACT pressed true ly.emad.qabas.test/ly.emad.qabas.other.Other
+CONTACT kept Row: 0 display_name=ورشة الساحل, data1=+218910000123, contact_id=1
+Row: 1 display_name=ورشة الساحل, data1=0910000123, contact_id=1
+
+ICONS [ly.emad.qabas.Go, ly.emad.qabas.Main, ly.emad.qabas.Smart]
+stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+CLONE Success: created user id 10
+
+CLONE install Package com.whatsapp installed for user: 10
+
+TWIN query android.intent.action.VIEW https://wa.me/218910000123 => [ResolveInfo{63ce32f com.whatsapp/ly.emad.chatstub.Stub m=0x308000 userHandle=UserHandle{0}}]
+TWIN query android.intent.action.SEND null => [ResolveInfo{53d8ac5 com.whatsapp/ly.emad.chatstub.Stub m=0x608000 userHandle=UserHandle{0}}]
+TWIN query android.intent.action.VIEW whatsapp://send?phone=218910000123 => [ResolveInfo{a3e834b com.whatsapp/ly.emad.chatstub.Stub m=0x308000 userHandle=UserHandle{0}}]
+TWIN copy com.whatsapp | WhatsApp | النسخة الأصلية | null
+TWIN copy com.whatsapp.w4b | WA Business | نسخة الأعمال | null
+TWIN copy com.whatsapp | WhatsApp | النسخة المكررة | UserHandle{10}
+stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+TWIN list plain android/com.android.internal.app.ResolverActivity [Rect(126, 1899 - 320, 1956), Rect(126, 2047 - 320, 2104)]
+pressed there: null / Just once
+TWIN heard plain --------- beginning of main
+com.whatsapp user=10 data=https://wa.me/218910000123
+
+stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+TWIN list chosen android/com.android.internal.app.ResolverActivity [Rect(126, 1899 - 320, 1956), Rect(126, 2047 - 320, 2104)]
+pressed there: null / Just once
+TWIN heard chosen --------- beginning of main
+com.whatsapp user=10 data=https://wa.me/218910000123
+
+LINKS 
+stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+TWIN list verified android/com.android.internal.app.ResolverActivity [Rect(126, 1899 - 320, 1956), Rect(126, 2047 - 320, 2104)]
+pressed there: null / Just once
+TWIN heard verified --------- beginning of main
+com.whatsapp user=10 data=https://wa.me/218910000123
+
+stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other

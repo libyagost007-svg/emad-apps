@@ -1,0 +1,87 @@
+12-29 16:50:25.082  4908  4908 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 16:50:25.094  4908  4908 I AndroidRuntime: Using default boot image
+12-29 16:50:25.094  4908  4908 I AndroidRuntime: Leaving lock profiling enabled
+12-29 16:50:25.206  4908  4908 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-29 16:50:40.461  4920  4934 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:50:52.405  4920  4934 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:51:08.031  4920  4934 I QABASTEST: stroke l1 | sess=shown=true board=ready=true rows=4 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[3] box=42,608,283,626 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:51:23.338  4920  4934 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:51:36.652  4920  4934 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=+218 91 000 0123 target=+218910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,371,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:51:36.673  4920  4934 I QABASTEST: WAYS +218 91 000 0123 sess=shown=true board=ready=true rows=3 chosen=+218 91 000 0123 target=+218910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,371,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:51:47.983  4920  4934 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=00218910000123 target=+218910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,365,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:51:48.003  4920  4934 I QABASTEST: WAYS 00218910000123 sess=shown=true board=ready=true rows=3 chosen=00218910000123 target=+218910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,365,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:52:00.007  4920  4934 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=٠٩١٠٠٠٠١٢٣ target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=882,497,1037,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:52:00.034  4920  4934 I QABASTEST: WAYS ٠٩١٠٠٠٠١٢٣ sess=shown=true board=ready=true rows=3 chosen=٠٩١٠٠٠٠١٢٣ target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=882,497,1037,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:52:11.486  4920  4934 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=+20 100 000 0123 target=+201000000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,379,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:52:11.497  4920  4934 I QABASTEST: WAYS +20 100 000 0123 sess=shown=true board=ready=true rows=3 chosen=+20 100 000 0123 target=+201000000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,379,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:52:23.449  4920  4934 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=01000000123 target=01000000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,307,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:52:23.472  4920  4934 I QABASTEST: WAYS 01000000123 sess=shown=true board=ready=true rows=3 chosen=01000000123 target=01000000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,307,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:52:35.192  4920  4934 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0612000123 target=0612000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,280,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:52:35.218  4920  4934 I QABASTEST: WAYS 0612000123 sess=shown=true board=ready=true rows=3 chosen=0612000123 target=0612000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,280,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:52:46.839  4920  4934 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0612000123 target=0612000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,280,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:52:59.317  4920  4934 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=4 chosen=091000012 target=091000012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[2] box=42,497,262,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:53:00.663  4920  4934 I QABASTEST: stroke l1 | sess=shown=true board=ready=true rows=4 chosen=099123456780012 target=099123456780012 sure=true own=true said=[رقم طويل] last= trace=LINE rows=[3] box=42,608,387,626 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:53:40.370  4920  4934 I QABASTEST: stroke l1 | sess=shown=true board=ready=true rows=4 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[3] box=42,608,283,626 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:53:50.774  4920  4934 I QABASTEST: stroke l1 | sess=shown=true board=ready=true rows=4 chosen=+218 92 000 0456 target=+218920000456 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[3] box=42,608,385,626 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:54:00.997  4920  4934 I QABASTEST: stroke l1 | sess=shown=true board=ready=true rows=4 chosen=+20 100 000 0123 target=+201000000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[3] box=42,608,379,626 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:54:02.589  7131  7131 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 16:54:02.592  7131  7131 I AndroidRuntime: Using default boot image
+12-29 16:54:02.592  7131  7131 I AndroidRuntime: Leaving lock profiling enabled
+12-29 16:54:02.669  7131  7131 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-29 16:54:02.685  7131  7131 D AndroidRuntime: Shutting down VM
+12-29 16:54:19.519  4920  4934 I QABASTEST: CONTACT page com.google.android.contacts/com.google.android.apps.contacts.editorlite.ContactsEditorlite
+12-29 16:54:19.571  7277  7277 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 16:54:19.574  7277  7277 I AndroidRuntime: Using default boot image
+12-29 16:54:19.574  7277  7277 I AndroidRuntime: Leaving lock profiling enabled
+12-29 16:54:19.652  7277  7277 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-29 16:54:19.662  7277  7277 D AndroidRuntime: Shutting down VM
+12-29 16:54:20.501  4920  4934 I QABASTEST: pressed there: null / Save
+12-29 16:54:23.142  4920  4934 I QABASTEST: CONTACT pressed true ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:54:23.192  7306  7306 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 16:54:23.194  7306  7306 I AndroidRuntime: Using default boot image
+12-29 16:54:23.194  7306  7306 I AndroidRuntime: Leaving lock profiling enabled
+12-29 16:54:23.264  7306  7306 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-29 16:54:23.275  7306  7306 D AndroidRuntime: Shutting down VM
+12-29 16:54:24.194  7326  7326 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 16:54:24.197  7326  7326 I AndroidRuntime: Using default boot image
+12-29 16:54:24.197  7326  7326 I AndroidRuntime: Leaving lock profiling enabled
+12-29 16:54:24.270  7326  7326 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-29 16:54:24.285  7326  7326 D AndroidRuntime: Shutting down VM
+12-29 16:54:25.105  4920  4934 I QABASTEST: CONTACT kept Row: 0 display_name=ورشة الساحل, data1=+218910000123, contact_id=1
+12-29 16:54:25.105  4920  4934 I QABASTEST: Row: 1 display_name=ورشة الساحل, data1=0910000123, contact_id=1
+12-29 16:54:25.291  7338  7338 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 16:54:25.294  7338  7338 I AndroidRuntime: Using default boot image
+12-29 16:54:25.294  7338  7338 I AndroidRuntime: Leaving lock profiling enabled
+12-29 16:54:25.369  7338  7338 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-29 16:54:25.382  7338  7338 D AndroidRuntime: Shutting down VM
+12-29 16:54:27.760  4920  4934 I QABASTEST: ICONS [ly.emad.qabas.Go, ly.emad.qabas.Main, ly.emad.qabas.Smart]
+12-29 16:54:37.219  4920  4934 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:54:47.712  4920  4934 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:55:11.666  4920  4934 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:55:20.580  4920  4934 I QABASTEST: CLONE Success: created user id 10
+12-29 16:55:25.806  4920  4934 I QABASTEST: CLONE install Package com.whatsapp installed for user: 10
+12-29 16:55:27.308  4920  4934 I QABASTEST: TWIN query android.intent.action.VIEW https://wa.me/218910000123 => [ResolveInfo{63ce32f com.whatsapp/ly.emad.chatstub.Stub m=0x308000 userHandle=UserHandle{0}}]
+12-29 16:55:27.309  4920  4934 I QABASTEST: TWIN query android.intent.action.SEND null => [ResolveInfo{53d8ac5 com.whatsapp/ly.emad.chatstub.Stub m=0x608000 userHandle=UserHandle{0}}]
+12-29 16:55:27.309  4920  4934 I QABASTEST: TWIN query android.intent.action.VIEW whatsapp://send?phone=218910000123 => [ResolveInfo{a3e834b com.whatsapp/ly.emad.chatstub.Stub m=0x308000 userHandle=UserHandle{0}}]
+12-29 16:55:27.356  4920  4934 I QABASTEST: TWIN copy com.whatsapp | WhatsApp | النسخة الأصلية | null
+12-29 16:55:27.450  4920  4934 I QABASTEST: TWIN copy com.whatsapp.w4b | WA Business | نسخة الأعمال | null
+12-29 16:55:27.451  4920  4934 I QABASTEST: TWIN copy com.whatsapp | WhatsApp | النسخة المكررة | UserHandle{10}
+12-29 16:55:42.025  4920  4934 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:56:10.697  4920  4934 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:56:19.863  4920  4934 I QABASTEST: TWIN list plain android/com.android.internal.app.ResolverActivity [Rect(126, 1899 - 320, 1956), Rect(126, 2047 - 320, 2104)]
+12-29 16:56:21.362  4920  4934 I QABASTEST: pressed there: null / Just once
+12-29 16:56:26.133  4920  4934 I QABASTEST: TWIN heard plain --------- beginning of main
+12-29 16:56:26.133  4920  4934 I QABASTEST: com.whatsapp user=10 data=https://wa.me/218910000123
+12-29 16:56:42.974  4920  4934 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:56:51.756  4920  4934 I QABASTEST: TWIN list chosen android/com.android.internal.app.ResolverActivity [Rect(126, 1899 - 320, 1956), Rect(126, 2047 - 320, 2104)]
+12-29 16:56:54.412  4920  4934 I QABASTEST: pressed there: null / Just once
+12-29 16:56:58.549  4920  4934 I QABASTEST: TWIN heard chosen --------- beginning of main
+12-29 16:56:58.549  4920  4934 I QABASTEST: com.whatsapp user=10 data=https://wa.me/218910000123
+12-29 16:57:00.023  4920  4934 I QABASTEST: LINKS 
+12-29 16:57:14.413  4920  4934 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:57:22.512  4920  4934 I QABASTEST: TWIN list verified android/com.android.internal.app.ResolverActivity [Rect(126, 1899 - 320, 1956), Rect(126, 2047 - 320, 2104)]
+12-29 16:57:24.060  4920  4934 I QABASTEST: pressed there: null / Just once
+12-29 16:57:28.343  4920  4934 I QABASTEST: TWIN heard verified --------- beginning of main
+12-29 16:57:28.343  4920  4934 I QABASTEST: com.whatsapp user=10 data=https://wa.me/218910000123
+12-29 16:57:44.854  4920  4934 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 16:58:07.091  4920  4934 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=0910000123 target=0910000123 sure=true own=true said=[رقم هاتف] last= trace=LINE rows=[2] box=42,497,283,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
