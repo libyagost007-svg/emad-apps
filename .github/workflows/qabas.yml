@@ -73,7 +73,9 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: |
           chmod +x gradlew; mkdir -p a dev; ./gradlew --no-daemon -q -Pemu assembleDebug assembleDebugAndroidTest assembleRelease 2>&1 | grep -vE "^w: |^warning" | tee dev/build.txt | head -150; C=${PIPESTATUS[0]}; bash lab/push.sh emu dev; test $C = 0
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk a/; cp $(ls app/build/outputs/apk/release/*.apk) a/app-release.apk; ls -la a
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk a/; cp $(ls app/build/outputs/apk/release/*.apk) a/app-release.apk
+          # the empty stand-in for a chat app, for the emulator alone
+          for q in "com.whatsapp=WhatsApp" "com.whatsapp.w4b=WA Business"; do ./gradlew --no-daemon -q ":chatstub:assembleDebug" "-PstubId=${q%%=*}" "-PstubName=${q#*=}"; cp chatstub/build/outputs/apk/debug/chatstub-debug.apk "a/stub-${q%%=*}.apk"; done; ls -la a
       - uses: actions/upload-artifact@v4
         with: { name: emu, retention-days: 3, path: a/ }
 
@@ -101,6 +103,9 @@ jobs:
           - { part: plus, cls: PlusTest, api: 37.2 }
           - { part: plus36, gpu: swangle_indirect, cls: PlusTest, api: 36 }
           - { part: plus34, gpu: swangle_indirect, cls: PlusTest, api: 34 }
+          - { part: wa, cls: WaTest, api: 37.2 }
+          - { part: wa36, gpu: swangle_indirect, cls: WaTest, api: 36 }
+          - { part: wa34, gpu: swangle_indirect, cls: WaTest, api: 34 }
           - { part: send, gpu: swangle_indirect, cls: SendTest, api: 36 }
           - { part: screens, cls: ScreensTest, api: 37.2 }
           - { part: screens36ar, gpu: swangle_indirect, cls: ScreensTest, api: 36, lang: ar-LY }
@@ -155,6 +160,7 @@ jobs:
             install) python3 lab/install.py 2>&1 | tee dev/smoke.txt || true; adb logcat -d > dev/logcat.txt;;
             battery) python3 .github/tools/battery-check.py measure a/app-release.apk battery.json 180; adb shell input keyevent 224; adb shell dumpsys activity services ly.emad.qabas | grep -c Keep | tee dev/strip.txt; cat battery-raw.txt | head -60 || true; cat battery.json; cp battery* dev/; python3 .github/tools/battery-check.py compare qabas-v battery.json && grep -qv '^0' dev/strip.txt && bash lab/heard.sh && echo 0 > dev/code || true;;
             SendTest) for r in rasaili-v1.21 midad-v3.1.14 jalib-v1.7; do gh release download $r -p '*.apk' -D mine; done; for f in mine/*.apk; do adb install -g "$f" || echo "not installed: $f"; done; adb shell cmd role add-role-holder android.app.role.SMS ly.emad.rasaili || true; bash lab/dev.sh SendTest;;
+            WaTest) for f in a/stub-*.apk; do adb install -r "$f"; done; bash lab/dev.sh WaTest;;
             *) [ -z "${{ matrix.lang }}" ] || bash lab/lang.sh "${{ matrix.lang }}"; bash lab/dev.sh "${{ matrix.cls }}";;
           esac
       - if: always() && steps.sel.outputs.run == 'true'
@@ -183,5 +189,5 @@ jobs:
           cp "phone/out/Qabas-$V.apk" . ; KEY=$(cat phone/key-sha256.txt)
           gh release delete "qabas-v$V" -y --cleanup-tag || true
           gh release create "qabas-v$V" "Qabas-$V.apk" battery.json --target qabas --title "قَبَس $V" --latest=false \
-            --notes "تحديد من الشاشة ونسخ النص والأرقام، وترجمة داخل الهاتف بين العربية والإنجليزية، وقراءة من صور المعرض والأرقام المكتوبة بخط اليد (ly.emad.qabas). بلا إذن إنترنت. بصمة مفتاح التوقيع SHA-256: $KEY. ملف التثبيت: Qabas-$V.apk"
+            --notes "تحديد من الشاشة ونسخ النص والأرقام، وترجمة داخل الهاتف بين العربية والإنجليزية، وقراءة من صور المعرض والأرقام المكتوبة بخط اليد، وفتح محادثة الرقم في أي نسخة واتساب، وحفظ الجهة بالرقم مع رمز 218 وبدونه (ly.emad.qabas). بلا إذن إنترنت. بصمة مفتاح التوقيع SHA-256: $KEY. ملف التثبيت: Qabas-$V.apk"
           gh release view "qabas-v$V" --json assets --jq '.assets[]|[.name,.size]|@tsv'

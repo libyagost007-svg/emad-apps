@@ -200,7 +200,8 @@ class Ask : Activity(), Board.Host {
     private var way: Any? = null
     override fun held(y: Boolean) { if (Build.VERSION.SDK_INT < 33 || y == (way != null)) return; if (y) way = android.window.OnBackInvokedCallback { board?.shut() }.also { onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, it) } else { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(way as android.window.OnBackInvokedCallback); way = null } }
     @Deprecated("") override fun onBackPressed() { if (board?.shut() != true) @Suppress("DEPRECATION") super.onBackPressed() }
-    override fun go(i: Intent): Boolean = if (given && i.action == PICK) { pick(); true } else try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); if (!given) close(); true } catch (e: Exception) { false }
+    override fun go(i: Intent): Boolean = if (given && i.action == PICK) { pick(); true } else run { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    override fun run(f: () -> Unit): Boolean = try { f(); if (!given) close(); true } catch (e: Exception) { false }
     override fun onDestroy() { if (live === this) live = null; board?.end(); Scene.pool.execute { runCatching { book?.close() }; file?.delete(); if (live == null && Sess.live?.shown != true) { Reader.close(); Talk.close() } }; super.onDestroy() }
     companion object { @Volatile var live: Ask? = null; private set; const val PASTE = "ly.emad.qabas.PASTE"; const val PICK = "ly.emad.qabas.PICK"
         fun gallery(c: android.content.Context): Intent = Intent(c, Ask::class.java).setAction(PICK).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK) }

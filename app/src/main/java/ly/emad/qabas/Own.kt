@@ -110,7 +110,8 @@ class Sess(c: Context) : VoiceInteractionSession(c), Board.Host {
     override fun onCloseSystemDialogs() { if (!empty) hide() }
     override fun onConfigurationChanged(n: android.content.res.Configuration) { super.onConfigurationChanged(n); if (shown && board != null) { val s = context.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds; val p = board!!.scene.shown; if ((s.width() > s.height()) != (p.width > p.height)) hide() } }
     override fun close() = hide()
-    override fun go(i: Intent): Boolean = try { context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); hide(); true } catch (e: Exception) { false }
+    override fun go(i: Intent): Boolean = run { context.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    override fun run(f: () -> Unit): Boolean = try { f(); hide(); true } catch (e: Exception) { false }
     companion object { @Volatile var live: Sess? = null; private set
         /** What the app in front told the assistant about its page, of its own accord. */
         @Volatile var handed: android.app.assist.AssistContent? = null

@@ -2,3 +2,5 @@ pluginManagement { repositories { google(); maven { url "https://maven-central.s
 dependencyResolutionManagement { repositories { google(); maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }; mavenCentral() } }
 rootProject.name = "Qabas"
 include ":app"
+// the stand-in chat app for the emulator tests, built only when asked for by its package name
+if (providers.gradleProperty("stubId").isPresent()) include ":chatstub"

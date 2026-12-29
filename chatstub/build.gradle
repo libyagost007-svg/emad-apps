@@ -1,0 +1,10 @@
+plugins { id "com.android.application" }
+// An empty stand-in for a chat app, on the emulator only: it is never released and nothing of any real app is in it. It takes the
+// "open this chat" address and says who it is and what it was given, also from the phone's second profile, where the double of an app lives.
+android {
+    namespace "ly.emad.chatstub"
+    compileSdk 36
+    defaultConfig { applicationId project.property("stubId").toString(); minSdk 30; targetSdk 36; versionCode 1; versionName "1"; manifestPlaceholders = [name: project.property("stubName").toString()] }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false; abortOnError false }
+}

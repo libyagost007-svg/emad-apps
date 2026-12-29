@@ -22,7 +22,7 @@ import ly.emad.qabas.Look.lp
 /** The frozen screen he works on. What fits the chosen part stands in pills right above its frame, the tools on a strip of glass right under it. */
 class Board(private val c: Context, pic: Bitmap, private val host: Host, private val whole: Boolean = true, val told: Told? = null) : FrameLayout(c), Ice.Touch {
     /** Where the board lives: over any app (the phone's assistant) or in a page of its own. */
-    interface Host { fun close(); fun go(i: Intent): Boolean; /** A sheet lies over the board: going back closes that first. */ fun held(y: Boolean) {} }
+    interface Host { fun close(); fun go(i: Intent): Boolean; /** Opens something that no intent of ours can name. */ fun run(f: () -> Unit): Boolean; /** A sheet lies over the board: going back closes that first. */ fun held(y: Boolean) {} }
     private class Ref(val row: Int, val w: Match.Word)
     private class Offer(val label: String, val icon: Int, val text: String, val k: Kind.K?, val bad: Set<Int>, val code: Qr.Say? = null, val hand: Boolean = false, val of: Kind.Found? = null) { val sure get() = bad.isEmpty() && !hand }
 
@@ -160,6 +160,9 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
         k.addView(Skin.text(c, "إن كانت رمز QR فلا يمكن قراءته من هنا. انسخ الرمز من التطبيق نفسه ثم اضغط الزر، أو شاركه منه إلى «قَبَس».", 13.5f, color = Skin.SOFT).apply { setLineSpacing(0f, 1.12f); textDirection = TEXT_DIRECTION_RTL; textAlignment = TEXT_ALIGNMENT_VIEW_START }, lp(Look.FULL, Look.WRAP, 0f, 0, c.dp(7))); put(k); card = k
         val a = line(); a.pill(Skin.pill(c, "قراءة المنسوخ", R.drawable.s_copy) { host.go(Intent(c, Ask::class.java).setAction(Ask.PASTE)) }); pills.addView(a); pills.visibility = VISIBLE; place(true) }
     private fun line() = Look.row(c).apply { layoutDirection = LAYOUT_DIRECTION_RTL; clipChildren = false }
+    /** What can be done with a phone number stands whole on the screen: what doesn't fit beside the rest goes to a second line, and nothing hides at the side. */
+    private fun fold(a: LinearLayout) { val any = MeasureSpec.UNSPECIFIED; a.measure(any, any); if (width == 0 || a.measuredWidth <= width - 2 * (edge - halo)) { slide(a, 0, false); return }
+        val v = (0 until a.childCount).map { a.getChildAt(it) }; a.removeAllViews(); val act = setOf("اتصال", "واتساب", "حفظ جهة"); val up = line(); val low = line(); for (x in v) (if (x.contentDescription in act) up else low).pill(x); slide(up, 0, true); slide(low, 0, false) }
     /** Pills that may be wider than the screen slide under the finger. */
     private fun slide(l: LinearLayout, at: Int, up: Boolean) { val v = HorizontalScrollView(c).apply { isHorizontalScrollBarEnabled = false; layoutDirection = LAYOUT_DIRECTION_RTL; clipToPadding = false; addView(l); post { l.getChildAt(at)?.let { scrollTo(if (at == 0) maxOf(0, l.width - width) else (it.left + it.width / 2 - width / 2).coerceIn(0, maxOf(0, l.width - width)), 0) } } }; pills.addView(v, LinearLayout.LayoutParams(Look.WRAP, Look.WRAP).apply { if (up) bottomMargin = -c.dp(7) }) }
     private fun LinearLayout.pill(v: View) { addView(v, LinearLayout.LayoutParams(Look.WRAP, Skin.pillHeight(c)).apply { if (childCount > 0) marginStart = -c.dp(6) }) }
@@ -170,21 +173,35 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
         val each = many.isNotEmpty() && o.k == null && o.code == null && fixed == null
         if (each) each() else if (offers.size > 1) { val l = line(); offers.forEachIndexed { i, x -> l.pill(Skin.pill(c, if (x.k == null || x.code != null || x.text.length > 18) x.label else "\u2066${x.text}\u2069", x.icon, "اختيار " + (if (x.k == null || x.code != null) x.label else x.text), i == active) { active = i; fixed = null; draw(false) }) }; slide(l, active, true) }
         val a = line(); if (o.code == null) a.pill(Skin.pill(c, "", R.drawable.s_text, "تحديد النص", textual) { textual = !textual; ice.text(textual); draw(false) })
-        when (o.k) { Kind.K.PHONE -> { a.pill(Skin.pill(c, "اتصال", R.drawable.s_call) { val x = target; if (host.go(Out.call(c, x, o.sure))) last = "call:$x" else flash("لا يوجد تطبيق للاتصال") }); a.pill(keep { target }) }; Kind.K.DATE -> o.of?.let { f -> a.pill(plan(f)) }; Kind.K.LINK -> if (o.of?.flaw == null) a.pill(Skin.pill(c, "فتح الرابط", R.drawable.s_link) { if (host.go(Out.open(target))) last = "open:$target" else flash("لا يوجد تطبيق يفتح الرابط") }); Kind.K.EMAIL -> a.pill(Skin.pill(c, "كتابة رسالة", R.drawable.s_mail) { if (host.go(Out.mail(target))) last = "mail:$target" else flash("لا يوجد تطبيق بريد") }); else -> {} }
+        when (o.k) { Kind.K.PHONE -> { a.pill(Skin.pill(c, "اتصال", R.drawable.s_call) { val x = target; if (host.go(Out.call(c, x, o.sure))) last = "call:$x" else flash("لا يوجد تطبيق للاتصال") }); chat { target }?.let { a.pill(it) }; a.pill(keep { target }) }; Kind.K.DATE -> o.of?.let { f -> a.pill(plan(f)) }; Kind.K.LINK -> if (o.of?.flaw == null) a.pill(Skin.pill(c, "فتح الرابط", R.drawable.s_link) { if (host.go(Out.open(target))) last = "open:$target" else flash("لا يوجد تطبيق يفتح الرابط") }); Kind.K.EMAIL -> a.pill(Skin.pill(c, "كتابة رسالة", R.drawable.s_mail) { if (host.go(Out.mail(target))) last = "mail:$target" else flash("لا يوجد تطبيق بريد") }); else -> {} }
         if (each && words.isNotEmpty()) a.pill(Skin.pill(c, "نسخ الكلمات", R.drawable.s_copy) { copy(words) })
         // words with one number among them: what can be done with the number stands ready beside the text itself
         if (o.k == null && o.code == null && fixed == null) offers.filter { it.k != null && it.code == null }.singleOrNull()?.takeIf { it.k == Kind.K.PHONE || it.k == Kind.K.ACCOUNT || it.k == Kind.K.IBAN }?.let { x ->
-            if (x.k == Kind.K.PHONE) a.pill(Skin.pill(c, "اتصال", R.drawable.s_call) { if (host.go(Out.call(c, x.text, x.sure))) last = "call:${x.text}" else flash("لا يوجد تطبيق للاتصال") }); a.pill(Skin.pill(c, copyName(x), R.drawable.s_copy) { copy(x.text) }) }
+            if (x.k == Kind.K.PHONE) a.pill(Skin.pill(c, "اتصال", R.drawable.s_call) { if (host.go(Out.call(c, x.text, x.sure))) last = "call:${x.text}" else flash("لا يوجد تطبيق للاتصال") }); if (x.k == Kind.K.PHONE) chat { x.text }?.let { a.pill(it) }; a.pill(Skin.pill(c, copyName(x), R.drawable.s_copy) { copy(x.text) }) }
         a.pill(Skin.pill(c, o.code?.button ?: copyName(o), R.drawable.s_copy) { copy() })
         if (o.code == null && (o.of?.flaw == null || fixed != null) && (o.k == Kind.K.IBAN || o.k == Kind.K.ACCOUNT)) { val g = Kind.group(target); if (g != target) a.pill(Skin.pill(c, "نسخ منسّق", R.drawable.i_bank) { copy(Kind.group(target)) }) }
         // the words themselves: said in the other language, or handed to one of his apps
         if (o.k == null && o.code == null) { if (Tongue.aim(fixed ?: o.text).first != Tongue.Why.NOTHING) a.pill(Skin.pill(c, "ترجمة", R.drawable.s_lang) { translate() }); offers.filter { it.k == Kind.K.DATE }.singleOrNull()?.of?.let { f -> a.pill(plan(f)) }; offers.filter { it.k == Kind.K.PHONE }.singleOrNull()?.takeIf { fixed == null && !each }?.let { x -> a.pill(keep { x.text }) }; a.pill(Skin.pill(c, "إرسال", R.drawable.s_send) { words() }) }
-        a.pill(dots()); slide(a, 0, false); pills.visibility = VISIBLE
+        a.pill(dots()); if (o.k == Kind.K.PHONE) fold(a) else slide(a, 0, false); pills.visibility = VISIBLE
         if (bad.isNotEmpty() || fixed != null || o.hand) doubt(o, bad) else if (o.code != null) reveal(o.code) else o.of?.let { about(it) }
         tools(); place(fresh)
     }
     /** The phone's own page for a new contact, with the number in it, and the words beside it as a name when they can be one. He saves it there himself. */
     private fun keep(n: () -> String) = Skin.pill(c, "حفظ جهة", R.drawable.s_person) { val x = n(); val f = if (till < from) emptyList() else Kind.all(join()); val w = if (f.isEmpty()) "" else Kind.words(join(), f.map { it.at }).trim(' ', ':', '.', '،', '-'); if (host.go(Out.person(x, w.takeIf { it.length in 2..40 && '\n' !in it && it.split(' ').size <= 4 && it.any(Char::isLetter) } ?: ""))) last = "keep:$x" else flash("لا يوجد تطبيق لجهات الاتصال") }
+    // ---- WhatsApp
+    private val copies: List<Chat.Copy> by lazy { chats ?: Chat.copies(c) }
+    /** Only where a WhatsApp is on the phone, and only for a whole number. */
+    private fun chat(n: () -> String): View? = if (copies.isEmpty() || Chat.digits(n()) == null) null else Skin.pill(c, "واتساب", R.drawable.s_chat) { talk(n()) }
+    /** One copy opens at once; of several he picks one, near his thumb, with the number standing over them. */
+    private fun talk(n: String) { val d = Chat.digits(n) ?: return; val l = copies; if (l.size == 1 && !l[0].twin) { chatIn(l[0], d); return }
+        open("فتح المحادثة في واتساب") { val doubt = offers.getOrNull(active)?.let { fixed == null && it.text == n && !it.sure } == true; note().apply { visibility = VISIBLE; textDirection = TEXT_DIRECTION_LTR; textAlignment = TEXT_ALIGNMENT_VIEW_END; setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 17f); typeface = Skin.strong; setTextColor(Skin.INK); text = Chat.show(d); contentDescription = "الرقم +$d" }
+            if (doubt) note().apply { visibility = VISIBLE; setTextColor(Skin.RED); text = "في الرقم خانات غير مؤكدة، فقارنه بالصورة أولًا." } else if (Chat.wired(d)) note().apply { visibility = VISIBLE; text = "هذا رقم أرضي، وقد لا يكون عليه واتساب." }
+            copies(l) { chatIn(it, d) }
+            if (l.any { it.twin && Chat.choice(c, it, d) == null }) line("اختيار من نافذة الهاتف") { if (host.go(Chat.any(d))) last = "chat:any:$d" else flash("تعذّر فتح نافذة الهاتف") } } }
+    /** The double can't be handed a number by another app. Where the phone offers its own list for the two, that list opens the chat itself; elsewhere the double opens with the number copied, ready to be pasted into its search. */
+    private fun chatIn(k: Chat.Copy, d: String) { if (!k.twin) { if (host.go(Chat.straight(k, d))) last = "chat:${k.pkg}:$d" else flash("تعذّر فتح المحادثة"); return }
+        val i = Chat.choice(c, k, d); if (i != null) { if (host.go(i)) last = "chat:list:$d" else flash("تعذّر فتح المحادثة"); return }
+        if (!Out.words(c, "+$d")) { flash("تعذّر النسخ"); return }; val app = c.applicationContext; if (host.run { Chat.door(c, k) }) { last = "chat:door:$d"; Go.word(app, "نُسخ الرقم. اضغط «محادثة جديدة» ثم الصقه في البحث.") } else flash("تعذّر فتح النسخة المكررة") }
     /** The calendar's own page for a new event. Nothing is kept before he presses save there. */
     private fun plan(f: Kind.Found) = Skin.pill(c, "إضافة إلى التقويم", R.drawable.s_cal) { val d = f.date!!; if (host.go(Out.event(d.day!!, d.time, join()))) last = "event:${d.day}" + (d.time?.let { " $it" } ?: "") else flash("لا يوجد تطبيق تقويم") }
     /** What is known of the thing he chose, before he does anything with it: the whole day, a bank number that proves itself, or what is missing. */
@@ -227,7 +244,8 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
     private fun each() { val room = (width - 2 * (edge - halo)).toInt(); val any = MeasureSpec.UNSPECIFIED; val sets = offers.filter { it.k != null || it.code != null }.map { x -> val g = line(); val short = if (x.text.length > 18) "${x.text.take(4)}…${x.text.takeLast(4)}" else x.text
             if (x !in many) { g.pill(Skin.pill(c, if (x.code != null || x.text.length > 18) x.label else "\u2066${x.text}\u2069", x.icon, "اختيار " + (if (x.code != null) x.label else x.text)) { active = offers.indexOf(x); fixed = null; draw(false) }); return@map g }
             val done = x.text in copied; g.pill(if (!x.sure) Skin.pill(c, "\u2066$short\u2069", R.drawable.s_warn, "مراجعة " + x.text, tint = Skin.RED) { active = offers.indexOf(x); fixed = null; draw(false) } else Skin.pill(c, "\u2066$short\u2069", if (done) R.drawable.i_check else R.drawable.s_copy, "نسخ " + x.text, done) { one(x.text) })
-            if (x.k == Kind.K.PHONE) g.addView(Skin.pill(c, "", R.drawable.s_call, "اتصال " + x.text) { if (host.go(Out.call(c, x.text, x.sure))) last = "call:${x.text}" else flash("لا يوجد تطبيق للاتصال") }, LinearLayout.LayoutParams(Look.WRAP, Skin.pillHeight(c)).apply { marginStart = -c.dp(12) }); g }
+            if (x.k == Kind.K.PHONE) g.addView(Skin.pill(c, "", R.drawable.s_call, "اتصال " + x.text) { if (host.go(Out.call(c, x.text, x.sure))) last = "call:${x.text}" else flash("لا يوجد تطبيق للاتصال") }, LinearLayout.LayoutParams(Look.WRAP, Skin.pillHeight(c)).apply { marginStart = -c.dp(12) })
+            if (x.k == Kind.K.PHONE && copies.isNotEmpty() && Chat.digits(x.text) != null) g.addView(Skin.pill(c, "", R.drawable.s_chat, "واتساب " + x.text) { talk(x.text) }, LinearLayout.LayoutParams(Look.WRAP, Skin.pillHeight(c)).apply { marginStart = -c.dp(12) }); g }
         val rows = ArrayList<ArrayList<LinearLayout>>(); var wide = 0; for (g in sets) { g.measure(any, any); val w = g.measuredWidth - c.dp(4); if (rows.isEmpty() || wide + w > room) { rows += arrayListOf(g); wide = w + c.dp(4) } else { rows.last() += g; wide += w } }
         for (r in if (rows.size > 3) sets.chunked((sets.size + 2) / 3) else rows) { val l = line(); for (g in r) l.addView(g, LinearLayout.LayoutParams(Look.WRAP, Skin.pillHeight(c)).apply { if (l.childCount > 0) marginStart = -c.dp(4) }); slide(l, 0, true) } }
     private fun one(t: String) { if (Out.words(c, t)) { last = "copy:$t"; copied += t; performHapticFeedback(HapticFeedbackConstants.CONFIRM); draw(false); flash("تم نسخ الرقم") } else flash("تعذّر النسخ") }
@@ -295,4 +313,5 @@ class Board(private val c: Context, pic: Bitmap, private val host: Host, private
         e.requestFocus(); e.setSelection(e.text.length); e.postDelayed({ c.getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(e, 0) }, 120) }
     private fun accept(e: android.widget.EditText) { fixed = e.text.toString().trim().ifEmpty { null }; hideKeys(); if (offers.isNotEmpty()) draw() }
     private fun hideKeys() { field?.let { c.getSystemService(android.view.inputmethod.InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0) }; field = null }
+    companion object { /** For the tests: the copies that count as being here. */ @JvmField @Volatile var chats: List<Chat.Copy>? = null }
 }
