@@ -1,0 +1,124 @@
+
+== s24 | يحفظ مستند صفحتين صور، وفيهم صفحة أبيض وأسود، ويجمع مستندين في PDF بفهرس
+s24: images=[طلب إجازة - 1.jpg, طلب إجازة - 2.jpg]
+s24: bw 2333x3300
+s24: merged=مستندان 29-12-2026.pdf 190KB
+s24: album 0 -> 2
+s24: PASS
+
+== s25 | يضغط مشاركة: يختار صور، ويحفظ في الهاتف من نفس النافذة
+s25: apps on emulator: [كويك شير, جيميل, درايف]
+s25: saved images: 2
+s25: PASS
+
+== s44 | يحط الكاميرا على يدوي: الورقة قدامه وما يصوّرش وحده، يصوّر بس لما يضغط الزر، ويتفكر الاختيار المرة الجاية
+s44: PASS
+
+== s45 | «توقّف بعد كل صورة واسألني»: تنلقط الورقة وتوقف الكاميرا تسأل، صفحة ثانية، يعاود الثانية، وإنهاء وحفظ
+s45: PASS
+
+== s48 | يصوّر صفحة شبه جواز (خلفية صفراء ووردية، صورة شخصية، علم، حروف صغيرة) ويختار «ممسوح ضوئيًا»: الألوان والوجه يقعدوا، والظل يروح، والدقة من الصورة نفسها
+s48: size 2481x1755 881KB (old 2300x1626 113KB) paper=[245, 219, 195] pink=[244, 209, 209] photoBg=[218, 220, 221] skin=[224, 177, 152] shadow=[244, 209, 207] | old skin=[243, 225, 229] paper=[255, 255, 255]
+s48: tiny text ink scan=0.06745834 color=0.021135626
+s48: PASS
+
+== s49 | يختار «جواز» في الكاميرا ويصوّر: يبدأ على «ممسوح ضوئيًا». من داخل الصفحة يبدّل الخيار ويشوفه على طول، ويرجع للمستند بلا شاشة «نجهّز ملف PDF». والمستند العادي ما فيهش «ممسوح ضوئيًا»
+s49: pdf page 354x249 pt, image 2481x1755
+s49: PASS
+
+== s50 | يضغط «حفظ»: الملف في مجلد ناسخ (Documents)، يتفتح وفيه صفحاته، ونفس الاسم مرتين يحفظ الاثنين، و«فتح الملف»، ونقل الملفات القديمة من التنزيلات
+s50: saved تجربة الحفظ.pdf 169KB
+s50: second تجربة الحفظ (1).pdf
+s50: opened in com.google.android.apps.docs
+s50: PASS
+
+== s51 | يحفظ مستنده صور: يلقاهن في ألبوم «ناسخ» في المعرض، بتاريخ اليوم وبترتيب الصفحات، و«فتح الصورة» يخدم، ومرتين بنفس الاسم يقعدوا الاثنين
+s51: 2.6 way: /storage/emulated/0/Documents/ناسخ/قبل.jpg media_type=1 datetaken=null bucket=ناسخ inImages=1
+s51: gallery app=com.google.android.apps.photos front=com.google.android.apps.photos
+s51: album pic Pictures/ناسخ/صور للمعرض - 1.jpg bucket=ناسخ 84KB taken=3205ms
+s51: album pic Pictures/ناسخ/صور للمعرض - 2.jpg bucket=ناسخ 84KB taken=2205ms
+s51: opened in com.google.android.apps.photos
+s51: gallery app=com.google.android.apps.photos front=com.google.android.apps.photos
+s51: PASS
+
+== s52 | صور حفظتها نسخة قديمة في Documents وDownload: يسأله مرة وحدة، ينقلهن للألبوم بلا نقص، واسم مكرر ما يضيعش، وملف PDF ما يتحركش
+s52: after: [قديمة 45597 (1).jpg 85799, قديمة 45597 (2).jpg 85810, قديمة 45597.jpg 85821]
+s52: PASS
+
+== s53 | ورقة ممسوحة وصورة كتيّب ملونة في PDF واحد، وصورتين ملونات، وصورة صغيرة وعريضة: كل وحدة على ورقة A4 بروحها وبينهن أبيض، حتى في قارئ يلصق الصفحات
+s53: pdf=251799 pictures=248501
+s53: page 0 595x841
+s53: FAIL A4 expected:<[595, 842]> but was:<[595, 841]>
+java.lang.AssertionError: A4 expected:<[595, 842]> but was:<[595, 841]>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at ly.emad.nasikh.ScenarioTest.s53_eachPictureOwnPage$lambda$384(ScenarioTest.kt:853)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$-r9-EjAw9qEAGX1MsidAwQWDHvY(ScenarioTest.kt:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda21.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
+	at ly.emad.nasikh.ScenarioTest.s53_eachPictureOwnPage(ScenarioTest.kt:847)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at androidx.test.internal.runner.junit4.statement.RunBefores.evaluate(RunBefores.java:80)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.j
+
+== s54 | يحفظ مستند خاص صور: ما يدخلش المعرض وحده، ويقوله وين، وزر يظهره لو يبي
+s54: PASS
+
+== s55 | يصوّر ورقة ويضغط «تدوير» على طول والصفحة لسا تتعالج: تلف قدامه، والعدل التلقائي ما يرجّعهاش، والصورة والـPDF يطلعوا ملفوفين بنفس الدقة
+s55: base rot=0 1202x1700
+s55: busy at press=true reading=false
+s55: FAIL expected:<1> but was:<0>
+java.lang.AssertionError: expected:<1> but was:<0>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at ly.emad.nasikh.ScenarioTest.s55_rotateAfterShot$lambda$405(ScenarioTest.kt:886)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$ZcOOg6nXMZm88ozLBeacgfkdio0(ScenarioTest.kt:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda94.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
+	at ly.emad.nasikh.ScenarioTest.s55_rotateAfterShot(ScenarioTest.kt:883)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at androidx.test.internal.runner.junit4.statement.RunBefores.evaluate(RunBefores.java:80)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(
+
+== s56 | يختار ثلاث صور من الاستوديو من داخل الكاميرا: يظهرن كلهن بزر تدوير، يلف الثانية مرة والثالثة مرتين، والأولى ما تتلمسش. وفي «صور إلى PDF» الزر على كل صورة
+s56: FAIL expected:<[0, 1, 2]> but was:<[0, 1, 0]>
+java.lang.AssertionError: expected:<[0, 1, 2]> but was:<[0, 1, 0]>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at ly.emad.nasikh.ScenarioTest.s56_rotatePicked$lambda$420(ScenarioTest.kt:906)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$NletUTe3qDM1j5ojWuW99S-djRc(ScenarioTest.kt:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda193.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
+	at ly.emad.nasikh.ScenarioTest.s56_rotatePicked(ScenarioTest.kt:901)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at androidx.test.internal.runner.junit4.statement.RunBefores.evaluate(RunBefores.java:80)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunne

@@ -147,8 +147,8 @@ C/C++: 7 warnings generated.
 > Task :app:buildKotlinToolingMetadata
 > Task :app:mergeReleaseNativeLibs
 > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :app:checkReleaseDuplicateClasses
 > Task :app:generateReleaseBuildConfig
+> Task :app:checkReleaseDuplicateClasses
 > Task :app:checkReleaseAarMetadata
 > Task :app:stripReleaseDebugSymbols
 > Task :app:generateReleaseResValues
@@ -165,6 +165,7 @@ C/C++: 7 warnings generated.
 > Task :app:processReleaseManifest
 > Task :app:javaPreCompileRelease
 > Task :app:mergeReleaseArtProfile
+> Task :app:processReleaseManifestForPackage
 > Task :app:extractProguardFiles
 > Task :app:mergeReleaseStartupProfile
 > Task :app:mergeReleaseShaders
@@ -178,12 +179,12 @@ C/C++: 7 warnings generated.
 > Task :app:validateSigningRelease
 > Task :app:writeReleaseAppMetadata
 > Task :app:writeReleaseSigningConfigVersions
-> Task :app:processReleaseManifestForPackage
 > Task :app:processReleaseResources
 > Task :app:convertLinkedResourcesToProtoRelease
 > Task :app:compileReleaseKotlin
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Camera.kt:271:115 'val Icons.Rounded.NoteAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.NoteAdd.
-w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Camera.kt:304:60 'val Icons.Rounded.NoteAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.NoteAdd.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Camera.kt:276:115 'val Icons.Rounded.NoteAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.NoteAdd.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Camera.kt:313:125 'val Icons.Rounded.RotateRight: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.RotateRight.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Camera.kt:320:60 'val Icons.Rounded.NoteAdd: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.NoteAdd.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/DocScreens.kt:201:36 'val Icons.Rounded.RotateRight: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.RotateRight.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Home.kt:145:49 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Home.kt:250:87 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
@@ -192,6 +193,7 @@ w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Snap.kt:74:33 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Tools.kt:117:134 'val Icons.Rounded.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.ArrowForward.
 w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Tools.kt:211:38 'val Icons.Rounded.TextSnippet: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.TextSnippet.
+w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh/Ui.kt:148:225 'val Icons.Rounded.RotateRight: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Rounded.RotateRight.
 
 > Task :app:compileReleaseJavaWithJavac
 > Task :app:mergeReleaseGeneratedProguardFiles
@@ -206,7 +208,7 @@ w: file:///home/runner/work/emad-apps/emad-apps/app/src/main/java/ly/emad/nasikh
 > Task :app:packageRelease
 > Task :app:createReleaseApkListingFileRedirect
 > Task :app:assembleRelease
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798547512161.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798548648427.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/emad-apps/emad-apps/build/reports/problems/problems-report.html
 
@@ -216,6 +218,6 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 3m 44s
+BUILD SUCCESSFUL in 4m 3s
 52 actionable tasks: 52 executed
--rw-r--r-- 1 runner runner 21631841 Dec 29 12:35 /tmp/Nasikh-2.7.apk
+-rw-r--r-- 1 runner runner 21631841 Dec 29 12:54 /tmp/Nasikh-2.7.apk

@@ -1,0 +1,8 @@
+/sdcard/Download:
+total 8
+drwxrws--- 2 u0_a174 media_rw 4096 2026-12-29 13:11 ناسخ
+
+/sdcard/Download/ناسخ:
+total 184
+-rwxrwx--- 1 u0_a174 media_rw 86697 2026-12-29 13:11 طلب إجازة عماد؟ 2026 (1).pdf
+-rwxrwx--- 1 u0_a174 media_rw 86697 2026-12-29 13:11 طلب إجازة عماد؟ 2026.pdf
