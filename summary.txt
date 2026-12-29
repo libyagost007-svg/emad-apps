@@ -1,0 +1,27 @@
+PASS FlowTest.a_strokeCopiesTheNumber
+PASS FlowTest.b_phoneGetsCallAndCopy
+PASS FlowTest.c_phoneCopy
+PASS FlowTest.d_loopTakesTheBlock
+PASS FlowTest.e_touchTakesOneWord
+PASS FlowTest.f_partOfTheLine
+PASS FlowTest.g_handlesWidenTheChoice
+PASS FlowTest.h_cornerWidensTheFrame
+PASS FlowTest.i_newStrokeReplacesTheOld
+PASS FlowTest.j_ibanWithoutSpaces
+PASS FlowTest.k_quickCopy
+PASS FlowTest.l_wholeScreen
+PASS FlowTest.m_ownWordsFromTheSideKey
+PASS FlowTest.n_shareSavePinEdit
+PASS FlowTest.o_links
+PASS FlowTest.p_strokeFromTheVeryEdge
+PASS FlowTest.q_strokeFromAButton
+PASS FlowTest.r_textModeAndBack
+PASS FlowTest.s_openedInHalfAScreen
+PASS FlowTest.t_halfForcedOnEveryApp
+PASS FlowTest.u_twoAppsOnTheScreen
+PASS FlowTest.v_quickSettings
+PASS FlowTest.w_numbersHaveLines
+PASS FlowTest.x_coloursLeaveAtOnce
+PASS FlowTest.y_videoAndChat
+PASS FlowTest.z_manyNumbers
+DEVICE 26 tests, 26 passed, 0 failed, 0 skipped
