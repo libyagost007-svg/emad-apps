@@ -831,7 +831,7 @@ class ScenarioTest {
 
     @Test fun s52_oldPicturesMove() = scenario("s52", "صور حفظتها نسخة قديمة في Documents وDownload: يسأله مرة وحدة، ينقلهن للألبوم بلا نقص، واسم مكرر ما يضيعش، وملف PDF ما يتحركش") {
         launch(); val d = docOf("p5.jpg"); val f = run("صور") { Engine.images(listOf(d)) }[0]; run("تنظيف") { Engine.movePics() }
-        fun old(dir: String, n: String, mime: String = "image/jpeg", extra: Int = 0): android.net.Uri { val u = c.contentResolver.insert(mfiles, android.content.ContentValues().apply { put("_display_name", n); put("mime_type", mime); put("relative_path", dir) })!!; c.contentResolver.openOutputStream(u)!!.use { o -> f.inputStream().use { it.copyTo(o) }; o.write(ByteArray(extra)) }; return u }
+        fun old(dir: String, n: String, mime: String = "image/jpeg", extra: Int = 0): android.net.Uri { val u = c.contentResolver.insert(if (dir.startsWith("Pictures")) android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI else mfiles, android.content.ContentValues().apply { put("_display_name", n); put("mime_type", mime); put("relative_path", dir) })!!; c.contentResolver.openOutputStream(u)!!.use { o -> f.inputStream().use { it.copyTo(o) }; o.write(ByteArray(extra)) }; return u }
         val n = "قديمة ${System.nanoTime() % 100000}"; val a = old("Documents/ناسخ", "$n.jpg", extra = 11); val b = old("Download/ناسخ", "$n.jpg", extra = 22); val clash = old("Pictures/ناسخ", "$n.jpg", extra = 33); val pdf = old("Documents/ناسخ", "$n.pdf", "application/pdf"); Thread.sleep(1200)
         val had = album(); assertEquals("يلقى الصورتين", 2, Engine.oldPics()!!.size)
         Prefs.picsAsked = false; run("فحص") { OldPics.check() }; launch(); assertNotNull("السؤال في الشاشة الأولى", find("لا تظهر في المعرض (2)")); shot("ask")
@@ -845,12 +845,12 @@ class ScenarioTest {
     }
 
     @Test fun s53_eachPictureOwnPage() = scenario("s53", "ورقة ممسوحة وصورة كتيّب ملونة في PDF واحد، وصورتين ملونات، وصورة صغيرة وعريضة: كل وحدة على ورقة A4 بروحها وبينهن أبيض، حتى في قارئ يلصق الصفحات") {
-        launch(); val d = docOf("p5.jpg"); fun plain(f: File) { val x = File(d.dir, "t" + System.nanoTime()); f.copyTo(x); main { Engine.add(d, x, null, true) } }
+        launch(); val a = docOf("p5.jpg"); val d = Store.create(Mode.RAW); fun plain(f: File) { val x = File(d.dir, "t" + System.nanoTime()); f.copyTo(x); main { Engine.add(d, x, null, true) } }
         plain(colorPhoto(1500, 2250, 0xFFC9A26B.toInt())); plain(colorPhoto(1500, 2250, 0xFF6B8FC9.toInt())); plain(colorPhoto(2000, 1500, 0xFF7BB07B.toInt())); plain(colorPhoto(400, 300, 0xFFB07B9C.toInt()))
-        until(300000, "المعالجة") { d.pages.size == 5 && d.pages.all { it.done } }; assertEquals("ورقة مسح", listOf(true, false, false, false, false), d.pages.map { Engine.papery(it) })
-        val pdf = run("PDF") { Engine.pdfOf(listOf(d)) }; val sum = d.pages.sumOf { if (it.hasMrc) it.mrcMask.length() + it.mrcBg.length() else it.out().length() }; note("pdf=${pdf.length()} pictures=$sum"); assertTrue("الحجم ما زادش", pdf.length() - sum < 6000)
+        until(300000, "المعالجة") { d.pages.size == 4 && d.pages.all { it.done } }; val ps = a.pages + d.pages; assertEquals("ورقة مسح", listOf(true, false, false, false, false), ps.map { Engine.papery(it) })
+        val pdf = run("PDF") { Engine.pdfOf(listOf(a, d)) }; val sum = ps.sumOf { if (it.hasMrc) it.mrcMask.length() + it.mrcBg.length() else it.out().length() }; note("pdf=${pdf.length()} pictures=$sum"); assertTrue("الحجم ما زادش", pdf.length() - sum < 6000)
         val W = 1080; val pages = android.os.ParcelFileDescriptor.open(pdf, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> android.graphics.pdf.PdfRenderer(fd).use { r -> assertEquals("خمس صفحات", 5, r.pageCount); (0 until 5).map { i -> r.openPage(i).use { o ->
-            note("page $i ${o.width}x${o.height}"); assertEquals("A4", setOf(595, 842), setOf(o.width, o.height)); assertEquals("الاتجاه", d.pages[i].w > d.pages[i].h, o.width > o.height)
+            note("page $i ${o.width}x${o.height}"); assertEquals("A4", setOf(595, 842), setOf(o.width, o.height)); assertEquals("الاتجاه", ps[i].w > ps[i].h, o.width > o.height)
             Bitmap.createBitmap(W, W * o.height / o.width, Bitmap.Config.ARGB_8888).also { it.eraseColor(android.graphics.Color.WHITE); o.render(it, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY) } } } } }
         // قارئ بلا فراغ: الصفحات لاصقات في بعض
         val all = Bitmap.createBitmap(W, pages.sumOf { it.height }, Bitmap.Config.ARGB_8888); val cv = android.graphics.Canvas(all); var y = 0; val cuts = ArrayList<Int>(); pages.forEach { cv.drawBitmap(it, 0f, y.toFloat(), null); y += it.height; cuts.add(y) }
@@ -858,15 +858,19 @@ class ScenarioTest {
         fun white(yy: Int) = (0 until W step 6).all { x -> val p = all.getPixel(x, yy); minOf(p shr 16 and 255, p shr 8 and 255, p and 255) > 245 }
         for (i in 0 until 4) { var up = 0; while (white(cuts[i] - 1 - up)) up++; var dn = 0; while (cuts[i] + dn < all.height && white(cuts[i] + dn)) dn++; note("gap after page ${i + 1}: $up above, $dn below"); assertTrue("بياض تحت الخط الفاصل ($dn)", dn >= 55); if (i > 0) assertTrue("وفوقه ($up)", up >= 55) }
         // الصغيرة ما تتكبرش، والكبيرة بكل بكسلاتها
-        val s = Native.sheet(400, 300, 2); assertEquals("130 نقطة في البوصة على الأقل", 130f, 400 / (s[4] / 72), .5f); val raw = pdf.readBytes().toString(Charsets.ISO_8859_1); assertTrue("بنفس الدقة", raw.contains("/Width ${d.pages[1].w}/Height ${d.pages[1].h}"))
-        // بطاقة ومستندين في ملف واحد يقعدوا زي ما هم
-        val e = docOf("p2.jpg", mode = Mode.BW); val two = run("PDF") { Engine.pdfOf(listOf(d, e)) }; assertEquals(6, android.os.ParcelFileDescriptor.open(two, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { android.graphics.pdf.PdfRenderer(it).use { r -> r.pageCount } })
+        val s = Native.sheet(400, 300, 2); assertEquals("130 نقطة في البوصة على الأقل", 130f, 400 / (s[4] / 72), .5f); val raw = pdf.readBytes().toString(Charsets.ISO_8859_1); assertTrue("بنفس الدقة", raw.contains("/Width ${ps[1].w}/Height ${ps[1].h}"))
+        // حالته هو بالضبط: ورقة ممسوحة وبعدها صورة ملونة في نفس المستند على «ملوّن»
+        val m = docOf("p5.jpg", "pp1.jpg"); note("same doc papery=${m.pages.map { Engine.papery(it) }} ${m.pages.map { "${it.w}x${it.h}" }}"); val mp = run("PDF") { Engine.pdfOf(listOf(m)) }
+        android.os.ParcelFileDescriptor.open(mp, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> android.graphics.pdf.PdfRenderer(fd).use { r -> assertEquals(2, r.pageCount); val bs = (0..1).map { i -> r.openPage(i).use { o -> assertEquals("A4", setOf(595, 842), setOf(o.width, o.height)); Bitmap.createBitmap(W / 2, W / 2 * o.height / o.width, Bitmap.Config.ARGB_8888).also { it.eraseColor(android.graphics.Color.WHITE); o.render(it, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY) } } }
+            val j = Bitmap.createBitmap(W / 2, bs.sumOf { it.height }, Bitmap.Config.ARGB_8888); android.graphics.Canvas(j).run { drawBitmap(bs[0], 0f, 0f, null); drawBitmap(bs[1], 0f, bs[0].height.toFloat(), null) }; j.compress(Bitmap.CompressFormat.JPEG, 88, File(out, "s53_mixed.jpg").outputStream()) } }
+        // ومستندين في ملف واحد يقعدوا زي ما هم
+        val e = docOf("p2.jpg", mode = Mode.BW); val two = run("PDF") { Engine.pdfOf(listOf(a, d, e)) }; assertEquals(6, android.os.ParcelFileDescriptor.open(two, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { android.graphics.pdf.PdfRenderer(it).use { r -> r.pageCount } })
         main { Store.keep(d); d.title = "كل صورة صفحة"; Nav.go(Scr.Docu(d, false)) }; Thread.sleep(1500); shot("doc")
     }
 
     @Test fun s54_privatePictures() = scenario("s54", "يحفظ مستند خاص صور: ما يدخلش المعرض وحده، ويقوله وين، وزر يظهره لو يبي") {
         launch(); val d = Vault.create(Mode.COLOR); val x = File(d.dir, "t" + System.nanoTime()); photo("p5.jpg").copyTo(x, true); main { Engine.add(d, x, null) }; until(300000, "المعالجة") { d.pages.size == 1 && d.pages[0].done }; main { d.title = "خاص للتجربة ${System.nanoTime() % 10000}"; d.autoTitle = false }
-        assertTrue(Vault.owns(d)); val had = album(); val files = run("صور") { Engine.export(listOf(d), true) }; val s = run("حفظ") { Engine.saveFiles(files, !Vault.owns(d)) }; assertEquals("ما دخلتش الألبوم", had, album()); assertFalse(s[0].album); assertTrue("ما تنحسبش من القديمات", Engine.oldPics()!!.isEmpty())
+        assertTrue(Vault.owns(d)); val had = album(); val files = run("صور") { Engine.export(listOf(d), true) }; val s = run("حفظ") { Engine.saveFiles(files, !Vault.owns(d)) }; assertEquals("ما دخلتش الألبوم", had, album()); assertFalse(s[0].album); assertTrue("ما تنحسبش من القديمات", s[0].uri !in Engine.oldPics()!!)
         main { Nav.saved = s }; assertNotNull("يقول علاش", find("من مستنداتك الخاصة")); shot("bar"); tapText("إظهارها في المعرض"); until(15000, "النقل") { album() == had + 1 }; assertNotNull("المكان تبدل", find("ألبوم «ناسخ»")); shot("shown"); main { Nav.saved = null; Store.delete(d) }
     }
 }

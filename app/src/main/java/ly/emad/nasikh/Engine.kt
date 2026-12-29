@@ -594,8 +594,12 @@ object Engine {
 
     private fun nameSize(u: Uri): Pair<String, Long>? = app.contentResolver.query(u, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) to c.getLong(1) else null }
 
+    fun asPic(u: Uri): Uri = android.content.ContentUris.withAppendedId(pics, android.content.ContentUris.parseId(u))
+
     /** ينقل ملف لمكان ثاني بلا نسخ ولا حذف. لو فيه هناك ملف بنفس الاسم ياخذ رقم، والاثنين يقعدوا. */
-    private fun move(u: Uri, to: String): Boolean {
+    private fun move(u0: Uri, to: String): Boolean {
+        // مجلدات الصور يفتحها أندرويد لرابط «صورة» بس، مش لرابط «ملف» (نفس الصف ونفس الرقم)
+        val u = if (to == ALBUM) asPic(u0) else u0
         val (name, size) = nameSize(u) ?: return false; val dot = name.lastIndexOf('.').let { if (it < 0) name.length else it }
         for (k in 0..50) {
             val v = ContentValues().apply { put(MediaStore.MediaColumns.RELATIVE_PATH, to); if (k > 0) put(MediaStore.MediaColumns.DISPLAY_NAME, name.take(dot) + " (${k + 1})" + name.drop(dot)) }
