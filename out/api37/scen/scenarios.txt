@@ -2,8 +2,8 @@
 == s24 | يحفظ مستند صفحتين صور، وفيهم صفحة أبيض وأسود، ويجمع مستندين في PDF بفهرس
 s24: images=[طلب إجازة - 1.jpg, طلب إجازة - 2.jpg]
 s24: bw 2333x3300
-s24: merged=مستندان 26-12-2026.pdf 190KB
-s24: downloads 0 -> 2
+s24: merged=مستندان 29-12-2026.pdf 190KB
+s24: album 0 -> 2
 s24: PASS
 
 == s25 | يضغط مشاركة: يختار صور، ويحفظ في الهاتف من نفس النافذة
@@ -31,3 +31,80 @@ s50: saved تجربة الحفظ.pdf 169KB
 s50: second تجربة الحفظ (1).pdf
 s50: opened in com.google.android.apps.docs
 s50: PASS
+
+== s51 | يحفظ مستنده صور: يلقاهن في ألبوم «ناسخ» في المعرض، بتاريخ اليوم وبترتيب الصفحات، و«فتح الصورة» يخدم، ومرتين بنفس الاسم يقعدوا الاثنين
+s51: 2.6 way: /storage/emulated/0/Documents/ناسخ/قبل.jpg media_type=1 datetaken=null bucket=ناسخ inImages=1
+s51: gallery app=com.google.android.apps.photos front=com.google.android.apps.photos
+s51: album pic Pictures/ناسخ/صور للمعرض - 1.jpg bucket=ناسخ 84KB taken=4263ms
+s51: album pic Pictures/ناسخ/صور للمعرض - 2.jpg bucket=ناسخ 84KB taken=3263ms
+s51: opened in com.google.android.apps.photos
+s51: gallery app=com.google.android.apps.photos front=com.google.android.apps.photos
+s51: PASS
+
+== s52 | صور حفظتها نسخة قديمة في Documents وDownload: يسأله مرة وحدة، ينقلهن للألبوم بلا نقص، واسم مكرر ما يضيعش، وملف PDF ما يتحركش
+s52: FAIL Primary directory Pictures not allowed for content://media/external_primary/file; allowed directories are [Download, Documents]
+java.lang.IllegalArgumentException: Primary directory Pictures not allowed for content://media/external_primary/file; allowed directories are [Download, Documents]
+	at android.database.DatabaseUtils.readExceptionFromParcel(DatabaseUtils.java:212)
+	at android.database.DatabaseUtils.readExceptionFromParcel(DatabaseUtils.java:182)
+	at android.content.ContentProviderProxy.insert(ContentProviderNative.java:590)
+	at android.content.ContentResolver.insert(ContentResolver.java:2304)
+	at android.content.ContentResolver.insert(ContentResolver.java:2265)
+	at ly.emad.nasikh.ScenarioTest.s52_oldPicturesMove$lambda$358$old(ScenarioTest.kt:834)
+	at ly.emad.nasikh.ScenarioTest.s52_oldPicturesMove$lambda$358$old$default(ScenarioTest.kt:834)
+	at ly.emad.nasikh.ScenarioTest.s52_oldPicturesMove$lambda$358(ScenarioTest.kt:835)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$bm4cQndcTJbizkgKaJGPNnWqvek(ScenarioTest.kt:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda91.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
+	at ly.emad.nasikh.ScenarioTest.s52_oldPicturesMove(ScenarioTest.kt:832)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.
+
+== s53 | ورقة ممسوحة وصورة كتيّب ملونة في PDF واحد، وصورتين ملونات، وصورة صغيرة وعريضة: كل وحدة على ورقة A4 بروحها وبينهن أبيض، حتى في قارئ يلصق الصفحات
+s53: FAIL ورقة مسح expected:<[true, false, false, false, false]> but was:<[true, true, true, true, true]>
+java.lang.AssertionError: ورقة مسح expected:<[true, false, false, false, false]> but was:<[true, true, true, true, true]>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at ly.emad.nasikh.ScenarioTest.s53_eachPictureOwnPage$lambda$375(ScenarioTest.kt:850)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$_9hOBQHidmdEj5hoS6AEwLxPfjs(ScenarioTest.kt:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda19.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
+	at ly.emad.nasikh.ScenarioTest.s53_eachPictureOwnPage(ScenarioTest.kt:847)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at androidx.test.internal.runner.junit4.statement.RunBefores.evaluate(RunBefores.java:80)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJ
+
+== s54 | يحفظ مستند خاص صور: ما يدخلش المعرض وحده، ويقوله وين، وزر يظهره لو يبي
+s54: FAIL ما تنحسبش من القديمات
+java.lang.AssertionError: ما تنحسبش من القديمات
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at ly.emad.nasikh.ScenarioTest.s54_privatePictures$lambda$382(ScenarioTest.kt:869)
+	at ly.emad.nasikh.ScenarioTest.$r8$lambda$H74XnD2QBzYXa4GsjYX9w7k9dVw(ScenarioTest.kt:0)
+	at ly.emad.nasikh.ScenarioTest$$ExternalSyntheticLambda125.invoke(D8$$SyntheticClass:0)
+	at ly.emad.nasikh.ScenarioTest.scenario(ScenarioTest.kt:68)
+	at ly.emad.nasikh.ScenarioTest.s54_privatePictures(ScenarioTest.kt:867)
+	at java.lang.reflect.Method.invoke(Native Method)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at androidx.test.internal.runner.junit4.statement.RunBefores.evaluate(RunBefores.java:80)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.juni
