@@ -80,6 +80,13 @@ object Tabs { var cur by mutableIntStateOf(0) }
         }
         Text("صوّر الورقة من أي زاوية، وستظهر كأنها من ماسحة ضوئية", Modifier.padding(top = 10.dp), color = Mist, fontSize = 16.sp)
         Hero(Modifier.weight(1f).fillMaxWidth().padding(vertical = 18.dp))
+        if (OldPics.ask) Column(Modifier.padding(bottom = 14.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Deep).padding(16.dp, 14.dp), Arrangement.spacedBy(10.dp)) {
+            Text("صور محفوظة سابقًا لا تظهر في المعرض (${OldPics.n})", fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 23.sp)
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+                WideButton("إظهارها في المعرض", Icons.Rounded.PhotoLibrary, Modifier.weight(1f), busy = OldPics.busy) { OldPics.move() }
+                WideButton("لاحقًا", null, Modifier.weight(.42f), primary = false, enabled = !OldPics.busy) { OldPics.later() }
+            }
+        }
         Row(Modifier.fillMaxWidth().height(196.dp).padding(bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1.6f).fillMaxHeight().press(onClick = scan).shadow(18.dp, RoundedCornerShape(28.dp), spotColor = Beam, ambientColor = Beam).clip(RoundedCornerShape(28.dp)).background(Beam).sweep(Color.White, 2200), Arrangement.Center, Alignment.CenterHorizontally) {
                 Icon(Icons.Rounded.DocumentScanner, null, Modifier.size(54.dp), tint = Night)
@@ -105,6 +112,8 @@ object Tabs { var cur by mutableIntStateOf(0) }
     }
 }
 
+/** بعد فعل أو حرف جر: «تم نقل صورتين». */
+fun photosAcc(n: Int) = when { n == 1 -> "صورة واحدة"; n == 2 -> "صورتين"; n in 3..10 -> "$n صور"; else -> "$n صورة" }
 fun pagesOf(n: Int) = when { n == 1 -> "مستند واحد"; n == 2 -> "مستندان"; n in 3..10 -> "$n مستندات"; else -> "$n مستند" }
 
 /** اختيار عدة مستندات من المكتبة باش يتجمّعوا في PDF واحد (بترتيب الاختيار). */
@@ -256,10 +265,15 @@ object Pick {
         }
         // الملفات المحفوظة قبل 2.5 في التنزيلات: ننقلوها لمجلد ناسخ (نقل بس، بلا حذف)
         var old by remember { mutableIntStateOf(0) }; var moving by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { old = withContext(Dispatchers.IO) { Engine.oldSaved().size } }
+        LaunchedEffect(Unit) { old = withContext(Dispatchers.IO) { Engine.oldSaved().size }; OldPics.n = withContext(Dispatchers.IO) { Engine.oldPics() }?.size ?: 0 }
         Text("الملفات المحفوظة", Modifier.padding(top = 22.dp, start = 4.dp), color = Beam, fontWeight = FontWeight.Bold, fontSize = 15.sp)
         Column(Modifier.padding(top = 8.dp).clip(RoundedCornerShape(22.dp)).background(Deep).padding(18.dp, 14.dp), Arrangement.spacedBy(10.dp)) {
-            Text("تُحفظ الملفات في: ${Engine.FOLDER_SHOWN}", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text("الصور: ${Engine.ALBUM_SHOWN}", fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 23.sp)
+            Text("ملفات PDF: ${Engine.FOLDER_SHOWN}", fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 23.sp)
+            if (OldPics.n > 0) {
+                Text("صور محفوظة سابقًا لا تظهر في المعرض (${OldPics.n})", color = Mist, fontSize = 14.sp)
+                WideButton("إظهارها في المعرض", Icons.Rounded.PhotoLibrary, Modifier.fillMaxWidth(), busy = OldPics.busy) { OldPics.move() }
+            }
             if (old > 0) {
                 Text("يوجد $old ${if (old == 1) "ملف محفوظ" else "ملفات محفوظة"} سابقًا في مجلد «ناسخ» داخل مجلد Download", color = Mist, fontSize = 14.sp)
                 WideButton("نقلها إلى مجلد ناسخ", Icons.Rounded.DriveFileMove, Modifier.fillMaxWidth(), busy = moving) { moving = true; Engine.scope.launchSafe({ moving = false }) { val n = Engine.moveOld(); old = Engine.oldSaved().size; Nav.say(if (n > 0) "تم نقل $n ${if (n == 1) "ملف" else "ملفات"} إلى مجلد ناسخ" else "تعذّر نقل الملفات", n == 0) } }

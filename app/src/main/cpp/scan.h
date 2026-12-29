@@ -17,6 +17,9 @@ bool sc_tighten_quad(const uint8_t* img, int w, int h, int stride, Quad& q);
 int sc_clean_edges(uint8_t* img, int w, int h, int stride);
 void sc_erase(uint8_t* img, int w, int h, int stride, const uint8_t* mask);
 bool sc_g4(const uint8_t* img, int w, int h, int stride, const char* path, int bpp = 4);
-struct Page { char kind; std::string path; int w, h; float mmw = 0, mmh = 0; };
+// sheet: 0 = الصفحة بمقاس الصورة، 1 = ورقة ممسوحة تملأ A4، 2 = صورة في وسط A4 بهامش أبيض
+struct Page { char kind; std::string path; int w, h; float mmw = 0, mmh = 0; int sheet = 0; };
+struct Sheet { double W, H, x, y, w, h; }; // الصفحة ومكان الصورة فيها بنقاط PDF
+Sheet sc_sheet(int w, int h, int sheet);
 struct Mark { int page; std::u16string title; };
 bool sc_pdf(const std::vector<Page>& pages, const char* out, const std::u16string& title, const std::vector<Mark>& marks = {});

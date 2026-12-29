@@ -18,4 +18,5 @@ object Native {
     @JvmStatic external fun g4m(mask: ByteArray, w: Int, h: Int, path: String): Boolean
     @JvmStatic external fun pdf(paths: Array<String>, wh: IntArray, out: String, title: String): Boolean
     @JvmStatic external fun pdfMarked(paths: Array<String>, wh: IntArray, out: String, title: String, markPages: IntArray, markTitles: Array<String>): Boolean
+    @JvmStatic external fun sheet(w: Int, h: Int, kind: Int): FloatArray
 }

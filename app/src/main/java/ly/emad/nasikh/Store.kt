@@ -110,10 +110,13 @@ object Prefs {
     private var _askEach by mutableStateOf(true)
     /** الإعدادات: بعد كل صورة الكاميرا توقف وتسأل «صفحة ثانية» ولا «إنهاء». */
     var askEach: Boolean get() = _askEach; set(v) { _askEach = v; sp.edit().putBoolean("askEach", v).apply() }
+    private var _picsAsked = false
+    /** سألناه مرة عن الصور القديمة اللي برا المعرض (أو ما فيش). */
+    var picsAsked: Boolean get() = _picsAsked; set(v) { _picsAsked = v; sp.edit().putBoolean("picsAsked", v).apply() }
     fun init(c: Context) { sp = c.getSharedPreferences("settings", Context.MODE_PRIVATE); _outlook = sp.getBoolean("outlook", true); _images = sp.getBoolean("images", false); _multi = sp.getBoolean("multi", false)
         // الوضع التلقائي كان محفوظ قبل 2.4 في ملف ثاني: ناخذوه منه أول مرة
         _auto = if (sp.contains("auto")) sp.getBoolean("auto", true) else c.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("auto", true)
-        _modeBtn = sp.getBoolean("modeBtn", true); _askEach = sp.getBoolean("askEach", true) }
+        _modeBtn = sp.getBoolean("modeBtn", true); _askEach = sp.getBoolean("askEach", true); _picsAsked = sp.getBoolean("picsAsked", false) }
 }
 
 object Store {
