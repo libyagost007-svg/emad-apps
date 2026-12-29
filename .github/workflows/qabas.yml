@@ -195,5 +195,5 @@ jobs:
           cp "phone/out/Qabas-$V.apk" . ; KEY=$(cat phone/key-sha256.txt)
           gh release delete "qabas-v$V" -y --cleanup-tag || true
           gh release create "qabas-v$V" "Qabas-$V.apk" battery.json --target qabas --title "قَبَس $V" --latest=false \
-            --notes "تحديد من الشاشة ونسخ النص والأرقام، وترجمة داخل الهاتف بين العربية والإنجليزية، وقراءة من صور المعرض والأرقام المكتوبة بخط اليد، وفتح محادثة الرقم في أي نسخة واتساب، وحفظ الجهة بالرقم مع رمز 218 وبدونه (ly.emad.qabas). بلا إذن إنترنت. بصمة مفتاح التوقيع SHA-256: $KEY. ملف التثبيت: Qabas-$V.apk"
+            --notes "تحديد من الشاشة ونسخ النص والأرقام، أو جزء من النص من كلمة إلى كلمة عبر السطور، وترجمة داخل الهاتف بين العربية والإنجليزية، وقراءة من صور المعرض والأرقام المكتوبة بخط اليد، وفتح محادثة الرقم في أي نسخة واتساب، وحفظ الجهة بالرقم مع رمز 218 وبدونه (ly.emad.qabas). بلا إذن إنترنت. بصمة مفتاح التوقيع SHA-256: $KEY. ملف التثبيت: Qabas-$V.apk"
           gh release view "qabas-v$V" --json assets --jq '.assets[]|[.name,.size]|@tsv'

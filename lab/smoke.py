@@ -67,7 +67,14 @@ def byhand():
     f=sorted(glob.glob("app/src/androidTest/assets/pen/02-*.jpg"))[0]; adb(f"push {f} /data/local/tmp/qabas-hand.jpg"); sh("chmod 644 /data/local/tmp/qabas-hand.jpg")
     sh("settings put secure immersive_mode_confirmations confirmed") # the phone's own hint about full screens, once in its life, would lie over the page
     print("  ",subprocess.run(f"adb shell am start -n {P}/.Ask -a android.intent.action.SEND -t image/jpeg --eu android.intent.extra.STREAM file:///data/local/tmp/qabas-hand.jpg",shell=True,capture_output=True,text=True).stderr[:300]); until(up,20); time.sleep(6); shot("hand-picture"); press("النص كله"); n=f.split("-")[-1][:-4]; ok("handwriting read by the shrunk file",seen(["بخطّ اليد",n],30)); sh("input keyevent 4"); time.sleep(1)
-translate(); byhand()
+def half():
+    """A line and the half of the next in the shrunk file: a press that stays on the first word, on into the second line, copy."""
+    import base64
+    t=base64.b64encode("التسليم يوم الأحد بعد الساعة العاشرة\nللاستفسار اتصل على الرقم الموجود أدناه".encode()).decode(); sh("logcat -c"); sh(f"am start -n {P}.test/{P}.other.Other --es k textnote --es t {t}"); until(lambda: "WORD l1 5" in sh("logcat -d -s OTHERAPP:I -v raw"),45); time.sleep(3)
+    w={(a[1],int(a[2])):((int(a[3])+int(a[5]))//2,(int(a[4])+int(a[6]))//2) for a in (l.split() for l in sh("logcat -d -s OTHERAPP:I -v raw").splitlines()) if a and a[0]=="WORD"}; (x,y),(u,v)=w["l0",0],w["l1",2]; sh(f"am start -n {P}/.Go"); until(up,20); time.sleep(7)
+    sh(f"'input motionevent DOWN {x} {y}; sleep 1.2; "+"; ".join(f"input motionevent MOVE {x+(u-x)*k//8} {y+(v-y)*k//8}" for k in range(1,9))+f"; sleep 1; input motionevent UP {u} {v}'"); time.sleep(3); shot("half-of-a-line"); press("نسخ النص المحدّد"); until(lambda: not up(),6)
+    other("edit"); sh("input keyevent 279"); time.sleep(1.5); got=" ".join(re.findall(r"(?:PASTED )?(.*)",sh("logcat -d -s OTHERAPP:I -v raw")[-400:])); ok("a line and the half of the next, copied by the shrunk file","العاشرة" in got and "اتصل على" in got and "الموجود" not in got); print("   pasted:",got[-160:]); sh("input keyevent 4"); time.sleep(1)
+translate(); byhand(); half()
 restart(); copy("after a restart")
 adb("root"); time.sleep(3); adb("wait-for-device"); pid=sh(f"pidof {P}").strip(); sh(f"kill -9 {pid}"); time.sleep(3); copy("after being killed")
 print(adb(f"install -r {apk}",300)[-120:]); time.sleep(4); ok("still the phone's assistant after an update",P in sh("cmd role get-role-holders android.app.role.ASSISTANT")); copy("after an update")
