@@ -80,7 +80,8 @@ object Kind {
         fun num(s: String) = s.filter { c -> c in '0'..'9' || c == '+' }
         val p = Regex("[^ \\u00a0\\-–.]+").findAll(t).filter { m -> m.value != "0" && m.value.any { it in '0'..'9' } }.toList(); val q = p.map { phone(num(it.value)) }
         if (q.isNotEmpty() && q.all { it != null }) { p.forEachIndexed { i, m -> add(K.PHONE, at + m.range.first..at + m.range.last, q[i]!!) }; return Unit }
-        val z = Regex("(?:(?! +(?:[.\\-–]+|0) ).)+").findAll(t).mapNotNull { m -> val a = m.value.indexOfFirst { it in '0'..'9' || it == '+' || it == '(' }; val b = m.value.indexOfLast { it in '0'..'9' || it == ')' }; if (a < 0 || b < a) null else (m.range.first + a..m.range.first + b) to num(m.value) }.toList()
+        val cuts = Regex(" +(?:[.\\-–]+|0) +").findAll(t).map { it.range }.toList(); val parts = (listOf(-1) + cuts.map { it.last }).zip(cuts.map { it.first } + t.length) { a, b -> a + 1 until b }
+        val z = parts.mapNotNull { r -> val v = t.substring(r.first, r.last + 1); val a = v.indexOfFirst { it in '0'..'9' || it == '+' || it == '(' }; val b = v.indexOfLast { it in '0'..'9' || it == ')' }; if (a < 0 || b < a) null else (r.first + a..r.first + b) to num(v) }
         // an upright line between two of them, read as a one
         val m = bar.matchEntire(t)?.takeIf { phone(it.groupValues[1]) != null && phone(it.groupValues[2]) != null }; if (m != null) { for (k in 1..2) add(K.PHONE, at + m.groups[k]!!.range.first..at + m.groups[k]!!.range.last, m.groupValues[k]); return Unit }
         if (z.size < 2 || z.none { phone(it.second) != null }) return null

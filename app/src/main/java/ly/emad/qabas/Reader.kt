@@ -184,7 +184,9 @@ object Reader {
         val t = toks(Order.logical(seen)); val bySight = t.sortedBy { it.a }
         for (k in t) { val at = bySight.indexOf(k); val l = if (at == 0) z.left else X((bySight[at - 1].b + k.a) / 2); val r = if (at == bySight.size - 1) z.right else X((k.b + bySight[at + 1].a) / 2); val box = room(k, l, r, z, ::X)
             if (ascii(k.s) && k.s.count { Order.rtl(it) } * 3 < k.s.length) { val g = mend(latin(c, cut(im, box, 0f, ay))); val n = Tok(g.filter { it.c != ' ' }.ifEmpty { k.g }); val fits = Order.alike(n.s, k.s) >= .5f || k.p < .6f
-                val w = if (fits) n else k; val (bad, alt) = if (w.s.count { it.isDigit() } >= 3) doubt(c, im, box, w, k.p >= .97f && k.s == w.s) else emptySet<Int>() to null; out += tail(Match.Word(w.s, box.left, box.right, w.p, if (fits) bad else w.s.indices.toSet(), alt), letters > 0) }
+                // a line or a stop beside a whole phone number is no digit of it
+                val more = fits && n.s.length > k.s.length && Kind.phone(k.s) != null && Kind.phone(n.s) == null && (n.s == k.s + "1" || n.s == "1" + k.s || n.s == "1" + k.s + "1")
+                val w = if (fits && !more) n else k; val (bad, alt) = if (w.s.count { it.isDigit() } >= 3) doubt(c, im, box, w, k.p >= .97f && k.s == w.s) else emptySet<Int>() to null; out += tail(Match.Word(w.s, box.left, box.right, w.p, if (fits) bad else w.s.indices.toSet(), alt), letters > 0) }
             // old Arabic digits have no second reader yet: always to be checked. Their zero is a dot
             else out += Match.Word(if (k.s.count { old(it.toString()) } >= 2 && k.s.all { old(it.toString()) || it in ".·•" }) k.s.map { if (it in ".·•") '٠' else it }.joinToString("") else k.s, box.left, box.right, k.p, if (old(k.s)) k.s.indices.filter { old(k.s[it].toString()) || k.s[it] in ".·•" }.toSet() else emptySet()) }
         return Match.dots(ordered(c, im, z, out))
@@ -198,6 +200,8 @@ object Reader {
             val run = w.subList(i, j + 1).sortedBy { it.x0 }; i = j + 1; if (run.size == 1) { o += run; continue }
             if (run[0].text.any { it in 'A'..'Z' || it in 'a'..'z' }) { o += run; continue }
             val nums = run.all { x -> x.text.all { it.isDigit() } }; if (!nums || run.none { it.text.length >= 3 }) { o += run.reversed(); continue }
+            // two whole phone numbers among them are never one number, and what stands alone between them is a line, not a one
+            if (run.count { it.text.length >= 9 && Kind.phone(it.text) != null } >= 2) { o += run.reversed().map { if (it.text == "1") Match.Word("|", it.x0, it.x1, it.p) else it }; continue }
             // digits only: is it really more than one number? All of them are looked at once
             val box = RectF(run.first().x0, z.top, run.last().x1, z.bottom); val g = mend(latin(c, cut(im, box, z.height() * .1f, z.height() * .06f))); val t = str(g).trim(); val d = Order.digits(t); val all = run.joinToString("") { it.text }; val one = run.firstOrNull { it.text == d }
             if (d == all && ' ' in t) o += run.reversed()
