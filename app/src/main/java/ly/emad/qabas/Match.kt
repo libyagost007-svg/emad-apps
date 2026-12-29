@@ -36,7 +36,16 @@ object Match {
     }
 
     /** The same line in the app's own words, or null when the app says nothing that fits. */
-    fun own(line: List<Word>, nodes: List<Node>, cx: Float, cy: Float): List<Word>? {
+    fun own(line: List<Word>, nodes: List<Node>, cx: Float, cy: Float): List<Word>? = same(line, nodes, cx, cy) ?: turned(line)?.let { same(it, nodes, cx, cy) }
+    /** Beside Arabic, "0910000123 Sahel" and "Sahel 0910000123" look the very same on the screen. The other way to say it, for the app's own words to choose from; null when there is only one. */
+    fun turned(l: List<Word>): List<Word>? { fun latin(w: Word) = w.text.any { it in 'A'..'Z' || it in 'a'..'z' }
+        val o = ArrayList<Word>(); var i = 0; var other = false
+        while (i < l.size) { if (l[i].text.any { Order.rtl(it) }) { o += l[i++]; continue }; var j = i; while (j < l.size && l[j].text.none { Order.rtl(it) }) j++
+            val run = l.subList(i, j); i = j; if (run.none(::latin) || run.none { !latin(it) && Order.digits(it.text).length >= 3 }) { o += run; continue }
+            val parts = ArrayList<MutableList<Word>>(); for (w in run) if (latin(w) && parts.isNotEmpty() && latin(parts.last().last())) parts.last() += w else parts += mutableListOf(w)
+            if (parts.size > 1) { other = true; parts.reversed().forEach { o += it } } else o += run }
+        return if (other) o else null }
+    private fun same(line: List<Word>, nodes: List<Node>, cx: Float, cy: Float): List<Word>? {
         if (line.isEmpty() || nodes.isEmpty()) return null
         val seen = line.joinToString(" ") { it.text }; val here = nodes.filter { it.has(cx, cy) }.sortedBy { it.area }.take(6)
         var best: Pair<Node, Fit>? = null
