@@ -1,0 +1,18 @@
+PASS PlusTest.a_englishToArabic
+PASS PlusTest.b_arabicToEnglishAndBack
+PASS PlusTest.c_closedInTheMiddle
+PASS PlusTest.d_nothingToTranslate
+PASS PlusTest.d_otherLanguages
+PASS PlusTest.e_contact
+PASS PlusTest.f_day
+PASS PlusTest.g_missingDigits
+PASS PlusTest.h_send
+PASS PlusTest.i_sendWithNoneOfThem
+PASS PlusTest.j_brokenPicture
+PASS PlusTest.j_picture
+PASS PlusTest.j_pictureOnItsSide
+PASS PlusTest.j_pictureWithoutWords
+PASS PlusTest.k_severalPictures
+PASS PlusTest.l_phonesOwnPicker
+PASS PlusTest.m_byHand
+DEVICE 17 tests, 17 passed, 0 failed, 0 skipped
