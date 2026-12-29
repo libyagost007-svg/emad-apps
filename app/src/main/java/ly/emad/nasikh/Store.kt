@@ -44,6 +44,12 @@ class PageItem(val doc: Doc, val id: String = UUID.randomUUID().toString().take(
     /** فشلت لأن الصورة مظلمة. */
     var dark by mutableStateOf(false)
     var reading by mutableStateOf(false)
+    /** كم قراية شغالة على الصفحة (لو دوّرها وهي تنقرا، القديمة تنلغي والجديدة تكمّل). */
+    var readers = 0
+    /** عدّاد اللفات من فتح التطبيق، واللفات اللي في الصورة المجهزة: الفرق بينهم ينعرض دوران على طول لين تتجهز الصورة. */
+    var turns by mutableIntStateOf(0); var vturns = 0
+    /** تدوير الصورة المجهزة على القرص. */
+    var vrot = 0
     /** خطوط الممحاة في إطار الصفحة قبل أي تدوير. */
     var strokes = listOf<Stroke>()
     /** نص الصفحة كما قراه التطبيق. */
@@ -154,7 +160,7 @@ object Store {
         val o = JSONObject().put("t", d.created).put("title", d.title).put("auto", d.autoTitle).put("mode", d.mode.name).put("sugg", JSONArray(d.suggestions)).put("cat", d.category).put("due", d.due ?: "").put("personal", d.personal).put("paper", d.paper)
         o.put("pages", JSONArray().apply {
             d.pages.forEach { p ->
-                put(JSONObject().put("id", p.id).put("rot", p.rot).put("w", p.w).put("h", p.h).put("mw", p.mw).put("mh", p.mh).put("bw", p.bw).put("up", p.upright)
+                put(JSONObject().put("id", p.id).put("rot", p.rot).put("vrot", p.vrot).put("w", p.w).put("h", p.h).put("mw", p.mw).put("mh", p.mh).put("bw", p.bw).put("up", p.upright)
                     .put("q", p.quad?.let { q -> JSONArray().apply { q.forEach { put(it.toDouble()) } } }).put("text", p.text).put("card", p.card).put("plain", p.plain)
                     .put("er", JSONArray().apply { p.strokes.forEach { s -> put(JSONObject().put("w", s.width.toDouble()).put("p", JSONArray().apply { s.pts.forEach { put(it.toDouble()) } })) } }))
             }
@@ -173,7 +179,7 @@ object Store {
         val a = o.getJSONArray("pages")
         for (i in 0 until a.length()) {
             val j = a.getJSONObject(i); val p = PageItem(d, j.getString("id"))
-            p.rot = j.getInt("rot"); p.w = j.getInt("w"); p.h = j.getInt("h"); p.mw = j.optInt("mw"); p.mh = j.optInt("mh"); p.bw = j.getBoolean("bw"); p.upright = j.getBoolean("up")
+            p.rot = j.getInt("rot"); p.vrot = j.optInt("vrot", p.rot); p.w = j.getInt("w"); p.h = j.getInt("h"); p.mw = j.optInt("mw"); p.mh = j.optInt("mh"); p.bw = j.getBoolean("bw"); p.upright = j.getBoolean("up")
             j.optJSONArray("q")?.let { q -> p.quad = FloatArray(8) { q.getDouble(it).toFloat() } }
             p.text = if (j.isNull("text")) null else j.optString("text"); p.card = j.optBoolean("card"); p.plain = j.optBoolean("plain")
             j.optJSONArray("er")?.let { a2 -> p.strokes = List(a2.length()) { k -> val s = a2.getJSONObject(k); val pa = s.getJSONArray("p"); Stroke(s.getDouble("w").toFloat(), FloatArray(pa.length()) { pa.getDouble(it).toFloat() }) } }

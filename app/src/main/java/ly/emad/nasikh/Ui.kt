@@ -14,6 +14,9 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Done
+import androidx.compose.material.icons.rounded.RotateRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +37,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -122,13 +126,35 @@ suspend fun picture(f: File, ver: Int, px: Int): Bitmap? {
 }
 
 /** صفحة ممسوحة: ورقة بيضاء، وفوقها الشعاع ما دامت تُعالَج. */
-@Composable fun Sheet(p: PageItem, px: Int, modifier: Modifier = Modifier, corner: Dp = 6.dp, fit: ContentScale = ContentScale.Crop) {
-    var bmp by remember(p) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(p, p.ver, px) { picture(p.view, p.ver, px)?.let { bmp = it } }
-    Box(modifier.clip(RoundedCornerShape(corner)).background(if (p.ver == 0 && bmp == null) Color(0xFFC9D8EA) else Color.White).then(if (p.busy || (bmp == null && !p.failed)) Modifier.sweep(Color(0xFF1C9BE0)) else Modifier), Alignment.Center) {
-        androidx.compose.animation.Crossfade(bmp, animationSpec = tween(420), label = "sheet") { b -> if (b != null) Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = fit, alignment = Alignment.TopCenter) else Spacer(Modifier.fillMaxSize()) }
+@Composable fun Sheet(p: PageItem, px: Int, modifier: Modifier = Modifier, corner: Dp = 6.dp, fit: ContentScale = ContentScale.Crop, whole: Boolean = false, back: Color = Color.White) {
+    // الصورة وعدد اللفات اللي فيها: لو دوّرها، الصورة الظاهرة تلف على طول، والصورة المجهزة تاخذ مكانها لما توجد
+    var shown by remember(p) { mutableStateOf<Pair<Bitmap, Int>?>(null) }; val bmp = shown?.first
+    LaunchedEffect(p, p.ver, px) { val t = p.vturns; picture(p.view, p.ver, px)?.let { shown = it to t } }
+    Box(modifier.clip(RoundedCornerShape(corner)).background(if (p.ver == 0 && bmp == null) Color(0xFFC9D8EA) else back).then(if (p.busy || (bmp == null && !p.failed)) Modifier.sweep(Color(0xFF1C9BE0)) else Modifier), Alignment.Center) {
+        androidx.compose.animation.Crossfade(shown, animationSpec = tween(420), label = "sheet") { s -> if (s != null) {
+            val b = s.first; val a by animateFloatAsState((p.turns - s.second) * 90f, spring(.8f, 380f), label = "turn")
+            if (a == 0f && !whole) Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = fit, alignment = Alignment.TopCenter)
+            else { val im = remember(b) { b.asImageBitmap() }; androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                val k0 = minOf(size.width / b.width, size.height / b.height); val k1 = minOf(size.width / b.height, size.height / b.width); val t = kotlin.math.abs(kotlin.math.sin(Math.toRadians(a.toDouble()))).toFloat(); val k = k0 + (k1 - k0) * t
+                val w = b.width * k; val h = b.height * k
+                rotate(a) { drawImage(im, dstOffset = androidx.compose.ui.unit.IntOffset(((size.width - w) / 2).toInt(), ((size.height - h) / 2).toInt()), dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium) } } }
+        } else Spacer(Modifier.fillMaxSize()) }
         if (p.failed) Text(if (p.dark) "الصورة مظلمة\nأعد التقاطها" else "لم تُضبط\nأعد التقاطها", color = Color(0xFFB3261E), fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
+}
+
+/** زر تدوير على الصفحة نفسها: كل ضغطة ربع لفة. */
+@Composable fun TurnButton(p: PageItem, n: Int, modifier: Modifier = Modifier) =
+    Box(modifier.press { Engine.rotate(p) }.semantics { contentDescription = "تدوير الصفحة $n" }.size(44.dp).padding(3.dp).shadow(4.dp, CircleShape).clip(CircleShape).background(Beam), Alignment.Center) { Icon(Icons.Rounded.RotateRight, null, Modifier.size(23.dp), tint = Night) }
+
+/** الصور اللي اختارها من الاستوديو: يعدّل اتجاه أي وحدة قبل ما يكمّل. */
+@Composable fun TurnPages(pages: List<PageItem>, first: Int, title: String, done: () -> Unit) {
+    Text(title, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+    Text("اضغط زر التدوير على أي صورة ليست في اتجاهها الصحيح", color = Mist, fontSize = 14.sp, lineHeight = 20.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Fixed(3), Modifier.fillMaxWidth().heightIn(max = 380.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(pages.size, key = { pages[it].id }) { i -> Box { Sheet(pages[i], 320, Modifier.fillMaxWidth().aspectRatio(.8f), 10.dp, whole = true, back = Raised); TurnButton(pages[i], first + i, Modifier.align(Alignment.BottomEnd).padding(4.dp)) } }
+    }
+    WideButton("تم", Icons.Rounded.Done, Modifier.fillMaxWidth(), onClick = done)
 }
 
 // ---------- رسم الشعاع داخل رباعي مائل ----------
