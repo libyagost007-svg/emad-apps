@@ -21,6 +21,8 @@ object Order {
     }
     private fun turn(l: MutableList<Glyph>, a: Int, b: Int) { val p = l.subList(a, b).reversed().map { it.flip() }.toList(); p.forEachIndexed { k, x -> l[a + k] = x } }
 
+    /** Is there a whole Arabic word among these: three clear letters or more, side by side? */
+    fun word(g: List<Glyph>): Boolean { var n = 0; for (x in g) { n = if (rtl(x.c) && x.c.isLetter() && x.p >= .7f) n + 1 else 0; if (n >= 3) return true }; return false }
     /** One spelling for comparing: no marks, one form of yeh and kaf, western digits. 0 = the letter is dropped. */
     fun plain(c: Char): Char = when (c) {
         in '\u064b'..'\u065f', '\u0670', '\u0640', in '\u200b'..'\u200f', in '\u202a'..'\u202e', in '\u2066'..'\u2069', '\u061c', '\ufeff' -> '\u0000'
