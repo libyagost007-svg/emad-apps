@@ -24,7 +24,7 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
     private val m = Matrix(); private val back = Matrix(); private var k = 1f; private var shift = 0f; private var top = 0; private var low = 0; private var x0 = 0f; private var y0 = 0f
     private val d = c.dp(1f); private val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); private val trail = Path(); private val xs = ArrayList<Float>(); private val ys = ArrayList<Float>()
     private var light = 0f; private var rest = 0f; private var dim = 0f; private var fade = 0f; private var show = 0f
-    private var held = 0; private var hx = 0f; private var hy = 0f; private var start: Box? = null
+    var held = 0; private set; private var hx = 0f; private var hy = 0f; private var start: Box? = null
     private var wet = 0f; private var stars = 0f; private var textual = false; private var aim = 0f
     private val runs = ArrayList<ValueAnimator>()
     init { contentDescription = "الشاشة المجمّدة" }
@@ -77,7 +77,7 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
                 ends?.let { (a, b) -> for (e in listOf(a, b)) { val q = onScreen(e.x, e.t + e.h); knob(c, q.x, q.y, e.out) } } } else corners(c, u, r, q)
         } else if (dim > 0) c.drawColor(alpha(0xFF000000.toInt(), dim))
         if (light > 0) { wash(c); rim(c) }; if (f == null && links.isNotEmpty()) lines(c); if (f == null && codes.isNotEmpty()) squares(c); if (stars > 0f) twinkle(c)
-        if (!trail.isEmpty && wet > 0f) ink(c); if (f != null && textual && lens != null) glass(c, lens!!)
+        if (!trail.isEmpty && wet > 0f) ink(c); lens?.let { glass(c, it) }
     }
     /** The place under his finger, larger and above it, while an end of the choice travels: the finger hides the very words he looks for. */
     private var lens: PointF? = null
@@ -120,11 +120,12 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
     @Suppress("ClickableViewAccessibility") override fun onTouchEvent(e: MotionEvent): Boolean {
         val a = floatArrayOf(e.x, e.y); back.mapPoints(a); val x = a[0].coerceIn(0f, pic.width - 1f); val y = a[1].coerceIn(0f, pic.height - 1f)
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { calm(); held = near(e.x, e.y); hx = x; hy = y; start = frame; far = false; tx = e.x; ty = e.y; lens = null; removeCallbacks(long); if (held == 0) { if (textual && frame != null) { held = 8; words = to.text(x, y) } else begin(x, y); postDelayed(long, ViewConfiguration.getLongPressTimeout().toLong()) } else if (held > 4) { val q = if (held == 5) ends!!.first else ends!!.second; gx = q.x - x; gy = q.t + q.h * .5f - y } }
-            MotionEvent.ACTION_MOVE -> { if (!far && hypot(e.x - tx, e.y - ty) > 7 * d) { far = true; removeCallbacks(long); if (held == 8) { if (words) held = 9 else { held = 0; begin(hx, hy) } }; if (held == 0 || held > 4) to.drawing(true) }; if (held != 0 && held != 7 && !far) return true
+            MotionEvent.ACTION_DOWN -> { calm(); held = near(e.x, e.y); hx = x; hy = y; start = frame; far = false; tx = e.x; ty = e.y; lens = null; owed = false; removeCallbacks(long); if (held == 0) { if (textual && frame != null) { held = 8; words = to.text(x, y) } else begin(x, y); postDelayed(long, ViewConfiguration.getLongPressTimeout().toLong()) } else if (held > 4) { val q = if (held == 5) ends!!.first else ends!!.second; gx = q.x - x; gy = q.t + q.h * .5f - y } }
+            MotionEvent.ACTION_MOVE -> { /* a busy phone hands the press and what came after it over together: the hours written on them tell that the finger had rested */ if (!far && (held == 0 || held == 8) && (if (e.historySize > 0) e.getHistoricalEventTime(0) else e.eventTime) - e.downTime >= ViewConfiguration.getLongPressTimeout() && hypot(e.x - tx, e.y - ty) > 7 * d) { removeCallbacks(long); long.run() }
+                if (!far && hypot(e.x - tx, e.y - ty) > 7 * d) { far = true; removeCallbacks(long); if (held == 8) { if (words) held = 9 else { held = 0; begin(hx, hy) } }; if (held == 0 || held > 4) to.drawing(true) }; if (held != 0 && held != 7 && held != 11 && !far) return true; if (held == 11) { xs += x; ys += y; lastX = x; lastY = y; lens = PointF(x, y); invalidate(); return true }
                 if (held == 0) { for (i in 0 until e.historySize) point(e.getHistoricalX(i), e.getHistoricalY(i)); point(e.x, e.y); invalidate() } else if (held < 5) { frame = moved(x, y); invalidate() } else along(x, y, false) }
-            MotionEvent.ACTION_UP -> { removeCallbacks(long); to.drawing(false); down = false; lens = null; if (held == 0) { if (!far) trail.reset(); invalidate(); to.drew(xs.toFloatArray(), ys.toFloatArray()) } else if (held == 7) along(x, y, true) else if (!far) { if (held > 4) to.tap(x, y) else { held = 0; frame = start; to.began(); to.drew(floatArrayOf(x), floatArrayOf(y)) } } else if (held < 5) moved(x, y)?.let { to.framed(it) } else along(x, y, true); lens = null; held = 0; invalidate() }
-            MotionEvent.ACTION_CANCEL -> { removeCallbacks(long); to.drawing(false); down = false; if (held in 1..4) frame = start; if (held > 4 && (far || held == 7)) along(lastX, lastY, true); lens = null; trail.reset(); held = 0; invalidate() }
+            MotionEvent.ACTION_UP -> { if (!far && (held == 0 || held == 8) && e.eventTime - e.downTime >= ViewConfiguration.getLongPressTimeout()) { removeCallbacks(long); long.run() }; if (held != 11) owed = false; removeCallbacks(long); to.drawing(false); down = false; lens = null; if (held == 0) { if (!far) trail.reset(); invalidate(); to.drew(xs.toFloatArray(), ys.toFloatArray()) } else if (held == 7) along(x, y, true) else if (held == 11) { lastX = x; lastY = y; owed = true; postDelayed(long, 60); lens = null; held = 0; invalidate(); return true } else if (!far) { if (held > 4) to.tap(x, y) else { held = 0; frame = start; to.began(); to.drew(floatArrayOf(x), floatArrayOf(y)) } } else if (held < 5) moved(x, y)?.let { to.framed(it) } else along(x, y, true); lens = null; held = 0; invalidate() }
+            MotionEvent.ACTION_CANCEL -> { removeCallbacks(long); owed = false; to.drawing(false); down = false; if (held in 1..4) frame = start; if (held > 4 && (far || held == 7)) along(lastX, lastY, true); lens = null; trail.reset(); held = 0; invalidate() }
         }
         return true
     }
@@ -134,8 +135,12 @@ class Ice(c: Context, val pic: Bitmap, private val to: Touch, private val whole:
     private var gx = 0f; private var gy = 0f; private var words = false; private var lastX = 0f; private var lastY = 0f
     private fun along(x: Float, y: Float, last: Boolean) { lastX = x; lastY = y; if (held == 5 || held == 6) { lens = PointF(x + gx, y + gy); to.handle(held == 5, x + gx, y + gy, last) } else { lens = PointF(x, y); to.pull(x, y, hx, hy, last) }; invalidate() }
     private fun begin(x: Float, y: Float) { down = true; wet = 1f; dust.clear(); lastDust = PointF(tx, ty); trail.reset(); trail.moveTo(tx, ty); xs.clear(); ys.clear(); xs += x; ys += y; to.began() }
-    /** The finger rests on a word: from here it takes the writing itself, word by word. */
-    private val long = object : Runnable { override fun run() { if (far || held != 0 && held != 8) return; when (to.hold(hx, hy)) { 1 -> { held = 7; down = false; trail.reset(); lastX = hx; lastY = hy; lens = PointF(hx, hy); performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); to.drawing(true); invalidate() }; -1 -> postDelayed(this, 60) } } }
+    /** The finger rests on a word: from here it takes the writing itself, word by word. Pressed before the lines are found, it is remembered, also when the finger has gone on or has left by then. */
+    private var owed = false
+    private val long = object : Runnable { override fun run() { if (!owed && held != 11 && (far || held != 0 && held != 8)) return; when (to.hold(hx, hy)) {
+        1 -> if (owed) { owed = false; lens = null; to.pull(lastX, lastY, hx, hy, true) } else { val on = held == 11; held = 7; down = false; trail.reset(); if (!on) { lastX = hx; lastY = hy }; lens = PointF(lastX, lastY); performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); to.drawing(true); if (on) along(lastX, lastY, false); invalidate() }
+        -1 -> { if (!owed && held != 11) { held = 11; down = false; trail.reset(); lastX = hx; lastY = hy }; postDelayed(this, 60) }
+        else -> if (owed) { owed = false; to.drew(xs.toFloatArray(), ys.toFloatArray()) } else if (held == 11) { held = 0; down = true; wet = 1f; trail.moveTo(tx, ty) } } } }
     private fun point(x: Float, y: Float) { val a = floatArrayOf(x, y); back.mapPoints(a); trail.lineTo(x, y); dust(x, y); xs += a[0]; ys += a[1] }
     private fun moved(x: Float, y: Float): Box? { val s = start ?: return null; val dx = x - hx; val dy = y - hy; val g = 24 * d / k; val w = pic.width.toFloat(); val h = pic.height.toFloat(); var l = s.l; var t = s.t; var r = s.r; var b = s.b
         if (held == 1 || held == 2) r = (r + dx).coerceIn(l + g, w) else l = (l + dx).coerceIn(0f, r - g); if (held == 1 || held == 4) t = (t + dy).coerceIn(0f, b - g) else b = (b + dy).coerceIn(t + g, h); return Box(l, t, r, b) }

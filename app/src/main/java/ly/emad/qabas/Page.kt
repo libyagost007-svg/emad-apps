@@ -33,8 +33,9 @@ class Page(val rows: List<Box>, private val skip: (Int) -> Boolean = { false }) 
     fun under(x: Float, y: Float, gx: Float, gy: Float): Int? = rows.indices.filter { k -> !skip(k) && rows[k].grow(gx, gy).let { x in it.l..it.r && y in it.t..it.b } }.minByOrNull { k -> val z = rows[k]; max(0f, max(z.t - y, y - z.b)) * 2 + max(0f, max(z.l - x, x - z.r)) + abs(z.cy - y) * .1f }
     /** The word at this place of a line, or the nearest one. */
     fun word(k: Int, x: Float): W? = line(k).minByOrNull { max(0f, max(it.l - x, x - it.r)) + abs(it.cx - x) * .001f }
-    /** The word whose end (or beginning) is nearest: where a handle comes to rest. */
-    fun edge(k: Int, x: Float, start: Boolean): W? = line(k).minByOrNull { abs((if (start == rtl(k)) it.r else it.l) - x) + abs(it.cx - x) * .001f }
+    /** The word where a handle comes to rest: one more is in as soon as the handle has gone a good third into it. */
+    fun edge(k: Int, x: Float, start: Boolean): W? { val l = line(k); val r = rtl(k); fun into(w: W) = (if (start == r) x - w.l else w.r - x) > (w.r - w.l) * .35f
+        return if (start) l.firstOrNull(::into) ?: l.lastOrNull() else l.lastOrNull(::into) ?: l.firstOrNull() }
 
     /** The lines from one to another in the same column. */
     fun between(a: Int, b: Int): List<Int> { val i = min(rank[a], rank[b]); val j = max(rank[a], rank[b]); val u = rows[a].join(rows[b]); return seq.subList(i, j + 1).filter { k -> k == a || k == b || !skip(k) && min(rows[k].r, u.r) - max(rows[k].l, u.l) > min(rows[k].w, u.w) * .35f } }
