@@ -54,4 +54,11 @@ class PickLogicTest {
         assertEquals(listOf(all, all, all, emptyList()), meant(x.toFloatArray() to y.toFloatArray()))
         assertEquals("the diamond of a hasty finger", listOf(all, all, all, all), meant(way(550f, -12f, 200f, 30f, 85f, 145f, 200f, 270f, 550f, 302f, 900f, 270f, 1015f, 145f, 900f, 30f, 555f, -8f))) }
     @Test fun aLoopTakesWhatIsInIt() { assertEquals("only the right half of three lines", listOf((0..3).toList(), (0..3).toList(), (0..3).toList(), emptyList()), meant(way(1020f, -10f, 600f, -12f, 598f, 222f, 1018f, 225f, 1022f, 0f))) }
+    /** Beside Arabic, numbers and Latin look the same whichever stands first: the app's own words say which. */
+    @Test fun theAppSaysWhichStandsFirst() { fun w(t: String, a: Float, b: Float) = Match.Word(t, a, b, .99f)
+        val n = listOf(Node("للحجز 0910000123 · 0920000456 Sahel Food هنا", 0f, 0f, 900f, 60f))
+        val seen = listOf(w("للحجز", 800f, 890f), w("Sahel", 100f, 200f), w("Food", 210f, 300f), w("0920000456", 310f, 520f), w("·", 530f, 540f), w("0910000123", 550f, 780f), w("هنا", 10f, 90f))
+        val o = Match.own(seen, n, 400f, 30f)!!; assertEquals("للحجز 0910000123 · 0920000456 Sahel Food هنا", o.joinToString(" ") { it.text }); assertEquals(550f, o[1].x0, 1f); assertEquals(310f, o[3].x0, 1f); assertEquals(100f, o[4].x0, 1f); assertEquals(300f, o[5].x1, 1f)
+        val m = listOf(Node("للحجز Sahel Food 0920000456 · 0910000123 هنا", 0f, 0f, 900f, 60f)); assertEquals(m[0].text, Match.own(seen, m, 400f, 30f)!!.joinToString(" ") { it.text })
+        assertNull(Match.turned(listOf(w("جهاز", 5f, 6f), w("iPhone", 1f, 2f), w("17", 3f, 4f), w("Pro", 4f, 5f)))); assertNull(Match.turned(listOf(w("للحجز", 5f, 6f), w("0910000123", 1f, 2f), w("0920000456", 3f, 4f)))) }
 }
