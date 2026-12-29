@@ -1,0 +1,27 @@
+PASS MoreTest.a_wordsOfAProtectedScreen
+PASS MoreTest.b_blockAndLines
+PASS MoreTest.b_partOfIt
+PASS MoreTest.c_keptWordsStayKept
+PASS MoreTest.d_paintedWords
+PASS MoreTest.e_blackAndEmpty
+PASS MoreTest.f_passwordsAreLeftOut
+PASS MoreTest.g_webPage
+PASS MoreTest.h_messageOverIt
+PASS MoreTest.h_openScreenIsAPicture
+PASS MoreTest.i_twiceAndBack
+PASS MoreTest.j_withTheQuestion
+PASS MoreTest.q_codeAmongWords
+PASS MoreTest.q_darkCode
+PASS MoreTest.q_linkCode
+PASS MoreTest.q_protectedCodeIsNotRead
+PASS MoreTest.q_smallCode
+PASS MoreTest.q_twoCodes
+PASS MoreTest.q_wifiCode
+PASS MoreTest.r_codeOfAProtectedWebPage
+PASS MoreTest.r_codeThatIsKept
+PASS MoreTest.s_longText
+PASS MoreTest.s_textMarkedInAnApp
+PASS MoreTest.t_brokenPaper
+PASS MoreTest.t_paper
+PASS MoreTest.z_off
+DEVICE 26 tests, 26 passed, 0 failed, 0 skipped
