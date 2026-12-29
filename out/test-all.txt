@@ -1,28 +1,8 @@
 === part 0 ===
 
 ly.emad.nasikh.FlowTest:.
-ly.emad.nasikh.ScenarioTest:................
+ly.emad.nasikh.ScenarioTest:......=== part 1 ===
 
-Time: 733.699
+ly.emad.nasikh.ScenarioTest:............=== part 2 ===
 
-OK (17 tests)
-
-
-=== part 1 ===
-
-ly.emad.nasikh.ScenarioTest:.................
-
-Time: 560.178
-
-OK (17 tests)
-
-
-=== part 2 ===
-
-ly.emad.nasikh.ScenarioTest:................
-
-Time: 621.138
-
-OK (16 tests)
-
-
+ly.emad.nasikh.ScenarioTest:.......
