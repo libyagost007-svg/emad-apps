@@ -7,8 +7,8 @@ android {
         applicationId "ly.emad.qabas"
         minSdk 30
         targetSdk 36
-        versionCode 10
-        versionName "1.4"
+        versionCode 11
+        versionName "1.4.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters(*(emu ? ["x86_64"] : ["arm64-v8a"])) }
     }

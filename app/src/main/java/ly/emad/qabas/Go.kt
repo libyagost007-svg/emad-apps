@@ -29,8 +29,11 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 
+/** The second, light icon: the very same press. */
+class Smart : Go()
+
 /** The icon. It shows no page of its own: the screen under it freezes. The phone's assistant takes the picture; from Android 17 only a call from a page in front gets one, so a page that shows nothing makes that call and leaves. It never leaves without something to see: the frozen screen, the phone's own question for a picture, or the page that says what is missing. */
-class Go : Activity() {
+open class Go : Activity() {
     private val h = Handler(Looper.getMainLooper()); private var called = false; private var half: (() -> Unit)? = null; private var free: (() -> Unit)? = null; private var sign: View? = null
     private val n get() = intent.getIntExtra("again", 0)
     override fun onEnterAnimationComplete() { super.onEnterAnimationComplete(); if (half != null) h.postDelayed({ half?.invoke() }, 80) }

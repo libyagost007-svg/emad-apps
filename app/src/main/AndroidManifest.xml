@@ -8,16 +8,16 @@
     <queries><package android:name="ly.emad.rasaili"/><package android:name="ly.emad.midad"/><package android:name="ly.emad.jalib"/>
         <!-- The copies of WhatsApp: the two known ones, and any other that opens such a chat -->
         <package android:name="com.whatsapp"/><package android:name="com.whatsapp.w4b"/><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="whatsapp"/></intent></queries>
-    <application android:label="@string/app" android:icon="@mipmap/ic_launcher" android:theme="@style/App" android:supportsRtl="true" android:allowBackup="false" android:dataExtractionRules="@xml/no_backup">
+    <application android:label="@string/app" android:icon="@mipmap/ic_smart" android:theme="@style/App" android:supportsRtl="true" android:allowBackup="false" android:dataExtractionRules="@xml/no_backup">
         <!-- الأيقونة: تجمّد الشاشة فورًا، ولا تُظهر صفحة -->
-        <activity android:name=".Go" android:exported="true" android:theme="@style/Clear" android:excludeFromRecents="true" android:taskAffinity="ly.emad.qabas.go" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|fontScale">
+        <activity android:name=".Go" android:exported="true" android:icon="@mipmap/ic_launcher" android:theme="@style/Clear" android:excludeFromRecents="true" android:taskAffinity="ly.emad.qabas.go" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|fontScale">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
         </activity>
-        <!-- The same press under a second, light sign beside the first one, which stays as it is -->
-        <activity-alias android:name=".Smart" android:targetActivity=".Go" android:exported="true" android:label="@string/smart" android:icon="@mipmap/ic_smart">
+        <!-- The same press under a second, light sign beside the first one, which stays as it is. A page of its own and no alias, and the light sign for the whole app too: a side panel that goes by the page behind an alias, or by the app alone, showed the dark one under this name -->
+        <activity android:name=".Smart" android:exported="true" android:label="@string/smart" android:icon="@mipmap/ic_smart" android:theme="@style/Clear" android:excludeFromRecents="true" android:taskAffinity="ly.emad.qabas.go" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|fontScale">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-        </activity-alias>
+        </activity>
         <activity android:name=".Main" android:exported="true" android:label="@string/settings" android:icon="@mipmap/ic_gear" android:launchMode="singleTask" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
             <intent-filter><action android:name="android.intent.action.APPLICATION_PREFERENCES"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
