@@ -38,6 +38,8 @@ object Aim {
     private fun gap(z: Box, x: Float, y: Float) = max(0f, max(z.l - x, x - z.r)) + max(0f, max(z.t - y, y - z.b)) * 2 + abs(z.cy - y) * .1f
     /** How far the stroke runs from the line, underlining counts as being on it. */
     private fun mean(z: Box, xs: FloatArray, ys: FloatArray): Float { var s = 0f; var n = 0; for (i in xs.indices) if (xs[i] >= z.l - z.h && xs[i] <= z.r + z.h) { s += max(0f, max(z.t + z.h * .1f - ys[i], ys[i] - (z.b + z.h * .22f))) + abs(ys[i] - z.cy) * .12f; n++ }; return if (n == 0) 1e9f else s / n + (1 - n / xs.size.toFloat()) * z.h }
+    /** A way that goes round and comes back to where it began, higher than a line [h]. A stretch drawn from word to word never does. */
+    fun loop(xs: FloatArray, ys: FloatArray, h: Float): Boolean { if (xs.size < 6) return false; val b = Box(xs.min(), ys.min(), xs.max(), ys.max()); return b.h > 1.15f * h && b.w > h && kotlin.math.hypot(xs.last() - xs.first(), ys.last() - ys.first()) < .3f * max(b.w, b.h) && turns(xs, ys, b) }
     private fun turns(xs: FloatArray, ys: FloatArray, b: Box): Boolean { if (b.w < 1) return false; val hi = FloatArray(10) { 1e9f }; val lo = FloatArray(10) { -1e9f }; for (i in xs.indices) { val k = ((xs[i] - b.l) / b.w * 9.99f).toInt(); hi[k] = min(hi[k], ys[i]); lo[k] = max(lo[k], ys[i]) }; return (0..9).count { lo[it] - hi[it] > b.h * .5f } >= 4 }
 
     /** Which words of a line are meant. [num]: is the word a number? A number is always taken whole. */
