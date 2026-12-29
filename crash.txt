@@ -1,0 +1,13 @@
+12-29 17:00:26.869  4917  4917 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 17:00:26.888  4917  4917 I AndroidRuntime: Using default boot image
+12-29 17:00:26.888  4917  4917 I AndroidRuntime: Leaving lock profiling enabled
+12-29 17:00:27.025  4917  4917 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-29 17:00:41.823  4929  4943 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=التسليم يوم الأحد بعد الساعة العاشرة target=التسليم يوم الأحد بعد الساعة العاشرة sure=true own=true said=[النص المحدّد] last= trace=LINE rows=[2] box=356,497,1037,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 17:00:49.561  4929  4943 I QABASTEST: REAL messages ly.emad.rasaili/.ComposeActivity | [null|null][null|null][null|null][null|null][null|null][null|null][null|رجوع*][محادثة جديدة|null][null|null][null|null][null|null][المستقبل|null*][null|إضافة مستلم*][null|null][null|null][null|null][null|إرسال*][null|null][التسليم يوم الأحد بعد الساعة العاشرة|نص الرسالة*][null|المزيد*][null|الكاميرا*][null|المعرض*][null|null][null|null]
+12-29 17:00:50.426  4929  4943 I QABASTEST: ime ly.emad.midad/.MidadIME
+12-29 17:01:03.715  4929  4943 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=التسليم يوم الأحد بعد الساعة العاشرة target=التسليم يوم الأحد بعد الساعة العاشرة sure=true own=true said=[النص المحدّد] last= trace=LINE rows=[2] box=356,497,1037,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 17:01:21.076  4929  4943 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=9 chosen=التسليم يوم الأحد بعد الساعة العاشرة target=التسليم يوم الأحد بعد الساعة العاشرة sure=true own=true said=[النص المحدّد] last= trace=LINE rows=[2] box=356,497,1037,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 17:01:39.781  4929  4943 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=4 chosen=التسليم يوم الأحد بعد الساعة العاشرة target=التسليم يوم الأحد بعد الساعة العاشرة sure=true own=true said=[النص المحدّد] last= trace=LINE rows=[2] box=356,497,1037,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 17:01:50.837  4929  4943 I QABASTEST: REAL keyboard 
+12-29 17:02:01.575  4929  4943 I QABASTEST: stroke l0 | sess=shown=true board=ready=true rows=3 chosen=https://example.com/watch/4471 target=https://example.com/watch/4471 sure=true own=true said=[رابط] last= trace=LINE rows=[2] box=42,497,651,515 quiet=false broken=null ask=false top=ly.emad.qabas.test/ly.emad.qabas.other.Other
+12-29 17:02:09.531  4917  4917 I AndroidRuntime: VM exiting with result code 0.

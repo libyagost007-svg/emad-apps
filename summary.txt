@@ -1,0 +1,4 @@
+PASS SendTest.a_messages
+PASS SendTest.b_keyboard
+PASS SendTest.c_link
+DEVICE 3 tests, 3 passed, 0 failed, 0 skipped
