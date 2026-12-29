@@ -63,7 +63,7 @@ object Kind {
             var r = m.range; while (s[r.last] !in '0'..'9' && s[r.last] != ')') r = r.first until r.last
             val t = s.substring(r.first, r.last + 1); val d = (if (t.trimStart('(').startsWith("+")) "+" else "") + t.filter { it in '0'..'9' }
             // a phone may be written in groups; a full stop or a dash between two whole numbers is not a group
-            val ph = phone(d); val n = d.trimStart('+').length
+            val ph = if (d.startsWith("00") && !t.trimStart('(').startsWith("00")) null else phone(d); val n = d.trimStart('+').length
             if (ph != null) add(K.PHONE, r, ph) else split(t, r.first, ::add) ?: when { n >= 9 -> add(K.ACCOUNT, r, d); n >= 4 && !t.contains('.') -> add(K.NUMBER, r, d); else -> Unit } }
         for (m in money.findAll(s)) add(K.AMOUNT, m.range, m.value.replace(",", ""))
         return o.sortedBy { it.at.first }
@@ -74,12 +74,15 @@ object Kind {
         return all(ws.joinToString(" ") { it.text }).filter { it.k == K.PHONE || it.k == K.ACCOUNT || it.k == K.IBAN }.mapNotNull { f -> val k = ws.indices.filter { at[it] <= f.at.last && at[it] + ws[it].text.length > f.at.first }; if (k.isEmpty()) return@mapNotNull null
             val b = k.map { val w = ws[it]; val l = w.text.length.toFloat(); val p = maxOf(0, f.at.first - at[it]) / l; val q = minOf(w.text.length, f.at.last + 1 - at[it]) / l; val d = w.x1 - w.x0; if (w.text.any(Order::rtl)) w.x1 - q * d to w.x1 - p * d else w.x0 + p * d to w.x0 + q * d }
             Spot(k.first(), k.last(), b.minOf { it.first }, b.maxOf { it.second }, f.clean) } }
+    private val bar = Regex("(09\\d{8}|01\\d{9})1(09\\d{8}|01\\d{9})")
     /** Numbers written beside each other with a space, a dash or a point between them, one phone among them at least. Nothing but phones, or pieces set apart by a sign with room on both its sides. */
     private fun split(t: String, at: Int, add: (K, IntRange, String) -> Unit): Unit? {
         fun num(s: String) = s.filter { c -> c in '0'..'9' || c == '+' }
-        val p = Regex("[^ \\u00a0\\-–.]+").findAll(t).filter { m -> m.value.any { it in '0'..'9' } }.toList(); val q = p.map { phone(num(it.value)) }
-        if (p.size > 1 && q.all { it != null }) { p.forEachIndexed { i, m -> add(K.PHONE, at + m.range.first..at + m.range.last, q[i]!!) }; return Unit }
-        val z = Regex("(?:(?! +[.\\-–]+ ).)+").findAll(t).mapNotNull { m -> val a = m.value.indexOfFirst { it in '0'..'9' || it == '+' || it == '(' }; val b = m.value.indexOfLast { it in '0'..'9' || it == ')' }; if (a < 0 || b < a) null else (m.range.first + a..m.range.first + b) to num(m.value) }.toList()
+        val p = Regex("[^ \\u00a0\\-–.]+").findAll(t).filter { m -> m.value != "0" && m.value.any { it in '0'..'9' } }.toList(); val q = p.map { phone(num(it.value)) }
+        if (q.isNotEmpty() && q.all { it != null }) { p.forEachIndexed { i, m -> add(K.PHONE, at + m.range.first..at + m.range.last, q[i]!!) }; return Unit }
+        val z = Regex("(?:(?! +(?:[.\\-–]+|0) ).)+").findAll(t).mapNotNull { m -> val a = m.value.indexOfFirst { it in '0'..'9' || it == '+' || it == '(' }; val b = m.value.indexOfLast { it in '0'..'9' || it == ')' }; if (a < 0 || b < a) null else (m.range.first + a..m.range.first + b) to num(m.value) }.toList()
+        // an upright line between two of them, read as a one
+        val m = bar.matchEntire(t)?.takeIf { phone(it.groupValues[1]) != null && phone(it.groupValues[2]) != null }; if (m != null) { for (k in 1..2) add(K.PHONE, at + m.groups[k]!!.range.first..at + m.groups[k]!!.range.last, m.groupValues[k]); return Unit }
         if (z.size < 2 || z.none { phone(it.second) != null }) return null
         for ((r, d) in z) { val f = phone(d); if (f != null) add(K.PHONE, at + r.first..at + r.last, f) else if (d.length >= 4) add(if (d.length >= 9) K.ACCOUNT else K.NUMBER, at + r.first..at + r.last, d) }; return Unit
     }

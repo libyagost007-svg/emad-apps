@@ -176,7 +176,8 @@ object Reader {
         // a stray old digit is a Latin letter badly seen: LY looks like ١٧. Only a line made mostly of them is such a line
         val hasArabic = letters >= 1 || eastern > western; val second = if (!hasArabic || letters < seen.size * .34f && eastern <= western) mend(latin(c, strip)) else null
         // a line with no Arabic in it belongs to the second reader
-        if (second != null && second.isNotEmpty() && (!hasArabic || second.map { it.p }.average() > .9 && second.count { it.c != ' ' } >= seen.count { it.c != ' ' } * .85f)) {
+        // but a whole Arabic word among numbers is no slip: such a line runs from the right, and its numbers keep that order
+        if (second != null && second.isNotEmpty() && (!hasArabic || !Order.word(seen) && second.map { it.p }.average() > .9 && second.count { it.c != ' ' } >= seen.count { it.c != ' ' } * .85f)) {
             val t = toks(second); for ((i, k) in t.withIndex()) { val l = if (i == 0) z.left else X((t[i - 1].b + k.a) / 2); val r = if (i == t.size - 1) z.right else X((k.b + t[i + 1].a) / 2); val box = room(k, l, r, z, ::X)
                 val (bad, alt) = if (k.s.count { it.isDigit() } >= 3) doubt(c, im, box, k) else emptySet<Int>() to null; out += tail(Match.Word(k.s, box.left, box.right, k.p, bad, alt), false) }
             return out }
@@ -186,7 +187,7 @@ object Reader {
                 val w = if (fits) n else k; val (bad, alt) = if (w.s.count { it.isDigit() } >= 3) doubt(c, im, box, w, k.p >= .97f && k.s == w.s) else emptySet<Int>() to null; out += tail(Match.Word(w.s, box.left, box.right, w.p, if (fits) bad else w.s.indices.toSet(), alt), letters > 0) }
             // old Arabic digits have no second reader yet: always to be checked. Their zero is a dot
             else out += Match.Word(if (k.s.count { old(it.toString()) } >= 2 && k.s.all { old(it.toString()) || it in ".·•" }) k.s.map { if (it in ".·•") '٠' else it }.joinToString("") else k.s, box.left, box.right, k.p, if (old(k.s)) k.s.indices.filter { old(k.s[it].toString()) || k.s[it] in ".·•" }.toSet() else emptySet()) }
-        return ordered(c, im, z, out)
+        return Match.dots(ordered(c, im, z, out))
     }
     /** In Arabic writing the stop that ends a number stands on its left. Read from left to right it came first: it goes back to the end, and the place of the word is the number alone. [arabic]: letters on the line say so; without them only a number as long as a phone's is sure. */
     private fun tail(w: Match.Word, arabic: Boolean): Match.Word { val s = Match.tail(w.text, arabic) ?: return w; val n = s.length - 1; val d = (w.x1 - w.x0) * .45f / (n + .45f); return Match.Word(s, w.x0 + d, w.x1, w.p, w.bad.map { if (it == 0) n else it - 1 }.toSet(), w.alt?.let { Match.tail(it, true) ?: it }, w.own, w.hand) }
