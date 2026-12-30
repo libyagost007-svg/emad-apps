@@ -18,7 +18,7 @@ public class FakePresto extends Activity {
     static volatile int clicks, acceptAfter = 3;
     static volatile boolean banner;
     /** زمن رد الخادم بعد كل ضغطة: تختفي الرسالة (أو يُعطَّل الزر إن كان disable) حتى يصل. during: ضغطات وصلت أثناء انتظار الرد. */
-    static volatile int replyMs, during;
+    static volatile int replyMs, during, rows;
     static volatile boolean disable;
     static final java.util.List<Long> times = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
     private static volatile long until;
@@ -26,7 +26,7 @@ public class FakePresto extends Activity {
     static volatile String busyText = "السائقين مشغولين حاليًا", buttonText = "إعادة المحاولة";
     static volatile FakePresto live;
 
-    static void reset() { clicks = 0; acceptAfter = 3; banner = false; replyMs = 0; during = 0; disable = false; until = 0; times.clear(); busyText = "السائقين مشغولين حاليًا"; buttonText = "إعادة المحاولة"; }
+    static void reset() { clicks = 0; acceptAfter = 3; banner = false; replyMs = 0; during = 0; rows = 0; disable = false; until = 0; times.clear(); busyText = "السائقين مشغولين حاليًا"; buttonText = "إعادة المحاولة"; }
 
     static ComponentName comp(Context c) { return new ComponentName(c, FakePresto.class); }
 
@@ -68,6 +68,13 @@ public class FakePresto extends Activity {
             android.util.Log.i("FakePresto", "clicks=" + clicks + " display=" + d + " t=" + now);
         });
         l.addView(title); l.addView(msg); l.addView(retry); l.addView(counter); l.addView(done); l.addView(foot);
+        // صفحة مزدحمة كتطبيقات الطلبات: قائمة أصناف طويلة تُقرأ في كل نظرة
+        for (int i = 0; i < rows; i++) {
+            TextView t = new TextView(this);
+            t.setText("صنف رقم " + i + " • السعر " + (i % 40 + 5) + " دينار");
+            t.setTextSize(3);
+            l.addView(t);
+        }
         setContentView(l);
         Intent in = getIntent();
         if (in != null && in.hasExtra("accept")) acceptAfter = in.getIntExtra("accept", 3);

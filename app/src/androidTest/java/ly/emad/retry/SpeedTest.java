@@ -77,6 +77,8 @@ public class SpeedTest {
     }
 
     @Test public void a01_tenthOfASecond() { visible(100, 60, 220); }
+    /** صفحة فيها 300 عنصر: قراءة الشاشة أثقل، فكم يصير عُشر الثانية؟ */
+    @Test public void a01b_tenthOfASecondOnACrowdedPage() { FakePresto.rows = 300; visible(100, 40, 600); }
     @Test public void a02_fifthOfASecond() { visible(200, 40, 330); }
     @Test public void a05_halfASecond() { visible(500, 20, 640); }
     @Test public void a10_oneSecond() { visible(1000, 10, 1150); }
