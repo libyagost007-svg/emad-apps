@@ -1,0 +1,24 @@
+12-30 01:18:42.442  1049  1049 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 01:18:55.355   551   655 I WindowManager: ANR in ActivityRecord{72d80a0 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}.  Reason: Input dispatching timed out (Application does not have a focused window)
+12-30 01:19:03.155   551  3252 E ActivityManager: ANR in com.google.android.apps.nexuslauncher (com.google.android.apps.nexuslauncher/.NexusLauncherActivity)
+12-30 01:19:10.536  4507  4507 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 01:19:10.550  4507  4507 I AndroidRuntime: Using default boot image
+12-30 01:19:10.550  4507  4507 I AndroidRuntime: Leaving lock profiling enabled
+12-30 01:19:10.800  4507  4507 D AndroidRuntime: Calling main entry com.android.commands.svc.Svc
+12-30 01:19:10.832  4507  4507 D AndroidRuntime: Shutting down VM
+12-30 01:19:12.256  4613  4613 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 01:19:12.263  4613  4613 I AndroidRuntime: Using default boot image
+12-30 01:19:12.263  4613  4613 I AndroidRuntime: Leaving lock profiling enabled
+12-30 01:19:12.453  4613  4613 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-30 01:19:12.617  4613  4613 I AndroidRuntime: VM exiting with result code 0.
+12-30 01:22:36.507  6229  6229 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 01:22:36.525  6229  6229 I AndroidRuntime: Using default boot image
+12-30 01:22:36.525  6229  6229 I AndroidRuntime: Leaving lock profiling enabled
+12-30 01:22:36.927  6229  6229 D AndroidRuntime: Calling main entry com.android.commands.svc.Svc
+12-30 01:22:36.998  6229  6229 D AndroidRuntime: Shutting down VM
+12-30 01:22:37.011  6229  6248 I AndroidRuntime: NOTE: attach of thread 'binder:6229_2' failed
+12-30 01:22:38.107  6267  6267 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 01:22:38.113  6267  6267 I AndroidRuntime: Using default boot image
+12-30 01:22:38.113  6267  6267 I AndroidRuntime: Leaving lock profiling enabled
+12-30 01:22:38.259  6267  6267 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-30 01:22:38.378  6267  6267 I AndroidRuntime: VM exiting with result code 0.

@@ -1,0 +1,12 @@
+battery idle 180s, screen off, API 34: mah=0.0, cpu_ms=18, wl_ms=0, wakeups=0, jobs=0, fg=0, alarms=0, sched_jobs=0, period_s=0
+compared with the previous release, measured beside it:
+  OK   الطاقة المقدّرة (mAh): 0 (before 0, limit 0.02)
+  OK   وقت المعالج (ms): 18 (before 3, limit 1503.9)
+  OK   أقفال الإيقاظ (ms): 0 (before 0, limit 2000)
+  OK   منبهات تصحّي الجهاز: 0 (before 0, limit 2)
+  OK   مهام الخلفية: 0 (before 0, limit 2)
+  OK   خدمات أمامية شغالة: 0 (before 0, limit 0)
+  OK   منبهات مجدولة تصحّي الجهاز: 0 (before 0, limit 1)
+  OK   مهام خلفية مجدولة: 0 (before 0, limit 1)
+  OK   أقصر مدة بين تصحية وتصحية (ثانية): 0 (before 0)
+battery: not more than the previous release
