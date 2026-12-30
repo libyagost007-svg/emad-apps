@@ -180,10 +180,14 @@ public class ClickService extends AccessibilityService {
             long jumpAt, lastJump = -MIN_GAP, firstPress;
             String prev;
 
+            private final Nodes.Eye eye = new Nodes.Eye();
+
             private Retry.Found scan() throws Exception {
                 if (self != ClickService.this) throw new Exception("أُطفئ إذن «إمكانية الوصول» لمُعاوِد.");
-                if (Build.VERSION.SDK_INT >= 33) clearCache();
-                return Nodes.scan(getWindows(), pkg, busy, button);
+                return eye.look(() -> {
+                    if (Build.VERSION.SDK_INT >= 33) clearCache();
+                    return getWindows();
+                }, pkg, busy, button, r != null && r.fast);
             }
 
             @Override public Retry.Found look() throws Exception {

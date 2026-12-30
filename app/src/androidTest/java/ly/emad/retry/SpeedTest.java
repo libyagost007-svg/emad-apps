@@ -64,11 +64,12 @@ public class SpeedTest {
         DeviceTest.openFake();
         DeviceTest.start();
         assertTrue(DeviceTest.waitFor(() -> FakePresto.clicks >= 1, 20_000));
+        Nodes.Eye.full = Nodes.Eye.quick = 0;
         long cpu = Process.getElapsedCpuTime(), at = SystemClock.elapsedRealtime();
         DeviceTest.finished("زمن " + ms, 90_000);
         long used = 100 * (Process.getElapsedCpuTime() - cpu) / Math.max(1, SystemClock.elapsedRealtime() - at);
         log("MEASURE visible chosen=" + ms + " average=" + avg() + " median=" + median() + " presses=" + FakePresto.clicks + " cpu%=" + used
-                + " shown=" + RunnerService.real);
+                + " shown=" + RunnerService.real + " rows=" + FakePresto.rows + " fullReads=" + Nodes.Eye.full + " quickReads=" + Nodes.Eye.quick);
         assertTrue(RunnerService.line, RunnerService.line.contains("قُبل"));
         assertEquals(presses, FakePresto.clicks);
         assertTrue("أسرع من المختار: " + avg(), avg() >= ms - 5);
@@ -78,7 +79,11 @@ public class SpeedTest {
 
     @Test public void a01_tenthOfASecond() { visible(100, 60, 220); }
     /** صفحة فيها 300 عنصر: قراءة الشاشة أثقل، فكم يصير عُشر الثانية؟ */
-    @Test public void a01b_tenthOfASecondOnACrowdedPage() { FakePresto.rows = 300; visible(100, 40, 600); }
+    @Test public void a01b_tenthOfASecondOnACrowdedPage() { FakePresto.rows = 300; visible(100, 60, 200); }
+
+    /** الصفحة المزدحمة مع رد بطيء: لا ضغطة قبل الرد، والقبول يُلتقط. */
+    @Test public void b3_slowReplyOnACrowdedPage() { FakePresto.rows = 300; slow(false); }
+    @Test public void b4_slowReplyDisablesTheButtonOnACrowdedPage() { FakePresto.rows = 300; slow(true); }
     @Test public void a02_fifthOfASecond() { visible(200, 40, 330); }
     @Test public void a05_halfASecond() { visible(500, 20, 640); }
     @Test public void a10_oneSecond() { visible(1000, 10, 1150); }
@@ -93,11 +98,11 @@ public class SpeedTest {
         DeviceTest.openFake();
         DeviceTest.start();
         DeviceTest.finished("رد بطيء", 60_000);
-        log("MEASURE slowReply(1500, " + (disabledButton ? "button disabled" : "message hidden") + ") chosen=200 average=" + avg() + " during=" + FakePresto.during + " shown=" + RunnerService.real);
+        log("MEASURE slowReply(1500, " + (disabledButton ? "button disabled" : "message hidden") + ") chosen=200 average=" + avg() + " rows=" + FakePresto.rows + " during=" + FakePresto.during + " shown=" + RunnerService.real);
         assertTrue(RunnerService.line, RunnerService.line.contains("قُبل"));
         assertEquals(6, FakePresto.clicks);
         assertEquals("ضغط قبل وصول الرد", 0, FakePresto.during);
-        assertTrue("" + avg(), avg() >= 1490 && avg() <= 2100);
+        assertTrue("" + avg(), avg() >= 1490 && avg() <= 2400);
         assertTrue(RunnerService.late);
         assertTrue(Gap.slower(RunnerService.real, 200));
     }

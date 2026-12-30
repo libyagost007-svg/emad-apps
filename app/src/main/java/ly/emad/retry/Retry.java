@@ -3,7 +3,7 @@ package ly.emad.retry;
 /** حلقة المحاولة نفسها للطريقتين. جافا خالصة ليسهل اختبارها. */
 final class Retry {
     /** ما يُرى الآن في التطبيق المستهدف. off: الزر ظاهر لكنه معطّل، أي أن التطبيق ما زال يردّ. */
-    static final class Found { boolean busy, off; Object button; int nodes; final StringBuilder text = new StringBuilder(); }
+    static final class Found { boolean busy, off; Object button, message, target; int nodes; final StringBuilder text = new StringBuilder(); }
 
     interface Screen {
         Found look() throws Exception;
@@ -29,6 +29,8 @@ final class Retry {
     volatile boolean appLate;
     /** طريقة القفز: غياب التطبيق جزء من الدورة، فيدخل في المعدّل. */
     volatile boolean countAway;
+    /** زمن قصير: القارئ يكتفي بفحص الزر والرسالة بين القراءات الكاملة. */
+    volatile boolean fast;
     private final long[] marks = new long[12];
     private int marked;
 
@@ -43,13 +45,15 @@ final class Retry {
         long began = sc.now(), seen = 0, clickedAt = 0;
         int dead = 0, good = 0, pressSig = 0;
         long deadAt = 0, touchAt = 0, goodAt = 0, offAt = 0;
-        boolean tapNext = false, vanished = true, readable = false, wasOn = false, lateButton = false, fast = interval < Gap.FAST;
+        boolean tapNext = false, vanished = true, readable = false, wasOn = false, lateButton = false;
+        fast = interval < Gap.FAST;
         while (true) {
             long now = sc.now();
             if (stop) return end("stopped", "أوقفته أنت.");
             if (now - began > max) return end("timeout", "انتهت المدة المحددة دون توفر سائق.");
             Found f = sc.look();
-            now = sc.now(); // القراءة نفسها تأخذ وقتًا
+            long cost = sc.now() - now; // القراءة نفسها تأخذ وقتًا
+            now += cost;
             readable |= f.nodes > 3;
             boolean shown = f.busy && f.button != null, armed = false;
             if (shown && !f.off) { wasOn = true; offAt = 0; }
@@ -116,7 +120,7 @@ final class Retry {
                 }
             }
             long wait = clickedAt > 0 && now - clickedAt < 4000 ? 250 : 800;
-            if (fast && clickedAt > 0 && now - clickedAt < GONE_MS && !"paused".equals(state)) wait = interval < 1000 ? 80 : 200;
+            if (fast && clickedAt > 0 && now - clickedAt < GONE_MS && !"paused".equals(state)) wait = Math.max(interval < 1000 ? 80 : 200, Math.min(cost, 500)); // لا نشغل المعالج أكثر من نصف الوقت في الانتظار
             // لا ننام أطول من موعد المحاولة، حتى يكون الزمن المختار هو الفعلي
             if (armed) wait = Math.max(10, Math.min(wait, nextAt - sc.now()));
             sc.idle(wait);

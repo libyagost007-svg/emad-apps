@@ -68,6 +68,7 @@ public class FakePresto extends Activity {
             android.util.Log.i("FakePresto", "clicks=" + clicks + " display=" + d + " t=" + now);
         });
         l.addView(title); l.addView(msg); l.addView(retry); l.addView(counter); l.addView(done); l.addView(foot);
+        if (getIntent() != null && getIntent().hasExtra("rows")) rows = getIntent().getIntExtra("rows", 0);
         // صفحة مزدحمة كتطبيقات الطلبات: قائمة أصناف طويلة تُقرأ في كل نظرة
         for (int i = 0; i < rows; i++) {
             TextView t = new TextView(this);

@@ -134,11 +134,14 @@ public class Engine {
             if (out.contains("Exception") || out.contains("Error"))
                 throw new Exception("رفض النظام نقل التطبيق إلى الخلفية: " + firstLine(out));
 
+            Nodes.Eye eye = new Nodes.Eye();
             String[] r = retry.loop(new Retry.Screen() {
                 @Override public Retry.Found look() {
-                    if (Build.VERSION.SDK_INT >= 34) ui.clearCache();
-                    SparseArray<List<AccessibilityWindowInfo>> all = ui.getWindowsOnAllDisplays();
-                    return Nodes.scan(all == null ? null : all.get(id), pkg, busy, button);
+                    return eye.look(() -> {
+                        if (Build.VERSION.SDK_INT >= 34) ui.clearCache();
+                        SparseArray<List<AccessibilityWindowInfo>> all = ui.getWindowsOnAllDisplays();
+                        return all == null ? null : all.get(id);
+                    }, pkg, busy, button, retry.fast);
                 }
                 @Override public void press(Object b, boolean tap) throws Exception {
                     AccessibilityNodeInfo n = (AccessibilityNodeInfo) b;
