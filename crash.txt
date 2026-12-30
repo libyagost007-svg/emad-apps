@@ -1,0 +1,36 @@
+12-30 01:18:51.807  1007  1007 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 01:19:18.802  3787  3787 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 01:19:18.807  3787  3787 I AndroidRuntime: Using default boot image
+12-30 01:19:18.807  3787  3787 I AndroidRuntime: Leaving lock profiling enabled
+12-30 01:19:19.010  3787  3787 D AndroidRuntime: Calling main entry ly.emad.retry.Engine
+12-30 01:19:31.093  3787  3807 I AndroidRuntime: VM exiting with result code 0.
+12-30 01:21:53.318  4596  4596 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 01:21:53.326  4596  4596 I AndroidRuntime: Using default boot image
+12-30 01:21:53.326  4596  4596 I AndroidRuntime: Leaving lock profiling enabled
+12-30 01:21:53.468  4596  4596 D AndroidRuntime: Calling main entry ly.emad.retry.Engine
+12-30 01:22:01.514  4596  4609 I AndroidRuntime: VM exiting with result code 0.
+12-30 01:22:08.644  4689  4689 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 01:22:08.647  4689  4689 I AndroidRuntime: Using default boot image
+12-30 01:22:08.647  4689  4689 I AndroidRuntime: Leaving lock profiling enabled
+12-30 01:22:08.731  4689  4689 D AndroidRuntime: Calling main entry ly.emad.retry.Engine
+12-30 01:22:17.762  4689  4702 I AndroidRuntime: VM exiting with result code 0.
+12-30 01:22:25.038  4778  4778 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 01:22:25.041  4778  4778 I AndroidRuntime: Using default boot image
+12-30 01:22:25.041  4778  4778 I AndroidRuntime: Leaving lock profiling enabled
+12-30 01:22:25.126  4778  4778 D AndroidRuntime: Calling main entry ly.emad.retry.Engine
+12-30 01:22:39.164  4778  4791 I AndroidRuntime: VM exiting with result code 0.
+12-30 01:22:46.104  4869  4869 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 01:22:46.107  4869  4869 I AndroidRuntime: Using default boot image
+12-30 01:22:46.107  4869  4869 I AndroidRuntime: Leaving lock profiling enabled
+12-30 01:22:46.191  4869  4869 D AndroidRuntime: Calling main entry ly.emad.retry.Engine
+12-30 01:22:57.227  4869  4882 I AndroidRuntime: VM exiting with result code 0.
+12-30 01:23:04.192  4959  4959 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 01:23:04.195  4959  4959 I AndroidRuntime: Using default boot image
+12-30 01:23:04.195  4959  4959 I AndroidRuntime: Leaving lock profiling enabled
+12-30 01:23:04.281  4959  4959 D AndroidRuntime: Calling main entry ly.emad.retry.Engine
+12-30 01:23:14.322  4959  4972 I AndroidRuntime: VM exiting with result code 0.
+12-30 01:23:21.298  5075  5075 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 01:23:21.301  5075  5075 I AndroidRuntime: Using default boot image
+12-30 01:23:21.301  5075  5075 I AndroidRuntime: Leaving lock profiling enabled
+12-30 01:23:21.386  5075  5075 D AndroidRuntime: Calling main entry ly.emad.retry.Engine
+12-30 01:23:33.436  5075  5088 I AndroidRuntime: VM exiting with result code 0.
