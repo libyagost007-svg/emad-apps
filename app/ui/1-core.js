@@ -2,13 +2,13 @@
 import { M, load, View, XY, LL, route, along, search, nameAt } from './map.js'; import { play, mute, wake } from './sound.js'; import { Local, Remote, LS } from './net.js'; import { norm, phoneOf, digits, meters, mask } from './core/engine.js'; import { TEXT, KEY as KEYT, V as TERMS_V, DATE as TERMS_DATE } from './core/terms.js';
 import { esc, ic, act, btn, lnk, row, av, seg, chips, sw, step, note, cut, plate, nav, top, lyd, U, field, mins, rides, drivers, toDrivers, km, clock, when, ERR, CAR, PIN } from './kit.js';
 const N = window.Darb || null, app = document.getElementById('app'), mv = new View(), SLOGAN = 'دربك إلى حيث تريد', CENTRE = { lat: 32.1889, lng: 20.5967 }, WHOLE = [[-1900, -1900], [1900, 2100]];
-const S = { dr: {}, role: LS.get('darb.role') || null, scr: 'home', stack: [], f: {}, o: {}, v: null, a: { from: null, to: null }, ri: 0, sheet: null, up: true, off: 0, pos: null, busy: {}, hide: {}, sim: LS.get('darb.sim'), url: LS.get('darb.url') || '' }; window.__S = S;
+const S = { dr: {}, way: LS.get('darb.way') === 'cmp' ? 'cmp' : 'now', role: LS.get('darb.role') || null, scr: 'home', stack: [], f: {}, o: {}, v: null, a: { from: null, to: null }, ri: 0, sheet: null, up: true, off: 0, pos: null, busy: {}, hide: {}, sim: LS.get('darb.sim'), url: LS.get('darb.url') || '' }; window.__S = S;
 const now = () => Date.now() + S.off, T = () => S.v && S.v.trip, Z = id => S.v.cfg.zones.find(z => z.id === id), D = () => S.v.d;
 let net;
 // ---------- moving around
 function go(scr) { if (scr !== S.scr) S.stack.push(S.scr); S.scr = scr; S.sheet = null; draw(); }
-function home() { S.scr = 'home'; S.stack = []; S.sheet = null; }
-function back() { if (S.sheet) { S.sheet = null; draw(); return true; } if (S.stack.length) { S.scr = S.stack.pop(); if (S.scr === 'report' && S.rs && S.rs.length) { S.r = S.rs.pop(); pull(); } if (S.scr === 'reports') { S.r = null; S.rs = []; pull(); } draw(); return true; } if (S.v ? S.scr !== 'home' : S.role) { if (S.v) S.scr = 'home'; else { S.role = null; LS.set('darb.role', null); S.scr = 'start'; } draw(); return true; } return leave(); }
+function home() { S.mv = 0; S.scr = 'home'; S.stack = []; S.sheet = null; }
+function back() { if (S.sheet) { S.sheet = null; draw(); return true; } if (S.role === 'd' && S.scr === 'home' && S.f.px) { S.f = {}; draw(); return true; } if (S.stack.length) { S.scr = S.stack.pop(); if (S.scr === 'report' && S.rs && S.rs.length) { S.r = S.rs.pop(); pull(); } if (S.scr === 'reports') { S.r = null; S.rs = []; pull(); } draw(); return true; } if (S.v ? S.scr !== 'home' : S.role) { if (S.v) S.scr = 'home'; else { S.role = null; LS.set('darb.role', null); S.scr = 'start'; } draw(); return true; } return leave(); }
 // ---------- leaving: a ride or an open request is never left by «رجوع»; a main screen asks once more; a form half filled is found as it was
 function leave() {
   const t = T(), stay = 'للخروج مؤقتًا اضغط زر الشاشة الرئيسية، ولن يضيع شيء'; if (t && S.role !== 'm') { toast(t.st === 'open' ? 'طلبك ما زال مفتوحًا' : 'مشوارك مستمر', stay); return true; }
@@ -20,8 +20,8 @@ const dk = () => S.role + ' ' + S.scr + ' ' + (S.f.id || S.f.k || S.f.tid || '')
 function typed(f, v) { if (!['pin', 'code'].includes(f)) (S.dr[dk()] ||= {})[f] = v; }
 function draft() { const k = dk(); if (k === draft.k && S.f === draft.f) return; draft.k = k; draft.f = S.f; const d = S.dr[k]; if (d) for (const f in d) if (!S.f[f]) S.f[f] = d[f]; }
 // closed by the phone to save memory, or by him: the same screen and the same words come back within half an hour
-function keepUI() { eye(); const { pin, fresh, ...f } = S.f; LS.set('darb.ui', S.role ? JSON.stringify({ t: Date.now(), role: S.role, scr: S.scr, stack: S.stack, f, a: S.a, o: S.o, r: S.r, rs: S.rs, p: S.p, dr: S.dr, demo: S.demo, sh: S.sheet, at: S.v ? whereAt(S.v) : '' }) : null); }
-function bringUI() { let u; try { u = JSON.parse(LS.get('darb.ui') || 'null'); } catch {} LS.set('darb.ui', null); if (!u || u.role !== S.role || Date.now() - u.t > 18e5 ) return; Object.assign(S, { scr: u.scr, stack: u.stack || [], f: u.f || {}, a: u.a || S.a, o: u.o || {}, r: u.r, rs: u.rs, p: u.p || S.p, dr: u.dr || {}, demo: u.demo, sheet: u.sh, reT: u.at, re: 1 }); }
+function keepUI() { eye(); const { pin, fresh, ...f } = S.f; LS.set('darb.ui', S.role ? JSON.stringify({ t: Date.now(), role: S.role, scr: S.scr, stack: S.stack, f, a: S.a, o: S.o, mv: S.mv, r: S.r, rs: S.rs, p: S.p, dr: S.dr, demo: S.demo, sh: S.sheet, at: S.v ? whereAt(S.v) : '' }) : null); }
+function bringUI() { let u; try { u = JSON.parse(LS.get('darb.ui') || 'null'); } catch {} LS.set('darb.ui', null); if (!u || u.role !== S.role || Date.now() - u.t > 18e5 ) return; Object.assign(S, { scr: u.scr, stack: u.stack || [], f: u.f || {}, a: u.a || S.a, o: u.o || {}, mv: u.mv, r: u.r, rs: u.rs, p: u.p || S.p, dr: u.dr || {}, demo: u.demo, sheet: u.sh, reT: u.at, re: 1 }); }
 function refill() { const s = S.scr; if (s === 'trips') getHist(); if (s === 'past') getRide(S.f.tid); if (s === 'notes') getNotes(); if (s === 'reports' || s === 'report') { S.rk = null; pull(); } }
 addEventListener('pagehide', keepUI); window.onAway = keepUI;
 window.onBack = back;
@@ -51,8 +51,9 @@ const whereAt = v => (v.trip ? v.trip.id + v.trip.st : '') + (v.last ? v.last.id
 function react(o, v) {
   if (!o && S.re) { if (S.reT === whereAt(v)) return; S.f = {}; home(); }   // brought back as it was, unless the ride went on meanwhile
   const a = o && o.trip, b = v.trip;
-  if ((a && a.id) !== (b && b.id)) { S.car = null; S.leg = null; S.eta = null; S.left = null; S.hide = {}; if (['chat', 'counter'].includes(S.scr)) home(); if (b && b.me === 'r') { S.a = { from: null, to: null }; S.o = {}; home(); } if (b && b.me === 'd') home(); if (['cancel', 'wrong', 'sos', 'over', 'unpaid'].includes(S.sheet && S.sheet[0])) S.sheet = null; }
+  if ((a && a.id) !== (b && b.id)) { S.car = null; S.leg = null; S.eta = null; S.left = null; S.hide = {}; if (['chat', 'counter'].includes(S.scr)) home(); if (b && b.me === 'r') { S.a = { from: null, to: null }; S.o = {}; home(); } if (b && b.me === 'd') home(); if (['cancel', 'wrong', 'sos', 'over', 'unpaid', 'undo'].includes(S.sheet && S.sheet[0])) S.sheet = null; }
   if (b && a && b.id === a.id && b.st !== a.st) { S.leg = null; S.sheet = null; S.eta = null; S.left = null; if (S.scr !== 'chat') home(); }
+  if (b && a && b.me === 'r' && a.way === 'now' && b.way === 'cmp' && b.off.length > 1) S.hide.list = 0;   // turned into offers: all of them at once, best first
   if (b && b.off && b.st === 'open' && S.hide.list === 1 && b.off.some(x => !(a && a.id === b.id && a.off || []).some(y => y.id === x.id && y.st === x.st && y.p === x.p))) S.hide.list = null;   // a new price always comes to the front
   if (v.last && !(o && o.last)) { S.stars = 0; S.thx = ''; home(); }
   if (S.ri >= v.reqs.length) S.ri = Math.max(0, v.reqs.length - 1);

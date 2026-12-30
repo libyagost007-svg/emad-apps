@@ -3,11 +3,14 @@
 // Money is kept in thousandths of a dinar (whole numbers only).
 import { sha } from './sha.js';
 export const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR, TZ = 2 * HOUR;
-export const T = { most: 10 * 60e3, wave2: 30e3, offer: 60e3, open: 2 * MIN, noshow: 5 * MIN, away: 2.5 * MIN, autopay: 15 * MIN, notin: 2 * MIN, code: 10 * MIN, before: 30 * MIN, cardLock: HOUR, docs: 30 * DAY };
+export const T = { most: 10 * 60e3, wave2: 30e3, fast: 45e3, fwave: 15e3, offer: 60e3, open: 2 * MIN, noshow: 5 * MIN, away: 2.5 * MIN, autopay: 15 * MIN, notin: 2 * MIN, code: 10 * MIN, before: 30 * MIN, cardLock: HOUR, docs: 30 * DAY };
 import { V as TERMS } from './terms.js';
 import { history, rideLine, rateLine, moneyLine, forget, report } from './reports.js';
 export class Err extends Error { constructor(code, data) { super(code); this.code = code; this.data = data; } }
 const bad = (c, code, data) => { if (c) throw new Err(code, data); };
+const ON = ['on', 'kept', 'ctr'];
+// what an offer costs the rider all in all: its price, a quarter of a dinar for each minute of waiting, two dinars for each star missing (a new driver counts as 4.5)
+const cost = o => o.p + o.eta / 4 + (5 - (o.rate ?? 4.5)) * 2;
 const D = 1000; export const dinar = m => m / D;
 export function meters(a, b) { const r = Math.PI / 180, x = (b.lng - a.lng) * r * Math.cos((a.lat + b.lat) / 2 * r), y = (b.lat - a.lat) * r; return 6371008 * Math.hypot(x, y); }
 export const CFG0 = {
@@ -116,28 +119,49 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   on_agree(u, a) { bad(!['r', 'd'].includes(a.r) || a.v !== TERMS, 'terms'); u.agr = { ...(u.agr || {}), [a.r]: { v: TERMS, t: this.now() } }; this.saveU(u); this.mg(); }
   yes(u, r) { bad(!u.bot && u.agr?.[r]?.v !== TERMS, 'terms', { r }); }
   on_ask(u, a) {
-    this.yes(u, 'r');
-    const c = this.cfg; bad(u.blocked, 'blocked'); bad(u.cur, 'busy'); bad(u.d && u.d.online, 'online');
-    const t = this.now(); bad(this.ix.open.filter(i => this.t(i).rider === u.id).length, 'busy');
+    this.yes(u, 'r'); bad(u.blocked, 'blocked'); bad(u.cur, 'busy'); bad(u.d && u.d.online, 'online'); bad(this.ix.open.filter(i => this.t(i).rider === u.id).length, 'busy');
+    const x = this.make(u, a); this.day('asks'); this.put(u, x); return { id: x.id, seen: x.seen.length };
+  }
+  put(u, x) { u.cur = x.id; this.s.put('t:' + x.id, x); this.ixAdd('open', x.id); this.saveU(u); this.botAsk(x); this.wave(x); }
+  /** One request, two ways. «now»: the usual price is known and fixed, and the first driver who takes it has the ride. «cmp»: drivers send prices and the rider picks. */
+  make(u, a) {
+    const c = this.cfg, t = this.now();
     let from = this.place(a.from, a.z || 'abyar', c), to = this.place(a.to, from.z || 'abyar', c); const inter = [from.z, to.z].some(z => c.zones.find(q => q.id === z)?.inter);
     // a ride starts in an open zone; it may end in any zone we have a price for
     const zf = c.zones.find(z => z.id === from.z), zt = c.zones.find(z => z.id === to.z);
     if (!zf || !zt || !zf.open) { const z = zf && !zf.open ? zf : null; if (z) { this.s.put('ask:' + z.id, (this.s.get('ask:' + z.id) || 0) + 1); this.mg(); } throw new Err('zone', { z: z ? z.name : null, id: z ? z.id : null }); }
     bad(inter && !c.inter, 'inter'); if (from.lat != null && to.lat != null) bad(meters(from, to) < 60, 'same');
-    const us = this.usual(from.z, to.z, c) * (inter && a.back ? 2 : 1), [lo, hi] = this.bounds(us, c); let prop = null, auto = null;
-    if (a.prop != null) { prop = Number(a.prop); bad(!Number.isInteger(prop) || prop < lo || prop > hi, 'price', { lo, hi }); }
-    if (a.auto) { const m = Number(a.auto.max); bad(!Number.isInteger(m) || m < lo || m > hi, 'price', { lo, hi }); auto = { max: m, min: num(a.auto.min, 1, 5) || 4.5 }; }
+    const us = this.usual(from.z, to.z, c) * (inter && a.back ? 2 : 1), [lo, hi] = this.bounds(us, c); const way = a.way === 'now' && !inter ? 'now' : 'cmp';
     let when = null; if (a.when) { when = num(a.when, t + 20 * MIN, t + 7 * DAY); bad(!when || !inter, 'when'); }
     const other = a.other && clean(a.other.name, 40) ? { name: clean(a.other.name, 40), phone: phoneOf(a.other.phone) } : null; if (a.other) bad(!other || !other.phone, 'other');
-    const x = { id: this.seq(), rider: u.id, st: 'open', from, to, us, lo, hi, prop, auto, note: mask(clean(a.note, 120)), inter, when, pax: inter ? num(a.pax, 1, 8) || 1 : null, back: !!(inter && a.back), other, off: {}, seen: [], skip: [], wave: 0, t0: t, exp: t + T.open, driver: null, price: null, msgs: [], pay: 'cash' };
-    u.cur = x.id; this.s.put('t:' + x.id, x); this.ixAdd('open', x.id); this.saveU(u); this.day('asks'); this.wave(x); return { id: x.id, seen: x.seen.length };
+    const x = { id: this.seq(), rider: u.id, st: 'open', from, to, us, lo, hi, ask: way, way, fast: way === 'now' ? t + T.fast : null, note: mask(clean(a.note, 120)), inter, when, pax: inter ? num(a.pax, 1, 8) || 1 : null, back: !!(inter && a.back), other, off: {}, seen: [], skip: [], wave: 0, t0: t, exp: t + T.open, driver: null, price: null, msgs: [], pay: 'cash' };
+    return x;
   }
+  /** a wrong place is corrected without cancelling: the new place has its own price, so prices already sent for the old one are gone */
+  on_move(u, a) {
+    const x = this.mine(u, ['open']); bad(x.rider !== u.id, 'gone'); const y = this.make(u, { from: a.from || x.from, to: a.to || x.to, note: x.note, other: x.other, way: x.ask, back: x.back, pax: x.pax, when: x.when });
+    const had = Object.keys(x.off).filter(k => ON.includes(x.off[k].st)); this.ixDel('open', x.id); this.s.del('t:' + x.id); for (const id of x.seen) this.dirty.add(id); y.moved = this.now(); this.put(u, y);
+    for (const id of had) if (!this.u(id).bot && y.seen.includes(id)) this.note(id, 'info', 'عدّل الراكب المكان', 'أرسل سعرك للمكان الجديد', { side: 'd', trip: y.id }); return { id: y.id };
+  }
+  /** the driver who had it gave it up: the search goes on by itself, the same way, without him */
+  again(x, v) {
+    const u = this.u(x.rider), t = this.now(); if (x.inter || x.when || u.cur || u.blocked) return false;
+    const way = x.ask || 'cmp', y = { ...x, id: this.seq(), st: 'open', way, fast: way === 'now' ? t + T.fast : null, off: {}, seen: [], skip: [], eye: [], not: [...(x.not || []), v.id], wave: 0, t0: t, exp: t + T.open, driver: null, price: null, msgs: [], re: v.name };
+    for (const k of ['by', 'why', 'tend', 'tfix', 'tar', 'turn', 'eta', 'next']) delete y[k]; this.put(u, y); return true;
+  }
+  /** nobody took it at the usual price: the same request goes on as offers, with the prices drivers had already sent */
+  turn(x) {
+    const t = this.now(); x.way = 'cmp'; x.turn = t; x.fast = null; this.longer(x, t + T.offer); const l = Object.entries(x.off).filter(([, o]) => o.st === 'on'); for (const [, o] of l) { delete o.held; o.exp = this.longer(x, t + T.offer); }
+    this.saveT(x); for (const id of x.seen) this.dirty.add(id); if (l.length) this.note(x.rider, 'offer', 'وصلت أسعار السائقين', 'لم يقبل أحد بالسعر المعتاد، والاختيار لك', { trip: x.id }); this.botTurn(x, l.map(e => e[0]));
+  }
+  // everyone it reached has answered, and no one else is about to get it
+  done(x) { return !x.next && x.seen.length > 0 && x.seen.every(id => x.skip.includes(id) || x.off[id]); }
   // the five nearest free drivers whose balance covers the commission; one seat is kept for a newcomer. Without a pin, the zone's centre is used.
   wave(x) {
     const c = this.cfg, t = this.now(), z = c.zones.find(q => q.id === x.from.z), o = x.from.lat != null ? x.from : { lat: z.lat ?? c.zones[0].lat, lng: z.lng ?? c.zones[0].lng }, list = [];
-    for (const id of this.ix.online) { const v = this.u(id); if (id === x.rider || x.seen.includes(id) || !this.free(v, x, c, t)) continue; list.push({ id, m: meters(v.d.loc, o), nw: (v.d.trips || 0) < 20 }); }
+    for (const id of this.ix.online) { const v = this.u(id); if (id === x.rider || x.seen.includes(id) || x.not?.includes(id) || !this.free(v, x, c, t)) continue; list.push({ id, m: meters(v.d.loc, o), nw: (v.d.trips || 0) < 20 }); }
     list.sort((p, q) => p.m - q.m); let five = list.slice(0, 5); const nw = list.find(p => p.nw); if (list.length > 5 && nw && !five.some(p => p.nw)) five[4] = nw;
-    x.wave++; x.next = x.wave === 1 ? t + T.wave2 : null;
+    x.wave++; x.next = x.wave === 1 ? t + (x.way === 'now' ? T.fwave : T.wave2) : null;
     for (const p of five) { x.seen.push(p.id); this.dirty.add(p.id); const v = this.u(p.id); if (v.bot) this.botSee(x, v); else this.note(p.id, 'req', 'طلب قريب منك', `من ${x.from.t} إلى ${x.to.t}، المعتاد ${x.us} د.ل`, { trip: x.id }); }
     this.saveT(x); return five.length;
   }
@@ -147,15 +171,12 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
     const here = this.zoneAt(d.loc, c); return !!d.back && !!here && here.id === x.from.z && d.zones.includes(x.to.z);
   }
   mine(u, st, code = 'gone') { const x = u.cur && this.t(u.cur); bad(!x || !st.includes(x.st), code); return x; }
-  on_autoset(u, a) { const x = this.mine(u, ['open']); bad(x.rider !== u.id, 'gone'); if (!a.on) x.auto = null; else { const m = Number(a.max); bad(!Number.isInteger(m) || m < x.lo || m > x.hi, 'price', { lo: x.lo, hi: x.hi }); x.auto = { max: m, min: 4.5 }; } this.saveT(x);
-    if (x.auto) for (const [id, o] of Object.entries(x.off)) if (o.st === 'on' && this.autoOk(x, this.u(id), o.p)) { this.fix(x, id, o.p, true); break; } }
-  autoOk(x, v, p) { return x.auto && p <= x.auto.max && v.rn > 0 && v.rs / v.rn >= x.auto.min; }
-  on_pick(u, a) { const x = this.mine(u, ['open']); const o = x.off[a.d]; bad(x.rider !== u.id || !o || !['on', 'kept'].includes(o.st) || o.exp < this.now(), 'offer_gone'); this.fix(x, a.d, o.p); return {}; }
+  on_pick(u, a) { const x = this.mine(u, ['open']); const o = x.off[a.d]; bad(x.rider !== u.id || !o || o.held || !['on', 'kept'].includes(o.st) || o.exp < this.now(), 'offer_gone'); this.fix(x, a.d, o.p); return {}; }
   /** every offer gives the request a little more time, but never past ten minutes from its start */
   longer(x, t) { const end = x.t0 + T.most; x.exp = Math.min(end, Math.max(x.exp, t)); return Math.min(end, t); }
-  on_refuse(u, a) { const x = this.mine(u, ['open']), o = x.off[a.d]; if (x.rider !== u.id || !o || !['on', 'ctr', 'kept'].includes(o.st)) return; o.st = 'no'; this.saveT(x); this.dirty.add(a.d); const v = this.u(a.d), more = x.hi > x.lo; if (v.bot) { if (more) this.botq(4e3, v.id, x.id, 'again'); } else this.note(a.d, 'info', 'لم يُقبل سعرك', more ? 'عدّل السعر وأرسله إن أردت' : `${x.from.t} إلى ${x.to.t}`, { side: 'd', no: 1, trip: x.id }); }
+  on_refuse(u, a) { const x = this.mine(u, ['open']), o = x.off[a.d]; if (x.rider !== u.id || !o || o.held || !['on', 'ctr', 'kept'].includes(o.st)) return; o.st = 'no'; this.saveT(x); this.dirty.add(a.d); const v = this.u(a.d), more = x.hi > x.lo; if (v.bot) { if (more) this.botq(4e3, v.id, x.id, 'again'); } else this.note(a.d, 'info', 'لم يُقبل سعرك', more ? 'عدّل السعر وأرسله إن أردت' : `${x.from.t} إلى ${x.to.t}`, { side: 'd', no: 1, trip: x.id }); }
   on_counter(u, a) {
-    const x = this.mine(u, ['open']), o = x.off[a.d], p = Number(a.p); bad(x.rider !== u.id || !o || o.st !== 'on' || o.exp < this.now(), 'offer_gone'); bad(o.c != null || o.cu, 'once'); bad(!Number.isInteger(p) || p < x.lo || p >= o.p, 'price', { lo: x.lo, hi: o.p - 1 });
+    const x = this.mine(u, ['open']), o = x.off[a.d], p = Number(a.p); bad(x.rider !== u.id || !o || o.held || o.st !== 'on' || o.exp < this.now(), 'offer_gone'); bad(o.c != null || o.cu, 'once'); bad(!Number.isInteger(p) || p < x.lo || p >= o.p, 'price', { lo: x.lo, hi: o.p - 1 });
     o.c = p; o.st = 'ctr'; o.exp = this.longer(x, this.now() + T.offer); this.saveT(x); this.dirty.add(a.d); const v = this.u(a.d); if (v.bot) this.botq(5e3, a.d, x.id, 'ctr'); else this.note(a.d, 'ctr', `الراكب يعرض ${p} د.ل`, `طلبت أنت ${o.p} د.ل`, { trip: x.id });
   }
   on_cancel(u, a) {
@@ -163,7 +184,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
     if (x.st === 'open') { bad(x.rider !== u.id, 'gone'); this.close(x, 'cancelled', 'rider'); return; }
     bad(!['go', 'arrived'].includes(x.st), 'started'); const by = x.driver === u.id ? 'driver' : 'rider';
     x.why = why; if (by === 'driver') { const v = u; v.d.cx = (v.d.cx || []).filter(k => k.t > t - 7 * DAY); v.d.cx.push({ t, late: x.st === 'arrived', r: x.rider }); this.saveU(v); this.flag(v); }
-    this.close(x, 'cancelled', by); const o = by === 'driver' ? x.rider : x.driver; this.note(o, 'cancel', by === 'driver' ? 'ألغى السائق المشوار' : 'ألغى الراكب المشوار', why || (by === 'driver' ? 'أعد الطلب، ولا شيء عليك' : 'لا عمولة عليك'), { trip: x.id });
+    this.close(x, 'cancelled', by); const o = by === 'driver' ? x.rider : x.driver, on = by === 'driver' && this.again(x, u); this.note(o, 'cancel', by === 'driver' ? 'ألغى السائق المشوار' : 'ألغى الراكب المشوار', on ? (why ? why + '، ' : '') + 'ونبحث لك عن سائق آخر' : why || (by === 'driver' ? 'أعد الطلب، ولا شيء عليك' : 'لا عمولة عليك'), { trip: x.id });
   }
   flag(v) { const late = v.d.cx.filter(k => k.late), twice = late.some((k, i) => late.findIndex(q => q.r === k.r) !== i); if (late.length >= 3 || twice) { if (!this.ix.flags.includes(v.id)) { this.ixAdd('flags', v.id); this.noteM('flag', 'إشارة للمراجعة', `${v.name}: ${late.length} إلغاءات بعد الوصول`); } } }
   close(x, st, by) {
@@ -179,7 +200,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
     for (const k of x.seen) this.dirty.add(k); for (const k of others) { x.off[k].st = 'lost'; this.note(k, 'info', 'ذهب الطلب إلى غيرك', `${x.from.t} إلى ${x.to.t}`, { side: 'd', no: 1 }); }
     x.off[id].st = 'won'; const r = this.u(x.rider);
     if (later) { x.st = 'booked'; this.ixAdd('booked', x.id); r.cur = null; this.saveU(r); } else { x.st = 'go'; this.ixAdd('live', x.id); v.cur = x.id; this.saveU(v); if (v.bot) this.botGo(x, v); }
-    this.saveT(x); this.note(id, 'won', auto ? 'المشوار لك' : 'اختارك الراكب', `${x.from.t} إلى ${x.to.t}، ${p} د.ل نقدًا`, { trip: x.id }); if (auto) this.note(x.rider, 'won', `قُبل سعر ${v.name}`, `${p} د.ل، ${v.d.car} ${v.d.color}`, { trip: x.id });
+    this.saveT(x); this.note(id, 'won', auto ? 'المشوار لك' : 'اختارك الراكب', `${x.from.t} إلى ${x.to.t}، ${p} د.ل نقدًا`, { trip: x.id }); if (auto) this.note(x.rider, 'won', `${v.name} في الطريق إليك`, `${p} د.ل، ${v.d.car} ${v.d.color}`, { trip: x.id });
   }
   on_notin(u) { const x = this.mine(u, ['ride']); bad(x.rider !== u.id || this.now() - x.tst > T.notin, 'late'); this.close(x, 'cancelled', 'notin'); this.note(x.driver, 'cancel', 'أوقف الراكب المشوار', 'قال إنه لم يركب، ولا عمولة عليك', { trip: x.id }); this.noteM('flag', 'راكب لم يركب', `${this.u(x.driver).name} بدأ مشوارًا دون راكبه`); }
   // only the rider rates, once, and only a ride that was finished
@@ -211,7 +232,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   on_dsend(u) { this.yes(u, 'd'); bad(!u.d || u.d.docs.some(x => !x), 'docs'); bad(!['new', 'fix'].includes(u.d.st), 'state'); u.d.st = 'review'; u.d.sent = this.now(); this.saveU(u); this.ixAdd('review', u.id); this.noteM('driver', 'سائق جديد', `${u.name}، ${u.d.car}`); }
   on_dset(u, a) { bad(!u.d, 'state'); const c = this.cfg; if (a.zones) { u.d.zones = c.zones.filter(z => !z.inter && a.zones.includes(z.id)).map(z => z.id); bad(!u.d.zones.length, 'zones'); } if (a.back != null) u.d.back = !!a.back; if (a.inter != null) u.d.inter = !!a.inter; this.saveU(u); }
   on_on(u, a) { const d = u.d; bad(!d || d.st !== 'ok', 'state'); this.yes(u, 'd'); bad(d.until > this.now(), 'paused', { until: d.until }); bad(u.cur && this.t(u.cur).rider === u.id, 'busy'); const c = this.cfg; bad(this.fee(c.inside, u, c) > d.bal, 'balance'); this.setLoc(u, a); bad(!d.loc, 'loc'); d.online = true; u.seen = this.now(); this.ixAdd('online', u.id); this.saveU(u);
-    for (const i of this.ix.open) { const x = this.t(i); if (x.rider !== u.id && !x.seen.includes(u.id) && x.seen.length < 10 && this.free(u, x, c, this.now())) { x.seen.push(u.id); this.saveT(x); } } }   // a driver who has just come on also sees requests that still have room
+    for (const i of this.ix.open) { const x = this.t(i); if (x.rider !== u.id && !x.seen.includes(u.id) && !x.not?.includes(u.id) && x.seen.length < 10 && this.free(u, x, c, this.now())) { x.seen.push(u.id); this.saveT(x); } } }   // a driver who has just come on also sees requests that still have room
   on_off(u) { bad(u.cur, 'busy'); this.off(u); }
   off(u) { this.offline(u, u.d); this.saveU(u); }
   offline(u, d) { d.online = false; d.loc = null; this.ixDel('online', u.id); for (const i of this.ix.open) { const x = this.t(i); if (x.off[u.id] && x.off[u.id].st !== 'no') { x.off[u.id].st = 'lost'; this.saveT(x); } } }   // off duty = no location kept
@@ -221,12 +242,13 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   unsee(id, but) { for (const i of this.ix.open) { const x = this.t(i); if (i !== but && x.eye?.includes(id)) { x.eye = x.eye.filter(k => k !== id); this.saveT(x); this.dirty.add(x.rider); } } }
   on_see(u, a) { const x = a.id && this.t(a.id), ok = x && x.st === 'open' && x.seen.includes(u.id) && !x.skip.includes(u.id); this.unsee(u.id, ok ? x.id : null); if (ok && !x.eye?.includes(u.id)) { x.eye = [...(x.eye || []), u.id]; this.saveT(x); this.dirty.add(x.rider); } }
   eyes(x) { return (x.eye || []).filter(id => { const v = this.u(id); return v && v.d && v.d.online && !v.cur && !x.skip.includes(id) && (v.bot || this.isUp(id)); }).length; }
-  on_skip(u, a) { const x = this.t(a.id); if (!x || x.st !== 'open') return; if (!x.skip.includes(u.id)) { x.skip.push(u.id); if (x.eye?.includes(u.id)) { x.eye = x.eye.filter(k => k !== u.id); this.dirty.add(x.rider); } const o = x.off[u.id]; if (o && ['on', 'ctr', 'kept'].includes(o.st)) { o.st = 'lost'; this.dirty.add(x.rider); } this.saveT(x); this.dirty.add(u.id); } }
+  on_skip(u, a) { const x = this.t(a.id); if (!x || x.st !== 'open') return; if (!x.skip.includes(u.id)) { x.skip.push(u.id); if (x.eye?.includes(u.id)) { x.eye = x.eye.filter(k => k !== u.id); this.dirty.add(x.rider); } const o = x.off[u.id]; if (o && ['on', 'ctr', 'kept'].includes(o.st)) { o.st = 'lost'; this.dirty.add(x.rider); } this.saveT(x); this.dirty.add(u.id); if (x.way === 'now' && this.done(x)) this.turn(x); } }
   on_offer(u, a) {
-    const c = this.cfg, x = this.t(a.id), t = this.now(), p = Number(a.p); bad(!x || x.st !== 'open' || x.exp < t, 'req_gone'); bad(!x.seen.includes(u.id) || x.skip.includes(u.id), 'req_gone'); bad(!u.d || !u.d.online || u.cur, 'busy'); bad(!Number.isInteger(p) || p < x.lo || p > x.hi, 'price', { lo: x.lo, hi: x.hi }); bad(u.d.bal < this.fee(p, u, c, t), 'balance');
+    const c = this.cfg, x = this.t(a.id), t = this.now(), p = Number(a.p); bad(x && x.seen.includes(u.id) && x.driver && x.driver !== u.id, 'taken'); bad(!x || x.st !== 'open' || x.exp < t, 'req_gone'); bad(!x.seen.includes(u.id) || x.skip.includes(u.id), 'req_gone'); bad(!u.d || !u.d.online || u.cur, 'busy'); bad(!Number.isInteger(p) || p < x.lo || p > x.hi, 'price', { lo: x.lo, hi: x.hi }); bad(u.d.bal < this.fee(p, u, c, t), 'balance');
     const o = x.off[u.id]; bad(o && !['on', 'no', 'late'].includes(o.st), 'req_gone'); bad(o && o.st === 'no' && p === o.p, 'same');   // refused: another price, lower or higher. Run out unanswered: the same one will do
     x.off[u.id] = { ...(o && o.c != null || o && o.cu ? { cu: 1 } : {}), ...(o && o.st === 'no' ? { was: o.p } : o && o.was ? { was: o.was } : {}), p, eta: Math.round(num(a.eta, 1, 180) || 5), t, exp: this.longer(x, t + T.offer), st: 'on' }; this.dirty.add(u.id);
-    if (this.autoOk(x, u, p)) return this.fix(x, u.id, p, true); this.saveT(x); this.note(x.rider, 'offer', `${u.name} أرسل سعره: ${p} د.ل`, `يصل خلال ${x.off[u.id].eta} دقائق، ${u.d.car} ${u.d.color}`, { trip: x.id }); if (this.u(x.rider).bot) this.botSaw(x, u.id);
+    if (x.way === 'now') { if (p <= x.us) return this.fix(x, u.id, p, true); Object.assign(x.off[u.id], { held: 1, exp: x.fast + T.offer }); this.saveT(x); if (this.done(x)) this.turn(x); return; }   // «now»: the usual price takes the ride at once; another price waits, unseen, for the turn
+    this.saveT(x); this.note(x.rider, 'offer', `${u.name} أرسل سعره: ${p} د.ل`, `يصل خلال ${x.off[u.id].eta} دقائق، ${u.d.car} ${u.d.color}`, { trip: x.id }); if (this.u(x.rider).bot) this.botSaw(x, u.id);
   }
   on_answer(u, a) { const x = this.t(a.id), o = x && x.off[u.id]; bad(!x || x.st !== 'open' || !o || o.st !== 'ctr' || o.exp < this.now(), 'req_gone'); if (a.yes) { o.p = o.c; return this.fix(x, u.id, o.c); } o.st = 'kept'; o.exp = this.longer(x, this.now() + T.offer); this.saveT(x); this.dirty.add(u.id); this.note(x.rider, 'offer', `${u.name} أبقى سعره: ${o.p} د.ل`, 'القرار لك', { trip: x.id }); if (this.u(x.rider).bot) this.botSaw(x, u.id); }
   drv(u, st) { const x = this.mine(u, st); bad(x.driver !== u.id, 'gone'); return x; }
@@ -310,26 +332,26 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   }
 
   // ---- time: everything that happens by itself
-  nextAt() { const x = this.ix, a = []; for (const i of x.open) { const t = this.t(i); a.push(t.exp); if (t.next) a.push(t.next); for (const o of Object.values(t.off)) if (['on', 'ctr', 'kept'].includes(o.st)) a.push(o.exp); } for (const i of x.live) { const t = this.t(i); if (t.st === 'pay') a.push(t.tpay + T.autopay); } for (const i of x.booked) { const t = this.t(i); a.push(t.warned ? t.when + HOUR : t.when - T.before); } for (const b of x.botq) a.push(b.at); if (this.botsOn() && this.botWant()) a.push((this.s.get('botr') || 0)); return a.length ? Math.min(...a) : null; }
+  nextAt() { const x = this.ix, a = []; for (const i of x.open) { const t = this.t(i); a.push(t.exp); if (t.next) a.push(t.next); if (t.way === 'now') a.push(t.fast); for (const o of Object.values(t.off)) if (['on', 'ctr', 'kept'].includes(o.st)) a.push(o.exp); } for (const i of x.live) { const t = this.t(i); if (t.st === 'pay') a.push(t.tpay + T.autopay); } for (const i of x.booked) { const t = this.t(i); a.push(t.warned ? t.when + HOUR : t.when - T.before); } for (const b of x.botq) a.push(b.at); if (this.botsOn() && this.botWant()) a.push((this.s.get('botr') || 0)); return a.length ? Math.min(...a) : null; }
   tick() {
     const t = this.now(); for (const i of [...this.ix.open]) {
       let x = this.t(i); if (x.st !== 'open') continue; let ch = false; for (const [id, o] of Object.entries(x.off)) if (['on', 'ctr', 'kept'].includes(o.st) && o.exp <= t) { if (o.st === 'ctr') { o.st = 'kept'; o.exp = this.longer(x, t + T.offer); } else o.st = 'late'; ch = true; this.dirty.add(id); } if (ch) this.saveT(x);
-      if (x.next && x.next <= t) { this.wave(x); x = this.t(i); } if (x.exp <= t) { this.close(x, 'expired', 'time'); this.note(x.rider, 'info', 'لم يكتمل الطلب', Object.keys(x.off).length ? 'انتهت الأسعار دون اختيار' : 'لا سائق متاح الآن، حاول بعد قليل', { trip: x.id, no: 1 }); } }
+      if (x.next && x.next <= t) { this.wave(x); x = this.t(i); } if (x.way === 'now' && (x.fast <= t || this.done(x))) { this.turn(x); x = this.t(i); } if (x.exp <= t) { this.close(x, 'expired', 'time'); this.note(x.rider, 'info', 'لم يكتمل الطلب', Object.keys(x.off).length ? 'انتهت الأسعار دون اختيار' : 'لا سائق متاح الآن، حاول بعد قليل', { trip: x.id, no: 1 }); } }
     for (const i of [...this.ix.live]) { const x = this.t(i); if (x.st === 'pay' && x.tpay + T.autopay <= t) this.settle(x, this.u(x.driver)); }
     for (const i of [...this.ix.booked]) { const x = this.t(i); if (!x.warned && x.when - T.before <= t) { x.warned = true; this.saveT(x); for (const id of [x.rider, x.driver]) this.note(id, 'won', 'موعد مشوارك بعد نصف ساعة', `${x.from.t} إلى ${x.to.t}`, { trip: x.id }); } else if (x.warned && x.when + HOUR <= t) { this.close(x, 'cancelled', 'time'); this.note(x.rider, 'cancel', 'أُلغي الحجز', 'لم يبدأ في موعده'); this.note(x.driver, 'cancel', 'أُلغي الحجز', 'لم يبدأ في موعده'); } }
     if (this.botTick) this.botTick(t); return this.nextAt();
   }
-  botsOn() { return false; } botWant() { return false; } setBots() {} botSee() {} botSaw() {} botGo() {}
+  botsOn() { return false; } botWant() { return false; } setBots() {} botAsk() {} botTurn() {} botSee() {} botSaw() {} botGo() {}
   botq(ms, id, trip, act, x) { const q = this.ix; q.botq.push({ at: this.now() + ms, id, trip, act, x }); this.s.put('ix', q); }
 
   // ---- what each person may see. A rider never gets a phone number, nor a driver the rider's.
   pub(v) { return { id: v.id, name: v.name, rate: v.rn ? Math.round(v.rs / v.rn * 10) / 10 : null, trips: v.d ? v.d.trips : null, car: v.d && v.d.car, color: v.d && v.d.color, plate: v.d && v.d.plate, bot: !!v.bot || undefined }; }
   tripFor(x, uid) {
-    const me = uid === x.rider ? 'r' : 'd', o = { id: x.id, st: x.st, me, from: x.from, to: x.to, us: x.us, lo: x.lo, hi: x.hi, prop: x.prop, auto: x.auto, note: x.note, inter: x.inter, when: x.when, pax: x.pax, back: x.back, other: x.other && { name: x.other.name }, price: x.price, eta: x.eta, t0: x.t0, exp: x.exp, tfix: x.tfix, tar: x.tar, tst: x.tst, tend: x.tend, by: x.by, why: x.why, msgs: x.msgs, rated: x.rr || null };
-    if (me === 'r') { o.seen = x.seen.length; o.eye = x.st === 'open' ? this.eyes(x) : 0; o.off = Object.entries(x.off).filter(([, f]) => ['on', 'kept', 'ctr'].includes(f.st)).map(([id, f]) => ({ ...this.pub(this.u(id)), p: f.p, eta: f.eta, st: f.st, c: f.c, cu: f.cu, was: f.was, exp: f.exp })); if (x.driver) { const v = this.u(x.driver); o.drv = this.pub(v); if (LIVE.includes(x.st) && v.d.loc) o.loc = { lat: v.d.loc.lat, lng: v.d.loc.lng, h: v.d.loc.h, t: v.d.loc.t }; } }
+    const me = uid === x.rider ? 'r' : 'd', o = { id: x.id, st: x.st, me, from: x.from, to: x.to, us: x.us, lo: x.lo, hi: x.hi, way: x.way, ask: x.ask, fast: x.fast, turn: x.turn, moved: x.moved, re: x.re, note: x.note, inter: x.inter, when: x.when, pax: x.pax, back: x.back, other: x.other && { name: x.other.name }, price: x.price, eta: x.eta, t0: x.t0, exp: x.exp, tfix: x.tfix, tar: x.tar, tst: x.tst, tend: x.tend, by: x.by, why: x.why, msgs: x.msgs, rated: x.rr || null };
+    if (me === 'r') { o.seen = x.seen.length; o.eye = x.st === 'open' ? this.eyes(x) : 0; o.off = Object.entries(x.off).filter(([, f]) => ON.includes(f.st) && !f.held).map(([id, f]) => ({ ...this.pub(this.u(id)), p: f.p, eta: f.eta, st: f.st, c: f.c, cu: f.cu, was: f.was, exp: f.exp })).sort((a, b) => cost(a) - cost(b) || a.p - b.p); if (x.driver) { const v = this.u(x.driver); o.drv = this.pub(v); if (LIVE.includes(x.st) && v.d.loc) o.loc = { lat: v.d.loc.lat, lng: v.d.loc.lng, h: v.d.loc.h, t: v.d.loc.t }; } }
     else { const r = this.u(x.rider); o.rdr = { name: r.name, bot: !!r.bot || undefined }; o.fee = x.fee; } return o;
   }
-  reqFor(x, v) { const o = x.off[v.id]; return { id: x.id, from: x.from, to: x.to, us: x.us, lo: x.lo, hi: x.hi, prop: x.prop, note: x.note, inter: x.inter, when: x.when, pax: x.pax, back: x.back, other: !!x.other, t0: x.t0, exp: x.exp, n: x.seen.length, m: x.from.lat != null && v.d.loc ? Math.round(meters(v.d.loc, x.from)) : null, off: o ? { p: o.p, c: o.c, st: o.st, exp: o.exp } : null }; }
+  reqFor(x, v) { const o = x.off[v.id]; return { id: x.id, from: x.from, to: x.to, us: x.us, lo: x.lo, hi: x.hi, way: x.way, fast: x.fast, moved: x.moved, note: x.note, inter: x.inter, when: x.when, pax: x.pax, back: x.back, other: !!x.other, t0: x.t0, exp: x.exp, n: x.seen.length, m: x.from.lat != null && v.d.loc ? Math.round(meters(v.d.loc, x.from)) : null, off: o ? { p: o.p, c: o.c, st: o.st, exp: o.exp, held: o.held } : null }; }
   cfgFor() { const c = this.cfg; return { zones: c.zones, prices: c.prices, inside: c.inside, outer: c.outer, minPct: c.minPct, maxPct: c.maxPct, fee: c.fee, cap: c.cap, low: c.low, inter: c.inter, bots: c.bots, phone: c.phone, freeDays: c.freeDays }; }
   view(uid) {
     const u = this.u(uid); if (!u || u.gone) return { out: true }; const x = this.ix, t = this.now(), v = { now: t, me: { id: u.id, name: u.name, phone: u.phone, sos: u.sos, places: u.places, blocked: u.blocked, rate: u.rn ? Math.round(u.rs / u.rn * 10) / 10 : null, mgr: x.mgr === uid, tell: u.tell || [], agr: u.agr || {}, nn: this.unread(u) }, cfg: this.cfgFor(), trip: null, reqs: [] };

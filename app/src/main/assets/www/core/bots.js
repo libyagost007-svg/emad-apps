@@ -14,21 +14,25 @@ export class City extends Engine {
   }
   dueFree() { const x = this.ix; return x.online.map(i => this.u(i)).filter(u => !u.bot && !u.cur && this.isUp(u.id)); }
   botWant() { const ids = this.s.get('bots'); if (!ids || !this.dueFree().length) return false; return !this.ix.open.some(i => ids.r.includes(this.t(i).rider)) && ids.r.some(r => !this.u(r).cur); }
-  botSee(x, v) { if (this.u(x.rider).bot) return; const k = this.s.get('bots').d.indexOf(v.id); this.botq(900 + k * 800, v.id, x.id, 'eye'); this.botq(2500 + k * 2200, v.id, x.id, 'offer', k); }
+  // two of every three «now» requests are taken by an invented driver; the third is left alone, so the turn into offers can be seen too
+  botAsk(x) { if (x.way !== 'now' || this.u(x.rider).bot) return; const ids = this.s.get('bots'); if (!ids) return; ids.w = (ids.w || 0) + 1; this.s.put('bots', ids); x.none = ids.w % 3 === 0; this.saveT(x); }
+  botSee(x, v) { if (this.u(x.rider).bot) return; const k = this.s.get('bots').d.indexOf(v.id); this.botq(900 + k * 800, v.id, x.id, 'eye'); if (x.way === 'now' && !x.none) this.botq(6e3 + k * 2e3, v.id, x.id, 'take', k); else this.botq(2500 + k * 2200, v.id, x.id, 'offer', k); }
+  botTurn(x, had) { if (this.u(x.rider).bot) { if (had.length) this.botSaw(x, had[0]); return; } const d = this.s.get('bots')?.d || []; for (const id of x.seen) if (d.includes(id) && !x.off[id]) this.botq(1500, id, x.id, 'offer', d.indexOf(id)); }
   botSaw(x, d) { this.botq(4e3, x.rider, x.id, 'choose', d); }
   botGo(x, v) { const inter = x.inter ? 1.5 : 1; this.botq(2e3, v.id, x.id, 'mv', { leg: 'to', k: 1, n: Math.round(9 * inter) }); }
   botTick(t) {
     const q = this.ix, due = q.botq.filter(b => b.at <= t); if (due.length) { q.botq = q.botq.filter(b => b.at > t); this.s.put('ix', q); for (const b of due) { try { this.botDo(b); } catch (e) { if (!e.code) throw e; } } }
     if (this.botsOn() && this.botWant() && (this.s.get('botr') || 0) <= t) { const ids = this.s.get('bots'), r = ids.r.map(i => this.u(i)).find(u => !u.cur), n = (ids.k || 0); ids.k = n + 1; this.s.put('bots', ids); const [f, g] = TRIPS[n % TRIPS.length], P = ([t, lat, lng]) => ({ t, lat, lng }); this.s.put('botr', t + 25e3);
-      if (r.blocked) { r.blocked = null; this.saveU(r); } try { this.on_ask(this.u(r.id), { from: P(f), to: P(g), note: n % 2 ? '' : 'أنا أمام البوابة الرئيسية', z: 'abyar' }); } catch (e) { if (!e.code) throw e; } }
+      if (r.blocked) { r.blocked = null; this.saveU(r); } try { this.on_ask(this.u(r.id), { from: P(f), to: P(g), note: n % 2 ? '' : 'أنا أمام البوابة الرئيسية', z: 'abyar', way: n % 2 ? 'cmp' : 'now' }); } catch (e) { if (!e.code) throw e; } }
   }
   botDo(b) {
     const x = this.t(b.trip), v = this.u(b.id); if (!x || !v) return;
-    if (b.act === 'offer' && x.st === 'open' && !v.cur) { const base = x.prop ?? x.us, p = Math.max(x.lo, Math.min(x.hi, base + [0, 1, -1, 2][b.x])); this.on_offer(v, { id: x.id, p, eta: [4, 6, 12, 9][b.x] }); }
+    if (b.act === 'offer' && x.st === 'open' && !v.cur) { const p = Math.max(x.lo, Math.min(x.hi, x.us + (x.way === 'now' ? [1, 1, 0, 2] : [0, 1, -1, 2])[b.x])); if (x.way !== 'now' || p > x.us) this.on_offer(v, { id: x.id, p, eta: [4, 6, 12, 9][b.x] }); }
+    else if (b.act === 'take' && x.st === 'open' && !v.cur) this.on_offer(v, { id: x.id, p: x.us, eta: [4, 6, 12, 9][b.x] });
     else if (b.act === 'eye' && x.st === 'open' && !v.cur) this.on_see(v, { id: x.id });
     else if (b.act === 'again' && x.st === 'open' && !v.cur && x.off[v.id]?.st === 'no' && x.off[v.id].p > x.lo) this.on_offer(v, { id: x.id, p: x.off[v.id].p - 1, eta: x.off[v.id].eta });
     else if (b.act === 'ctr' && x.st === 'open') this.on_answer(v, { id: x.id, yes: this.s.get('bots').d.indexOf(v.id) % 2 === 0 });
-    else if (b.act === 'choose' && x.st === 'open') { const o = x.off[b.x]; if (!o) return; if (o.st === 'kept' || o.p <= x.us + 1 || o.p - 1 < x.lo) this.on_pick(v, { d: b.x }); else if (o.st === 'on' && o.c == null) this.on_counter(v, { d: b.x, p: Math.max(x.lo, Math.min(x.us, o.p - 1)) }); }
+    else if (b.act === 'choose' && x.st === 'open') { const o = x.off[b.x]; if (!o || o.held) return; if (o.st === 'kept' || o.p <= x.us + 1 || o.p - 1 < x.lo) this.on_pick(v, { d: b.x }); else if (o.st === 'on' && o.c == null) this.on_counter(v, { d: b.x, p: Math.max(x.lo, Math.min(x.us, o.p - 1)) }); }
     else if (b.act === 'msg' && v.cur === x.id) this.on_msg(v, { text: v.d ? 'وصلتني رسالتك، أنا قريب' : 'حسنًا، أنا بانتظارك' });
     else if (b.act === 'mv' && v.cur === x.id && ((b.x.leg === 'to' && x.st === 'go') || (b.x.leg === 'ride' && x.st === 'ride'))) {
       const f = b.x.k / b.x.n; this.locs.push({ uid: x.rider, trip: x.id, leg: b.x.leg, f, eta: Math.max(1, Math.ceil((b.x.leg === 'to' ? x.eta : 7) * (1 - f))) });
