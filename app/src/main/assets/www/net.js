@@ -1,6 +1,10 @@
 // two ways to the same service: the real server (through the phone's own connection), or the whole service inside this phone for a one-phone trial
 import { City } from './core/bots.js'; import { MemStore } from './core/store.js'; import { Err } from './core/engine.js';
-const LS = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } }; export { LS };
+const W = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } }, K = globalThis.Darb?.put ? globalThis.Darb : null;
+// on the phone everything is kept by the app itself, on the disk at once; what an older version left in the page's own memory is taken over the first time
+const LS = K ? { get: k => K.get(k) ?? null, set: (k, v) => K.put(k, v == null ? null : String(v)) } : W; globalThis.__LS = LS;
+if (K && !K.get('darb.kept')) { try { for (const k of Object.keys(localStorage)) if (k.startsWith('darb.')) { if (K.get(k) == null) K.put(k, localStorage.getItem(k)); } } catch {} K.put('darb.kept', '1'); }
+export { LS };
 const N = window.Darb || null, HOLD = ['arrive', 'start', 'end', 'paid']; let cid = 0; const newCid = () => Date.now().toString(36) + (cid++).toString(36) + Math.floor(Math.random() * 1e6).toString(36);
 class Base { constructor() { this.h = {}; } on(k, f) { this.h[k] = f; return this; } emit(k, v) { this.h[k]?.(v); } }
 export class Local extends Base {
