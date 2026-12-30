@@ -1,0 +1,22 @@
+Success
+s.xml: 1 file pushed, 0 skipped. 5.0 MB/s (413 bytes in 0.000s)
+SELinux: Loaded file context from:
+		/system/etc/selinux/plat_file_contexts
+		/system_ext/etc/selinux/system_ext_file_contexts
+		/product/etc/selinux/product_file_contexts
+		/vendor/etc/selinux/vendor_file_contexts
+		/odm/etc/selinux/odm_file_contexts
+/sdcard/a.xml: 1 file pulled, 0 skipped. 0.2 MB/s (9710 bytes in 0.051s)
+PASS update.oldVersionShowsTwentySeconds
+Success
+PASS update.installsOverTheOldOne
+    versionCode=11 minSdk=30 targetSdk=34
+    versionName=3.5
+/sdcard/b.xml: 1 file pulled, 0 skipped. 3.5 MB/s (17330 bytes in 0.005s)
+PASS update.twentyStaysTwenty
+PASS update.longestTimeKept
+PASS update.triesKept
+PASS update.modeKept
+PASS update.wordsKept
+PASS update.pairingKept
+PASS update.noCrash
