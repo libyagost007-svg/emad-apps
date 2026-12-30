@@ -1,0 +1,11 @@
+… the phone closed the app 12-30 18:46:44.073   546  1929 I ActivityManager: Killing 5563:ly.emad.darb/u0a192 (adj 0): depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc com.google.android.gms.persistent (adj -10000)
+r-now: 8 شاشة، 360 ث
+r-open: 2 شاشة، 57 ث
+r-offer: 3 شاشة، 56 ث
+… الهاتف لم يوصل الرجوع إلى التطبيق 1
+r-go: 4 شاشة، 113 ث
+r-arrived: 4 شاشة، 117 ث
+r-ride: 3 شاشة، 76 ث
+r-pay: 2 شاشة، 68 ث
+r-rate: 3 شاشة، 70 ث
+المجموع: 25 شاشة مختلفة، 45 طريق، 24 رجوع، 27 خروج وعودة، 27 إغلاق وفتح، 32 تدوير ومكالمة وإطفاء، 0 عيب
