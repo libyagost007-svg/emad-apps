@@ -1,0 +1,9 @@
+PASS SoloTest.a_rider
+PASS SoloTest.b_driver_and_manager
+PASS SoloTest.c_kept_after_closing
+PASS SoloTest.c_menu_switch_and_history
+PASS SoloTest.c_reports_and_their_file
+PASS SoloTest.d_back_never_loses_the_way
+PASS SoloTest.e_real_place_only_when_asked
+PASS SoloTest.f_balance_transfer_and_the_phones_own_hands
+DEVICE 8 tests, 8 passed, 0 failed, 0 skipped
