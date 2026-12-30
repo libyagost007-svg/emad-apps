@@ -119,7 +119,6 @@ public class MainActivity extends Activity {
         LinearLayout c = banner(p);
         c.addView(state = text("", 21, INK, true));
         c.addView(detail = text("", 14, SUB, false));
-        detail.setMaxLines(3);
         LinearLayout r = row(c, 10);
         vChosen = stat(r, "الزمن المختار");
         vReal = stat(r, "المعدّل الفعلي");
@@ -127,9 +126,10 @@ public class MainActivity extends Activity {
 
         FrameLayout mid = flex(p, 56);
         how = text("", 14, SUB, false);
+        how.setTextAlignment(View.TEXT_ALIGNMENT_GRAVITY);
         how.setGravity(Gravity.CENTER);
         how.setPadding(dp(6), dp(6), dp(6), dp(6));
-        how.setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, TypedValue.COMPLEX_UNIT_DIP);
+        how.setAutoSizeTextTypeUniformWithConfiguration(9, 16, 1, TypedValue.COMPLEX_UNIT_DIP);
         mid.addView(how, new FrameLayout.LayoutParams(-1, -1));
         preview = new ImageView(this);
         preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -149,8 +149,8 @@ public class MainActivity extends Activity {
         Button w = btn("نصوص الرسالة والزر", 0, v -> { if (idle()) show(WORDS); });
         w.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(14));
         w.setMinHeight(0); w.setMinimumHeight(0);
-        p.addView(w, lp(44, 8));
-        p.addView(go = btn("", GOLD, v -> toggle()), lp(58, 8));
+        p.addView(w, lp(compact() ? 40 : 46, 8));
+        p.addView(go = btn("", GOLD, v -> toggle()), lp(compact() ? 50 : 60, 8));
         go.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(19));
     }
 
@@ -166,7 +166,8 @@ public class MainActivity extends Activity {
         boolean hid = hidden(), j = jump(), ready = hid && RunnerService.hiddenReady(this), on = RunnerService.running, can = can();
         int ms = RunnerService.interval(sp);
         long real = on ? RunnerService.real : sp.getInt("real_for", 0) == ms ? sp.getLong("real", 0) : 0;
-        state.setText(on ? "يعمل الآن" : !can ? "يحتاج إلى إعداد" : sp.getString("pkg", "").isEmpty() ? "اختر التطبيق أولًا" : "جاهز");
+        state.setText(on ? "يعمل الآن" : !can ? "يحتاج إلى إعداد" : sp.getString("pkg", "").isEmpty() ? "اختر التطبيق أولًا"
+                : RunnerService.line.isEmpty() ? "جاهز" : "انتهت المحاولات");
         detail.setText(!RunnerService.line.isEmpty() ? RunnerService.line
                 : "إذا نجحت محاولة فقد يتأكد الطلب ويُخصم ثمنه، فلا تشغّله إلا على طلب تريده.");
         vChosen.setText(Gap.label(ms));
@@ -228,11 +229,12 @@ public class MainActivity extends Activity {
         LinearLayout c = banner(p);
         big = text("", 34, INK, true);
         big.setSingleLine(true);
-        big.setAutoSizeTextTypeUniformWithConfiguration(18, 34, 1, TypedValue.COMPLEX_UNIT_DIP);
-        c.addView(big, lp(50, 0));
+        big.setGravity(Gravity.CENTER_VERTICAL);
+        big.setAutoSizeTextTypeUniformWithConfiguration(18, 60, 1, TypedValue.COMPLEX_UNIT_DIP);
+        flex(c, 50).addView(big, new FrameLayout.LayoutParams(-1, -1));
         note = text("", 13, SUB, false);
         note.setPadding(0, 0, 0, 0);
-        note.setAutoSizeTextTypeUniformWithConfiguration(10, 14, 1, TypedValue.COMPLEX_UNIT_DIP);
+        note.setAutoSizeTextTypeUniformWithConfiguration(10, 16, 1, TypedValue.COMPLEX_UNIT_DIP);
         LinearLayout.LayoutParams grow = new LinearLayout.LayoutParams(-1, -2, 1);
         grow.topMargin = dp(4);
         c.setLayoutParams(grow);
@@ -479,8 +481,9 @@ public class MainActivity extends Activity {
 
     // ---------- عناصر الواجهة ----------
     private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+    private boolean compact() { return getResources().getConfiguration().screenHeightDp < 700; }
     /** حجم الخط يتبع إعداد الهاتف حتى حد يبقي كل صفحة في شاشة واحدة. */
-    private float px(float v) { return dp(v) * Math.min(1.15f, getResources().getConfiguration().fontScale); }
+    private float px(float v) { return dp(v) * Math.min(compact() ? 1f : 1.15f, getResources().getConfiguration().fontScale); }
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
 
     private static final class Tile { TextView value; }
@@ -566,7 +569,7 @@ public class MainActivity extends Activity {
         t.value.setAutoSizeTextTypeUniformWithConfiguration(10, 16, 1, TypedValue.COMPLEX_UNIT_DIP);
         c.addView(k);
         c.addView(t.value, new LinearLayout.LayoutParams(-1, dp(24)));
-        cell(r, c, 58);
+        cell(r, c, compact() ? 50 : 58);
         return t;
     }
 

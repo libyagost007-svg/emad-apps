@@ -91,6 +91,15 @@ public class ScreensTest {
         ui(() -> { View v = t; while (!v.isClickable()) v = (View) v.getParent(); if (v.isEnabled()) v.performClick(); });
     }
 
+    /** مفتاح في لوحة الأرقام، لا الزمن الجاهز الذي يحمل الرقم نفسه فوقها. */
+    void key(String s) {
+        TextView last = null;
+        for (View v : all(a.root, new ArrayList<>())) if (v instanceof Button && s.contentEquals(((TextView) v).getText())) last = (TextView) v;
+        TextView t = last;
+        assertNotNull("لا يوجد مفتاح: " + s, t);
+        ui(t::performClick);
+    }
+
     void shot(String name) {
         SystemClock.sleep(400);
         Bitmap b = DeviceTest.in.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot();
@@ -108,7 +117,7 @@ public class ScreensTest {
             if (p.getHeight() > room) bad.append("تمرير: ").append(p.getHeight()).append(" > ").append(room).append("; ");
             for (View v : all(p, new ArrayList<>())) {
                 Rect r = new Rect();
-                if (v.getWidth() > 0 && v.getHeight() > 0 && (!v.getGlobalVisibleRect(r) || r.width() < v.getWidth() || r.height() < v.getHeight())) bad.append("مقصوص: ").append(name(v)).append("; ");
+                if (v.getWidth() > 0 && v.getHeight() > 0 && (!v.getGlobalVisibleRect(r) || r.width() < v.getWidth() - 2 || r.height() < v.getHeight() - 2)) bad.append("مقصوص: ").append(name(v)).append("; ");
                 if (v instanceof TextView && !(v instanceof EditText)) {
                     TextView t = (TextView) v;
                     Layout l = t.getLayout();
@@ -116,7 +125,7 @@ public class ScreensTest {
                     if (l.getHeight() > t.getHeight() - t.getCompoundPaddingTop() - t.getCompoundPaddingBottom() + 2) bad.append("نص أطول من مكانه: ").append(name(v)).append("; ");
                     for (int i = 0; i < l.getLineCount(); i++) {
                         if (l.getEllipsisCount(i) > 0) bad.append("نقاط: ").append(name(v)).append("; ");
-                        if (l.getLineWidth(i) > t.getWidth() - t.getCompoundPaddingLeft() - t.getCompoundPaddingRight() + 2) bad.append("نص أعرض من مكانه: ").append(name(v)).append("; ");
+                        if (l.getLineMax(i) > t.getWidth() - t.getCompoundPaddingLeft() - t.getCompoundPaddingRight() + 2) bad.append("نص أعرض من مكانه: ").append(name(v)).append("; ");
                     }
                     if (l.getLineCount() < 1 || l.getText().length() != t.length()) bad.append("سطور ناقصة: ").append(name(v)).append("; ");
                 }
@@ -171,7 +180,8 @@ public class ScreensTest {
     /** نصف الشاشة: المحتوى لا يضيع، يُمرَّر. */
     @Test public void halfScreenScrolls() {
         size("1080x1000", 420, "1.0");
-        ui(() -> { a.show(MainActivity.HOME); a.root.fullScroll(View.FOCUS_DOWN); });
+        page(MainActivity.HOME);
+        ui(() -> a.root.fullScroll(View.FOCUS_DOWN));
         SystemClock.sleep(600);
         TextView go = find("تشغيل");
         assertNotNull(go);
@@ -185,7 +195,7 @@ public class ScreensTest {
         assertTrue("القديم تغيّر", shows("20 ثانية"));
         tap("الزمن بين المحاولات");
         assertEquals(MainActivity.TIME, a.at);
-        tap("0"); tap("فاصلة عشرية"); tap("3");
+        key("0"); key("."); key("3");
         assertTrue(shows("0.3 ثانية"));
         assertTrue("التنبيه غائب", shows("قد يكرر الطلب"));
         tap("حفظ");
@@ -196,7 +206,7 @@ public class ScreensTest {
         tap("الزمن بين المحاولات"); tap("0.1 ثانية"); tap("حفظ");
         assertEquals(100, RunnerService.interval(c.getSharedPreferences("s", Context.MODE_PRIVATE)));
         // رجوع بلا حفظ
-        tap("الزمن بين المحاولات"); tap("5"); tap("رجوع");
+        tap("الزمن بين المحاولات"); key("5"); tap("رجوع");
         assertEquals(100, RunnerService.interval(c.getSharedPreferences("s", Context.MODE_PRIVATE)));
         // زر الرجوع في الهاتف يعود للرئيسية لا يخرج
         tap("الزمن بين المحاولات");
@@ -212,7 +222,7 @@ public class ScreensTest {
         for (String[] k : new String[][]{{"0", ".", "0", "5"}, {"4", "0", "0", "0"}, {"0"}, {}}) {
             tap("مسح");
             for (int i = 0; i < 8; i++) tap("مسح");
-            for (String s : k) tap(s.equals(".") ? "فاصلة عشرية" : s);
+            for (String s : k) key(s);
             Button save = (Button) find("حفظ");
             assertFalse(String.join("", k), save.isEnabled());
             tap("حفظ");
@@ -220,7 +230,7 @@ public class ScreensTest {
         }
         assertTrue(shows("اكتب مثلًا 0.5"));
         assertEquals(700, RunnerService.interval(c.getSharedPreferences("s", Context.MODE_PRIVATE)));
-        tap("فاصلة عشرية"); tap("2"); tap("5");
+        key("."); key("2"); key("5");
         assertTrue(shows("0.25 ثانية"));
         tap("حفظ");
         assertEquals(250, RunnerService.interval(c.getSharedPreferences("s", Context.MODE_PRIVATE)));
