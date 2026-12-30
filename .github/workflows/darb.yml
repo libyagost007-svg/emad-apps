@@ -105,13 +105,16 @@ jobs:
           - { part: file34, cls: smoke, api: 34 }
           - { part: battery, cls: battery, api: 34 }
           # every way through the app, on the phone itself: its own back, home, recents, a call, the screen off, turning, and the app killed
-          - { part: nav-r, cls: nav, api: 37.2, mode: gesture, roots: 'start,r-*' }
+          - { part: nav-r, cls: nav, api: 37.2, mode: gesture, roots: 'start,r-home' }
+          - { part: nav-r2, cls: nav, api: 37.2, mode: gesture, roots: 'r-*,!r-home' }
           - { part: nav-d, cls: nav, api: 37.2, mode: gesture, roots: 'd-*' }
           - { part: nav-m, cls: nav, api: 37.2, mode: three, roots: 'm-*' }
-          - { part: nav36-r, cls: nav, api: 36, mode: three, roots: 'start,r-*' }
+          - { part: nav36-r, cls: nav, api: 36, mode: three, roots: 'start,r-home' }
+          - { part: nav36-r2, cls: nav, api: 36, mode: three, roots: 'r-*,!r-home' }
           - { part: nav36-d, cls: nav, api: 36, mode: three, roots: 'd-*' }
           - { part: nav36-m, cls: nav, api: 36, mode: gesture, roots: 'm-*' }
-          - { part: nav34-r, cls: nav, api: 34, mode: gesture, roots: 'start,r-*' }
+          - { part: nav34-r, cls: nav, api: 34, mode: gesture, roots: 'start,r-home' }
+          - { part: nav34-r2, cls: nav, api: 34, mode: gesture, roots: 'r-*,!r-home' }
           - { part: nav34-d, cls: nav, api: 34, mode: three, roots: 'd-*' }
           - { part: nav34-m, cls: nav, api: 34, mode: gesture, roots: 'm-*' }
     steps:
