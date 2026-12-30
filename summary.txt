@@ -1,0 +1,14 @@
+PASS DeviceTest.hiddenIsDefaultAndFallsBackToJump
+PASS DeviceTest.visibleModesLeaveWirelessDebuggingOff
+PASS DeviceTest.prestoMessageVariants
+PASS DeviceTest.screenOffThenOnContinues
+PASS DeviceTest.bannerThatStaysButChangesIsNotStuck
+PASS DeviceTest.appClosedThenReopenedContinues
+PASS DeviceTest.hiddenVirtualDisplayIsBlockedWithoutAdb
+PASS DeviceTest.stopsAtTriesLimit
+PASS DeviceTest.jumpCoversTheAppWhilePressing
+PASS DeviceTest.stopButtonStopsPressing
+PASS DeviceTest.backgroundJumpWhileUsingAnotherApp
+PASS DeviceTest.floatingWindowRetriesUntilAccepted
+PASS DeviceTest.survivesLowMemory
+DEVICE 13 tests, 13 passed, 0 failed, 0 skipped
