@@ -1,5 +1,5 @@
 // «دَرب» — every screen. One app: rider, driver, manager. (built from app/ui by tools/ui.sh)
-import { M, load, View, XY, LL, route, along, search, nameAt } from './map.js'; import { play, mute, wake } from './sound.js'; import { Local, Remote, LS } from './net.js'; import { norm, phoneOf, digits, meters, share as feeShare } from './core/engine.js'; import { outside } from './core/talk.js'; import { TEXT, KEY as KEYT, V as TERMS_V, DATE as TERMS_DATE } from './core/terms.js';
+import { M, load, View, XY, LL, route, along, search, nameAt } from './map.js'; import { play, mute, wake } from './sound.js'; import { Local, Remote, LS } from './net.js'; import { norm, phoneOf, digits, meters, share as feeShare } from './core/engine.js'; import { outside } from './core/talk.js'; import { Voice, micOf } from './voice.js'; import { TEXT, KEY as KEYT, V as TERMS_V, DATE as TERMS_DATE } from './core/terms.js';
 import { carOf, esc, ic, act, btn, lnk, row, av, seg, chips, sw, step, note, cut, plate, nav, top, lyd, U, field, mins, rides, drivers, toDrivers, km, clock, when, ERR, CAR, PIN } from './kit.js';
 const N = window.Darb || null, app = document.getElementById('app'), mv = new View(), SLOGAN = 'دربك إلى حيث تريد', CENTRE = { lat: 32.1889, lng: 20.5967 }, WHOLE = [[-1900, -1900], [1900, 2100]];
 const S = { dr: {}, nw: {}, way: LS.get('darb.way') === 'cmp' ? 'cmp' : 'now', role: LS.get('darb.role') || null, scr: 'home', stack: [], f: {}, o: {}, v: null, a: { from: null, to: null }, ri: 0, sheet: null, up: true, off: 0, pos: null, busy: {}, hide: {}, sim: LS.get('darb.sim'), url: LS.get('darb.url') || '' }; window.__S = S;
@@ -8,7 +8,7 @@ let net;
 // ---------- moving around
 function go(scr) { if (scr !== S.scr) S.stack.push(S.scr); S.scr = scr; S.sheet = null; draw(); }
 function home() { S.mv = 0; S.scr = 'home'; S.stack = []; S.sheet = null; }
-function back() { if (S.sheet) { S.sheet = null; draw(); return true; } if (S.role === 'd' && S.scr === 'home' && S.f.px) { S.f = {}; draw(); return true; } if (S.stack.length) { S.scr = S.stack.pop(); if (S.scr === 'report' && S.rs && S.rs.length) { S.r = S.rs.pop(); pull(); } if (S.scr === 'reports') { S.r = null; S.rs = []; pull(); } draw(); return true; } if (S.v ? S.scr !== 'home' : S.role) { if (S.v) S.scr = 'home'; else { S.role = null; LS.set('darb.role', null); S.scr = 'start'; } draw(); return true; } return leave(); }
+function back() { if (T()?.cl && !S.clm && !S.sheet) { if (T().cl.st === 'ring' && T().cl.by !== T().me) return true; S.clm = 1; draw(); return true; } if (S.sheet) { S.sheet = null; draw(); return true; } if (S.role === 'd' && S.scr === 'home' && S.f.px) { S.f = {}; draw(); return true; } if (S.stack.length) { S.scr = S.stack.pop(); if (S.scr === 'report' && S.rs && S.rs.length) { S.r = S.rs.pop(); pull(); } if (S.scr === 'reports') { S.r = null; S.rs = []; pull(); } draw(); return true; } if (S.v ? S.scr !== 'home' : S.role) { if (S.v) S.scr = 'home'; else { S.role = null; LS.set('darb.role', null); S.scr = 'start'; } draw(); return true; } return leave(); }
 // ---------- leaving: a ride or an open request is never left by «رجوع»; a main screen asks once more; a form half filled is found as it was
 function leave() {
   const t = T(), stay = 'للخروج مؤقتًا اضغط زر الشاشة الرئيسية، ولن يضيع شيء'; if (t && S.role !== 'm') { toast(t.st === 'open' ? 'طلبك ما زال مفتوحًا' : 'مشوارك مستمر', stay); return true; }
@@ -16,7 +16,7 @@ function leave() {
 }
 // the drivers who really have the request open: this phone says so when it shows on the screen, and says so again when it does not
 function eye() { const r = S.role === 'd' && S.v && !T() && D()?.online && S.scr === 'home' && !document.hidden && S.v.reqs.length ? S.v.reqs[Math.min(S.ri, S.v.reqs.length - 1)].id : null; if (!S.up || (S.eye || null) === r) return; S.eye = r; net.do('see', { id: r }).catch(() => { S.eye = null; }); }
-const dk = () => S.role + ' ' + S.scr + ' ' + (S.f.id || S.f.k || S.f.tid || ''), LOOKS = ['see', 'rep', 'm_rep', 'rides', 'ride', 'notes', 'loc', 'lots', 'bankv', 'outv', 'outl', 'rcv', 'talk', 'moves', 'helps', 'm_outv', 'm_outl', 'm_rcv', 'm_talk'];
+const dk = () => S.role + ' ' + S.scr + ' ' + (S.f.id || S.f.k || S.f.tid || ''), LOOKS = ['ice', 'sig', 'see', 'rep', 'm_rep', 'rides', 'ride', 'notes', 'loc', 'lots', 'bankv', 'outv', 'outl', 'rcv', 'talk', 'moves', 'helps', 'm_outv', 'm_outl', 'm_rcv', 'm_talk'];
 function typed(f, v) { soonUI(); if (!['pin', 'code'].includes(f)) (S.dr[dk()] ||= {})[f] = v; }
 function draft() { const k = dk(); if (k === draft.k && S.f === draft.f) return; draft.k = k; draft.f = S.f; const d = S.dr[k]; if (d) for (const f in d) if (!S.f[f]) S.f[f] = d[f]; }
 // closed by the phone to save memory, or by him: the same screen and the same words come back within half an hour
@@ -43,12 +43,12 @@ async function call(op, a, o = {}) {
 // ---------- what the service tells us
 function hook(n) {
   net = n; window.__net = n;
-  n.on('view', v => { const o = S.v; S.v = v; if (!o || o.me.mgr !== v.me.mgr) N?.manager?.(!!v.me.mgr); S.off = v.now - Date.now(); react(o, v); freshen(o, v); sendYes(); draw(); gps(); wantSide(); if (!o && S.re) { S.re = 0; refill(); } }).on('note', onNote).on('loc', onLoc).on('state', u => { S.up = u; if (!u) S.eye = null; draw(); if (u && S.bad) again3(); })
+  n.on('view', v => { const o = S.v; S.v = v; if (!o || o.me.mgr !== v.me.mgr) N?.manager?.(!!v.me.mgr); S.off = v.now - Date.now(); react(o, v); callSee(o, v); freshen(o, v); sendYes(); draw(); gps(); wantSide(); if (!o && S.re) { S.re = 0; refill(); } }).on('note', onNote).on('loc', onLoc).on('sig', onSig).on('state', u => { S.up = u; if (!u) S.eye = null; draw(); if (u && S.bad) again3(); })
     .on('out', () => { S.v = null; S.role = null; LS.set('darb.role', null); S.scr = 'start'; S.stack = []; S.sheet = null; draw(); gps(); toast('سُجّل خروجك', 'ادخل برقمك لتتابع'); }).on('hello', d => { S.fresh = d.fresh; draw(); });
   n.open();
 }
 function onNote(x) {
-  if (document.hidden) return; const t = T(); if (x.side && x.side !== S.role && x.kind !== 'req') { play(x.kind); return toast(x.title, `${x.text ? x.text + '، ' : ''}في واجهة ${{ r: 'الراكب', d: 'السائق', m: 'الإدارة' }[x.side]}`); } if (x.kind === 'req' && S.role !== 'd') return toast(x.title, x.text);
+  if (x.kind === 'call' || x.kind === 'callend') return; if (document.hidden) return; const t = T(); if (x.side && x.side !== S.role && x.kind !== 'req') { play(x.kind); return toast(x.title, `${x.text ? x.text + '، ' : ''}في واجهة ${{ r: 'الراكب', d: 'السائق', m: 'الإدارة' }[x.side]}`); } if (x.kind === 'req' && S.role !== 'd') return toast(x.title, x.text);
   play(x.kind); if (['won', 'arrive', 'req', 'cancel'].includes(x.kind)) N?.buzz?.(x.kind === 'req' ? 400 : 150);
   if (['req', 'offer', 'start', 'end', 'ctr', 'won', 'arrive'].includes(x.kind) && t) return; if (x.kind === 'req' || (x.kind === 'msg' && S.scr === 'chat')) return; toast(x.title, x.text);
 }
@@ -118,6 +118,7 @@ function draw() {
   draft(); try { r = screen(); } catch (x) { if (S.re) { S.re = 0; S.f = {}; home(); return draw(); } console.error(x.stack || x); r = { c: 'r', h: `<div class="pd"></div><div class="bot">${note('no', 'حدث خطأ في عرض الشاشة')}${btn('الرئيسية', 'tab|home')}</div>` }; }
   const w = `${S.role || '-'} ${S.v ? (T() ? T().st : S.scr) : S.role ? S.scr : 'start'}`; if (w !== draw.w) { draw.w = w; const q = getComputedStyle(document.documentElement); console.info(`darb screen ${w} ${parseInt(q.getPropertyValue('--it')) || 0} ${parseInt(q.getPropertyValue('--ib')) || 0}`); }   // the screen's name only, for finding faults
   let h = r.h; if (net && net.kind === 'remote' && !S.up && S.v) h = `<div class="net">${ic('share', 16)}لا اتصال. نحاول من جديد.</div>` + h;
+  if (T()?.cl && S.clm) h = callBar(T()) + h;
   if (S.sheet) { let q = ''; try { q = SHEETS[S.sheet[0]](S.sheet[1]); } catch (x) { S.sheet = null; } if (q) h += `<div class="shade${S.sheet[0] === 'menu' ? ' side' : ''}" data-a="shade"><div class="sheet" data-a="stay">${q}</div></div>`; }
   const c = 'ph ' + r.c; let ph = app.querySelector('.ph'); if (!ph) { ph = document.createElement('div'); app.prepend(ph); }
   if (ph.className !== c) { ph.className = c; document.body.style.background = r.c === 'd' ? '#1a0f15' : '#fff'; }

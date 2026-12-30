@@ -1,5 +1,5 @@
 // Invented drivers and riders for the trial, so one person can try either side alone. They carry no money and never count in the accounts.
-import { Engine, T } from './engine.js';
+import { Engine, T, meters } from './engine.js';
 const CARS = [['ناجي', 'تويوتا كورولا', 'بيضاء', '5-00123', 32.1921, 20.6003, 48, 10, 2015], ['فرج', 'هوندا سيفيك', 'زرقاء', '5-00456', 32.1838, 20.5925, 49, 10, 2018], ['صالح', 'كيا سيراتو', 'رمادية', '5-00789', 32.1990, 20.6005, 43, 10, 2012], ['سالم', 'هيونداي إلنترا', 'سوداء', '5-00321', 32.1779, 20.5861, 0, 0, 2010]];
 const RIDERS = ['طارق', 'يونس'];
 const TRIPS = [[['مستشفى الأبيار', 32.19297, 20.59529], ['السوق', 32.18453, 20.59394]], [['المسجد الكبير', 32.18471, 20.59746], ['مدخل الأبيار الشمالي', 32.2030, 20.6020]], [['خلف المخبز القديم', null, null], ['بومريم', null, null]], [['صندوق الضمان الاجتماعي', 32.17896, 20.58888], ['مسجد جبل عرفات', 32.19754, 20.60137]]];
@@ -36,8 +36,12 @@ export class City extends Engine {
     else if (b.act === 'choose' && x.st === 'open') { const o = x.off[b.x]; if (!o || o.held) return; if (o.st === 'kept' || o.p <= x.us + 1 || o.p - 1 < x.lo) this.on_pick(v, { d: b.x }); else if (o.st === 'on' && o.c == null) this.on_counter(v, { d: b.x, p: Math.max(x.lo, Math.min(x.us, o.p - 1)) }); }
     else if (b.act === 'msg' && v.cur === x.id) this.on_msg(v, { text: v.d ? 'وصلتني رسالتك، أنا قريب' : 'حسنًا، أنا بانتظارك' });
     else if (b.act === 'mv' && v.cur === x.id && ((b.x.leg === 'to' && x.st === 'go') || (b.x.leg === 'ride' && x.st === 'ride'))) {
-      const f = b.x.k / b.x.n; this.locs.push({ uid: x.rider, trip: x.id, leg: b.x.leg, f, eta: Math.max(1, Math.ceil((b.x.leg === 'to' ? x.eta : 7) * (1 - f))) });
+      const f = b.x.k / b.x.n; if (b.x.leg === 'to' && !x.cok && x.from.lat != null && meters(v.d.loc, x.from) * (1 - f) <= this.cfg.callM) { x.cok = this.now(); this.saveT(x); } this.locs.push({ uid: x.rider, trip: x.id, leg: b.x.leg, f, eta: Math.max(1, Math.ceil((b.x.leg === 'to' ? x.eta : 7) * (1 - f))) });
       if (b.x.k < b.x.n) this.botq(3e3, v.id, x.id, 'mv', { ...b.x, k: b.x.k + 1 }); else if (b.x.leg === 'to') { if (x.from.lat != null) { v.d.loc = { lat: x.from.lat, lng: x.from.lng, t: this.now() }; this.saveU(v); } this.on_arrive(v, {}); this.botq(9e3, v.id, x.id, 'start'); } else { if (x.to.lat != null) { v.d.loc = { lat: x.to.lat, lng: x.to.lng, t: this.now() }; this.saveU(v); } this.on_end(v, {}); this.botq(12e3, v.id, x.id, 'paid'); } }
+    else if (b.act === 'callyes') { if (x.cl?.id === b.x) this.on_callyes(v, { id: b.x }); }
+    else if (b.act === 'callend') { if (x.cl?.id === b.x) this.on_callend(v, { id: b.x }); }
+    else if (b.act === 'callme') { if (x.cok && !x.cl && ['go', 'arrived'].includes(x.st)) this.on_call(v); }
+    else if (b.act === 'start' && x.cl) this.botq(5e3, v.id, x.id, 'start');   // the ride does not start in the middle of a call
     else if (b.act === 'start' && x.st === 'arrived') { this.on_start(v, {}); this.botq(3e3, v.id, x.id, 'mv', { leg: 'ride', k: 1, n: x.inter ? 14 : 10 }); }
     else if (b.act === 'paid' && x.st === 'pay') { this.on_paid(v); const w = this.u(v.id); if (this.botsOn()) { w.d.loc = { ...w.d.home, t: this.now() }; this.saveU(w); } else this.off(w); }
   }

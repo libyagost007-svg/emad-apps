@@ -1,0 +1,40 @@
+// ---------- the call between the two sides: open when the driver is close, shut when the ride starts
+const QM = { r: ['أنا قادم', 'انتظرني دقيقة', 'أنا أمام الباب'], d: ['أنا في الطريق', 'أين مكانك؟', 'وصلت'] }, C = {}; window.__C = C;
+const otherOf = t => t.me === 'r' ? t.drv : t.rdr, oname = t => t.me === 'r' ? esc(t.drv.name) : whoName(t), ready3 = t => `<div class="rdy">${QM[t.me].map(x => `<button data-a="qm|${x}">${ic('msg', 18)}${x}</button>`).join('')}</div>`;
+const callB = (t, tri) => { const on = t.cok, a = on ? 'callgo' : 'sheet|callshut', q = `aria-label="${on ? 'اتصال داخل التطبيق' : 'المكالمة مغلقة حتى يقترب السائق'}"`; return tri ? `<button class="${on ? 'cgo' : 'csh'}" data-a="${a}" ${q}>${ic(on ? 'call' : 'lock')}اتصال</button>` : `<button class="cl ${on ? 'cgo' : 'csh'}" data-a="${a}" ${q}>${ic(on ? 'call' : 'lock', 22)}</button>`; };
+/** he left the call's page to look at the map: a bar on top brings him back */
+const callBar = t => t && t.cl && S.clm ? `<button class="clb" data-a="clopen">${ic('call', 16)}<b>مكالمة مع ${oname(t)}</b><span>${t.cl.st === 'on' ? upt(t.cl.ton) : 'ترن…'}</span></button>` : '';
+function callPage(t) {
+  const c = t.cl, mine = c.by === t.me, o = otherOf(t), on = c.st === 'on', sub = t.me === 'r' ? `${carOf(t.drv)}` : `إلى ${pname(t.to)}`, say = on ? C.st === 'weak' ? 'الشبكة ضعيفة، نحاول أن نبقيكما معًا' : C.st === 'on' || o.bot ? 'المكالمة جارية داخل دَرب' : 'نوصل الصوت…' : mine ? 'يرن هاتفه الآن' : t.me === 'r' ? 'السائق يتصل بك' : 'الراكب يتصل بك';
+  return { c: S.role === 'd' ? 'd' : 'r', h: `<div class="clp"><div class="clw"><span class="cla ${on ? '' : 'rg'}">${esc((t.me === 'r' ? t.drv.name : t.other ? t.other.name : t.rdr.name).trim()[0])}</span><b class="cln">${oname(t)}</b><small>${sub}</small>${t.me === 'r' ? plate(t.drv.plate) : ''}<p class="cls ${C.st === 'weak' && on ? 'wk' : ''}">${say}</p>${on ? `<b class="clt">${upt(c.ton)}</b>` : ''}${on && o.bot ? note('user', 'مكالمة تجريبية: الطرف الآخر وهمي، ولا صوت فيها.') : ''}</div>
+<div class="clk">${!on && !mine ? `<div class="cl2"><button class="no" data-a="callno"><i>${ic('call', 30)}</i>ارفض</button><button class="ys" data-a="callyes"><i>${ic('call', 30)}</i>رد</button></div>${lnk('ارفض برسالة', 'sheet|callmsg')}` : `<div class="cl3">${on ? `<button class="${C.mute ? 'on' : ''}" data-a="cmute" aria-pressed="${!!C.mute}"><i>${ic('mic', 24)}</i>${C.mute ? 'صوتك مكتوم' : 'اكتم صوتي'}</button>` : ''}<button class="${C.spk ? 'on' : ''}" data-a="cspk" aria-pressed="${!!C.spk}"><i>${ic('spk', 24)}</i>مكبر الصوت</button><button data-a="clmin"><i>${ic('map', 24)}</i>الخريطة</button></div><button class="end" data-a="callend">${ic('call', 26)}<span>${on ? 'أنهِ المكالمة' : 'ألغِ الاتصال'}</span></button>`}<p class="t ce">${ic('lock', 14)} لا يظهر رقم أحدكما للآخر، ولا تُسجّل المكالمة.</p></div></div>` };
+}
+const WHY = { late: 'لم يرد', no: 'لا يستطيع الرد الآن', busy: 'في مكالمة أخرى الآن', lost: 'انقطعت المكالمة', gsm: 'انتهت لورود مكالمة هاتفية' };
+Object.assign(SHEETS, {
+  callshut: () => { const t = T(); return `<b>تُفتح المكالمة عندما يقترب السائق</b><p class="t">${pt(t.from) ? `عند ${km(S.v.cfg.callM)} من مكان الانطلاق، وتُغلق عند الركوب.` : 'المكان مكتوب بالاسم فقط، فتُفتح عند وصول السائق.'} والرسائل مفتوحة الآن:</p>${ready3(t)}${btn('اكتب رسالة أخرى', 'go|chat', 'gh')}${ret()}`; },
+  noans: e => { const t = T(), open = t.cok; return `<b>${['lost', 'gsm'].includes(e) ? WHY[e] : `${oname(t)} ${WHY[e] || 'لم يرد'}`}</b><p class="t">أرسل رسالة جاهزة تصله فورًا، أو أعد الاتصال.</p>${ready3(t)}${open ? btn(ic('call') + ' اتصل مرة أخرى', 'callgo') : ''}${ret()}`; },
+  callmsg: () => { const t = T(); return `<b>ارفض وأرسل رسالة</b>${ready3(t).replaceAll('data-a="qm|', 'data-a="qmno|')}${ret()}`; },
+  micno: () => { const t = T(); return `<b>المكالمة تحتاج إلى الميكروفون</b><p class="t">لم يُسمح لدَرب به. اسمح به من الإعدادات ثم اتصل من جديد، أو أرسل رسالة جاهزة.</p>${N?.perms ? btn('افتح إعدادات دَرب', 'perms') : ''}${ready3(t)}${ret()}`; }
+});
+// ---- the parts that are not a screen
+const tone = k => { clearInterval(C.tn); C.tn = 0; if (!k) return; const f = () => play(k); f(); C.tn = setInterval(f, k === 'back' ? 4000 : 2600); };
+const quietCall = () => { tone(); N?.ring?.('', '', ''); };
+function hangUp() { quietCall(); C.v?.end(); if (C.mic && !C.v) for (const t of C.mic.getTracks()) t.stop(); C.v = C.mic = null; C.st = ''; C.mute = false; C.box = []; N?.voice?.(false, false); }
+async function getMic(t) { if (otherOf(t).bot) return true; if (C.mic) return true; try { C.mic = await micOf(); return true; } catch { S.sheet = ['micno']; draw(); play('low'); return false; } }
+async function voice(t) {
+  if (otherOf(t).bot || C.v || C.up) return; C.up = 1; try { const r = await net.do('ice').catch(() => null), x = T(); if (!x?.cl || x.cl.id !== t.cl.id || !C.mic) return; C.v = new Voice({ mic: C.mic, first: t.cl.by === t.me, ice: r?.ice || [], send: d => net.do('sig', { id: t.cl.id, d }).catch(() => {}), on: s => { if (s === 'dead') return WA2.callend('lost'); C.st = s; draw(); } }); for (const d of C.box || []) C.v.got(d); C.box = []; } finally { C.up = 0; }
+}
+function onSig(s) { const t = T(); if (!t?.cl || t.cl.id !== s.id) return; if (C.v) C.v.got(s.d); else (C.box ||= []).push(s.d); }
+/** every change the service tells about the call passes here once */
+function callSee(o, v) {
+  const a = o?.trip?.cl, t = v.trip, b = t?.cl, was = o?.trip?.clog?.length || 0; if (b && (!a || a.id !== b.id)) { S.clm = 0; if (S.sheet) S.sheet = null; C.spk = t.me === 'd'; if (b.st === 'ring') { if (b.by === t.me) tone('back'); else { document.activeElement?.blur?.(); if (N?.ring) N.ring(otherOf(t).name, t.me, b.id); else tone('ring'); } } }
+  if (b && b.st === 'on' && (!a || a.id !== b.id || a.st !== 'on')) { quietCall(); N?.voice?.(true, !!C.spk); if (b.by !== t.me || C.mic || otherOf(t).bot) voice(t); else getMic(t).then(ok => ok ? voice(t) : WA2.callend()); }
+  if (a && !b) { hangUp(); if (t && o.trip.id === t.id && t.clog.length > was) { const l = t.clog.at(-1); if (['lost', 'gsm'].includes(l.e) || (l.by === t.me && ['late', 'no', 'busy'].includes(l.e))) { S.sheet = ['noans', l.e]; play('low'); } else if (l.s) toast('انتهت المكالمة', `${Math.floor(l.s / 60)}:${String(l.s % 60).padStart(2, '0')}`); } else if (t && t.st === 'ride') toast('انتهت المكالمة', 'بدأ المشوار'); }
+}
+window.onCallAct = k => { if (k === 'yes') WA2.callyes(); else if (k === 'no') WA2.callno(); else if (k === 'gsm' && T()?.cl) WA2.callend('gsm'); else if (k === 'busy' && T()?.cl) call('callno', { id: T().cl.id, why: 'busy' }); };
+const WA2 = {
+  callgo: async () => { const t = T(); if (!t) return; if (t.cl) return WA2.clopen(); if (!t.cok) { S.sheet = ['callshut']; return draw(); } S.sheet = null; draw(); if (!await getMic(t)) return; const r = await call('call', {}, { err: x => { hangUp(); if (x.code === 'call_no') { S.sheet = ['noans', 'no']; draw(); return true; } } }); if (!r) hangUp(); },
+  callyes: async () => { const t = T(); if (!t?.cl || t.cl.st !== 'ring') return; quietCall(); if (!await getMic(t)) return call('callno', { id: t.cl.id }); await call('callyes', { id: t.cl.id }, { err: x => x.code === 'gone' }); }, callno: () => { const t = T(); quietCall(); if (t?.cl) call('callno', { id: t.cl.id }, { err: () => true }); },
+  callend: why => { const t = T(); if (!t?.cl) return hangUp(); const id = t.cl.id; hangUp(); call('callend', { id, why: ['lost', 'gsm'].includes(why) ? why : undefined }, { err: () => true }); }, cmute: () => { C.mute = !C.mute; C.v?.mute(C.mute); draw(); }, cspk: () => { C.spk = !C.spk; N?.voice?.(true, C.spk); draw(); }, clmin: () => { S.clm = 1; draw(); }, clopen: () => { S.clm = 0; draw(); },
+  qm: async x => { S.sheet = null; draw(); if (await call('msg', { text: x })) toast('وصلت رسالتك', x); }, qmno: async x => { WA2.callno(); S.sheet = null; if (await call('msg', { text: x })) toast('وصلت رسالتك', x); }, perms: () => { S.sheet = null; N.perms(); draw(); }, calltry: async () => { if (await call('calltry')) toast('يتصل بك خلال ثوانٍ', 'جرّب أن تخرج من التطبيق أو تقفل الشاشة'); }
+};
