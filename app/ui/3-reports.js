@@ -61,4 +61,4 @@ const RA = {
   myrep: k => { S.r = { kind: k, mine: true }; go('report'); pull(); }, rdet: k => { S.p.det = k === 'det'; draw(); }, rmore: () => pull(true),
   rfile: async how => { const d = S.rd; if (!d || d.kind !== S.r.kind) return; const det = S.p.det; if (det && !await whole()) return; if (S.rd !== d) return; const t = titleOf() + '، ' + (det ? 'مفصّل' : 'إجمالي'), sub = 'دَرب، ' + perName() + (d.from === d.to || S.p.per === 'pick' ? '' : ` (${dmy(d.from)} إلى ${dmy(d.to)})`), ps = parts(d, det); draw(); if (how === 'print') { const h = paper(t, sub, ps, det); window.__print = h; return N?.print?.(h); } const name = `دَرب ${t.replace('، ', ' ')} ${d.from}${d.to === d.from ? '' : ' ' + d.to}.xlsx`.replace(/[\\/:*?"<>|]/g, ''), f = b64(xlsx(t, sub, ps)); window.__file = { name, f }; N?.file?.(name, f, how === 'share'); }
 };
-window.onSaved = (ok, where) => ok ? toast('حُفظ الملف', where) : toast('لم يُحفظ الملف', 'جرّب المشاركة بدلًا من ذلك', true);
+window.onSaved = (ok, where) => ok ? toast('حُفظ الملف', String(where).split('، باسم')[0]) : toast('لم يُحفظ الملف', 'جرّب المشاركة بدلًا من ذلك', true);

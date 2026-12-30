@@ -4,6 +4,7 @@
 import { sha } from './sha.js';
 export const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR, TZ = 2 * HOUR;
 export const T = { wave2: 30e3, offer: 60e3, open: 2 * MIN, noshow: 5 * MIN, away: 2.5 * MIN, autopay: 15 * MIN, notin: 2 * MIN, code: 10 * MIN, before: 30 * MIN, cardLock: HOUR, docs: 30 * DAY };
+import { V as TERMS } from './terms.js';
 import { rideLine, rateLine, moneyLine, forget, report } from './reports.js';
 export class Err extends Error { constructor(code, data) { super(code); this.code = code; this.data = data; } }
 const bad = (c, code, data) => { if (c) throw new Err(code, data); };
@@ -106,7 +107,11 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   }
 
   // ---- rider
+  // the yes to the terms: which text, which version, when. Without it nothing can be requested and no work can start.
+  on_agree(u, a) { bad(!['r', 'd'].includes(a.r) || a.v !== TERMS, 'terms'); u.agr = { ...(u.agr || {}), [a.r]: { v: TERMS, t: this.now() } }; this.saveU(u); this.mg(); }
+  yes(u, r) { bad(!u.bot && u.agr?.[r]?.v !== TERMS, 'terms', { r }); }
   on_ask(u, a) {
+    this.yes(u, 'r');
     const c = this.cfg; bad(u.blocked, 'blocked'); bad(u.cur, 'busy'); bad(u.d && u.d.online, 'online');
     const t = this.now(); bad(this.ix.open.filter(i => this.t(i).rider === u.id).length, 'busy');
     let from = this.place(a.from, a.z || 'abyar', c), to = this.place(a.to, from.z || 'abyar', c); const inter = [from.z, to.z].some(z => c.zones.find(q => q.id === z)?.inter);
@@ -182,16 +187,23 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   on_logout(u) { bad(u.cur, 'busy'); if (u.d && u.d.online) this.off(u); this.s.del('k:' + u.tok); u.tok = null; this.saveU(u); this.kick.push(u.id); return { out: true }; }
   on_delete(u) {
     bad(this.ix.mgr === u.id, 'manager'); bad(u.cur || this.ix.booked.some(i => { const x = this.t(i); return x.rider === u.id || x.driver === u.id; }), 'busy'); bad(u.d && u.d.bal > 0, 'balance'); bad(this.ix.cmp.some(i => { const c = this.s.get('x:' + i), x = this.t(c.trip); return x.rider === u.id || x.driver === u.id; }), 'open_cmp');
-    if (u.d) { this.off(u); this.ixDel('review', u.id); this.ixDel('flags', u.id); for (let i = 0; i < 5; i++) this.s.del(`f:${u.id}:${i}`); } this.s.del('p:' + u.phone); this.s.del('k:' + u.tok); this.s.del('q:' + u.id); forget(this, u.id);
+    if (u.d) { this.off(u); this.ixDel('review', u.id); this.ixDel('flags', u.id); for (let i = 0; i < 5; i++) this.s.del(`f:${u.id}:${i}`); } this.s.del('p:' + u.phone); this.s.del('k:' + u.tok); this.s.del('q:' + u.id); forget(this, u.id); this.scrub(u.id);
     this.s.put('u:' + u.id, { id: u.id, name: 'حساب محذوف', gone: this.now(), rs: u.rs, rn: u.rn, d: u.d ? { bal: 0, car: '', color: '', plate: '', st: 'gone', zones: [], online: false } : undefined }); this.kick.push(u.id); return { out: true };
+  }
+
+  // a deleted person leaves no words, places or messages behind in the kept rides, only the amounts
+  scrub(uid) {
+    const n = p => ({ t: this.cfg.zones.find(q => q.id === p.z)?.name || 'مكان', lat: null, lng: null, z: p.z });
+    for (const [k, q] of this.s.range('t:')) if (q.rider === uid || q.driver === uid) { q.msgs = []; q.note = ''; if (q.rider === uid) { q.from = n(q.from); q.to = n(q.to); delete q.other; if (q.driver) for (const [i, l] of this.s.range(`l:${q.driver}:`)) if (l.ref === q.id) { l.text = `${q.from.t} إلى ${q.to.t}`; this.s.put(i, l); } } this.s.put(k, q); }
+    for (const [k, c] of this.s.range('x:')) if (c.by === uid) { c.text = ''; this.s.put(k, c); } this.s.del('h:' + uid);
   }
 
   // ---- driver
   on_dcar(u, a) { bad(u.d && u.d.st === 'stop', 'stopped'); const car = clean(a.car, 30), color = clean(a.color, 14), plate = clean(digits(a.plate), 12); bad(!car || !color || !/^[\d\-\s]{4,12}$/.test(plate), 'car'); const d = u.d || { st: 'new', bal: 0, docs: [0, 0, 0, 0, 0], zones: ['abyar'], back: true, inter: true, online: false, trips: 0, loc: null }; if (d.st === 'ok' && (d.car !== car || d.color !== color || d.plate !== plate)) { this.offline(u, d); d.st = 'review'; this.ixAdd('review', u.id); this.noteM('driver', 'بيانات سيارة تغيّرت', u.name); } Object.assign(d, { car, color, plate }); u.d = d; this.saveU(u); }
   on_doc(u, a) { bad(!u.d, 'car'); const i = num(a.i, 0, 4); bad(i == null || !Number.isInteger(i), 'doc'); const s = String(a.img || ''); bad(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) || s.length > 400e3, 'doc'); this.s.put(`f:${u.id}:${i}`, s); u.d.docs[i] = 1; this.saveU(u); }
-  on_dsend(u) { bad(!u.d || u.d.docs.some(x => !x), 'docs'); bad(!['new', 'fix'].includes(u.d.st), 'state'); u.d.st = 'review'; u.d.sent = this.now(); this.saveU(u); this.ixAdd('review', u.id); this.noteM('driver', 'سائق جديد', `${u.name}، ${u.d.car}`); }
+  on_dsend(u) { this.yes(u, 'd'); bad(!u.d || u.d.docs.some(x => !x), 'docs'); bad(!['new', 'fix'].includes(u.d.st), 'state'); u.d.st = 'review'; u.d.sent = this.now(); this.saveU(u); this.ixAdd('review', u.id); this.noteM('driver', 'سائق جديد', `${u.name}، ${u.d.car}`); }
   on_dset(u, a) { bad(!u.d, 'state'); const c = this.cfg; if (a.zones) { u.d.zones = c.zones.filter(z => !z.inter && a.zones.includes(z.id)).map(z => z.id); bad(!u.d.zones.length, 'zones'); } if (a.back != null) u.d.back = !!a.back; if (a.inter != null) u.d.inter = !!a.inter; this.saveU(u); }
-  on_on(u, a) { const d = u.d; bad(!d || d.st !== 'ok', 'state'); bad(d.until > this.now(), 'paused', { until: d.until }); bad(u.cur && this.t(u.cur).rider === u.id, 'busy'); const c = this.cfg; bad(this.fee(c.inside, u, c) > d.bal, 'balance'); this.setLoc(u, a); bad(!d.loc, 'loc'); d.online = true; u.seen = this.now(); this.ixAdd('online', u.id); this.saveU(u);
+  on_on(u, a) { const d = u.d; bad(!d || d.st !== 'ok', 'state'); this.yes(u, 'd'); bad(d.until > this.now(), 'paused', { until: d.until }); bad(u.cur && this.t(u.cur).rider === u.id, 'busy'); const c = this.cfg; bad(this.fee(c.inside, u, c) > d.bal, 'balance'); this.setLoc(u, a); bad(!d.loc, 'loc'); d.online = true; u.seen = this.now(); this.ixAdd('online', u.id); this.saveU(u);
     for (const i of this.ix.open) { const x = this.t(i); if (x.rider !== u.id && !x.seen.includes(u.id) && x.seen.length < 10 && this.free(u, x, c, this.now())) { x.seen.push(u.id); this.saveT(x); } } }   // a driver who has just come on also sees requests that still have room
   on_off(u) { bad(u.cur, 'busy'); this.off(u); }
   off(u) { this.offline(u, u.d); this.saveU(u); }
@@ -300,7 +312,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   reqFor(x, v) { const o = x.off[v.id]; return { id: x.id, from: x.from, to: x.to, us: x.us, lo: x.lo, hi: x.hi, prop: x.prop, note: x.note, inter: x.inter, when: x.when, pax: x.pax, back: x.back, other: !!x.other, t0: x.t0, exp: x.exp, n: x.seen.length, m: x.from.lat != null && v.d.loc ? Math.round(meters(v.d.loc, x.from)) : null, off: o ? { p: o.p, c: o.c, st: o.st, exp: o.exp } : null }; }
   cfgFor() { const c = this.cfg; return { zones: c.zones, prices: c.prices, inside: c.inside, outer: c.outer, minPct: c.minPct, maxPct: c.maxPct, fee: c.fee, cap: c.cap, low: c.low, inter: c.inter, bots: c.bots, phone: c.phone, freeDays: c.freeDays }; }
   view(uid) {
-    const u = this.u(uid); if (!u || u.gone) return { out: true }; const x = this.ix, t = this.now(), v = { now: t, me: { id: u.id, name: u.name, phone: u.phone, sos: u.sos, places: u.places, blocked: u.blocked, rate: u.rn ? Math.round(u.rs / u.rn * 10) / 10 : null, mgr: x.mgr === uid, tell: u.tell || [] }, cfg: this.cfgFor(), trip: null, reqs: [] };
+    const u = this.u(uid); if (!u || u.gone) return { out: true }; const x = this.ix, t = this.now(), v = { now: t, me: { id: u.id, name: u.name, phone: u.phone, sos: u.sos, places: u.places, blocked: u.blocked, rate: u.rn ? Math.round(u.rs / u.rn * 10) / 10 : null, mgr: x.mgr === uid, tell: u.tell || [], agr: u.agr || {} }, cfg: this.cfgFor(), trip: null, reqs: [] };
     if (u.cur) { const c = this.t(u.cur); v.trip = this.tripFor(c, uid); } else if (u.last) v.last = this.tripFor(this.t(u.last), uid);
     v.booked = x.booked.map(i => this.t(i)).filter(q => q.rider === uid || q.driver === uid).map(q => this.tripFor(q, uid)); v.hist = (this.s.get('h:' + uid) || []).slice(0, 8).map(i => { const q = this.t(i); return q && { id: q.id, me: q.rider === uid ? 'r' : 'd', from: q.from, to: q.to, st: q.st, price: q.price, t: q.tend, inter: q.inter, who: q.rider === uid ? (q.driver ? this.u(q.driver).name : null) : this.u(q.rider).name, by: q.by }; }).filter(Boolean);
     if (u.d) { const d = u.d, c = this.cfg; v.d = { st: d.st, why: d.why, stop: d.stop, until: d.until > t ? d.until : null, car: d.car, color: d.color, plate: d.plate, docs: d.docs, online: d.online, bal: d.bal, zones: d.zones, back: d.back, inter: d.inter, trips: d.trips, freeUntil: d.freeUntil, wfee: d.wk === weekKey(t) ? d.wfee : 0, day: d.dk === dayKey(t) ? d.day : { n: 0, s: 0 }, ask: x.asks.find(q => q.u === uid) || null, lock: u.cl && u.cl.n >= 5 && t - u.cl.t < T.cardLock ? u.cl.t + T.cardLock : null, sent: d.sent, loc: d.loc && { lat: d.loc.lat, lng: d.loc.lng } }; v.led = this.s.range(`l:${uid}:`, { rev: true, limit: 8 }).map(e => e[1]);
@@ -310,7 +322,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   money() { const m = this.s.get('money') || { cash: 0, income: 0, discount: 0 }; let drivers = 0, cards = 0; for (const [, u] of this.s.range('u:')) if (u.d && !u.bot) drivers += u.d.bal; for (const [, b] of this.s.range('b:')) if (b.st === 'on') cards += (b.n - b.used - b.void) * b.val * D; return { ...m, drivers, cards, owed: drivers + cards }; }
   mview(x, t) {
     const us = this.s.range('u:').map(e => e[1]).filter(u => u.d && !u.gone), days = []; for (let i = 6; i >= 0; i--) { const k = dayKey(t - i * DAY); days.push({ k, ...(this.s.get('d:' + k) || {}) }); }
-    return { today: days[6], days, money: this.money(), drivers: us.map(u => ({ ...this.pub(u), phone: u.phone, st: u.d.st, stop: u.d.stop, until: u.d.until > t ? u.d.until : null, online: u.d.online, busy: !!u.cur, bal: u.d.bal, docs: u.d.docs, zones: u.d.zones, cx: (u.d.cx || []).filter(k => k.late && k.t > t - 7 * DAY).length, loc: u.d.online && u.d.loc ? { lat: u.d.loc.lat, lng: u.d.loc.lng } : null })),
+    return { today: days[6], days, money: this.money(), drivers: us.map(u => ({ ...this.pub(u), phone: u.phone, agr: u.agr?.d, st: u.d.st, stop: u.d.stop, until: u.d.until > t ? u.d.until : null, online: u.d.online, busy: !!u.cur, bal: u.d.bal, docs: u.d.docs, zones: u.d.zones, cx: (u.d.cx || []).filter(k => k.late && k.t > t - 7 * DAY).length, loc: u.d.online && u.d.loc ? { lat: u.d.loc.lat, lng: u.d.loc.lng } : null })),
       live: x.live.map(i => { const q = this.t(i); return { id: q.id, st: q.st, from: q.from, to: q.to, price: q.price, d: this.u(q.driver).name, r: this.u(q.rider).name, t: q.tst || q.tfix }; }), open: x.open.length, booked: x.booked.length, review: x.review, asks: x.asks.map(a => ({ ...a, name: this.u(a.u).name, bal: this.u(a.u).d.bal })), flags: x.flags,
       codes: x.codes.map(p => ({ p, c: this.s.get('c:' + p) })).filter(q => q.c && t - q.c.t < T.code && q.c.tries < 5).map(q => ({ phone: q.p, name: q.c.name || (this.s.get('p:' + q.p) && this.u(this.s.get('p:' + q.p)).name), code: q.c.code, role: q.c.role, exp: q.c.t + T.code })),
       cmp: x.cmp.map(i => { const c = this.s.get('x:' + i), q = this.t(c.trip); return { ...c, by: this.u(c.by).name, from: q.from.t, to: q.to.t, price: q.price, d: q.driver && this.u(q.driver).name, did: q.driver, r: this.u(q.rider).name, mins: q.tst && q.tpay ? Math.round((q.tpay - q.tst) / MIN) : null }; }),

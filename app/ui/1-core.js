@@ -1,5 +1,5 @@
 // «دَرب» — every screen. One app: rider, driver, manager. (built from app/ui by tools/ui.sh)
-import { M, load, View, XY, LL, route, along, search, nameAt } from './map.js'; import { play, mute, wake } from './sound.js'; import { Local, Remote, LS } from './net.js'; import { norm, phoneOf, digits, meters, mask } from './core/engine.js';
+import { M, load, View, XY, LL, route, along, search, nameAt } from './map.js'; import { play, mute, wake } from './sound.js'; import { Local, Remote, LS } from './net.js'; import { norm, phoneOf, digits, meters, mask } from './core/engine.js'; import { TEXT, KEY as KEYT, V as TERMS_V, DATE as TERMS_DATE } from './core/terms.js';
 import { esc, ic, act, btn, lnk, row, av, seg, chips, sw, step, note, cut, plate, nav, top, lyd, U, field, mins, rides, km, clock, when, ERR, CAR, PIN } from './kit.js';
 const N = window.Darb || null, app = document.getElementById('app'), mv = new View(), SLOGAN = 'دربك إلى حيث تريد', CENTRE = { lat: 32.1889, lng: 20.5967 }, WHOLE = [[-1900, -1900], [1900, 2100]];
 const S = { role: LS.get('darb.role') || null, scr: 'home', stack: [], f: {}, o: {}, v: null, a: { from: null, to: null }, ri: 0, sheet: null, up: true, off: 0, pos: null, busy: {}, hide: {}, sim: LS.get('darb.sim'), url: LS.get('darb.url') || '' }; window.__S = S;
@@ -10,7 +10,7 @@ function go(scr) { if (scr !== S.scr) S.stack.push(S.scr); S.scr = scr; S.sheet 
 function home() { S.scr = 'home'; S.stack = []; S.sheet = null; }
 function back() { if (S.sheet) { S.sheet = null; draw(); return true; } if (S.stack.length) { S.scr = S.stack.pop(); if (S.scr === 'report' && S.rs && S.rs.length) { S.r = S.rs.pop(); pull(); } if (S.scr === 'reports') { S.r = null; S.rs = []; pull(); } draw(); return true; } if (S.v ? S.scr !== 'home' : S.role) { if (S.v) S.scr = 'home'; else { S.role = null; LS.set('darb.role', null); S.scr = 'start'; } draw(); return true; } return false; }
 window.onBack = back;
-function setRole(r) { S.role = r; LS.set('darb.role', r); home(); S.f = {}; S.hide = {}; draw(); gps(); }
+function setRole(r) { S.role = r; S.ok = false; LS.set('darb.role', r); home(); S.f = {}; S.hide = {}; draw(); gps(); }
 function toast(t, s = '', bad) { document.querySelector('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast' + (bad ? ' bad' : ''); d.setAttribute('role', 'status'); d.innerHTML = `<div><b>${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ''}</div>`; app.append(d); clearTimeout(toast.t); toast.t = setTimeout(() => d.remove(), bad ? 4200 : 3400); d.onclick = () => d.remove(); }
 async function call(op, a, o = {}) {
   if (S.busy[op]) return null; S.busy[op] = 1;
@@ -23,7 +23,7 @@ async function call(op, a, o = {}) {
 // ---------- what the service tells us
 function hook(n) {
   net = n; window.__net = n;
-  n.on('view', v => { const o = S.v; S.v = v; S.off = v.now - Date.now(); react(o, v); draw(); gps(); }).on('note', onNote).on('loc', onLoc).on('state', u => { S.up = u; draw(); })
+  n.on('view', v => { const o = S.v; S.v = v; S.off = v.now - Date.now(); react(o, v); sendYes(); draw(); gps(); }).on('note', onNote).on('loc', onLoc).on('state', u => { S.up = u; draw(); })
     .on('out', () => { S.v = null; S.role = null; LS.set('darb.role', null); S.scr = 'start'; S.stack = []; S.sheet = null; draw(); gps(); toast('سُجّل خروجك', 'ادخل برقمك لتتابع'); }).on('hello', d => { S.fresh = d.fresh; draw(); });
   n.open();
 }

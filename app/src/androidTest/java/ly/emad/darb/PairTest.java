@@ -9,7 +9,7 @@ import org.junit.runners.MethodSorters;
 /** This phone against the real server, with another person on the other side. */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING) public class PairTest extends Kit {
     private static void server() { open(); if (js("__net.kind").equals("remote")) return; press("go|where"); press("wh|net"); type("url", "http://10.0.2.2:8787"); press("saveurl"); has("بين أكثر من هاتف"); must("connected", 20_000, () -> Link.get(C).up); }
-    private static void sign(String role, String name, String phone) throws Exception { press("role|" + role); type("name", name); type("phone", phone); press("login"); has("رمز التحقق"); type("code", hand("code?phone=" + phone).getString("code")); }
+    private static void sign(String role, String name, String phone) throws Exception { press("role|" + role); type("name", name); type("phone", phone); press("tick"); press("login"); has("رمز التحقق"); type("code", hand("code?phone=" + phone).getString("code")); }
     private static JSONObject rider() { return hand("rview").optJSONObject("trip"); }
     private static void home() { sh("input keyevent 3"); must("off the screen", 8000, () -> !Link.get(C).seen); nap(600); }
     private static void net(boolean on) { sh("cmd connectivity airplane-mode " + (on ? "disable" : "enable")); }

@@ -18,9 +18,9 @@ def until(f,s=30):
     return False
 def screens(): return [tuple(x) for x in re.findall(r"darb screen (\S+ \S+) (\d+) (\d+)",adb("logcat -d -s chromium:I"))]
 def see(name,s=40,after=0): return until(lambda: (lambda l: len(l)>after and l[-1][0]==name)(screens()),s)
-def tap(top=None,low=None):
+def tap(top=None,low=None,x=.5):
     """a finger at a place given in the page's own points: from under the status bar, or up from the bottom edge"""
-    it,ib=map(int,screens()[-1][1:]); k=W/312; y=(it+top)*k if low is None else H-(ib+low)*k; sh(f"input tap {W//2} {int(y)}"); time.sleep(1.2)
+    it,ib=map(int,screens()[-1][1:]); k=W/312; y=(it+top)*k if low is None else H-(ib+low)*k; sh(f"input tap {int(W*x)} {int(y)}"); time.sleep(1.2)
 def settle():
     """a phone that has just started for the first time restarts Google's own services and takes every open app down with them, so wait for that to end"""
     last=None; since=time.time(); t0=time.time()
@@ -38,7 +38,7 @@ for go in range(3):
     n=len(screens()); k0=took(); t=time.time(); sh(f"am start -W -n {P}/.MainActivity"); a=see("- start",60,n); s1=round(time.time()-t,1); time.sleep(1); shot("1-first")
     if a: tap(low=220)
     b=a and see("r login",30,n+1)
-    if b: tap(top=222); sh("input text Tareq"); time.sleep(.6); sh("input keyevent 66"); time.sleep(1); sh("input text 0912345678"); time.sleep(.8); shot("2-sign"); sh("input keyevent 66")
+    if b: tap(top=222); sh("input text Tareq"); time.sleep(.6); sh("input keyevent 66"); time.sleep(1); sh("input text 0912345678"); time.sleep(.8); sh("input keyevent 66"); time.sleep(1); shot("2-refused"); sh("input keyevent 111"); time.sleep(1); tap(low=137,x=.62); shot("2-sign"); tap(low=80)
     c=b and see("r code",20,n+2)
     if c: time.sleep(1.5); shot("2b-code"); tap(top=203)
     d=c and see("r home",20,n+3)
