@@ -1,5 +1,5 @@
 // «دَرب» — every screen. One app: rider, driver, manager. (built from app/ui by tools/ui.sh)
-import { M, load, View, XY, LL, route, along, search, nameAt } from './map.js'; import { play, mute, wake } from './sound.js'; import { Local, Remote, LS } from './net.js'; import { norm, phoneOf, digits, meters, mask, share as feeShare } from './core/engine.js'; import { TEXT, KEY as KEYT, V as TERMS_V, DATE as TERMS_DATE } from './core/terms.js';
+import { M, load, View, XY, LL, route, along, search, nameAt } from './map.js'; import { play, mute, wake } from './sound.js'; import { Local, Remote, LS } from './net.js'; import { norm, phoneOf, digits, meters, share as feeShare } from './core/engine.js'; import { outside } from './core/talk.js'; import { TEXT, KEY as KEYT, V as TERMS_V, DATE as TERMS_DATE } from './core/terms.js';
 import { carOf, esc, ic, act, btn, lnk, row, av, seg, chips, sw, step, note, cut, plate, nav, top, lyd, U, field, mins, rides, drivers, toDrivers, km, clock, when, ERR, CAR, PIN } from './kit.js';
 const N = window.Darb || null, app = document.getElementById('app'), mv = new View(), SLOGAN = 'دربك إلى حيث تريد', CENTRE = { lat: 32.1889, lng: 20.5967 }, WHOLE = [[-1900, -1900], [1900, 2100]];
 const S = { dr: {}, nw: {}, way: LS.get('darb.way') === 'cmp' ? 'cmp' : 'now', role: LS.get('darb.role') || null, scr: 'home', stack: [], f: {}, o: {}, v: null, a: { from: null, to: null }, ri: 0, sheet: null, up: true, off: 0, pos: null, busy: {}, hide: {}, sim: LS.get('darb.sim'), url: LS.get('darb.url') || '' }; window.__S = S;
@@ -30,9 +30,11 @@ addEventListener('pagehide', keepUI); window.onAway = keepUI;
 window.onBack = back;
 function setRole(r) { S.role = r; S.ok = false; LS.set('darb.role', r); home(); S.f = {}; S.hide = {}; draw(); gps(); }
 function toast(t, s = '', bad) { document.querySelector('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast' + (bad ? ' bad' : ''); d.setAttribute('role', 'status'); d.innerHTML = `<div><b>${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ''}</div>`; app.append(d); clearTimeout(toast.t); toast.t = setTimeout(() => d.remove(), bad ? 4200 : 3400); d.onclick = () => d.remove(); }
+/** why something written was not sent, said plainly */
+function talkNo(k, msg) { if (msg) S.f.nok = k; toast(`${msg ? 'لم تُرسل رسالتك' : 'لم يُحفظ'}، ففيه${msg ? 'ا' : ''} ${k === 'app' ? 'اسم تطبيق آخر' : 'رقم هاتف'}`, 'يبقى التواصل داخل دَرب. عدّل النص ثم أعد المحاولة.', true); play('low'); }
 async function call(op, a, o = {}) {
   if (S.busy[op]) return null; S.busy[op] = 1;
-  try { const r = await net.do(op, a); if (!LOOKS.includes(op)) delete S.dr[dk()]; if (r && r.held) toast('محفوظ في هاتفك', 'يُرسل عند عودة الشبكة'); return r || {}; } catch (x) {
+  try { const r = await net.do(op, a); if (!LOOKS.includes(op)) delete S.dr[dk()]; if (r && r.held) toast('محفوظ في هاتفك', 'يُرسل عند عودة الشبكة'); if (r && r.err === 'talk') { talkNo(r.k, op === 'msg'); return null; } return r || {}; } catch (x) {
     if (!x.code) { console.error(x); x.code = 'server'; } if (o.err && o.err(x)) return null; let t = ERR[x.code] || ERR.server, d = x.data || {};
     if (x.code === 'price' && d.lo) t = `السعر من ${d.lo} إلى ${d.hi} د.ل.`; if (x.code === 'card_used' && d.t) t = `استُعملت هذه البطاقة: ${when(d.t)}`; if (x.code === 'far' && d.m) t = `أنت على بعد ${km(d.m)} من الراكب.`;
     toast(t, '', true); play('low'); return null;

@@ -4,7 +4,7 @@
 import { sha } from './sha.js';
 export const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR, TZ = 2 * HOUR;
 export const T = { most: 10 * 60e3, wave2: 30e3, fast: 45e3, fwave: 15e3, offer: 60e3, open: 2 * MIN, noshow: 5 * MIN, away: 2.5 * MIN, autopay: 15 * MIN, notin: 2 * MIN, code: 10 * MIN, before: 30 * MIN, cardLock: HOUR, docs: 30 * DAY };
-import { V as TERMS } from './terms.js';
+import { V as TERMS } from './terms.js'; import { outside, pieces } from './talk.js';
 import { history, rideLine, rateLine, moneyLine, forget, report, statement } from './reports.js'; import { WALLET, WCFG, VALS, trialCfg, sumLots, lyd } from './wallet.js';
 export class Err extends Error { constructor(code, data) { super(code); this.code = code; this.data = data; } }
 export const bad = (c, code, data) => { if (c) throw new Err(code, data); };
@@ -34,8 +34,6 @@ export const CFG0 = {
 export const norm = s => String(s || '').normalize('NFKC').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase();
 export const digits = s => String(s || '').replace(/[٠-٩]/g, c => c.charCodeAt(0) - 1632).replace(/[۰-۹]/g, c => c.charCodeAt(0) - 1776);
 export function phoneOf(s) { let p = digits(s).replace(/\D/g, ''); p = p.replace(/^(00)?218/, ''); if (p.length === 9 && p[0] === '9') p = '0' + p; return /^09[1-6]\d{7}$/.test(p) ? p : null; }
-// a phone number written inside a message is covered, whatever digits or separators are used (7 digits or more)
-export const mask = s => String(s).replace(/(?:[\d٠-٩۰-۹][\s.\-_/()،,]*){7,}/g, m => { const n = digits(m).replace(/\D/g, '').length; return n >= 7 ? '•••••••••' + (/\s$/.test(m) ? ' ' : '') : m; });
 export const clean = (s, n = 80) => String(s ?? '').replace(/[\u0000-\u001f\u200e\u200f\u202a-\u202e\u2066-\u2069<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 export const num = (x, a, b) => { x = Number(x); return Number.isFinite(x) && x >= a && x <= b ? x : null; };
 export const dayKey = t => new Date(t + TZ).toISOString().slice(0, 10);
@@ -86,7 +84,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   // ---- signing in: a code the manager reads to the person (the trial sends no text messages)
   login({ phone, name, role }) {
     const p = phoneOf(phone); bad(!p, 'phone'); const c = this.s.get('c:' + p), t = this.now(); bad(c && c.n >= 6 && c.first > t - HOUR, 'slow');
-    const code = this.dig(4), id = this.s.get('p:' + p); bad(!id && !clean(name, 40), 'name');
+    const code = this.dig(4), id = this.s.get('p:' + p); bad(!id && !clean(name, 40), 'name'); bad(outside(clean(name, 200)), 'talk_name');
     this.s.put('c:' + p, { h: sha('code' + p + code), code, name: clean(name, 40), role: role === 'd' ? 'd' : 'r', t, tries: 0, n: c && c.first > t - HOUR ? c.n + 1 : 1, first: c && c.first > t - HOUR ? c.first : t });
     this.ixAdd('codes', p); this.noteM('code', 'طلب دخول', `${clean(name, 40) || (id && this.u(id).name) || p}`); return { wait: true };
   }
@@ -105,7 +103,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
     if (m) { const u = this.u(m), l = this.s.get('mlock') || { n: 0, t: 0 }; bad(l.n >= 5 && this.now() - l.t < 15 * MIN, 'code_lock');
       if (u.phone !== p || u.pin !== sha('pin' + u.id + digits(pin))) { this.s.put('mlock', { n: (this.now() - l.t < 15 * MIN ? l.n : 0) + 1, t: this.now() }); return { err: 'pin' }; }
       this.s.del('mlock'); return this.enter(p, name); }
-    bad(!clean(name, 40), 'name'); const r = this.enter(p, name), u = this.u(r.uid); u.pin = sha('pin' + u.id + digits(pin)); this.saveU(u); const x = this.ix; x.mgr = u.id; this.s.put('ix', x); return r;
+    bad(!clean(name, 40), 'name'); bad(outside(clean(name, 200)), 'talk_name'); const r = this.enter(p, name), u = this.u(r.uid); u.pin = sha('pin' + u.id + digits(pin)); this.saveU(u); const x = this.ix; x.mgr = u.id; this.s.put('ix', x); return r;
   }
   auth(token) { const id = token && this.s.get('k:' + sha(String(token))); const u = id && this.u(id); return u && !u.gone ? id : null; }
 
@@ -117,13 +115,20 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
     const r = f.call(this, u, a || {}) || {}; if (cid && !LOOK.includes(op)) { const q = this.s.get(key) || []; q.push([cid, r]); this.s.put(key, q.slice(-12)); } return r;
   }
 
+  /** what one of the two writes to the other never carries a way to meet outside the app. The try is counted, its words are not kept; three in a week put a mark for the manager to look at, and nothing more happens by itself. */
+  talk(u, texts, places = [], was) {
+    if (u.bot) return null; const k = texts.map(t => outside(clean(t, 200), { was })).find(Boolean) || places.map(t => outside(clean(t, 90), { place: true })).find(Boolean); if (!k) return null;
+    const t = this.now(); u.tk = (u.tk || []).filter(q => q.t > t - 7 * DAY).slice(-19); u.tk.push({ t, k }); if (u.tk.length === 3) { if (u.d && u.d.st === 'ok' && !this.ix.flags.includes(u.id)) this.ixAdd('flags', u.id); this.noteM('flag', 'إشارة للمراجعة', `${u.name}: ثلاث محاولات تواصل خارج التطبيق هذا الأسبوع`); } this.saveU(u); this.mg(); return { err: 'talk', k };
+  }
+  tries(u) { return (u.tk || []).filter(q => q.t > this.now() - 7 * DAY).length; }
+
   // ---- rider
   // the yes to the terms: which text, which version, when. Without it nothing can be requested and no work can start.
   on_agree(u, a) { bad(!['r', 'd'].includes(a.r) || a.v !== TERMS, 'terms'); u.agr = { ...(u.agr || {}), [a.r]: { v: TERMS, t: this.now() } }; this.saveU(u); this.mg(); }
   yes(u, r) { bad(!u.bot && u.agr?.[r]?.v !== TERMS, 'terms', { r }); }
   on_ask(u, a) {
     this.yes(u, 'r'); bad(u.blocked, 'blocked'); bad(u.cur, 'busy'); bad(u.d && u.d.online, 'online'); bad(this.ix.open.filter(i => this.t(i).rider === u.id).length, 'busy');
-    const x = this.make(u, a); this.day('asks'); this.put(u, x); return { id: x.id, seen: x.seen.length };
+    const k = this.talk(u, [a.note, a.other?.name], [a.from?.t, a.to?.t]); if (k) return k; const x = this.make(u, a); this.day('asks'); this.put(u, x); return { id: x.id, seen: x.seen.length };
   }
   put(u, x) { u.cur = x.id; this.s.put('t:' + x.id, x); this.ixAdd('open', x.id); this.saveU(u); this.botAsk(x); this.wave(x); }
   /** One request, two ways. «now»: the usual price is known and fixed, and the first driver who takes it has the ride. «cmp»: drivers send prices and the rider picks. */
@@ -137,12 +142,12 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
     const us = this.usual(from.z, to.z, c) * (inter && a.back ? 2 : 1), [lo, hi] = this.bounds(us, c); const way = a.way === 'now' && !inter ? 'now' : 'cmp';
     let when = null; if (a.when) { when = num(a.when, t + 20 * MIN, t + 7 * DAY); bad(!when || !inter, 'when'); }
     const other = a.other && clean(a.other.name, 40) ? { name: clean(a.other.name, 40), phone: phoneOf(a.other.phone) } : null; if (a.other) bad(!other || !other.phone, 'other');
-    const x = { id: this.seq(), rider: u.id, st: 'open', from, to, us, lo, hi, ask: way, way, fast: way === 'now' ? t + T.fast : null, note: mask(clean(a.note, 120)), inter, when, pax: inter ? num(a.pax, 1, 8) || 1 : null, back: !!(inter && a.back), other, off: {}, seen: [], skip: [], wave: 0, t0: t, exp: t + T.open, driver: null, price: null, msgs: [], pay: a.old ? a.pay : !c.cash ? 'wallet' : a.pay === 'wallet' ? 'wallet' : 'cash' };
+    const x = { id: this.seq(), rider: u.id, st: 'open', from, to, us, lo, hi, ask: way, way, fast: way === 'now' ? t + T.fast : null, note: clean(a.note, 120), inter, when, pax: inter ? num(a.pax, 1, 8) || 1 : null, back: !!(inter && a.back), other, off: {}, seen: [], skip: [], wave: 0, t0: t, exp: t + T.open, driver: null, price: null, msgs: [], pay: a.old ? a.pay : !c.cash ? 'wallet' : a.pay === 'wallet' ? 'wallet' : 'cash' };
     if (x.pay === 'wallet') { bad(!c.wallet && !a.old, 'wal_off'); this.canPay(u, way === 'now' ? us : lo); } return x;
   }
   /** a wrong place is corrected without cancelling: the new place has its own price, so prices already sent for the old one are gone */
   on_move(u, a) {
-    const x = this.mine(u, ['open']); bad(x.rider !== u.id, 'gone'); const y = this.make(u, { from: a.from || x.from, to: a.to || x.to, note: x.note, other: x.other, way: x.ask, back: x.back, pax: x.pax, when: x.when, pay: x.pay, old: 1 });
+    const x = this.mine(u, ['open']); bad(x.rider !== u.id, 'gone'); const k = this.talk(u, [], [a.from?.t, a.to?.t]); if (k) return k; const y = this.make(u, { from: a.from || x.from, to: a.to || x.to, note: x.note, other: x.other, way: x.ask, back: x.back, pax: x.pax, when: x.when, pay: x.pay, old: 1 });
     const had = Object.keys(x.off).filter(k => ON.includes(x.off[k].st)); this.ixDel('open', x.id); this.s.del('t:' + x.id); for (const id of x.seen) this.dirty.add(id); y.moved = this.now(); this.put(u, y);
     for (const id of had) if (!this.u(id).bot && y.seen.includes(id)) this.note(id, 'info', 'عدّل الراكب المكان', 'أرسل سعرك للمكان الجديد', { side: 'd', trip: y.id }); return { id: y.id };
   }
@@ -183,7 +188,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
     o.c = p; o.st = 'ctr'; o.exp = this.longer(x, this.now() + T.offer); this.saveT(x); this.dirty.add(a.d); const v = this.u(a.d); if (v.bot) this.botq(5e3, a.d, x.id, 'ctr'); else this.note(a.d, 'ctr', `الراكب يعرض ${p} د.ل`, `طلبت أنت ${o.p} د.ل`, { trip: x.id });
   }
   on_cancel(u, a) {
-    const x = u.cur && this.t(u.cur); if (!x) return; const t = this.now(), why = clean(a.why, 60);
+    const x = u.cur && this.t(u.cur); if (!x) return; const t = this.now(), why = outside(clean(a.why, 60)) ? '' : clean(a.why, 60);
     if (x.st === 'open') { bad(x.rider !== u.id, 'gone'); this.close(x, 'cancelled', 'rider'); return; }
     bad(!['go', 'arrived'].includes(x.st), 'started'); const by = x.driver === u.id ? 'driver' : 'rider';
     x.why = why; if (by === 'driver') { const v = u; v.d.cx = (v.d.cx || []).filter(k => k.t > t - 7 * DAY); v.d.cx.push({ t, late: x.st === 'arrived', r: x.rider }); this.saveU(v); this.flag(v); }
@@ -191,6 +196,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   }
   flag(v) { const late = v.d.cx.filter(k => k.late), twice = late.some((k, i) => late.findIndex(q => q.r === k.r) !== i); if (late.length >= 3 || twice) { if (!this.ix.flags.includes(v.id)) { this.ixAdd('flags', v.id); this.noteM('flag', 'إشارة للمراجعة', `${v.name}: ${late.length} إلغاءات بعد الوصول`); } } }
   close(x, st, by) {
+    delete x.nd; delete x.nr;
     if (st !== 'done') this.free$(x); x.st = st; x.by = by; x.tend = this.now(); this.ixDel('open', x.id); this.ixDel('live', x.id); this.ixDel('booked', x.id);
     for (const id of [x.rider, x.driver]) { const v = id && this.u(id); if (v && v.cur === x.id) { v.cur = null; if (id === x.rider && st === 'done') v.last = x.id; this.saveU(v); } } for (const id of x.seen) this.dirty.add(id);
     if (st !== 'open') rideLine(this, x); this.saveT(x); if (st !== 'open') { this.hist(x.rider, x.id); if (x.driver) this.hist(x.driver, x.id); }
@@ -207,13 +213,13 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   }
   on_notin(u) { const x = this.mine(u, ['ride']); bad(x.rider !== u.id || this.now() - x.tst > T.notin, 'late'); this.close(x, 'cancelled', 'notin'); if (this.wb(x)) this.note(x.rider, 'info', 'أُوقف المشوار', this.wb(x), { trip: x.id }); this.note(x.driver, 'cancel', 'أوقف الراكب المشوار', 'قال إنه لم يركب، ولا عمولة عليك', { trip: x.id }); this.noteM('flag', 'راكب لم يركب', `${this.u(x.driver).name} بدأ مشوارًا دون راكبه`); }
   // only the rider rates, once, and only a ride that was finished
-  on_rate(u, a) { const x = this.t(a.id); bad(!x || x.st !== 'done' || x.rider !== u.id, 'gone'); const n = num(a.n, 1, 5); bad(!n || !Number.isInteger(n), 'rate'); if (u.last === x.id) { u.last = null; this.saveU(u); } if (x.rr) return; x.rr = n; x.thx = clean(a.thx, 40); const v = this.u(x.driver); v.rs += n; v.rn++; this.saveU(v); this.saveT(x); rateLine(this, x); }
+  on_rate(u, a) { const x = this.t(a.id); bad(!x || x.st !== 'done' || x.rider !== u.id, 'gone'); const n = num(a.n, 1, 5); bad(!n || !Number.isInteger(n), 'rate'); if (u.last === x.id) { u.last = null; this.saveU(u); } if (x.rr) return; x.rr = n; x.thx = outside(clean(a.thx, 40)) ? '' : clean(a.thx, 40); const v = this.u(x.driver); v.rs += n; v.rn++; this.saveU(v); this.saveT(x); rateLine(this, x); }
   on_seen(u) { u.last = null; this.saveU(u); }
   on_complain(u, a) { const x = this.t(a.id); bad(!x || ![x.rider, x.driver].includes(u.id), 'gone'); const txt = clean(a.text, 300); bad(!txt, 'text'); this.complaint(u, x, a.kind === 'lost' ? 'lost' : 'cmp', txt); }
   complaint(u, x, kind, text) { const id = this.seq(); this.s.put('x:' + id, { id, t: this.now(), by: u.id, trip: x.id, kind, text, st: 'open' }); this.ixAdd('cmp', id); this.noteM('cmp', { lost: 'غرض منسي', unpaid: 'راكب لم يدفع', sos: 'طوارئ', wrong: 'السيارة ليست كما في التطبيق' }[kind] || 'شكوى جديدة', `${u.name}: ${text}`); if (kind === 'lost') this.note(u.id === x.rider ? x.driver : x.rider, 'info', 'غرض منسي', text, { trip: x.id }); }
   on_sos(u) { const x = this.mine(u, LIVE); this.complaint(u, x, 'sos', `${x.from.t} إلى ${x.to.t}`); return { sos: u.sos || null }; }
   on_wrongcar(u) { const x = this.mine(u, ['go', 'arrived']); bad(x.rider !== u.id, 'gone'); const v = this.u(x.driver); this.complaint(u, x, 'wrong', `${v.d.car} ${v.d.plate}`); this.close(x, 'cancelled', 'wrong'); const w = this.u(v.id); w.d.st = 'stop'; w.d.stop = 'بلاغ: السيارة ليست كما في التطبيق'; this.off(w); this.note(v.id, 'cancel', 'أُوقف حسابك للمراجعة', w.d.stop); }
-  on_profile(u, a) { if (a.name != null) { const n = clean(a.name, 40); bad(!n, 'name'); u.name = n; } if (a.sos != null) { const p = a.sos === '' ? '' : phoneOf(a.sos); bad(p === null, 'phone'); u.sos = p; } if (a.places) u.places = a.places.slice(0, 8).map(p => ({ n: clean(p.n, 24), t: clean(p.t, 90), lat: num(p.lat, 30, 34), lng: num(p.lng, 19, 24) })).filter(p => p.n && (p.t || p.lat != null)); this.saveU(u); }
+  on_profile(u, a) { const k = this.talk(u, a.name != null ? [a.name] : [], (Array.isArray(a.places) ? a.places : []).slice(0, 8).flatMap(p => [p?.n, p?.t])); if (k) return k; if (a.name != null) { const n = clean(a.name, 40); bad(!n, 'name'); u.name = n; } if (a.sos != null) { const p = a.sos === '' ? '' : phoneOf(a.sos); bad(p === null, 'phone'); u.sos = p; } if (a.places) u.places = a.places.slice(0, 8).map(p => ({ n: clean(p.n, 24), t: clean(p.t, 90), lat: num(p.lat, 30, 34), lng: num(p.lng, 19, 24) })).filter(p => p.n && (p.t || p.lat != null)); this.saveU(u); }
   on_tellme(u, a) { u.tell = [...new Set([...(u.tell || []), String(a.z)])].filter(z => this.cfg.zones.some(q => q.id === z)); this.saveU(u); }
   on_logout(u) { bad(u.cur, 'busy'); if (u.d && u.d.online) this.off(u); this.s.del('k:' + u.tok); u.tok = null; this.saveU(u); this.kick.push(u.id); return { out: true }; }
   on_delete(u) {
@@ -225,13 +231,13 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   // a deleted person leaves no words, places or messages behind in the kept rides, only the amounts
   scrub(uid) {
     const n = p => ({ t: this.cfg.zones.find(q => q.id === p.z)?.name || 'مكان', lat: null, lng: null, z: p.z });
-    for (const [k, q] of this.s.range('t:')) if (q.rider === uid || q.driver === uid) { q.msgs = []; q.note = ''; if (q.rider === uid) { q.from = n(q.from); q.to = n(q.to); delete q.other; if (q.driver) { for (const [i, l] of this.s.range(`l:${q.driver}:`)) if (l.ref === q.id) { l.text = `${q.from.t} إلى ${q.to.t}`; this.s.put(i, l); } } this.scrubAcc(q); } this.s.put(k, q); }
+    for (const [k, q] of this.s.range('t:')) if (q.rider === uid || q.driver === uid) { q.msgs = []; q.note = ''; delete q.nd; delete q.nr; if (q.rider === uid) { q.from = n(q.from); q.to = n(q.to); delete q.other; if (q.driver) { for (const [i, l] of this.s.range(`l:${q.driver}:`)) if (l.ref === q.id) { l.text = `${q.from.t} إلى ${q.to.t}`; this.s.put(i, l); } } this.scrubAcc(q); } this.s.put(k, q); }
     for (const [k, c] of this.s.range('x:')) if (c.by === uid) { c.text = ''; this.s.put(k, c); } this.s.del('h:' + uid); for (const [k] of this.s.range(`lw:${uid}:`)) this.s.del(k);
   }
   scrubAcc(q) { if (!q.tend) return; for (const [i, l] of this.s.range(`lm:${dayKey(q.tend)}:`)) if (l.ref === q.id) { l.text = `${q.from.t} إلى ${q.to.t}`; this.s.put(i, l); } }
 
   // ---- driver
-  on_dcar(u, a) { bad(u.d && u.d.st === 'stop', 'stopped'); const car = clean(a.car, 30), color = clean(a.color, 14), plate = clean(digits(a.plate), 12), yr = Number(digits(String(a.yr ?? ''))) || null; bad(!car || !color || !/^[\d\-\s]{4,12}$/.test(plate), 'car'); bad(!yearOk(yr, this.now()), 'year', { hi: new Date(this.now()).getUTCFullYear() + 1 }); const d = u.d || { st: 'new', bal: 0, docs: [0, 0, 0, 0, 0], zones: ['abyar'], back: true, inter: true, online: false, trips: 0, loc: null }; if (d.st === 'ok' && (d.car !== car || d.color !== color || d.plate !== plate || (d.yr && d.yr !== yr))) { this.offline(u, d); d.st = 'review'; this.ixAdd('review', u.id); this.noteM('driver', 'بيانات سيارة تغيّرت', u.name); } else if (d.st === 'ok' && !d.yr) this.noteM('driver', 'أضاف سنة سيارته', `${u.name}، ${car} ${yr}`);   // registered before the year was asked for: adding it does not stop his work
+  on_dcar(u, a) { bad(u.d && u.d.st === 'stop', 'stopped'); const car = clean(a.car, 30), color = clean(a.color, 14), plate = clean(digits(a.plate), 12), yr = Number(digits(String(a.yr ?? ''))) || null; bad(outside(clean(a.car, 200)) || outside(clean(a.color, 200)) || phoneOf(plate), 'talk_name'); bad(!car || !color || !/^[\d\-\s]{4,12}$/.test(plate), 'car'); bad(!yearOk(yr, this.now()), 'year', { hi: new Date(this.now()).getUTCFullYear() + 1 }); const d = u.d || { st: 'new', bal: 0, docs: [0, 0, 0, 0, 0], zones: ['abyar'], back: true, inter: true, online: false, trips: 0, loc: null }; if (d.st === 'ok' && (d.car !== car || d.color !== color || d.plate !== plate || (d.yr && d.yr !== yr))) { this.offline(u, d); d.st = 'review'; this.ixAdd('review', u.id); this.noteM('driver', 'بيانات سيارة تغيّرت', u.name); } else if (d.st === 'ok' && !d.yr) this.noteM('driver', 'أضاف سنة سيارته', `${u.name}، ${car} ${yr}`);   // registered before the year was asked for: adding it does not stop his work
     Object.assign(d, { car, color, plate, yr }); u.d = d; this.saveU(u); }
   on_doc(u, a) { bad(!u.d, 'car'); const i = num(a.i, 0, 4); bad(i == null || !Number.isInteger(i), 'doc'); const s = String(a.img || ''); bad(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) || s.length > 400e3, 'doc'); this.s.put(`f:${u.id}:${i}`, s); u.d.docs[i] = 1; this.saveU(u); }
   on_dsend(u) { this.yes(u, 'd'); bad(!u.d || u.d.docs.some(x => !x), 'docs'); bad(!['new', 'fix'].includes(u.d.st), 'state'); u.d.st = 'review'; u.d.sent = this.now(); this.saveU(u); this.ixAdd('review', u.id); this.noteM('driver', 'سائق جديد', `${u.name}، ${u.d.car}`); }
@@ -278,7 +284,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   on_unpaid(u) { const x = this.drv(u, ['pay']), r = this.u(x.rider); this.complaint(u, x, 'unpaid', `${x.price} د.ل، ${r.name}`); this.close(x, 'unpaid', 'driver'); const w = this.u(r.id); w.blocked = { t: this.now(), trip: x.id, amt: x.price }; this.saveU(w); this.note(r.id, 'cancel', 'توقفت طلباتك مؤقتًا', `أبلغ السائق أن أجرة ${x.price} د.ل لم تُدفع`, { side: 'r' }); }
   on_gonow(u, a) { const x = this.t(a.id); bad(!x || x.st !== 'booked' || x.driver !== u.id, 'gone'); bad(u.cur || !u.d.online, 'busy'); bad(x.when - this.now() > 3 * HOUR, 'early'); const r = this.u(x.rider); bad(r.cur, 'busy'); this.ixDel('booked', x.id); this.ixAdd('live', x.id); x.st = 'go'; u.cur = x.id; r.cur = x.id; this.saveU(r); this.saveU(u); this.saveT(x); this.note(r.id, 'won', 'السائق في الطريق إليك', `${u.name}، ${u.d.car} ${u.d.color}`, { trip: x.id }); }
   on_unbook(u, a) { const x = this.t(a.id); bad(!x || x.st !== 'booked' || ![x.rider, x.driver].includes(u.id), 'gone'); this.close(x, 'cancelled', x.driver === u.id ? 'driver' : 'rider'); this.note(x.driver === u.id ? x.rider : x.driver, 'cancel', 'أُلغي الحجز', `${x.from.t} إلى ${x.to.t}`, { trip: x.id }); }
-  on_msg(u, a) { const x = this.mine(u, ['go', 'arrived', 'ride', 'pay']); const txt = clean(a.text, 200), m = mask(txt); bad(!txt, 'text'); x.msgs.push({ by: u.id === x.driver ? 'd' : 'r', t: this.now(), x: m, h: m !== txt }); x.msgs = x.msgs.slice(-40); this.saveT(x); const o = u.id === x.driver ? x.rider : x.driver; this.note(o, 'msg', u.name, m, { trip: x.id }); const b = this.u(o); if (b.bot) this.botq(3e3, o, x.id, 'msg'); return { hid: m !== txt }; }
+  on_msg(u, a) { const x = this.mine(u, ['go', 'arrived', 'ride', 'pay']); const txt = clean(a.text, 200), side = u.id === x.driver ? 'd' : 'r', mine = 'n' + side, was = (x[mine] || []).filter(q => q.t > this.now() - 20 * MIN); bad(!txt, 'text'); const k = this.talk(u, [txt], [], was.map(q => q.s)); if (k) return k; x[mine] = [...was, ...pieces(txt).map(s => ({ t: this.now(), s: s.slice(0, 7) }))].slice(-14); x.msgs.push({ by: side, t: this.now(), x: txt }); x.msgs = x.msgs.slice(-40); this.saveT(x); const o = u.id === x.driver ? x.rider : x.driver; this.note(o, 'msg', u.name, txt, { trip: x.id }); const b = this.u(o); if (b.bot) this.botq(3e3, o, x.id, 'msg'); }
   // a card gives its value once. The same person sending it again after a lost answer is told it already went in.
   on_card(u, a) {
     const c = this.cfg, rd = a.r === 'r'; bad(rd ? !c.wallet : !u.d || u.d.st === 'new', rd ? 'wal_off' : 'stage'); const t = this.now(), l = u.cl || { n: 0, t: 0 }; bad(l.n >= 5 && t - l.t < T.cardLock, 'card_lock', { left: T.cardLock - (t - l.t) }); const n = digits(a.num).replace(/\D/g, ''), h = sha('card' + n), k = this.s.get('g:' + h);
@@ -298,7 +304,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
     else if (a.do === 'warn') this.note(v.id, 'info', 'تنبيه من الإدارة', clean(a.why, 160) || 'كثرت الإلغاءات بعد الوصول');
     else if (a.do === 'pause') { bad(v.cur, 'busy'); d.until = t + 3 * DAY; if (d.online) this.offline(v, d); this.note(v.id, 'cancel', 'أوقفت الإدارة حسابك 3 أيام', clean(a.why, 160)); }
     else if (a.do === 'stop') { bad(v.cur, 'busy'); d.st = 'stop'; d.stop = clean(a.why, 160) || 'قرار الإدارة'; if (d.online) this.offline(v, d); this.note(v.id, 'cancel', 'أوقفت الإدارة حسابك', d.stop); }
-    else if (a.do === 'clear') d.cx = []; else throw new Err('op');
+    else if (a.do === 'clear') { d.cx = []; v.tk = []; } else throw new Err('op');
     this.ixDel('review', v.id); if (a.do !== 'ok' && a.do !== 'fix' && a.do !== 'no') this.ixDel('flags', v.id); this.saveU(v); this.mg();
   }
   on_m_top(u, a) { const v = this.u(a.id), x = Number(a.v), rd = a.r === 'r'; bad(!v || v.gone || !rd && !v.d, 'gone'); bad(!Number.isInteger(x) || x < 1 || x > 2000, 'amount'); const how = a.how === 'bank' ? 'شحن بتحويل مصرفي' : 'شحن نقدي'; if (rd) this.topR(v, x * D, how); else { this.addTop(v, x * D); v.d.bal += x * D; this.cashNote(v, v.d.bal - x * D); this.led(v, 'top', x * D, how); this.saveU(v); } this.book('cash', x * D); moneyLine(this, a.how === 'bank' ? 'bank' : 'cash', x * D, v.id, '', rd ? { r: 1 } : null); if (!rd) { const q = this.ix; q.asks = q.asks.filter(k => k.u !== v.id); this.s.put('ix', q); } this.note(v.id, 'coin', `أُضيف ${x} د.ل إلى رصيدك`, 'سجّله المدير', { side: rd ? 'r' : 'd' }); this.mg(); }
@@ -389,12 +395,12 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   }
   mview(x, t) {
     const us = this.s.range('u:').map(e => e[1]).filter(u => u.d && !u.gone), days = []; for (let i = 6; i >= 0; i--) { const k = dayKey(t - i * DAY); days.push({ k, ...(this.s.get('d:' + k) || {}) }); }
-    return { today: days[6], days, money: this.money(), drivers: us.map(u => ({ ...this.pub(u), phone: u.phone, agr: u.agr?.d, st: u.d.st, stop: u.d.stop, until: u.d.until > t ? u.d.until : null, online: u.d.online, busy: !!u.cur, bal: u.d.bal, docs: u.d.docs, zones: u.d.zones, cx: (u.d.cx || []).filter(k => k.late && k.t > t - 7 * DAY).length, loc: u.d.online && u.d.loc ? { lat: u.d.loc.lat, lng: u.d.loc.lng } : null })),
+    return { today: days[6], days, money: this.money(), drivers: us.map(u => ({ ...this.pub(u), phone: u.phone, agr: u.agr?.d, st: u.d.st, stop: u.d.stop, until: u.d.until > t ? u.d.until : null, online: u.d.online, busy: !!u.cur, bal: u.d.bal, docs: u.d.docs, zones: u.d.zones, cx: (u.d.cx || []).filter(k => k.late && k.t > t - 7 * DAY).length, tk: this.tries(u), loc: u.d.online && u.d.loc ? { lat: u.d.loc.lat, lng: u.d.loc.lng } : null })),
       live: x.live.map(i => { const q = this.t(i); return { id: q.id, st: q.st, from: q.from, to: q.to, price: q.price, d: this.u(q.driver).name, r: this.u(q.rider).name, t: q.tst || q.tfix }; }), open: x.open.length, booked: x.booked.length, review: x.review, asks: x.asks.map(a => ({ ...a, name: this.u(a.u).name, bal: this.u(a.u).d.bal })), flags: x.flags,
       codes: x.codes.map(p => ({ p, c: this.s.get('c:' + p) })).filter(q => q.c && t - q.c.t < T.code && q.c.tries < 5).map(q => ({ phone: q.p, name: q.c.name || (this.s.get('p:' + q.p) && this.u(this.s.get('p:' + q.p)).name), code: q.c.code, role: q.c.role, exp: q.c.t + T.code })),
       cmp: x.cmp.map(i => { const c = this.s.get('x:' + i), q = this.t(c.trip); return { ...c, by: this.u(c.by).name, from: q.from.t, to: q.to.t, price: q.price, pay: q.pay, d: q.driver && this.u(q.driver).name, did: q.driver, r: this.u(q.rider).name, mins: q.tst && q.tpay ? Math.round((q.tpay - q.tst) / MIN) : null }; }),
       batches: this.s.range('b:', { rev: true, limit: 12 }).map(([, b]) => ({ id: b.id, no: b.no, val: b.val, n: b.n, pct: b.pct, shop: b.shop, st: b.st, used: b.used, void: b.void, t: b.t, due: this.due(b), nums: !!b.nums })), set: { cash: this.cfg.cash, wallet: this.cfg.wallet, wa: this.cfg.wa, shops: this.cfg.shops, banks: this.cfg.banks, outMin: this.cfg.outMin, feeNote: this.cfg.feeNote },
-      outs: x.outs.map(i => this.forM(this.o(i))).sort((a, b) => a.t - b.t), talks: x.talks.map(k => { const h = this.s.get(k), sd = h.r || (h.k === 'w' ? 'r' : 'd'), v = this.u(h.u); return { key: k, name: v.name, side: sd, bal: sd === 'd' ? v.d?.bal || 0 : v.w?.bal || 0, sub: h.sub || null, k: h.k, bad: h.k === 'o' && !!this.o(h.i)?.bad, t: h.t, x: h.msgs.at(-1).x, by: h.msgs.at(-1).by }; }), riders: this.s.range('u:').map(e => e[1]).filter(u => !u.bot && !u.gone).map(u => ({ id: u.id, name: u.name, phone: u.phone, bal: u.w ? u.w.bal : 0, hold: u.w ? u.w.hold : 0 })).sort((a, b) => b.bal - a.bal || (a.id < b.id ? 1 : -1)).slice(0, 150), asked: Object.fromEntries(this.cfg.zones.map(z => [z.id, this.s.get('ask:' + z.id) || 0])) };
+      outs: x.outs.map(i => this.forM(this.o(i))).sort((a, b) => a.t - b.t), talks: x.talks.map(k => { const h = this.s.get(k), sd = h.r || (h.k === 'w' ? 'r' : 'd'), v = this.u(h.u); return { key: k, name: v.name, side: sd, bal: sd === 'd' ? v.d?.bal || 0 : v.w?.bal || 0, sub: h.sub || null, k: h.k, bad: h.k === 'o' && !!this.o(h.i)?.bad, t: h.t, x: h.msgs.at(-1).x, by: h.msgs.at(-1).by }; }), riders: this.s.range('u:').map(e => e[1]).filter(u => !u.bot && !u.gone).map(u => ({ id: u.id, name: u.name, phone: u.phone, bal: u.w ? u.w.bal : 0, hold: u.w ? u.w.hold : 0, tk: this.tries(u) })).sort((a, b) => b.bal - a.bal || (a.id < b.id ? 1 : -1)).slice(0, 150), asked: Object.fromEntries(this.cfg.zones.map(z => [z.id, this.s.get('ask:' + z.id) || 0])) };
   }
   take() { const r = { dirty: [...this.dirty], notes: this.notes, locs: this.locs, kick: this.kick }; this.kick = []; this.dirty = new Set(); this.notes = []; this.locs = []; return r; }
 }

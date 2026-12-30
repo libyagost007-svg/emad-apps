@@ -1,4 +1,4 @@
-import test from 'node:test'; import A from 'node:assert/strict'; import { world } from './kit.mjs'; import { mask, phoneOf, norm, dinar, T, MIN, HOUR, DAY } from '../server/src/engine.js';
+import test from 'node:test'; import A from 'node:assert/strict'; import { world } from './kit.mjs'; import { phoneOf, norm, dinar, T, MIN, HOUR, DAY } from '../server/src/engine.js';
 const eq = A.equal;
 test('a whole ride: request without a price, three prices, the agreed price, one dinar commission', () => {
   const w = world(), r = w.join('طارق'), a = w.driver('ناجي'), b = w.driver('فرج'), c = w.driver('صالح');
@@ -8,7 +8,6 @@ test('a whole ride: request without a price, three prices, the agreed price, one
   eq(w.err(a, 'start'), 'gone'); w.do(a, 'arrive', { lat: w.A.lat, lng: w.A.lng }); w.do(a, 'start'); w.do(a, 'end'); eq(w.notes(r).at(-1).text, 'ادفع للسائق 10 د.ل نقدًا'); w.do(a, 'paid'); eq(w.v(a).d.bal, 19000); eq(w.v(a).led[0].amt, -1000); eq(w.v(w.mgr).m.money.income, 1000); eq(w.v(r).last.price, 10);
 });
 test('no phone number ever reaches the other side', () => { const w = world(), r = w.join('طارق'), d = w.driver('ناجي'); const { id } = w.do(r, 'ask', { from: w.A, to: w.B }); w.do(d, 'offer', { id, p: 10 }); w.do(r, 'pick', { d }); w.do(r, 'msg', { text: 'كلمني على 091 555 0142' }); const s = JSON.stringify(w.v(d)); eq(s.includes(w.e.u(r).phone), false); eq(s.includes('0142'), false); eq(JSON.stringify(w.v(r)).includes(w.e.u(d).phone), false); });
-test('numbers are covered in any digits or spacing, ordinary numbers stay', () => { for (const s of ['0915550142', '091 555 0142', '٠٩١٥٥٥٠١٤٢', '09-15-55-01-42', '0 9 1 5 5 5 0 1 4 2', '+218915550142']) eq(/\d{3}|[٠-٩]{3}|1 5 5/.test(mask('رقمي ' + s)), false, s); for (const s of ['البيت رقم 12', 'بعد 5 دقائق', 'عمارة 3 شقة 14']) eq(mask(s), s); });
 test('only the name of the place, both ends, known to the map or not', () => {
   const w = world(), r = w.join('طارق'), d = w.driver('ناجي'); const { id } = w.do(r, 'ask', { from: { t: 'خلف مخبز الريحان' }, to: { t: 'حوش الحاج سالم' } }); const q = w.v(d).reqs[0]; eq(q.from.t, 'خلف مخبز الريحان'); eq(q.to.t, 'حوش الحاج سالم'); eq(q.from.lat, null); eq(q.us, 10); eq(q.m, null);
   w.do(d, 'offer', { id, p: 12, eta: 7 }); w.do(r, 'pick', { d }); w.do(d, 'arrive', {}); w.do(d, 'start'); w.do(d, 'loc', { lat: 32.19, lng: 20.6 }); eq(w.v(r).trip.loc.lat, 32.19); w.do(d, 'end'); w.do(d, 'paid'); eq(w.v(d).d.bal, 19000);

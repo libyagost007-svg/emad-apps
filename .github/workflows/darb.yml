@@ -20,7 +20,7 @@ jobs:
         with: { node-version: 22 }
       - run: cd test && npm ci --no-audit --no-fund
       - if: matrix.part == 'service'
-        run: tools/ui.sh && git diff --exit-code -- app/src/main/assets/www && cd test && node --test engine.test.mjs server.test.mjs
+        run: tools/ui.sh && git diff --exit-code -- app/src/main/assets/www && cd test && node --test engine.test.mjs wallet.test.mjs talk.test.mjs server.test.mjs
       - if: startsWith(matrix.part, 'nav')
         name: Every way through the app, in a browser
         run: |
