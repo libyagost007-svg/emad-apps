@@ -36,6 +36,6 @@ import org.junit.runners.MethodSorters;
     }
 
     @Test public void b_his_keyboard() {
-        String all = sh("ime list -a -s"), id = null; for (String l : all.split("\n")) if (l.contains("midad")) id = l.trim(); log("keyboards: " + all.replace('\n', ' ')); assertNotNull("مِداد is on this phone", id); sh("ime enable " + id); sh("ime set " + id); nap(1500); kb = "midad"; open(); js("(__net.save=()=>{},__S.role=null,localStorage.clear(),1)"); js("(setTimeout(()=>location.reload(),0),1)"); nap(1500); has("كيف تستخدم"); login(); clean("midad");
+        String all = sh("ime list -a -s"), id = null; for (String l : all.split("\n")) if (l.contains("midad")) id = l.trim(); log("keyboards: " + all.replace('\n', ' ')); assertNotNull("مِداد is on this phone", id); sh("ime enable " + id); sh("ime set " + id); nap(1500); kb = "midad"; open(); js("(__net.save=()=>{},__S.role=null,['darb.role','darb.ui','darb.local','darb.ltok','darb.tok','darb.q'].forEach(k=>__LS.set(k,null)),1)"); js("(setTimeout(()=>location.reload(),0),1)"); nap(1500); has("كيف تستخدم"); login(); clean("midad");
     }
 }

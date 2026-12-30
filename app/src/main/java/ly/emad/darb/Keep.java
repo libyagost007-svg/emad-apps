@@ -1,0 +1,21 @@
+package ly.emad.darb;
+
+import android.content.Context;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.*;
+
+/** What the app remembers, on the disk at once. The web page's own memory is written some seconds late, and Android may close the app before that. */
+final class Keep {
+    private static Keep one; private final File dir; private final ConcurrentHashMap<String, String> m = new ConcurrentHashMap<>(); private final ExecutorService disk = Executors.newSingleThreadExecutor();
+    static synchronized Keep get(Context c) { return one == null ? one = new Keep(c.getApplicationContext()) : one; }
+    private Keep(Context c) {
+        dir = new File(c.getFilesDir(), "keep"); dir.mkdirs(); File[] l = dir.listFiles();
+        if (l != null) for (File f : l) { if (f.getName().endsWith("~")) { f.delete(); continue; } try (DataInputStream i = new DataInputStream(new FileInputStream(f))) { byte[] b = new byte[(int) f.length()]; i.readFully(b); m.put(f.getName(), new String(b, StandardCharsets.UTF_8)); } catch (IOException ignored) { } }
+    }
+    String read(String k) { return m.get(k); }
+    void write(String k, String v) {
+        if (!k.matches("[a-z.]{1,40}")) return; if (v == null ? m.remove(k) == null : v.equals(m.put(k, v))) return;
+        disk.execute(() -> { String w = m.get(k); File f = new File(dir, k), t = new File(dir, k + "~"); if (w == null) { f.delete(); return; } try (FileOutputStream o = new FileOutputStream(t)) { byte[] b = w.getBytes(StandardCharsets.UTF_8); o.write(b); if (b.length < 65536) o.getFD().sync(); } catch (IOException e) { t.delete(); return; } t.renameTo(f); });
+    }
+}

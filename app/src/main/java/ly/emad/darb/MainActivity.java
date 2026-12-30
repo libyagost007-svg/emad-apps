@@ -80,6 +80,8 @@ public final class MainActivity extends Activity implements Link.Eye {
         private void ui(Runnable r) { h.post(() -> { if (!isDestroyed()) r.run(); }); }
         @JavascriptInterface public void link(String u, String t) { ui(() -> Link.get(MainActivity.this).set(u, t)); }
         @JavascriptInterface public void wire(String s) { ui(() -> { if (!Link.get(MainActivity.this).send(s)) js("onLink(false)"); }); }
+        @JavascriptInterface public String get(String k) { return Keep.get(MainActivity.this).read(k); }
+        @JavascriptInterface public void put(String k, String v) { Keep.get(MainActivity.this).write(k, v); }
         @JavascriptInterface public void work(int m) { ui(() -> Work.mode(MainActivity.this, m)); }
         @JavascriptInterface public void gps(int m) { ui(() -> Where.set(MainActivity.this, m)); }
         @JavascriptInterface public void where() { ui(() -> { Runnable f = () -> Where.once(MainActivity.this, l -> { if (l == null) js("onPerm('loc',false)"); else at(l); }); if (Where.may(MainActivity.this)) f.run(); else { after = f; requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 7); } }); }
