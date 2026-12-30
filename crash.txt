@@ -1,0 +1,13 @@
+12-30 01:18:49.174  1038  1038 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 01:19:00.331   548   648 I WindowManager: ANR in ActivityRecord{53f5775 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}.  Reason: Input dispatching timed out (Application does not have a focused window)
+12-30 01:19:05.854   548  3339 E ActivityManager: ANR in com.google.android.apps.nexuslauncher (com.google.android.apps.nexuslauncher/.NexusLauncherActivity)
+12-30 01:20:54.526  6073  6073 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 01:20:54.530  6073  6073 I AndroidRuntime: Using default boot image
+12-30 01:20:54.530  6073  6073 I AndroidRuntime: Leaving lock profiling enabled
+12-30 01:20:54.639  6073  6073 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-30 01:20:54.983  6147  6147 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 01:20:54.986  6147  6147 I AndroidRuntime: Using default boot image
+12-30 01:20:54.986  6147  6147 I AndroidRuntime: Leaving lock profiling enabled
+12-30 01:20:55.061  6147  6147 D AndroidRuntime: Calling main entry com.android.commands.locksettings.LockSettingsCmd
+12-30 01:20:55.068  6147  6147 D AndroidRuntime: Shutting down VM
+12-30 01:24:51.344  6073  6073 I AndroidRuntime: VM exiting with result code 0.
