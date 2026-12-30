@@ -1,0 +1,4 @@
+… the phone closed the app 12-30 18:39:15.069   546  1008 I ActivityManager: Killing 5515:ly.emad.darb/u0a192 (adj 0): depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc com.google.android.gms.persistent (adj -10000)
+start: 6 شاشة، 117 ث
+r-home: 31 شاشة، 890 ث
+المجموع: 37 شاشة مختلفة، 105 طريق، 74 رجوع، 37 خروج وعودة، 37 إغلاق وفتح، 8 تدوير ومكالمة وإطفاء، 0 عيب
