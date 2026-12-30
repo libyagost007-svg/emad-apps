@@ -1,0 +1,50 @@
+12-30 18:46:21.612  4593  4593 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 18:46:21.636  4593  4593 I AndroidRuntime: Using default boot image
+12-30 18:46:21.636  4593  4593 I AndroidRuntime: Leaving lock profiling enabled
+12-30 18:46:21.803  4593  4593 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-30 18:47:06.366  4613  4639 I DARBTEST: first: here 892957 in 151 packets, there {"e":5.1561164726438054E-8,"n":12,"st":"on"}
+12-30 18:47:20.317  4613  4639 I DARBTEST: with the app behind: here 925899 in 153 packets, there {"e":4.396110865405923E-9,"n":15,"st":"on"}
+12-30 18:47:46.495  4613  4639 I DARBTEST: answered from closed: here 608395 in 147 packets, there {"e":3.779537688943019E-8,"n":12,"st":"on"}
+12-30 18:47:56.023  4613  4639 I DARBTEST: the screen lit by the call: true, window seen: true
+12-30 18:48:00.884  4613  4639 I DARBTEST: answered over the lock: here 688537 in 146 packets, there {"e":3.773018032998568E-8,"n":12,"st":"on"}
+12-30 18:48:40.069  4613  4639 I DARBTEST: before the phone call: here 903973 in 145 packets, there {"e":5.1458712990168094E-8,"n":12,"st":"on"}
+12-30 18:48:45.113  4613  4639 I DARBTEST: the phone says it is in a call: true mode 2
+12-30 18:48:47.040   518   609 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0 in tid 609 (AudioOut_15), pid 518 (audioserver)
+12-30 18:48:47.557  6679  6679 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-30 18:48:47.557  6679  6679 F DEBUG   : Build fingerprint: 'google/sdk_gphone64_x86_64/emu64xa:17/CE4A.260930.018/17096306:userdebug/dev-keys'
+12-30 18:48:47.557  6679  6679 F DEBUG   : Kernel Release: '6.12.81-android16-6-g4f69fc7b210c-ab16167562'
+12-30 18:48:47.557  6679  6679 F DEBUG   : Revision: '0'
+12-30 18:48:47.557  6679  6679 F DEBUG   : ABI: 'x86_64'
+12-30 18:48:47.557  6679  6679 F DEBUG   : Timestamp: 2026-12-30 18:48:47.228391098+0000
+12-30 18:48:47.557  6679  6679 F DEBUG   : Process uptime: 0s
+12-30 18:48:47.557  6679  6679 F DEBUG   : Executable: /system/bin/audioserver
+12-30 18:48:47.557  6679  6679 F DEBUG   : Cmdline: /system/bin/audioserver
+12-30 18:48:47.557  6679  6679 F DEBUG   : pid: 518, ppid: 1, tid: 609, name: AudioOut_15  >>> /system/bin/audioserver <<<
+12-30 18:48:47.557  6679  6679 F DEBUG   : uid: 1041
+12-30 18:48:47.557  6679  6679 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000000000000 (read)
+12-30 18:48:47.557  6679  6679 F DEBUG   : Cause: null pointer dereference
+12-30 18:48:47.557  6679  6679 F DEBUG   : 
+12-30 18:48:47.557  6679  6679 F DEBUG   :     rax 0000000000000001  rbx 00007533b900aa70  rcx 000058bb65ae8d3b  rdx 00007533a9010a50
+12-30 18:48:47.557  6679  6679 F DEBUG   :     r8  0000000000000000  r9  f21ffde500000000  r10 0000000000000000  r11 0000000000000246
+12-30 18:48:47.557  6679  6679 F DEBUG   :     r12 00007533a9010430  r13 00007533b900aa70  r14 00007533a9010430  r15 0000000000000440
+12-30 18:48:47.557  6679  6679 F DEBUG   :     rdi 0000000000000000  rsi 00007533b900aa70
+12-30 18:48:47.557  6679  6679 F DEBUG   :     rbp 0000753266c976a0  rsp 0000753266c97620  rip 000058bb65cb33cd  err 0000000000000004
+12-30 18:48:47.557  6679  6679 F DEBUG   : 
+12-30 18:48:47.557  6679  6679 F DEBUG   : 9 total frames
+12-30 18:48:47.557  6679  6679 F DEBUG   : backtrace:
+12-30 18:48:47.557  6679  6679 F DEBUG   :       #00 pc 00000000002033cd  /system/bin/audioserver (android::PatchTrack::getNextBuffer(android::AudioBufferProvider::Buffer*)+317) (BuildId: 5a793866b4824f4405181ed0438a3e09)
+12-30 18:48:47.557  6679  6679 F DEBUG   :       #01 pc 0000000000020ed9  /system/lib64/libaudioprocessing.so (android::CopyBufferProvider::getNextBuffer(android::AudioBufferProvider::Buffer*)+249) (BuildId: 9bb652cd8d5c51817353c764bb05e266)
+12-30 18:48:47.557  6679  6679 F DEBUG   :       #02 pc 000000000002a49e  /system/lib64/libaudioprocessing.so (void android::AudioMixerBase::process__noResampleOneTrack<6, float, float, float>()+366) (BuildId: 9bb652cd8d5c51817353c764bb05e266)
+12-30 18:48:47.557  6679  6679 F DEBUG   :       #03 pc 000000000019b148  /system/bin/audioserver (android::MixerThread::threadLoop_mix()+88) (BuildId: 5a793866b4824f4405181ed0438a3e09)
+12-30 18:48:47.557  6679  6679 F DEBUG   :       #04 pc 000000000018efe3  /system/bin/audioserver (android::PlaybackThread::threadLoop()+4339) (BuildId: 5a793866b4824f4405181ed0438a3e09)
+12-30 18:48:47.557  6679  6679 F DEBUG   :       #05 pc 0000000000019221  /system/lib64/libutils.so (android::Thread::_threadLoop(void*)+225) (BuildId: 75a0f88f763e4efaec8c508e22f1f49f)
+12-30 18:48:47.557  6679  6679 F DEBUG   :       #06 pc 000000000001ab8f  /system/lib64/libutils.so (libutil_thread_trampoline(void*) (.__uniq.226528677032898775202282855395389835431)+15) (BuildId: 75a0f88f763e4efaec8c508e22f1f49f)
+12-30 18:48:47.557  6679  6679 F DEBUG   :       #07 pc 00000000000937df  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*) (.__uniq.67847048707805468364044055584648682506)+63) (BuildId: a22f4ef369369f1114fac7c57b71e9af)
+12-30 18:48:47.557  6679  6679 F DEBUG   :       #08 pc 000000000008574d  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+45) (BuildId: a22f4ef369369f1114fac7c57b71e9af)
+12-30 18:48:47.557  6679  6679 F DEBUG   : 
+12-30 18:48:47.557  6679  6679 F DEBUG   : Note: To display stack pointer information, use the pbtombstone tool:
+12-30 18:48:47.557  6679  6679 F DEBUG   :         pbtombstone --display-sp tombstone_XX.pb
+12-30 18:48:57.672  4613  4639 I DARBTEST: on Wi-Fi: here 579309 in 141 packets, there {"e":5.208273720199445E-8,"n":12,"st":"on"}
+12-30 18:49:06.689  4613  4639 I DARBTEST: after the change: on up true
+12-30 18:49:10.202  4613  4639 I DARBTEST: on the other network: here 813977 in 151 packets, there {"e":2.4392827026471083E-8,"n":12,"st":"on"}
+12-30 18:49:19.452  4593  4593 I AndroidRuntime: VM exiting with result code 0.
