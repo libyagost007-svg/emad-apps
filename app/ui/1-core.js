@@ -36,6 +36,7 @@ function react(o, v) {
   const a = o && o.trip, b = v.trip;
   if ((a && a.id) !== (b && b.id)) { S.car = null; S.leg = null; S.eta = null; S.left = null; S.hide = {}; if (['chat', 'counter'].includes(S.scr)) home(); if (b && b.me === 'r') { S.a = { from: null, to: null }; S.o = {}; home(); } if (b && b.me === 'd') home(); if (['cancel', 'wrong', 'sos', 'over', 'unpaid'].includes(S.sheet && S.sheet[0])) S.sheet = null; }
   if (b && a && b.id === a.id && b.st !== a.st) { S.leg = null; S.sheet = null; S.eta = null; S.left = null; if (S.scr !== 'chat') home(); }
+  if (b && b.off && b.st === 'open' && S.hide.list === 1 && b.off.some(x => !(a && a.id === b.id && a.off || []).some(y => y.id === x.id && y.st === x.st))) S.hide.list = null;   // a new price always comes to the front
   if (v.last && !(o && o.last)) { S.stars = 0; S.thx = ''; home(); }
   if (S.ri >= v.reqs.length) S.ri = Math.max(0, v.reqs.length - 1);
   if (o && o.d && v.d && v.d.bal < o.d.bal && S.role === 'd') coin('−' + lyd(o.d.bal - v.d.bal));
@@ -43,7 +44,7 @@ function react(o, v) {
 function coin(t) { const c = document.createElement('div'); c.className = 'coin out'; c.textContent = t; app.append(c); play('coin'); setTimeout(() => c.remove(), 1500); }
 // ---------- where things are
 const pt = p => p && p.lat != null ? { lat: p.lat, lng: p.lng } : null, near = (p, d) => (([x, y]) => [[x - d, y - d], [x + d, y + d]])(XY(p));
-function legOf(t) { const k = t.st === 'ride' || t.st === 'pay' ? 'ride' : 'to'; if (S.leg && S.leg.k === k + t.id && S.leg.r) return S.leg; const a = k === 'ride' ? pt(t.from) || (t.me === 'd' ? S.pos : t.loc) : t.me === 'r' ? t.loc || null : S.pos, b = k === 'ride' ? pt(t.to) : pt(t.from); S.leg = { k: k + t.id, r: a && b && M.la ? route(a, b) : null }; return S.leg; }
+function legOf(t) { const k = t.st === 'ride' || t.st === 'pay' ? 'ride' : 'to'; if (S.leg && S.leg.k === k + t.id && S.leg.r) return S.leg; const a = k === 'ride' ? pt(t.from) || (t.me === 'd' ? S.pos : t.loc) : t.me === 'r' ? t.loc || null : S.pos, b = k === 'ride' ? pt(t.to) : pt(t.from); S.leg = { k: k + t.id, r: a && b && M.ready ? route(a, b) : null }; return S.leg; }
 function setEta(n) { S.eta = n; const e = document.querySelector('[data-eta]'); if (e) e.textContent = mins(Math.max(1, n)); }
 function onLoc(l) { const t = T(); if (!t || t.id !== l.trip) return; if (l.f != null) { const g = legOf(t); if (g.r && g.k.startsWith(l.leg)) slide(along(g.r.pts, l.f)); } else if (l.lat != null) { t.loc = { lat: l.lat, lng: l.lng }; const [x, y] = XY(l); let a = S.car ? Math.atan2(y - S.car.y, x - S.car.x) : 0; if (S.car && Math.hypot(x - S.car.x, y - S.car.y) < 3) a = S.car.a; const g = !S.car; slide({ x, y, a }); if (g) draw(); } if (l.eta != null) setEta(l.eta); }
 function slide(c) { const o = S.car; S.car = c; const me = S.role === 'd'; if (!o || document.hidden) return mv.set({ cars: [{ ...c, me }] }); const t0 = performance.now(), f = t => { if (S.car !== c) return; const p = Math.max(0, Math.min(1, (t - t0) / 1000)), k = p * (2 - p); mv.cars = [{ x: o.x + (c.x - o.x) * k, y: o.y + (c.y - o.y) * k, a: p < .5 ? o.a : c.a, me }]; if (mv.c.isConnected) mv.draw(true); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
@@ -73,7 +74,7 @@ function draw() {
   if (ph.className !== c) { ph.className = c; N?.theme?.(r.c === 'd'); document.body.style.background = r.c === 'd' ? '#1a0f15' : '#fff'; }
   const key = S.role + S.scr + (T() ? T().st + T().id : '') + (S.sheet ? S.sheet[0] : '');
   if (draw.h !== h) { const pd = ph.querySelector('.pd'), sc = pd && draw.k === key ? pd.scrollTop : 0; mv.c.remove(); ph.innerHTML = h; draw.h = h; if (sc) { const q = ph.querySelector('.pd'); if (q) q.scrollTop = sc; } }
-  const m = ph.querySelector('[data-map]'); if (m) { if (mv.c.parentNode !== m) m.prepend(mv.c); mv.pad = { t: 0, b: m.parentNode.querySelector(':scope > .sheet') ? 22 : 0 }; mv.th = r.c; if (M.la) r.map?.(); mv.size(); mv.draw(true); }
+  const m = ph.querySelector('[data-map]'); if (m) { if (mv.c.parentNode !== m) m.prepend(mv.c); mv.pad = { t: 0, b: m.parentNode.querySelector(':scope > .sheet') ? 22 : 0 }; mv.th = r.c; if (M.ready) r.map?.(); mv.size(); mv.draw(true); }
   if (keep) { const q = ph.querySelector(`[data-f="${keep.f}"]`); if (q && q !== document.activeElement) { q.focus({ preventScroll: true }); if (keep.a != null) try { q.setSelectionRange(keep.a, keep.a); } catch {} } } else if (r.focus && draw.fk !== key) ph.querySelector(`[data-f="${r.focus}"]`)?.focus();
   draw.k = draw.fk = key; tickUI();
 }

@@ -1,0 +1,4 @@
+import { phone, br, report, sleep, BIG } from './uikit.mjs'; const P = await phone('x', { vp: BIG, speed: 6 }); P.g.on('error', e => console.log('CRASH', e.message)); await P.open();
+await P.S(async () => { const n = window.__net, S = window.__S; n.enter({ name: 'طارق', phone: '0912345678' }); S.role = 'r'; await n.do('ask', { from: { t: 'أ', z: 'abyar' }, to: { t: 'ب', lat: 32.19, lng: 20.6 } }); });
+let last = ''; for (let i = 0; i < 90; i++) { await sleep(500); const s = await P.S(() => { const S = window.__S, t = S.v.trip; if (t && t.st === 'open' && t.off[0]) window.__net.do('pick', { d: t.off[0].id }).catch(() => {}); return (t ? t.st : S.v.last ? 'last' : 'none') + S.scr; }); if (s !== last) { console.log(i / 2, s); last = s; } if (s.startsWith('last')) break; }
+await P.shot('x'); console.log((await P.text()).replace(/\s+/g, ' ')); console.log(report([P])); await br.close();
