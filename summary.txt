@@ -1,0 +1,5 @@
+PASS CallTest.a_opens_when_the_driver_is_close_and_the_voice_is_heard
+PASS CallTest.b_rings_with_the_window_closed_and_over_the_lock
+PASS CallTest.c_refused_missed_and_a_phone_call_in_the_middle
+PASS CallTest.d_another_network_and_the_ride_starts
+DEVICE 4 tests, 4 passed, 0 failed, 0 skipped
