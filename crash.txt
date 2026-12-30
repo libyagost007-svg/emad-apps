@@ -1,0 +1,95 @@
+12-30 01:19:08.082  1043  1043 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 01:21:04.696  6424  6424 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 01:21:04.700  6424  6424 I AndroidRuntime: Using default boot image
+12-30 01:21:04.700  6424  6424 I AndroidRuntime: Leaving lock profiling enabled
+12-30 01:21:04.840  6424  6424 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-30 01:21:05.290  6498  6498 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 01:21:05.293  6498  6498 I AndroidRuntime: Using default boot image
+12-30 01:21:05.293  6498  6498 I AndroidRuntime: Leaving lock profiling enabled
+12-30 01:21:05.372  6498  6498 D AndroidRuntime: Calling main entry com.android.commands.locksettings.LockSettingsCmd
+12-30 01:21:05.382  6498  6498 D AndroidRuntime: Shutting down VM
+12-30 01:21:12.446  6439  6460 I MUAWIDTEST: SCREEN smallfont-hidden-home: whole
+12-30 01:21:13.211  6439  6460 I MUAWIDTEST: SCREEN smallfont-hidden-time: whole
+12-30 01:21:13.958  6439  6460 I MUAWIDTEST: SCREEN smallfont-hidden-words: whole
+12-30 01:21:14.689  6439  6460 I MUAWIDTEST: SCREEN smallfont-hidden-setup: whole
+12-30 01:21:15.455  6439  6460 I MUAWIDTEST: SCREEN smallfont-hidden-running: whole
+12-30 01:21:16.220  6439  6460 I MUAWIDTEST: SCREEN smallfont-hidden-ended: whole
+12-30 01:21:16.998  6439  6460 I MUAWIDTEST: SCREEN smallfont-hidden-time-real: whole
+12-30 01:21:17.765  6439  6460 I MUAWIDTEST: SCREEN smallfont-jump-home: whole
+12-30 01:21:18.531  6439  6460 I MUAWIDTEST: SCREEN smallfont-jump-time: whole
+12-30 01:21:19.283  6439  6460 I MUAWIDTEST: SCREEN smallfont-jump-words: whole
+12-30 01:21:20.005  6439  6460 I MUAWIDTEST: SCREEN smallfont-jump-setup: whole
+12-30 01:21:20.774  6439  6460 I MUAWIDTEST: SCREEN smallfont-jump-running: whole
+12-30 01:21:21.535  6439  6460 I MUAWIDTEST: SCREEN smallfont-jump-ended: whole
+12-30 01:21:22.297  6439  6460 I MUAWIDTEST: SCREEN smallfont-jump-time-real: whole
+12-30 01:21:23.100  6439  6460 I MUAWIDTEST: SCREEN smallfont-window-home: whole
+12-30 01:21:23.867  6439  6460 I MUAWIDTEST: SCREEN smallfont-window-time: whole
+12-30 01:21:24.607  6439  6460 I MUAWIDTEST: SCREEN smallfont-window-words: whole
+12-30 01:21:25.335  6439  6460 I MUAWIDTEST: SCREEN smallfont-window-setup: whole
+12-30 01:21:26.167  6439  6460 I MUAWIDTEST: SCREEN smallfont-window-running: whole
+12-30 01:21:26.949  6439  6460 I MUAWIDTEST: SCREEN smallfont-window-ended: whole
+12-30 01:21:27.752  6439  6460 I MUAWIDTEST: SCREEN smallfont-window-time-real: whole
+12-30 01:22:09.378  6439  6460 I MUAWIDTEST: SCREEN big-hidden-home: whole
+12-30 01:22:10.238  6439  6460 I MUAWIDTEST: SCREEN big-hidden-time: whole
+12-30 01:22:11.048  6439  6460 I MUAWIDTEST: SCREEN big-hidden-words: whole
+12-30 01:22:11.833  6439  6460 I MUAWIDTEST: SCREEN big-hidden-setup: whole
+12-30 01:22:12.665  6439  6460 I MUAWIDTEST: SCREEN big-hidden-running: whole
+12-30 01:22:13.536  6439  6460 I MUAWIDTEST: SCREEN big-hidden-ended: whole
+12-30 01:22:14.380  6439  6460 I MUAWIDTEST: SCREEN big-hidden-time-real: whole
+12-30 01:22:15.212  6439  6460 I MUAWIDTEST: SCREEN big-jump-home: whole
+12-30 01:22:16.035  6439  6460 I MUAWIDTEST: SCREEN big-jump-time: whole
+12-30 01:22:16.836  6439  6460 I MUAWIDTEST: SCREEN big-jump-words: whole
+12-30 01:22:17.608  6439  6460 I MUAWIDTEST: SCREEN big-jump-setup: whole
+12-30 01:22:18.467  6439  6460 I MUAWIDTEST: SCREEN big-jump-running: whole
+12-30 01:22:19.294  6439  6460 I MUAWIDTEST: SCREEN big-jump-ended: whole
+12-30 01:22:20.128  6439  6460 I MUAWIDTEST: SCREEN big-jump-time-real: whole
+12-30 01:22:20.963  6439  6460 I MUAWIDTEST: SCREEN big-window-home: whole
+12-30 01:22:21.793  6439  6460 I MUAWIDTEST: SCREEN big-window-time: whole
+12-30 01:22:22.597  6439  6460 I MUAWIDTEST: SCREEN big-window-words: whole
+12-30 01:22:23.381  6439  6460 I MUAWIDTEST: SCREEN big-window-setup: whole
+12-30 01:22:24.239  6439  6460 I MUAWIDTEST: SCREEN big-window-running: whole
+12-30 01:22:25.061  6439  6460 I MUAWIDTEST: SCREEN big-window-ended: whole
+12-30 01:22:25.884  6439  6460 I MUAWIDTEST: SCREEN big-window-time-real: whole
+12-30 01:22:32.349  6439  6460 I MUAWIDTEST: SCREEN small-hidden-home: whole
+12-30 01:22:33.199  6439  6460 I MUAWIDTEST: SCREEN small-hidden-time: whole
+12-30 01:22:33.949  6439  6460 I MUAWIDTEST: SCREEN small-hidden-words: whole
+12-30 01:22:34.675  6439  6460 I MUAWIDTEST: SCREEN small-hidden-setup: whole
+12-30 01:22:35.437  6439  6460 I MUAWIDTEST: SCREEN small-hidden-running: whole
+12-30 01:22:36.206  6439  6460 I MUAWIDTEST: SCREEN small-hidden-ended: whole
+12-30 01:22:36.971  6439  6460 I MUAWIDTEST: SCREEN small-hidden-time-real: whole
+12-30 01:22:37.746  6439  6460 I MUAWIDTEST: SCREEN small-jump-home: whole
+12-30 01:22:38.519  6439  6460 I MUAWIDTEST: SCREEN small-jump-time: whole
+12-30 01:22:39.258  6439  6460 I MUAWIDTEST: SCREEN small-jump-words: whole
+12-30 01:22:39.987  6439  6460 I MUAWIDTEST: SCREEN small-jump-setup: whole
+12-30 01:22:40.754  6439  6460 I MUAWIDTEST: SCREEN small-jump-running: whole
+12-30 01:22:41.533  6439  6460 I MUAWIDTEST: SCREEN small-jump-ended: whole
+12-30 01:22:42.301  6439  6460 I MUAWIDTEST: SCREEN small-jump-time-real: whole
+12-30 01:22:43.072  6439  6460 I MUAWIDTEST: SCREEN small-window-home: whole
+12-30 01:22:43.851  6439  6460 I MUAWIDTEST: SCREEN small-window-time: whole
+12-30 01:22:44.605  6439  6460 I MUAWIDTEST: SCREEN small-window-words: whole
+12-30 01:22:45.340  6439  6460 I MUAWIDTEST: SCREEN small-window-setup: whole
+12-30 01:22:46.138  6439  6460 I MUAWIDTEST: SCREEN small-window-running: whole
+12-30 01:22:46.903  6439  6460 I MUAWIDTEST: SCREEN small-window-ended: whole
+12-30 01:22:47.685  6439  6460 I MUAWIDTEST: SCREEN small-window-time-real: whole
+12-30 01:22:55.125  6439  6460 I MUAWIDTEST: SCREEN bigfont-hidden-home: whole
+12-30 01:22:56.024  6439  6460 I MUAWIDTEST: SCREEN bigfont-hidden-time: whole
+12-30 01:22:56.850  6439  6460 I MUAWIDTEST: SCREEN bigfont-hidden-words: whole
+12-30 01:22:57.635  6439  6460 I MUAWIDTEST: SCREEN bigfont-hidden-setup: whole
+12-30 01:22:58.468  6439  6460 I MUAWIDTEST: SCREEN bigfont-hidden-running: whole
+12-30 01:22:59.308  6439  6460 I MUAWIDTEST: SCREEN bigfont-hidden-ended: whole
+12-30 01:23:00.164  6439  6460 I MUAWIDTEST: SCREEN bigfont-hidden-time-real: whole
+12-30 01:23:01.011  6439  6460 I MUAWIDTEST: SCREEN bigfont-jump-home: whole
+12-30 01:23:01.851  6439  6460 I MUAWIDTEST: SCREEN bigfont-jump-time: whole
+12-30 01:23:02.654  6439  6460 I MUAWIDTEST: SCREEN bigfont-jump-words: whole
+12-30 01:23:03.435  6439  6460 I MUAWIDTEST: SCREEN bigfont-jump-setup: whole
+12-30 01:23:04.287  6439  6460 I MUAWIDTEST: SCREEN bigfont-jump-running: whole
+12-30 01:23:05.135  6439  6460 I MUAWIDTEST: SCREEN bigfont-jump-ended: whole
+12-30 01:23:05.996  6439  6460 I MUAWIDTEST: SCREEN bigfont-jump-time-real: whole
+12-30 01:23:06.836  6439  6460 I MUAWIDTEST: SCREEN bigfont-window-home: whole
+12-30 01:23:07.671  6439  6460 I MUAWIDTEST: SCREEN bigfont-window-time: whole
+12-30 01:23:08.473  6439  6460 I MUAWIDTEST: SCREEN bigfont-window-words: whole
+12-30 01:23:09.285  6439  6460 I MUAWIDTEST: SCREEN bigfont-window-setup: whole
+12-30 01:23:10.104  6439  6460 I MUAWIDTEST: SCREEN bigfont-window-running: whole
+12-30 01:23:10.961  6439  6460 I MUAWIDTEST: SCREEN bigfont-window-ended: whole
+12-30 01:23:11.801  6439  6460 I MUAWIDTEST: SCREEN bigfont-window-time-real: whole
+12-30 01:23:20.692  6424  6424 I AndroidRuntime: VM exiting with result code 0.

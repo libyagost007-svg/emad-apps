@@ -1,0 +1,10 @@
+PASS ScreensTest.smallPhoneLargeText
+PASS ScreensTest.wordsAreKept
+PASS ScreensTest.wrongTimesAreExplainedNotSaved
+PASS ScreensTest.optionsWaitUntilStopped
+PASS ScreensTest.halfScreenScrolls
+PASS ScreensTest.bigPhone
+PASS ScreensTest.smallPhone
+PASS ScreensTest.bigPhoneLargeText
+PASS ScreensTest.choosingAFractionOfASecond
+DEVICE 9 tests, 9 passed, 0 failed, 0 skipped
