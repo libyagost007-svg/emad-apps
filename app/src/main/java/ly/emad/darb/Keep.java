@@ -16,6 +16,10 @@ final class Keep {
     String read(String k) { return m.get(k); }
     void write(String k, String v) {
         if (!k.matches("[a-z.]{1,40}")) return; if (v == null ? m.remove(k) == null : v.equals(m.put(k, v))) return;
-        disk.execute(() -> { String w = m.get(k); File f = new File(dir, k), t = new File(dir, k + "~"); if (w == null) { f.delete(); return; } try (FileOutputStream o = new FileOutputStream(t)) { byte[] b = w.getBytes(StandardCharsets.UTF_8); o.write(b); if (b.length < 65536) o.getFD().sync(); } catch (IOException e) { t.delete(); return; } t.renameTo(f); });
+        if (v != null && v.length() > 20000) disk.execute(() -> save(k)); else save(k);   // small things are in the phone's hands before the page goes on; the slow part, down to the chip, follows
+    }
+    private synchronized void save(String k) {
+        String w = m.get(k); File f = new File(dir, k), t = new File(dir, k + "~"); if (w == null) { f.delete(); return; }
+        try { FileOutputStream o = new FileOutputStream(t); try { o.write(w.getBytes(StandardCharsets.UTF_8)); } catch (IOException e) { o.close(); t.delete(); return; } t.renameTo(f); disk.execute(() -> { try { o.getFD().sync(); } catch (IOException ignored) { } try { o.close(); } catch (IOException ignored) { } }); } catch (IOException ignored) { }
     }
 }
