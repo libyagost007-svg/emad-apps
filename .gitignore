@@ -4,3 +4,4 @@ node_modules/
 build/
 local.properties
 app/app.keystore
+test/node_modules
