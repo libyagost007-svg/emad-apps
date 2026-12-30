@@ -1,0 +1,13 @@
+# uid 10192: 9 of 979 checkin lines
+9,10192,l,pwi,uid,0.00000100,0,0,0
+9,10192,l,awl,303,303
+9,10192,l,wl,Icing,0,f,0,0,0,0,13,p,2,0,236,303,303,bp,2,0,236,303,0,w,0,0,0,0
+9,10192,l,st,0,0,0,0,0,0,180197
+9,10192,l,cpu,92,57,0
+9,10192,l,ctf,A,8,79,0,35,0,60,0,61,0,79,0,35,0,59,0,61,0
+9,10192,l,ctf,C,8,79,0,35,0,60,0,61,0,79,0,35,0,59,0,61,0
+9,10192,l,pr,"com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0",90,50,0,0,0,0
+9,10192,l,pr,"ly.emad.darb",70,10,0,0,0,0
+# wakeup alarms:
+
+# periodic jobs: 
