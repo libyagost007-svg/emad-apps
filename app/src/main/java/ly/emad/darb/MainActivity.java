@@ -1,0 +1,94 @@
+package ly.emad.darb;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.*;
+import android.content.pm.PackageManager;
+import android.graphics.*;
+import android.net.Uri;
+import android.os.*;
+import android.print.*;
+import android.view.*;
+import android.webkit.*;
+import android.widget.FrameLayout;
+import java.io.*;
+import java.util.*;
+import org.json.JSONObject;
+
+/** One window. The screens are the approved design, drawn from files inside the app; the page never opens anything from the internet. */
+public final class MainActivity extends Activity implements Link.Eye {
+    static final String HOME = "https://app.darb.invalid/"; WebView web; private FrameLayout root; private ValueCallback<Uri[]> pick; private Runnable after; private boolean ready; private String ins = ""; private WebView paper;
+    private final Handler h = new Handler(Looper.getMainLooper()); private static final Map<String, String> MT = Map.of("html", "text/html", "js", "text/javascript", "css", "text/css", "json", "application/json", "woff2", "font/woff2");
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(null); Notes.channels(this); setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC); root = new FrameLayout(this); root.setBackgroundColor(0xff5b1230); setContentView(root); Window w = getWindow();
+        if (Build.VERSION.SDK_INT >= 30) w.setDecorFitsSystemWindows(false); else root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        if (Build.VERSION.SDK_INT >= 29) { w.setNavigationBarContrastEnforced(false); w.setStatusBarContrastEnforced(false); }
+        root.setOnApplyWindowInsetsListener((v, i) -> { int t, n, k; if (Build.VERSION.SDK_INT >= 30) { Insets s = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()); t = s.top; n = s.bottom; k = i.getInsets(WindowInsets.Type.ime()).bottom; } else { t = i.getSystemWindowInsetTop(); n = i.getSystemWindowInsetBottom(); k = n > 200 * getResources().getDisplayMetrics().density ? n : 0; } root.setPadding(0, 0, 0, k); ins = "onInsets(" + t + "," + (k > 0 ? 0 : n) + "," + Math.max(1, root.getWidth()) + ")"; js(ins); return i; });
+        root.addOnLayoutChangeListener((v, l, t, r, bt, a, c, d, e) -> { if (r - l != d - a) root.requestApplyInsets(); });
+        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::back); Link.get(this).eye = this; Where.to = l -> at(l); page();
+    }
+
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"}) private void page() {
+        try { web = new WebView(this); } catch (RuntimeException x) { old(); return; }
+        ready = false; root.removeAllViews(); web.setBackgroundColor(0xff5b1230); web.setOverScrollMode(View.OVER_SCROLL_NEVER); web.setVerticalScrollBarEnabled(false); web.setHorizontalScrollBarEnabled(false); root.addView(web, new FrameLayout.LayoutParams(-1, -1)); WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setUseWideViewPort(true); s.setLoadWithOverviewMode(true); s.setTextZoom(100); s.setMediaPlaybackRequiresUserGesture(false); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setSupportZoom(false); s.setGeolocationEnabled(false);
+        web.addJavascriptInterface(new Bridge(), "Darb"); web.setHapticFeedbackEnabled(false); web.setOnLongClickListener(v -> { WebView.HitTestResult r = web.getHitTestResult(); return r.getType() != WebView.HitTestResult.EDIT_TEXT_TYPE; });
+        web.setWebViewClient(new WebViewClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl(); if ("data".equals(u.getScheme()) || "blob".equals(u.getScheme())) return null; String p = u.getPath() == null ? "" : u.getPath().substring(Math.min(1, u.getPath().length()));
+                if (HOME.contains("//" + u.getHost() + "/") && !p.contains("..")) try { if (p.isEmpty()) p = "index.html"; String t = MT.get(p.substring(p.lastIndexOf('.') + 1)); return new WebResourceResponse(t == null ? "application/octet-stream" : t, "utf-8", 200, "OK", Map.of("Cache-Control", "no-cache"), getAssets().open("www/" + p)); } catch (IOException ignored) { }
+                return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", Map.of(), new ByteArrayInputStream(new byte[0]));
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !r.getUrl().toString().startsWith(HOME); }
+            @Override public void onPageFinished(WebView v, String u) { js(ins); }
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { root.removeAllViews(); v.destroy(); web = null; h.post(MainActivity.this::page); return true; }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> f, FileChooserParams p) { if (pick != null) pick.onReceiveValue(null); pick = f; try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), 5); } catch (ActivityNotFoundException x) { pick = null; return false; } return true; }
+        });
+        web.loadUrl(HOME); h.removeCallbacks(late); h.postDelayed(late, 25_000);
+    }
+
+    private final Runnable late = () -> { if (!ready && Link.get(this).seen) old(); };
+    private void old() { if (isFinishing()) return; new AlertDialog.Builder(this).setTitle("تعذّر فتح التطبيق").setMessage("حدّث «Android System WebView» و«Chrome» من المتجر، ثم افتح دَرب من جديد.").setPositiveButton("حسنًا", (d, i) -> finish()).setCancelable(false).show(); }
+
+    private void js(String s) { if (web != null && !s.isEmpty()) web.evaluateJavascript("try{" + s + "}catch(e){}", null); }
+    private void at(android.location.Location l) { js("onLoc(" + l.getLatitude() + "," + l.getLongitude() + "," + (l.hasBearing() ? Math.round(l.getBearing()) : "null") + ")"); }
+    @Override public void up(boolean u) { js("onLink(" + u + ")"); }
+    @Override public void wire(String m) { js("onWire(" + JSONObject.quote(m) + ")"); }
+
+    private void back() { if (web == null) { finish(); return; } web.evaluateJavascript("!!(window.onBack&&onBack())", v -> { if (!"true".equals(v)) moveTaskToBack(true); }); }
+    @Override public void onBackPressed() { back(); }
+    @Override protected void onStart() { super.onStart(); if (web != null) web.onResume(); Link l = Link.get(this); l.state(true, l.work); Notes.clear(this); }
+    @Override protected void onStop() { super.onStop(); Link l = Link.get(this); l.state(false, l.work); if (!l.work && web != null) web.onPause(); }
+    @Override protected void onDestroy() { super.onDestroy(); h.removeCallbacksAndMessages(null); Link l = Link.get(this); if (l.eye == this) { l.eye = null; Where.to = null; } if (!l.work) Where.set(this, 0); if (web != null) { root.removeAllViews(); web.destroy(); web = null; } }
+    @Override protected void onActivityResult(int q, int r, Intent d) { if (q == 5 && pick != null) { pick.onReceiveValue(r == RESULT_OK && d != null && d.getData() != null ? new Uri[]{d.getData()} : null); pick = null; } }
+    @Override public void onRequestPermissionsResult(int q, String[] p, int[] g) { if (q == 7) { if (Where.may(this)) { if (after != null) after.run(); } else js("onPerm('loc',false)"); after = null; } }
+
+    private void go(Intent i) { try { startActivity(i); } catch (RuntimeException ignored) { } }
+
+    /** everything the screens may ask of the phone */
+    final class Bridge {
+        private void ui(Runnable r) { h.post(() -> { if (!isDestroyed()) r.run(); }); }
+        @JavascriptInterface public void link(String u, String t) { ui(() -> Link.get(MainActivity.this).set(u, t)); }
+        @JavascriptInterface public void wire(String s) { ui(() -> { if (!Link.get(MainActivity.this).send(s)) js("onLink(false)"); }); }
+        @JavascriptInterface public void work(int m) { ui(() -> Work.mode(MainActivity.this, m)); }
+        @JavascriptInterface public void gps(int m) { ui(() -> Where.set(MainActivity.this, m)); }
+        @JavascriptInterface public void where() { ui(() -> { Runnable f = () -> Where.once(MainActivity.this, l -> { if (l == null) js("onPerm('loc',false)"); else at(l); }); if (Where.may(MainActivity.this)) f.run(); else { after = f; requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 7); } }); }
+        @JavascriptInterface public void askNotes() { ui(() -> { if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED && after == null) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 8); }); }
+        @JavascriptInterface public void share(String s) { ui(() -> go(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, s), null))); }
+        @JavascriptInterface public void dial(String n) { ui(() -> { if (n != null && n.matches("\\+?[0-9]{6,15}")) go(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + n))); }); }
+        @JavascriptInterface public void nav(double a, double b, String t) { ui(() -> { String q = String.format(Locale.US, "%.6f,%.6f", a, b); go(new Intent(Intent.ACTION_VIEW, Uri.parse("geo:" + q + "?q=" + q + "(" + Uri.encode(t) + ")"))); }); }
+        @JavascriptInterface public void buzz(int ms) { ui(() -> { Vibrator v = getSystemService(Vibrator.class); if (v != null) v.vibrate(VibrationEffect.createOneShot(Math.max(20, Math.min(ms, 600)), VibrationEffect.DEFAULT_AMPLITUDE)); }); }
+        @JavascriptInterface public void mute(boolean m) { getSharedPreferences("darb", 0).edit().putBoolean("mute", m).apply(); }
+        @JavascriptInterface public void ready() { ui(() -> { ready = true; js(ins); }); }
+        @JavascriptInterface public void theme(boolean top, boolean low) { ui(() -> {
+            root.setBackgroundColor(low ? 0xff1a0f15 : 0xffffffff); if (web != null) web.setBackgroundColor(low ? 0xff1a0f15 : 0xffffffff);
+            if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController c = getWindow().getInsetsController(); if (c != null) c.setSystemBarsAppearance((top ? 0 : WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS) | (low ? 0 : WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS), WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS); }
+            else root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | (top ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) | (low ? 0 : View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR)); }); }
+        @JavascriptInterface public void print(String html) { ui(() -> { paper = new WebView(MainActivity.this); paper.setWebViewClient(new WebViewClient() { @Override public void onPageFinished(WebView v, String u) { getSystemService(PrintManager.class).print("كروت دَرب", v.createPrintDocumentAdapter("darb-cards"), new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build()); } }); paper.loadDataWithBaseURL(null, html, "text/html", "utf-8", null); }); }
+    }
+}

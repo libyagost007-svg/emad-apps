@@ -1,6 +1,7 @@
 // the sounds he heard on the design page, made on the phone, no files from anywhere
-let ac, out; export const mute = { on: false };
-export const wake = () => { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (!out) { out = ac.createDynamicsCompressor(); out.connect(ac.destination); } if (ac.state !== 'running') ac.resume(); return ac; };
+let ac, out, rest;   // rests a moment after every sound, so silence costs no battery
+ export const mute = { on: false };
+export const wake = () => { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (!out) { out = ac.createDynamicsCompressor(); out.connect(ac.destination); } if (ac.state !== 'running') ac.resume(); clearTimeout(rest); rest = setTimeout(() => ac.suspend(), 3500); return ac; };
 function note(c, o, f, t, d, v = .25, w = 'sine', f2) { const s = c.createOscillator(), g = c.createGain(); s.type = w; s.frequency.setValueAtTime(f, t); if (f2) s.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(g).connect(o); s.start(t); s.stop(t + d + .03); }
 const bell = (c, o, f, t, d, v) => { note(c, o, f, t, d, v); note(c, o, f * 2.76, t, d * .45, v * .35); note(c, o, f * 5.4, t, d * .18, v * .18); };
 export const SND = {

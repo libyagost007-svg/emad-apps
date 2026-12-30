@@ -1,0 +1,10 @@
+<resources>
+    <style name="Darb" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/wine</item>
+        <item name="android:colorAccent">#7a1a40</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowContentTransitions">false</item>
+    </style>
+    <color name="wine">#5b1230</color>
+</resources>

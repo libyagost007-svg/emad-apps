@@ -1,9 +1,9 @@
 // opens the real screens in a phone-sized browser and presses what a person would press
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
-const rq = createRequire(process.env.PPT || '/home/user/tool/x.js'); const chromium = await import(rq.resolve('@sparticuz/chromium')), pp = await import(rq.resolve('puppeteer-core'));
+const own = process.env.CHROME, rq = createRequire(own ? import.meta.url : '/home/user/tool/x.js'), pp = await import(rq.resolve('puppeteer-core')), C = own ? { executablePath: () => own, args: [] } : (await import(rq.resolve('@sparticuz/chromium'))).default;
 const W = path.resolve(import.meta.dirname, '../app/src/main/assets/www'), MT = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', woff2: 'font/woff2' };
 export const web = await new Promise(r => { const s = http.createServer((q, a) => { const f = path.join(W, q.url.split('?')[0]); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { a.writeHead(404); return a.end(); } a.writeHead(200, { 'content-type': MT[f.split('.').pop()] || 'text/plain' }); a.end(fs.readFileSync(f)); }).listen(0, '127.0.0.1', () => { s.unref(); r(`http://127.0.0.1:${s.address().port}`); }); });
-const C = chromium.default; export const br = await pp.default.launch({ executablePath: await C.executablePath(), args: [...C.args.filter(a => !/single-process|no-zygote/.test(a)), '--no-sandbox', '--autoplay-policy=no-user-gesture-required'], headless: 'shell' });
+export const br = await pp.default.launch({ executablePath: await C.executablePath(), args: [...C.args.filter(a => !/single-process|no-zygote/.test(a)), '--no-sandbox', '--autoplay-policy=no-user-gesture-required'], headless: 'shell' });
 export const BIG = { width: 412, height: 860, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, SMALL = { width: 360, height: 616, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 export async function phone(name, { vp = BIG, set = {}, seed, speed } = {}) {

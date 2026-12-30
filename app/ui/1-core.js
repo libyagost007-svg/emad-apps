@@ -65,13 +65,16 @@ function sim() {
 async function here() { if (simOn() || !N) return { lat: 32.18657, lng: 20.59655 }; return new Promise(r => { const t = setTimeout(() => { S.ask = null; r(null); }, 15000); S.ask = p => { clearTimeout(t); r(p); }; window.onPerm = (k, ok) => { if (!ok) { clearTimeout(t); S.ask = null; r(null); } }; N.where(); }); }
 // ---------- drawing
 const SHEETS = {};
+window.onInsets = (t, b, w) => { const k = innerWidth / w, r = document.documentElement.style; r.setProperty('--it', Math.round(t * k) + 'px'); r.setProperty('--ib', Math.round(b * k) + 'px'); draw.h = null; draw(); };
 function draw() {
+  if (document.hidden && document.body.dataset.ready) return;
   const el = document.activeElement, keep = el && el.dataset && el.dataset.f ? { f: el.dataset.f, a: /^(text|tel|)$/.test(el.type) || el.tagName === 'TEXTAREA' ? el.selectionStart : null } : null; let r;
   try { r = screen(); } catch (x) { console.error(x); r = { c: 'r', h: `<div class="pd"></div><div class="bot">${note('no', 'حدث خطأ في عرض الشاشة')}${btn('الرئيسية', 'tab|home')}</div>` }; }
   let h = r.h; if (net && net.kind === 'remote' && !S.up && S.v) h = `<div class="net">${ic('share', 16)}لا اتصال. نحاول من جديد.</div>` + h;
   if (S.sheet) { let q = ''; try { q = SHEETS[S.sheet[0]](S.sheet[1]); } catch (x) { S.sheet = null; } if (q) h += `<div class="shade" data-a="shade"><div class="sheet" data-a="stay">${q}</div></div>`; }
   const c = 'ph ' + r.c; let ph = app.querySelector('.ph'); if (!ph) { ph = document.createElement('div'); app.prepend(ph); }
-  if (ph.className !== c) { ph.className = c; N?.theme?.(r.c === 'd'); document.body.style.background = r.c === 'd' ? '#1a0f15' : '#fff'; }
+  if (ph.className !== c) { ph.className = c; document.body.style.background = r.c === 'd' ? '#1a0f15' : '#fff'; }
+  const th = (r.c === 'd' ? 1 : 0) + (r.c === 'd' || /^<div class="hero1/.test(r.h) ? 2 : 0); if (th !== draw.t) { draw.t = th; N?.theme?.(th > 1, th % 2 === 1); }
   const key = S.role + S.scr + (T() ? T().st + T().id : '') + (S.sheet ? S.sheet[0] : '');
   if (draw.h !== h) { const pd = ph.querySelector('.pd'), sc = pd && draw.k === key ? pd.scrollTop : 0; mv.c.remove(); ph.innerHTML = h; draw.h = h; if (sc) { const q = ph.querySelector('.pd'); if (q) q.scrollTop = sc; } }
   const m = ph.querySelector('[data-map]'); if (m) { if (mv.c.parentNode !== m) m.prepend(mv.c); mv.pad = { t: 0, b: m.parentNode.querySelector(':scope > .sheet') ? 22 : 0 }; mv.th = r.c; if (M.ready) r.map?.(); mv.size(); mv.draw(true); }

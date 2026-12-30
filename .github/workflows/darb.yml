@@ -1,0 +1,152 @@
+name: Build Darb APK
+on:
+  push: { branches: [darb] }
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: "darb-${{ github.ref_name }}", cancel-in-progress: true }
+env: { GH_TOKEN: "${{ github.token }}" }
+
+# «دَرب» — taxi app trial (ly.emad.darb), with its own signing key. Everything runs side by side.
+# Between rounds, [part:name,name] in the commit message runs only those parts and publishes nothing.
+jobs:
+  logic:
+    name: الخدمة والشاشات · ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { part: [service, screens, small] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cd test && npm ci --no-audit --no-fund
+      - if: matrix.part == 'service'
+        run: tools/ui.sh && git diff --exit-code -- app/src/main/assets/www && cd test && node --test engine.test.mjs server.test.mjs
+      - if: matrix.part != 'service'
+        run: |
+          export CHROME=$(which google-chrome); cd test; mkdir -p dev; S=big; [ ${{ matrix.part }} = small ] && S=small; R=0
+          for p in $(node tour.mjs list); do (SHOTS=dev timeout 200 node tour.mjs $S $p > dev/$p.txt 2>&1; echo $? > dev/$p.code) & while [ $(jobs -r | wc -l) -ge 3 ]; do sleep 1; done; done; wait
+          for f in dev/*.txt; do echo "== $f"; cat $f; done; ! grep -Lx '0' dev/*.code | grep .
+      - if: always() && matrix.part != 'service'
+        run: bash lab/push.sh ${{ matrix.part }} test/dev || true
+
+  build:
+    name: البناء والتوقيع
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs: { v: "${{ steps.ver.outputs.v }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      # the app's own key: made once, kept between builds, pinned in .github/darb-key.sha256 after the first release
+      - uses: actions/cache@v4
+        with: { path: /tmp/fallback.keystore, key: darb-fallback-keystore-v1 }
+      - name: Signing key
+        run: |
+          if [ ! -s /tmp/fallback.keystore ]; then
+            if [ -f .github/darb-key.sha256 ]; then echo "::error::signing key missing from the cache: a new key would not install over the published app"; exit 1; fi
+            echo "::notice::first build: making the app's own signing key"
+            keytool -genkeypair -keystore /tmp/fallback.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=Darb, C=LY"
+          fi
+          cp /tmp/fallback.keystore app/app.keystore
+          keytool -list -v -keystore app/app.keystore -storepass android -alias androiddebugkey | grep -E "SHA256:" | sed 's/.*SHA256: //' | tee key-sha256.txt
+          if [ -f .github/darb-key.sha256 ] && [ "$(cat key-sha256.txt)" != "$(cat .github/darb-key.sha256)" ]; then echo "::error::signing key changed"; exit 1; fi
+      - name: The phone build and the test build
+        run: |
+          chmod +x gradlew; mkdir -p out dev a
+          for i in 1 2 3; do ./gradlew --no-daemon -q compileDebugJavaWithJavac > dev/first.txt 2>&1 && break; grep -q 'status code 429\|Could not GET\|Could not resolve' dev/first.txt || break; echo 'package site busy, trying again'; sleep 40; done
+          ./gradlew --no-daemon -q --continue assembleRelease assembleDebug assembleDebugAndroidTest 2>&1 | grep -vE "^w: |^warning" | tee dev/build.txt | head -150; C=${PIPESTATUS[0]}
+          cp key-sha256.txt dev/; bash lab/push.sh build dev; test $C = 0; cp app/build/outputs/apk/release/app-release.apk out/
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk app/build/outputs/apk/release/app-release.apk a/
+      - id: ver
+        name: Version, package, permissions
+        run: |
+          V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle); echo "V=$V" >> "$GITHUB_ENV"; echo "v=$V" >> "$GITHUB_OUTPUT"
+          mv out/app-release.apk "out/Darb-$V.apk"; A="out/Darb-$V.apk"; ls -la "$A"
+          AAPT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt
+          "$AAPT" dump badging "$A" | grep -E "^package:|application-label|uses-permission|dkVersion" | tee badging.txt
+          grep -q "name='ly.emad.darb'" badging.txt || { echo "::error::wrong package"; exit 1; }
+          if grep -qE "READ_SMS|CONTACTS|RECORD_AUDIO|BACKGROUND_LOCATION|CAMERA|CALL_PHONE|WAKE_LOCK|READ_MEDIA" badging.txt; then echo "::error::a permission the app must not ask for"; exit 1; fi
+          ! grep -rnE "\bLog\.[vdiwe]\(|printStackTrace" app/src/main/java
+      - name: Installs over the previous release (same key, higher version)
+        run: python3 .github/tools/release-guard.py darb-v "out/Darb-$V.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: phone, retention-days: 3, path: "out/\nkey-sha256.txt" }
+      - uses: actions/upload-artifact@v4
+        with: { name: emu, retention-days: 3, path: a/ }
+
+  device:
+    name: محاكي · ${{ matrix.part }} · ${{ matrix.api }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: solo, cls: SoloTest, api: 37.2 }
+          - { part: solo36, cls: SoloTest, api: 36, lang: ar-LY }
+          - { part: solo34, cls: SoloTest, api: 34 }
+          - { part: pair, cls: PairTest, api: 37.2 }
+          - { part: pair36, cls: PairTest, api: 36 }
+          - { part: pair34, cls: PairTest, api: 34 }
+          - { part: file, cls: smoke, api: 37.2 }
+          - { part: file34, cls: smoke, api: 34 }
+          - { part: battery, cls: battery, api: 34 }
+    steps:
+      - id: sel
+        env: { MSG: "${{ github.event.head_commit.message }}", PART: "${{ matrix.part }}" }
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import os, re
+          m = re.search(r"\[part:([^\]]*)\]", os.environ.get("MSG", ""))
+          print("run=" + ("true" if m is None or os.environ["PART"] in [x.strip() for x in m.group(1).split(",")] else "false"))
+          PY
+      - if: steps.sel.outputs.run == 'true'
+        uses: actions/checkout@v4
+      - if: steps.sel.outputs.run == 'true'
+        uses: actions/download-artifact@v4
+        with: { name: emu, path: a }
+      - if: steps.sel.outputs.run == 'true' && matrix.cls == 'PairTest'
+        run: cd test && npm ci --no-audit --no-fund && (nohup node serve.mjs > ../serve.log 2>&1 &) ; for i in $(seq 40); do grep -q ready ../serve.log && break; sleep 1; done; cat ../serve.log
+      - if: steps.sel.outputs.run == 'true'
+        name: Emulator
+        run: bash lab/emu.sh ${{ matrix.api }}
+      - if: steps.sel.outputs.run == 'true'
+        name: Tests (${{ matrix.part }}, Android API ${{ matrix.api }})
+        env: { COMMIT_MSG: "${{ github.event.head_commit.message }}" }
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"; mkdir -p dev; echo 1 > dev/code
+          case ${{ matrix.cls }} in
+            smoke) python3 lab/smoke.py a/app-release.apk 2>&1 | tee dev/smoke.txt || true; adb logcat -d > dev/logcat.txt;;
+            battery) python3 .github/tools/battery-check.py measure a/app-release.apk battery.json 180; cat battery-raw.txt | head -60 || true; cat battery.json; cp battery* dev/; python3 .github/tools/battery-check.py compare darb-v battery.json && echo 0 > dev/code || true;;
+            *) [ -z "${{ matrix.lang }}" ] || bash lab/lang.sh "${{ matrix.lang }}"; bash lab/dev.sh "${{ matrix.cls }}";;
+          esac
+      - if: always() && steps.sel.outputs.run == 'true'
+        name: What it saw
+        run: |
+          cat dev/files/log.txt || true; head -40 dev/crash.txt || true; cp serve.log dev/ || true
+          gzip -f dev/logcat.txt || true; [ $(stat -c %s dev/logcat.txt.gz) -lt 9000000 ] || rm -f dev/logcat.txt.gz; bash lab/push.sh ${{ matrix.part }} dev
+          test "$(cat dev/code)" = 0
+      - if: steps.sel.outputs.run == 'true' && matrix.part == 'battery'
+        uses: actions/upload-artifact@v4
+        with: { name: battery-json, path: "battery*.json", retention-days: 3, if-no-files-found: ignore }
+
+  release:
+    if: ${{ !contains(github.event.head_commit.message, '[part:') }}
+    needs: [logic, build, device]
+    runs-on: ubuntu-latest
+    env: { V: "${{ needs.build.outputs.v }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: phone, path: phone }
+      - uses: actions/download-artifact@v4
+        with: { name: battery-json, path: . }
+      - name: Publish release
+        run: |
+          cp "phone/out/Darb-$V.apk" . ; KEY=$(cat phone/key-sha256.txt)
+          gh release delete "darb-v$V" -y --cleanup-tag || true
+          gh release create "darb-v$V" "Darb-$V.apk" battery.json --target darb --title "دَرب $V (تجريبي)" --latest=false \
+            --notes "نسخة تجريبية من تطبيق دَرب (ly.emad.darb): مشاوير وهمية، نقدًا، دون رسوم. بصمة مفتاح التوقيع SHA-256: $KEY. ملف التثبيت: Darb-$V.apk. بيانات الخريطة © المساهمون في OpenStreetMap (ODbL)."
+          gh release view "darb-v$V" --json assets --jq '.assets[]|[.name,.size]|@tsv'
