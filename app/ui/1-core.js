@@ -1,0 +1,89 @@
+// «دَرب» — every screen. One app: rider, driver, manager. (built from app/ui by tools/ui.sh)
+import { M, load, View, XY, LL, route, along, search, nameAt } from './map.js'; import { play, mute, wake } from './sound.js'; import { Local, Remote, LS } from './net.js'; import { norm, phoneOf, digits, meters, mask } from './core/engine.js';
+import { esc, ic, act, btn, lnk, row, av, seg, chips, sw, step, note, cut, plate, nav, top, lyd, U, field, mins, rides, km, clock, when, ERR, CAR, PIN } from './kit.js';
+const N = window.Darb || null, app = document.getElementById('app'), mv = new View(), SLOGAN = 'دربك إلى حيث تريد', CENTRE = { lat: 32.1889, lng: 20.5967 }, WHOLE = [[-1900, -1900], [1900, 2100]];
+const S = { role: LS.get('darb.role') || null, scr: 'home', stack: [], f: {}, o: {}, v: null, a: { from: null, to: null }, ri: 0, sheet: null, up: true, off: 0, pos: null, busy: {}, hide: {}, sim: LS.get('darb.sim'), url: LS.get('darb.url') || '' }; window.__S = S;
+const now = () => Date.now() + S.off, T = () => S.v && S.v.trip, Z = id => S.v.cfg.zones.find(z => z.id === id), D = () => S.v.d;
+let net;
+// ---------- moving around
+function go(scr) { if (scr !== S.scr) S.stack.push(S.scr); S.scr = scr; S.sheet = null; draw(); }
+function home() { S.scr = 'home'; S.stack = []; S.sheet = null; }
+function back() { if (S.sheet) { S.sheet = null; draw(); return true; } if (S.stack.length) { S.scr = S.stack.pop(); draw(); return true; } if (S.v ? S.scr !== 'home' : S.role) { if (S.v) S.scr = 'home'; else { S.role = null; LS.set('darb.role', null); S.scr = 'start'; } draw(); return true; } return false; }
+window.onBack = back;
+function setRole(r) { S.role = r; LS.set('darb.role', r); home(); S.f = {}; S.hide = {}; draw(); gps(); }
+function toast(t, s = '', bad) { document.querySelector('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast' + (bad ? ' bad' : ''); d.setAttribute('role', 'status'); d.innerHTML = `<div><b>${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ''}</div>`; app.append(d); clearTimeout(toast.t); toast.t = setTimeout(() => d.remove(), bad ? 4200 : 3400); d.onclick = () => d.remove(); }
+async function call(op, a, o = {}) {
+  if (S.busy[op]) return null; S.busy[op] = 1;
+  try { const r = await net.do(op, a); if (r && r.held) toast('محفوظ في هاتفك', 'يُرسل عند عودة الشبكة'); return r || {}; } catch (x) {
+    if (!x.code) { console.error(x); x.code = 'server'; } if (o.err && o.err(x)) return null; let t = ERR[x.code] || ERR.server, d = x.data || {};
+    if (x.code === 'price' && d.lo) t = `السعر من ${d.lo} إلى ${d.hi} د.ل.`; if (x.code === 'card_used' && d.t) t = `استُعمل هذا الكرت: ${when(d.t)}`; if (x.code === 'far' && d.m) t = `أنت على بعد ${km(d.m)} من الراكب.`;
+    toast(t, '', true); play('low'); return null;
+  } finally { delete S.busy[op]; }
+}
+// ---------- what the service tells us
+function hook(n) {
+  net = n; window.__net = n;
+  n.on('view', v => { const o = S.v; S.v = v; S.off = v.now - Date.now(); react(o, v); draw(); gps(); }).on('note', onNote).on('loc', onLoc).on('state', u => { S.up = u; draw(); })
+    .on('out', () => { S.v = null; S.role = null; LS.set('darb.role', null); S.scr = 'start'; S.stack = []; S.sheet = null; draw(); gps(); toast('سُجّل خروجك', 'ادخل برقمك لتتابع'); }).on('hello', d => { S.fresh = d.fresh; draw(); });
+  n.open();
+}
+function onNote(x) {
+  if (document.hidden) return; const t = T(); if (x.kind === 'req' && S.role !== 'd') return toast(x.title, x.text);
+  play(x.kind); if (['won', 'arrive', 'req', 'cancel'].includes(x.kind)) N?.buzz?.(x.kind === 'req' ? 400 : 150);
+  if (['req', 'offer', 'start', 'end', 'ctr', 'won', 'arrive'].includes(x.kind) && t) return; if (x.kind === 'req' || (x.kind === 'msg' && S.scr === 'chat')) return; toast(x.title, x.text);
+}
+function react(o, v) {
+  const a = o && o.trip, b = v.trip;
+  if ((a && a.id) !== (b && b.id)) { S.car = null; S.leg = null; S.eta = null; S.left = null; S.hide = {}; if (['chat', 'counter'].includes(S.scr)) home(); if (b && b.me === 'r') { S.a = { from: null, to: null }; S.o = {}; home(); } if (b && b.me === 'd') home(); if (['cancel', 'wrong', 'sos', 'over', 'unpaid'].includes(S.sheet && S.sheet[0])) S.sheet = null; }
+  if (b && a && b.id === a.id && b.st !== a.st) { S.leg = null; S.sheet = null; S.eta = null; S.left = null; if (S.scr !== 'chat') home(); }
+  if (v.last && !(o && o.last)) { S.stars = 0; S.thx = ''; home(); }
+  if (S.ri >= v.reqs.length) S.ri = Math.max(0, v.reqs.length - 1);
+  if (o && o.d && v.d && v.d.bal < o.d.bal && S.role === 'd') coin('−' + lyd(o.d.bal - v.d.bal));
+}
+function coin(t) { const c = document.createElement('div'); c.className = 'coin out'; c.textContent = t; app.append(c); play('coin'); setTimeout(() => c.remove(), 1500); }
+// ---------- where things are
+const pt = p => p && p.lat != null ? { lat: p.lat, lng: p.lng } : null, near = (p, d) => (([x, y]) => [[x - d, y - d], [x + d, y + d]])(XY(p));
+function legOf(t) { const k = t.st === 'ride' || t.st === 'pay' ? 'ride' : 'to'; if (S.leg && S.leg.k === k + t.id && S.leg.r) return S.leg; const a = k === 'ride' ? pt(t.from) || (t.me === 'd' ? S.pos : t.loc) : t.me === 'r' ? t.loc || null : S.pos, b = k === 'ride' ? pt(t.to) : pt(t.from); S.leg = { k: k + t.id, r: a && b && M.la ? route(a, b) : null }; return S.leg; }
+function setEta(n) { S.eta = n; const e = document.querySelector('[data-eta]'); if (e) e.textContent = mins(Math.max(1, n)); }
+function onLoc(l) { const t = T(); if (!t || t.id !== l.trip) return; if (l.f != null) { const g = legOf(t); if (g.r && g.k.startsWith(l.leg)) slide(along(g.r.pts, l.f)); } else if (l.lat != null) { t.loc = { lat: l.lat, lng: l.lng }; const [x, y] = XY(l); let a = S.car ? Math.atan2(y - S.car.y, x - S.car.x) : 0; if (S.car && Math.hypot(x - S.car.x, y - S.car.y) < 3) a = S.car.a; const g = !S.car; slide({ x, y, a }); if (g) draw(); } if (l.eta != null) setEta(l.eta); }
+function slide(c) { const o = S.car; S.car = c; const me = S.role === 'd'; if (!o || document.hidden) return mv.set({ cars: [{ ...c, me }] }); const t0 = performance.now(), f = t => { if (S.car !== c) return; const p = Math.max(0, Math.min(1, (t - t0) / 1000)), k = p * (2 - p); mv.cars = [{ x: o.x + (c.x - o.x) * k, y: o.y + (c.y - o.y) * k, a: p < .5 ? o.a : c.a, me }]; if (mv.c.isConnected) mv.draw(true); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+const simOn = () => S.sim == null ? net && net.kind === 'local' : S.sim === '1';
+// location is read only when it is needed: 0 off, 1 on duty (light), 2 in a ride (often), 3 between cities (less often)
+function gps() {
+  let m = 0; const t = T(), d = S.v && D(), on = d && d.online; if (on && !simOn()) m = !t || t.me !== 'd' ? 1 : t.inter ? 3 : 2; if (m !== S.gm) { S.gm = m; N?.gps?.(m); }
+  const w = on ? (t && t.me === 'd' ? 2 : 1) : t && t.me === 'r' ? (t.st === 'open' ? 4 : 3) : 0; if (w !== S.wk) { S.wk = w; N?.work?.(net && net.kind === 'remote' ? w : 0); } sim();
+}
+window.onLoc = (lat, lng, h) => { const p = { lat, lng, h }; if (S.ask) { const f = S.ask; S.ask = null; return f(p); } S.pos = p; sendLoc(); if (S.role === 'd' && S.v && D()?.online) { const [x, y] = XY(p); slide({ x, y, a: h == null || h < 0 ? (S.car ? S.car.a : 0) : (h - 90) * Math.PI / 180 }); } };
+function sendLoc() { const p = S.pos; if (!p || !S.up || !S.v || !D()?.online) return; const t = T(); let eta; if (t && t.me === 'd' && ['go', 'ride'].includes(t.st)) { const b = pt(t.st === 'go' ? t.from : t.to); if (b) eta = simOn() && S.left != null ? S.left : route(p, b).min; } net.do('loc', { lat: p.lat, lng: p.lng, h: p.h, eta }).catch(() => {}); if (eta != null) setEta(eta); }
+// trial driving: the car follows the real streets by itself, a whole leg in about half a minute
+let simT = 0;
+function sim() {
+  const on = simOn() && S.v && D()?.online; if (!on) { clearInterval(simT); simT = 0; return; } if (!S.pos) S.pos = D().loc || { ...CENTRE }; if (simT) return; let k = 0;
+  simT = setInterval(() => { const t = T(); if (document.hidden || !t || t.me !== 'd' || !['go', 'ride'].includes(t.st)) return; const g = legOf(t); if (!g.r || g.end) return; g.f = Math.min(1, (g.f || 0) + 1 / (t.inter ? 34 : 22)); const c = along(g.r.pts, g.f), p = LL(c.x, c.y); S.pos = p; S.left = Math.ceil(g.r.min * (1 - g.f)); slide(c); if (g.f === 1) g.end = true; if (g.end || ++k % 3 === 0) sendLoc(); else setEta(S.left); }, 1000);
+}
+async function here() { if (simOn() || !N) return { lat: 32.18657, lng: 20.59655 }; return new Promise(r => { const t = setTimeout(() => { S.ask = null; r(null); }, 15000); S.ask = p => { clearTimeout(t); r(p); }; window.onPerm = (k, ok) => { if (!ok) { clearTimeout(t); S.ask = null; r(null); } }; N.where(); }); }
+// ---------- drawing
+const SHEETS = {};
+function draw() {
+  const el = document.activeElement, keep = el && el.dataset && el.dataset.f ? { f: el.dataset.f, a: /^(text|tel|)$/.test(el.type) || el.tagName === 'TEXTAREA' ? el.selectionStart : null } : null; let r;
+  try { r = screen(); } catch (x) { console.error(x); r = { c: 'r', h: `<div class="pd"></div><div class="bot">${note('no', 'حدث خطأ في عرض الشاشة')}${btn('الرئيسية', 'tab|home')}</div>` }; }
+  let h = r.h; if (net && net.kind === 'remote' && !S.up && S.v) h = `<div class="net">${ic('share', 16)}لا اتصال. نحاول من جديد.</div>` + h;
+  if (S.sheet) { let q = ''; try { q = SHEETS[S.sheet[0]](S.sheet[1]); } catch (x) { S.sheet = null; } if (q) h += `<div class="shade" data-a="shade"><div class="sheet" data-a="stay">${q}</div></div>`; }
+  const c = 'ph ' + r.c; let ph = app.querySelector('.ph'); if (!ph) { ph = document.createElement('div'); app.prepend(ph); }
+  if (ph.className !== c) { ph.className = c; N?.theme?.(r.c === 'd'); document.body.style.background = r.c === 'd' ? '#1a0f15' : '#fff'; }
+  const key = S.role + S.scr + (T() ? T().st + T().id : '') + (S.sheet ? S.sheet[0] : '');
+  if (draw.h !== h) { const pd = ph.querySelector('.pd'), sc = pd && draw.k === key ? pd.scrollTop : 0; mv.c.remove(); ph.innerHTML = h; draw.h = h; if (sc) { const q = ph.querySelector('.pd'); if (q) q.scrollTop = sc; } }
+  const m = ph.querySelector('[data-map]'); if (m) { if (mv.c.parentNode !== m) m.prepend(mv.c); mv.pad = { t: 0, b: m.parentNode.querySelector(':scope > .sheet') ? 22 : 0 }; mv.th = r.c; if (M.la) r.map?.(); mv.size(); mv.draw(true); }
+  if (keep) { const q = ph.querySelector(`[data-f="${keep.f}"]`); if (q && q !== document.activeElement) { q.focus({ preventScroll: true }); if (keep.a != null) try { q.setSelectionRange(keep.a, keep.a); } catch {} } } else if (r.focus && draw.fk !== key) ph.querySelector(`[data-f="${r.focus}"]`)?.focus();
+  draw.k = draw.fk = key; tickUI();
+}
+function mapTo(key, o, pts, pad) { mv.set(o); mv.moved = o.moved || null; if (mapTo.k !== key) { mapTo.k = key; mv.move = !!o.move; if (pts && pts.length) mv.fit(pts, pad); } }
+const mapBox = (extra = '', c = '') => `<div class="lm ${c}" data-map>${extra}</div>`;
+function tickUI() {
+  const t = now();
+  for (const e of document.querySelectorAll('[data-cd]')) { const s = Math.max(0, Math.ceil((+e.dataset.cd - t) / 1000)); e.textContent = e.dataset.s ? s : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (s === 0 && e.dataset.end && !e.done) { e.done = 1; setTimeout(draw, 150); } }
+  for (const e of document.querySelectorAll('[data-up]')) { const s = Math.max(0, Math.floor((t - +e.dataset.up) / 1000)); e.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+  for (const e of document.querySelectorAll('[data-bar]')) { const [a, b] = e.dataset.bar.split(',').map(Number); e.style.width = Math.max(0, Math.min(100, (b - t) / (b - a) * 100)) + '%'; }
+}
+setInterval(() => { if (!document.hidden) tickUI(); }, 1000);
+const cd = (t, o = '') => `<bdi dir="ltr" class="ti" data-cd="${t}" ${o}></bdi>`, upt = t => `<bdi dir="ltr" class="ti" data-up="${t}"></bdi>`, etaOf = d => `<span data-eta>${mins(Math.max(1, S.eta ?? d ?? 1))}</span>`;

@@ -1,0 +1,1250 @@
+{
+ "clusters": [
+  {
+   "lat": 32.18479,
+   "lng": 20.59441,
+   "r": 3984,
+   "streets_km": 192.8,
+   "buildings": 4306,
+   "cells": 291,
+   "names": [
+    [
+     115,
+     "suburb",
+     "ⵃⵉ ⵍⵙⵡⵇ ⵍⴼⵡⴼⵉ حي السوق الفوفي",
+     "El Souq"
+    ],
+    [
+     540,
+     "city",
+     "الأبيار",
+     "Al Abyar"
+    ],
+    [
+     1980,
+     "village",
+     "غوط الحسان",
+     "Ghawt al Hisan"
+    ]
+   ],
+   "road_km": 0.7,
+   "gap": 41.4,
+   "road": "(no name, class 3)",
+   "road_m": 54,
+   "km": 0.5
+  },
+  {
+   "lat": 32.15477,
+   "lng": 20.57522,
+   "r": 501,
+   "streets_km": 3.2,
+   "buildings": 25,
+   "cells": 5,
+   "names": [
+    [
+     964,
+     "village",
+     "مزرعة البو قبو",
+     "Mazra`at Albu Qabw"
+    ]
+   ],
+   "road_km": 5.0,
+   "gap": 8.4,
+   "road": "(no name, class 3)",
+   "road_m": 543,
+   "km": 4.3
+  },
+  {
+   "lat": 32.12602,
+   "lng": 20.55699,
+   "r": 769,
+   "streets_km": 0.0,
+   "buildings": 75,
+   "cells": 5,
+   "names": [
+    [
+     961,
+     "village",
+     "مزارع غوط السلطان الابيار Ghot al Sultan",
+     "Ghot al Sultan"
+    ]
+   ],
+   "road_km": 8.1,
+   "gap": 391.0,
+   "road": "(no name, class 3)",
+   "road_m": 391,
+   "km": 7.9
+  },
+  {
+   "lat": 32.11212,
+   "lng": 20.56927,
+   "r": 446,
+   "streets_km": 1.2,
+   "buildings": 0,
+   "cells": 3,
+   "names": [],
+   "road_km": 10.6,
+   "gap": 189.0,
+   "road": "(no name, class 3)",
+   "road_m": 1868,
+   "km": 8.9
+  },
+  {
+   "lat": 32.14319,
+   "lng": 20.5048,
+   "r": 1129,
+   "streets_km": 19.3,
+   "buildings": 483,
+   "cells": 27,
+   "names": [
+    [
+     232,
+     "town",
+     "بومريم",
+     "Bu Mariam"
+    ]
+   ],
+   "road_km": 10.7,
+   "gap": 2.6,
+   "road": "(no name, class 3)",
+   "road_m": 56,
+   "km": 10.0
+  },
+  {
+   "lat": 32.27421,
+   "lng": 20.6472,
+   "r": 1031,
+   "streets_km": 17.0,
+   "buildings": 632,
+   "cells": 29,
+   "names": [
+    [
+     162,
+     "village",
+     "المليطانية",
+     "Al militanyah"
+    ]
+   ],
+   "road_km": 10.9,
+   "gap": 58.8,
+   "road": "المرج-الابيار Al Marj-alabyar",
+   "road_m": 88,
+   "km": 10.6
+  },
+  {
+   "lat": 32.19209,
+   "lng": 20.68741,
+   "r": 940,
+   "streets_km": 5.3,
+   "buildings": 21,
+   "cells": 12,
+   "names": [],
+   "road_km": 11.6,
+   "gap": 85.2,
+   "road": "طريق سلوق-الأبيار",
+   "road_m": 117,
+   "km": 8.5
+  },
+  {
+   "lat": 32.18435,
+   "lng": 20.67123,
+   "r": 611,
+   "streets_km": 2.4,
+   "buildings": 45,
+   "cells": 5,
+   "names": [],
+   "road_km": 12.2,
+   "gap": 14.4,
+   "road": "طريق سلوق-الأبيار",
+   "road_m": 1546,
+   "km": 7.0
+  },
+  {
+   "lat": 32.10244,
+   "lng": 20.56998,
+   "r": 433,
+   "streets_km": 2.9,
+   "buildings": 88,
+   "cells": 7,
+   "names": [],
+   "road_km": 12.7,
+   "gap": 72.4,
+   "road": "(no name, class 3)",
+   "road_m": 1470,
+   "km": 9.9
+  },
+  {
+   "lat": 32.11821,
+   "lng": 20.52099,
+   "r": 403,
+   "streets_km": 0.9,
+   "buildings": 65,
+   "cells": 4,
+   "names": [],
+   "road_km": 13.0,
+   "gap": 86.4,
+   "road": "(no name, class 3)",
+   "road_m": 292,
+   "km": 10.6
+  },
+  {
+   "lat": 32.08666,
+   "lng": 20.56833,
+   "r": 493,
+   "streets_km": 2.1,
+   "buildings": 0,
+   "cells": 5,
+   "names": [],
+   "road_km": 13.6,
+   "gap": 96.1,
+   "road": "(no name, class 3)",
+   "road_m": 1609,
+   "km": 11.7
+  },
+  {
+   "lat": 32.17885,
+   "lng": 20.69018,
+   "r": 400,
+   "streets_km": 2.4,
+   "buildings": 2,
+   "cells": 5,
+   "names": [],
+   "road_km": 13.9,
+   "gap": 79.4,
+   "road": "طريق سلوق-الأبيار",
+   "road_m": 1297,
+   "km": 8.9
+  },
+  {
+   "lat": 32.24622,
+   "lng": 20.73769,
+   "r": 373,
+   "streets_km": 3.4,
+   "buildings": 171,
+   "cells": 6,
+   "names": [
+    [
+     71,
+     "village",
+     "سيدي مهيوس",
+     "Sidi Mahyus"
+    ]
+   ],
+   "road_km": 17.7,
+   "gap": 35.0,
+   "road": "المليطانيه-سي مهيوس Al militanyah-Sidi Mahyus",
+   "road_m": 35,
+   "km": 14.7
+  },
+  {
+   "lat": 32.13097,
+   "lng": 20.43095,
+   "r": 1664,
+   "streets_km": 18.3,
+   "buildings": 416,
+   "cells": 32,
+   "names": [
+    [
+     253,
+     "village",
+     "قبر جيرة",
+     "Gaber Jira"
+    ]
+   ],
+   "road_km": 18.2,
+   "gap": 22.2,
+   "road": "طريق الرجمة-الأبيار",
+   "road_m": 43,
+   "km": 16.9
+  },
+  {
+   "lat": 32.29941,
+   "lng": 20.43349,
+   "r": 771,
+   "streets_km": 0.7,
+   "buildings": 72,
+   "cells": 5,
+   "names": [],
+   "road_km": 23.0,
+   "gap": 94.4,
+   "road": "طريق الأبيار / دريانة",
+   "road_m": 181,
+   "km": 19.7
+  },
+  {
+   "lat": 32.30818,
+   "lng": 20.41838,
+   "r": 810,
+   "streets_km": 0.7,
+   "buildings": 57,
+   "cells": 4,
+   "names": [],
+   "road_km": 25.9,
+   "gap": 38.6,
+   "road": "تانسلوخ-الابيار Tansulukh-Al abyar",
+   "road_m": 910,
+   "km": 21.4
+  },
+  {
+   "lat": 32.38175,
+   "lng": 20.77253,
+   "r": 690,
+   "streets_km": 0.1,
+   "buildings": 94,
+   "cells": 4,
+   "names": [
+    [
+     80,
+     "hamlet",
+     "ⵍⴼⵉⵜⵡⵔⵢⴰ الفيتورية",
+     "Al Vittorya"
+    ],
+    [
+     91,
+     "hamlet",
+     "الفيتورية",
+     "Al Vittoryah"
+    ]
+   ],
+   "road_km": 28.1,
+   "gap": 107.3,
+   "road": "الصليعيه الرويحانه Al salieih Al roihana",
+   "road_m": 107,
+   "km": 27.1
+  },
+  {
+   "lat": 32.31865,
+   "lng": 20.41302,
+   "r": 646,
+   "streets_km": 0.1,
+   "buildings": 47,
+   "cells": 3,
+   "names": [],
+   "road_km": 28.2,
+   "gap": 226.2,
+   "road": "تانسلوخ-الابيار Tansulukh-Al abyar",
+   "road_m": 985,
+   "km": 22.5
+  },
+  {
+   "lat": 32.06952,
+   "lng": 20.34329,
+   "r": 726,
+   "streets_km": 12.4,
+   "buildings": 412,
+   "cells": 19,
+   "names": [
+    [
+     101,
+     "village",
+     "الرجمة",
+     "Arrajma"
+    ]
+   ],
+   "road_km": 29.0,
+   "gap": 28.9,
+   "road": "طريق الرجمة-الأبيار",
+   "road_m": 350,
+   "km": 27.3
+  },
+  {
+   "lat": 32.38821,
+   "lng": 20.78816,
+   "r": 592,
+   "streets_km": 1.9,
+   "buildings": 13,
+   "cells": 4,
+   "names": [],
+   "road_km": 29.8,
+   "gap": 70.6,
+   "road": "طريق المرج-الأبيار",
+   "road_m": 819,
+   "km": 28.6
+  },
+  {
+   "lat": 32.37519,
+   "lng": 20.79674,
+   "r": 852,
+   "streets_km": 5.5,
+   "buildings": 171,
+   "cells": 9,
+   "names": [
+    [
+     205,
+     "village",
+     "الصليعية الرويحانة",
+     "Al Salieih Al Roihana"
+    ],
+    [
+     385,
+     "village",
+     "الصليعية الرويحانة",
+     "Al salieih Al roihana"
+    ]
+   ],
+   "road_km": 30.6,
+   "gap": 71.1,
+   "road": "(no name, class 3)",
+   "road_m": 71,
+   "km": 28.0
+  },
+  {
+   "lat": 32.36113,
+   "lng": 20.42269,
+   "r": 255,
+   "streets_km": 0.0,
+   "buildings": 57,
+   "cells": 2,
+   "names": [],
+   "road_km": 31.4,
+   "gap": 576.1,
+   "road": "تانسلوخ-الابيار Tansulukh-Al abyar",
+   "road_m": 3182,
+   "km": 25.2
+  },
+  {
+   "lat": 32.05907,
+   "lng": 20.31096,
+   "r": 350,
+   "streets_km": 0.0,
+   "buildings": 40,
+   "cells": 3,
+   "names": [],
+   "road_km": 32.6,
+   "gap": 155.6,
+   "road": "طريق بنينة-الرجمة",
+   "road_m": 156,
+   "km": 30.5
+  },
+  {
+   "lat": 32.36743,
+   "lng": 20.41338,
+   "r": 700,
+   "streets_km": 2.9,
+   "buildings": 12,
+   "cells": 7,
+   "names": [],
+   "road_km": 33.1,
+   "gap": 223.0,
+   "road": "تانسلوخ-الابيار Tansulukh-Al abyar",
+   "road_m": 2998,
+   "km": 26.3
+  },
+  {
+   "lat": 32.06537,
+   "lng": 20.29899,
+   "r": 1044,
+   "streets_km": 4.7,
+   "buildings": 62,
+   "cells": 13,
+   "names": [],
+   "road_km": 34.1,
+   "gap": 84.3,
+   "road": "طريق بنينة-الرجمة",
+   "road_m": 366,
+   "km": 31.2
+  },
+  {
+   "lat": 32.02471,
+   "lng": 20.31615,
+   "r": 262,
+   "streets_km": 0.7,
+   "buildings": 41,
+   "cells": 2,
+   "names": [],
+   "road_km": 36.8,
+   "gap": 89.1,
+   "road": "طريق النواقية-الرجمة",
+   "road_m": 490,
+   "km": 32.1
+  },
+  {
+   "lat": 32.39345,
+   "lng": 20.38179,
+   "r": 855,
+   "streets_km": 8.4,
+   "buildings": 19,
+   "cells": 11,
+   "names": [],
+   "road_km": 37.1,
+   "gap": 52.0,
+   "road": "الطريق الساحلي",
+   "road_m": 434,
+   "km": 30.4
+  },
+  {
+   "lat": 32.03467,
+   "lng": 20.28892,
+   "r": 862,
+   "streets_km": 4.4,
+   "buildings": 17,
+   "cells": 10,
+   "names": [],
+   "road_km": 37.3,
+   "gap": 73.5,
+   "road": "طريق النواقية-الرجمة",
+   "road_m": 2047,
+   "km": 33.7
+  },
+  {
+   "lat": 32.07139,
+   "lng": 20.2591,
+   "r": 2678,
+   "streets_km": 63.3,
+   "buildings": 1936,
+   "cells": 101,
+   "names": [
+    [
+     1821,
+     "town",
+     "بنينا",
+     "Benina"
+    ],
+    [
+     2911,
+     "hamlet",
+     "كامبو العجاج",
+     "Kamb al `Ajjaj"
+    ]
+   ],
+   "road_km": 38.2,
+   "gap": 24.2,
+   "road": "(no name, class 3)",
+   "road_m": 145,
+   "km": 34.4
+  },
+  {
+   "lat": 32.1891,
+   "lng": 20.33849,
+   "r": 766,
+   "streets_km": 4.6,
+   "buildings": 40,
+   "cells": 12,
+   "names": [],
+   "road_km": 38.3,
+   "gap": 18.3,
+   "road": "(no name, class 3)",
+   "road_m": 9491,
+   "km": 24.3
+  },
+  {
+   "lat": 32.00701,
+   "lng": 20.32085,
+   "r": 945,
+   "streets_km": 1.2,
+   "buildings": 106,
+   "cells": 6,
+   "names": [],
+   "road_km": 38.9,
+   "gap": 317.5,
+   "road": "طريق النواقية-الرجمة",
+   "road_m": 748,
+   "km": 32.9
+  },
+  {
+   "lat": 32.30551,
+   "lng": 20.31619,
+   "r": 714,
+   "streets_km": 4.4,
+   "buildings": 21,
+   "cells": 9,
+   "names": [],
+   "road_km": 39.6,
+   "gap": 25.9,
+   "road": "الطريق الساحلي",
+   "road_m": 3445,
+   "km": 29.4
+  },
+  {
+   "lat": 32.04689,
+   "lng": 20.26066,
+   "r": 435,
+   "streets_km": 3.0,
+   "buildings": 15,
+   "cells": 6,
+   "names": [],
+   "road_km": 39.6,
+   "gap": 35.1,
+   "road": "(no name, class 3)",
+   "road_m": 286,
+   "km": 35.4
+  },
+  {
+   "lat": 32.35169,
+   "lng": 20.31328,
+   "r": 4081,
+   "streets_km": 34.3,
+   "buildings": 877,
+   "cells": 71,
+   "names": [
+    [
+     458,
+     "town",
+     "دريانة",
+     "Daryanah"
+    ]
+   ],
+   "road_km": 39.8,
+   "gap": 37.1,
+   "road": "طريق فرعي دريانة",
+   "road_m": 314,
+   "km": 32.2
+  },
+  {
+   "lat": 32.20422,
+   "lng": 20.32364,
+   "r": 1260,
+   "streets_km": 4.3,
+   "buildings": 35,
+   "cells": 10,
+   "names": [],
+   "road_km": 40.0,
+   "gap": 46.3,
+   "road": "الطريق الدائري السادس",
+   "road_m": 8979,
+   "km": 25.7
+  },
+  {
+   "lat": 32.23187,
+   "lng": 20.3195,
+   "r": 1125,
+   "streets_km": 3.9,
+   "buildings": 33,
+   "cells": 9,
+   "names": [],
+   "road_km": 40.1,
+   "gap": 212.2,
+   "road": "الطريق الساحلي",
+   "road_m": 9610,
+   "km": 26.5
+  },
+  {
+   "lat": 32.37804,
+   "lng": 20.33806,
+   "r": 704,
+   "streets_km": 1.2,
+   "buildings": 32,
+   "cells": 4,
+   "names": [],
+   "road_km": 40.1,
+   "gap": 54.8,
+   "road": "طريق فرعي دريانة",
+   "road_m": 1589,
+   "km": 32.1
+  },
+  {
+   "lat": 32.00373,
+   "lng": 20.29334,
+   "r": 430,
+   "streets_km": 1.2,
+   "buildings": 32,
+   "cells": 3,
+   "names": [],
+   "road_km": 40.3,
+   "gap": 113.5,
+   "road": "طريق النواقية-الرجمة",
+   "road_m": 1842,
+   "km": 35.2
+  },
+  {
+   "lat": 32.09737,
+   "lng": 20.25658,
+   "r": 319,
+   "streets_km": 1.2,
+   "buildings": 68,
+   "cells": 3,
+   "names": [
+    [
+     46,
+     "hamlet",
+     "كامبو العجاج",
+     "Kamb al `Ajjaj"
+    ]
+   ],
+   "road_km": 40.5,
+   "gap": 24.7,
+   "road": "(no name, class 3)",
+   "road_m": 198,
+   "km": 33.6
+  },
+  {
+   "lat": 32.21895,
+   "lng": 20.3308,
+   "r": 624,
+   "streets_km": 0.3,
+   "buildings": 78,
+   "cells": 4,
+   "names": [],
+   "road_km": 41.4,
+   "gap": 354.7,
+   "road": "الطريق الدائري السادس",
+   "road_m": 10287,
+   "km": 25.2
+  },
+  {
+   "lat": 32.23028,
+   "lng": 20.2961,
+   "r": 763,
+   "streets_km": 2.8,
+   "buildings": 56,
+   "cells": 7,
+   "names": [],
+   "road_km": 42.3,
+   "gap": 7.0,
+   "road": "الطريق الدائري السادس",
+   "road_m": 7826,
+   "km": 28.7
+  },
+  {
+   "lat": 32.23422,
+   "lng": 20.28168,
+   "r": 3221,
+   "streets_km": 34.1,
+   "buildings": 742,
+   "cells": 92,
+   "names": [],
+   "road_km": 44.2,
+   "gap": 83.7,
+   "road": "الطريق الدائري السادس",
+   "road_m": 6681,
+   "km": 30.1
+  },
+  {
+   "lat": 32.02058,
+   "lng": 20.26604,
+   "r": 586,
+   "streets_km": 4.2,
+   "buildings": 15,
+   "cells": 8,
+   "names": [],
+   "road_km": 44.6,
+   "gap": 28.1,
+   "road": "(no name, class 3)",
+   "road_m": 3118,
+   "km": 36.3
+  },
+  {
+   "lat": 32.30639,
+   "lng": 20.26868,
+   "r": 1024,
+   "streets_km": 4.3,
+   "buildings": 149,
+   "cells": 13,
+   "names": [
+    [
+     859,
+     "village",
+     "سيدي علي",
+     "Sidi Ali"
+    ]
+   ],
+   "road_km": 46.2,
+   "gap": 132.1,
+   "road": "الطريق الساحلي",
+   "road_m": 440,
+   "km": 33.5
+  },
+  {
+   "lat": 32.20852,
+   "lng": 20.26243,
+   "r": 652,
+   "streets_km": 1.4,
+   "buildings": 20,
+   "cells": 4,
+   "names": [],
+   "road_km": 46.8,
+   "gap": 36.4,
+   "road": "الطريق الدائري السادس",
+   "road_m": 4066,
+   "km": 31.5
+  },
+  {
+   "lat": 32.02669,
+   "lng": 20.25227,
+   "r": 928,
+   "streets_km": 2.5,
+   "buildings": 4,
+   "cells": 5,
+   "names": [],
+   "road_km": 47.3,
+   "gap": 71.5,
+   "road": "(no name, class 3)",
+   "road_m": 2666,
+   "km": 37.1
+  },
+  {
+   "lat": 32.16948,
+   "lng": 20.25325,
+   "r": 905,
+   "streets_km": 2.2,
+   "buildings": 76,
+   "cells": 8,
+   "names": [],
+   "road_km": 48.2,
+   "gap": 219.4,
+   "road": "الطريق الدائري السادس",
+   "road_m": 1357,
+   "km": 32.4
+  },
+  {
+   "lat": 32.00288,
+   "lng": 20.26197,
+   "r": 617,
+   "streets_km": 2.3,
+   "buildings": 31,
+   "cells": 7,
+   "names": [],
+   "road_km": 48.3,
+   "gap": 519.9,
+   "road": "(no name, class 3)",
+   "road_m": 2198,
+   "km": 37.7
+  },
+  {
+   "lat": 32.21686,
+   "lng": 20.25233,
+   "r": 1236,
+   "streets_km": 6.9,
+   "buildings": 80,
+   "cells": 14,
+   "names": [],
+   "road_km": 48.9,
+   "gap": 106.8,
+   "road": "الطريق الدائري السادس",
+   "road_m": 3455,
+   "km": 32.5
+  },
+  {
+   "lat": 32.2373,
+   "lng": 20.25192,
+   "r": 721,
+   "streets_km": 2.4,
+   "buildings": 57,
+   "cells": 8,
+   "names": [],
+   "road_km": 49.5,
+   "gap": 231.5,
+   "road": "الطريق الدائري السادس",
+   "road_m": 4112,
+   "km": 32.9
+  },
+  {
+   "lat": 32.2764,
+   "lng": 20.25623,
+   "r": 3617,
+   "streets_km": 74.0,
+   "buildings": 650,
+   "cells": 123,
+   "names": [
+    [
+     2286,
+     "village",
+     "حشان العريات",
+     "Hishan al `Aryat"
+    ],
+    [
+     2883,
+     "village",
+     "سيدي علي",
+     "Sidi Ali"
+    ],
+    [
+     3798,
+     "village",
+     "حوش بارجي",
+     "Hawsh Barji"
+    ]
+   ],
+   "road_km": 49.8,
+   "gap": 8.9,
+   "road": "الطريق الساحلي",
+   "road_m": 2110,
+   "km": 33.5
+  },
+  {
+   "lat": 32.17303,
+   "lng": 20.26522,
+   "r": 660,
+   "streets_km": 1.5,
+   "buildings": 7,
+   "cells": 4,
+   "names": [],
+   "road_km": 49.8,
+   "gap": 243.4,
+   "road": "الطريق الدائري السادس",
+   "road_m": 2551,
+   "km": 31.2
+  },
+  {
+   "lat": 32.18969,
+   "lng": 20.26458,
+   "r": 2109,
+   "streets_km": 12.4,
+   "buildings": 277,
+   "cells": 33,
+   "names": [],
+   "road_km": 50.9,
+   "gap": 82.5,
+   "road": "الطريق الدائري السادس",
+   "road_m": 3258,
+   "km": 31.3
+  },
+  {
+   "lat": 32.26902,
+   "lng": 20.29718,
+   "r": 1628,
+   "streets_km": 20.5,
+   "buildings": 66,
+   "cells": 38,
+   "names": [],
+   "road_km": 51.2,
+   "gap": 65.1,
+   "road": "الطريق الساحلي",
+   "road_m": 5239,
+   "km": 29.5
+  }
+ ],
+ "places": [
+  {
+   "type": "city",
+   "name": "الأبيار",
+   "en": "Al Abyar",
+   "lat": 32.18965,
+   "lng": 20.59451,
+   "road_km": 0.3,
+   "gap_m": 29,
+   "km": 0.2,
+   "road": "طريق الرجمة - الأبيار",
+   "road_m": 103,
+   "all": "ⵍⴰⴱⵢⴰⵔ الأبيار Al Abyar | الأبيار | الابیار | ⵍⴰⴱⵢⴰⵔ | Al Abyar | Al Abyar | الابیار | Al Abyar | Al Abyar | Lebyar | Эль-Абьяр"
+  },
+  {
+   "type": "suburb",
+   "name": "ⵃⵉ ⵍⵙⵡⵇ ⵍⴼⵡⴼⵉ حي السوق الفوفي",
+   "en": "El Souq",
+   "lat": 32.18377,
+   "lng": 20.59422,
+   "road_km": 0.7,
+   "gap_m": 22,
+   "km": 0.6,
+   "road": "(no name, class 3)",
+   "road_m": 87,
+   "all": "ⵃⵉ ⵍⵙⵡⵇ ⵍⴼⵡⴼⵉ حي السوق الفوفي | ⵃⵉ ⵍⵙⵡⵇ ⵍⴼⵡⴼⵉ | El Souq"
+  },
+  {
+   "type": "village",
+   "name": "غوط الحسان",
+   "en": "Ghawt al Hisan",
+   "lat": 32.18658,
+   "lng": 20.61535,
+   "road_km": 2.1,
+   "gap_m": 111,
+   "km": 1.8,
+   "road": "طريق الكسارات الابيار",
+   "road_m": 1850,
+   "all": "ⵖⵡⵟ ⵍⵃⵙⴰⵏ غوط الحسان | غوط الحسان | ⵖⵡⵟ ⵍⵃⵙⴰⵏ | Ghawt al Hisan"
+  },
+  {
+   "type": "village",
+   "name": "مزرعة البو قبو",
+   "en": "Mazra`at Albu Qabw",
+   "lat": 32.15,
+   "lng": 20.56667,
+   "road_km": 5.5,
+   "gap_m": 167,
+   "km": 5.2,
+   "road": "(no name, class 3)",
+   "road_m": 264,
+   "all": "ⵍⴱⵡ ⵇⴱⵡ مزرعة البو قبو | مزرعة البو قبو | ⵍⴱⵡ ⵇⴱⵡ | Mazra`at Albu Qabw"
+  },
+  {
+   "type": "town",
+   "name": "بومريم",
+   "en": "Bu Mariam",
+   "lat": 32.14474,
+   "lng": 20.50646,
+   "road_km": 10.4,
+   "gap_m": 30,
+   "km": 9.8,
+   "road": "(no name, class 3)",
+   "road_m": 177,
+   "all": "Bu Mariam | ⴱⵓⵎⵔⵉⵎ بومريم | بومريم | ⴱⵓⵎⵔⵉⵎ | Bu Mariam | Bu Mariam | Bu Mariam | Bumrim"
+  },
+  {
+   "type": "village",
+   "name": "المليطانية",
+   "en": "Al militanyah",
+   "lat": 32.27277,
+   "lng": 20.64745,
+   "road_km": 10.8,
+   "gap_m": 24,
+   "km": 10.5,
+   "road": "المليطانيه-سي مهيوس Al militanyah-Sidi Mahyus",
+   "road_m": 24,
+   "all": "ⵍⵎⵍⵉⵟⴰⵏⵢⴰ المليطانية | المليطانية | ⵍⵎⵍⵉⵟⴰⵏⵢⴰ | Al militanyah | Al militanyah"
+  },
+  {
+   "type": "village",
+   "name": "مزارع غوط السلطان الابيار Ghot al Sultan",
+   "en": "Ghot al Sultan",
+   "lat": 32.11778,
+   "lng": 20.55391,
+   "road_km": 11.6,
+   "gap_m": 498,
+   "km": 8.9,
+   "road": "(no name, class 3)",
+   "road_m": 1211,
+   "all": "ⵎⵣⴰⵔⵄ ⵖⵡⵟ ⵍⵙⵍⵟⴰⵏ ⵍⴰⴱⵢⴰⵔ مزارع غوط السلطان الابيار | مزارع غوط السلطان الابيار Ghot al Sultan | ⵎⵣⴰⵔⵄ ⵖⵡⵟ ⵍⵙⵍⵟⴰⵏ ⵍⴰⴱⵢⴰⵔ | Ghot al Sultan"
+  },
+  {
+   "type": "village",
+   "name": "سيدي مهيوس",
+   "en": "Sidi Mahyus",
+   "lat": 32.24684,
+   "lng": 20.73788,
+   "road_km": 17.6,
+   "gap_m": 62,
+   "km": 14.8,
+   "road": "المليطانيه-سي مهيوس Al militanyah-Sidi Mahyus",
+   "road_m": 98,
+   "all": "Sidi Maius | ⵙⵉ ⵎⵀⵢⵡⵙ سي مهيوس | سيدي مهيوس | ⵙⵉ ⵎⵀⵢⵡⵙ | Sidi Mahyus | Sidi Mehious | Sidi Maius | Predappio Cirenaico"
+  },
+  {
+   "type": "village",
+   "name": "قبر جيرة",
+   "en": "Gaber Jira",
+   "lat": 32.13312,
+   "lng": 20.4301,
+   "road_km": 18.3,
+   "gap_m": 36,
+   "km": 16.9,
+   "road": "طريق الرجمة-الأبيار",
+   "road_m": 296,
+   "all": "ⵇⴱⵔ ⵊⵉⵔⴰ قبر جيرة | قبر جيرة | ⵇⴱⵔ ⵊⵉⵔⴰ | Gaber Jira | Gaber Jira | Gabre el Gira"
+  },
+  {
+   "type": "hamlet",
+   "name": "سيدي إبراهيم بوراس",
+   "en": "Sidi Ibrahim Buras",
+   "lat": 32.36114,
+   "lng": 20.67401,
+   "road_km": 22.2,
+   "gap_m": 62,
+   "km": 20.5,
+   "road": "سي ابراهيم بوراس sidi abrahim buras",
+   "road_m": 161,
+   "all": "ⵙⵉⴷⵉ ⵉⴱⵔⴰⵀⵉⵎ ⴱⵡⵔⴰⵙ سيدي إبراهيم بوراس | سيدي إبراهيم بوراس | ⵙⵉⴷⵉ ⵉⴱⵔⴰⵀⵉⵎ ⴱⵡⵔⴰⵙ | Sidi Ibrahim Buras"
+  },
+  {
+   "type": "hamlet",
+   "name": "الفيتورية",
+   "en": "Al Vittoryah",
+   "lat": 32.38174,
+   "lng": 20.77156,
+   "road_km": 27.8,
+   "gap_m": 71,
+   "km": 27.0,
+   "road": "طريق المرج-الأبيار",
+   "road_m": 71,
+   "all": "Al Vittoryah | ⵍⴼⵉⵜⵡⵔⵉⵀ الفيتورية | الفيتورية | ⵍⴼⵉⵜⵡⵔⵉⵀ | Al Vittoryah"
+  },
+  {
+   "type": "hamlet",
+   "name": "ⵍⴼⵉⵜⵡⵔⵢⴰ الفيتورية",
+   "en": "Al Vittorya",
+   "lat": 32.38216,
+   "lng": 20.77323,
+   "road_km": 28.0,
+   "gap_m": 82,
+   "km": 27.2,
+   "road": "طريق المرج-الأبيار",
+   "road_m": 82,
+   "all": "ⵍⴼⵉⵜⵡⵔⵢⴰ الفيتورية | ⵍⴼⵉⵜⵡⵔⵢⴰ | Al Vittorya"
+  },
+  {
+   "type": "village",
+   "name": "الرجمة",
+   "en": "Arrajma",
+   "lat": 32.06962,
+   "lng": 20.34436,
+   "road_km": 28.8,
+   "gap_m": 31,
+   "km": 27.2,
+   "road": "طريق الرجمة-الأبيار",
+   "road_m": 306,
+   "all": "Er-Regima | ⵔⵔⵊⵎⴰ الرجمة | الرجمة | ⵔⵔⵊⵎⴰ | Arrajma | Ar Rajmah | Regima"
+  },
+  {
+   "type": "village",
+   "name": "الصليعية الرويحانة",
+   "en": "Al salieih Al roihana",
+   "lat": 32.37189,
+   "lng": 20.79798,
+   "road_km": 30.6,
+   "gap_m": 77,
+   "km": 27.8,
+   "road": "(no name, class 3)",
+   "road_m": 263,
+   "all": "ⵍⵚⵍⵉⵄⵢⴰ ⵍⵔⵡⵉⵃⴰⵏⴰ الصليعية الرويحانة | الصليعية الرويحانة | ⵍⵚⵍⵉⵄⵢⴰ ⵍⵔⵡⵉⵃⴰⵏⴰ | Al salieih Al roihana | Salaiya Ruihana"
+  },
+  {
+   "type": "village",
+   "name": "الصليعية الرويحانة",
+   "en": "Al Salieih Al Roihana",
+   "lat": 32.37427,
+   "lng": 20.79863,
+   "road_km": 30.7,
+   "gap_m": 10,
+   "km": 28.0,
+   "road": "(no name, class 3)",
+   "road_m": 132,
+   "all": "Al Salieih Al Roihana | ⵍⵚⵍⵉⵄⵉⵀ ⵍⵔⵡⵉⵃⴰⵏⴰ الصليعية الرويحانة | الصليعية الرويحانة | ⵍⵚⵍⵉⵄⵉⵀ ⵍⵔⵡⵉⵃⴰⵏⴰ | Al Salieih Al Roihana | Al Salieih Al Roihana | Sleaia"
+  },
+  {
+   "type": "town",
+   "name": "بنينا",
+   "en": "Benina",
+   "lat": 32.08738,
+   "lng": 20.2549,
+   "road_km": 39.4,
+   "gap_m": 69,
+   "km": 34.1,
+   "road": "(no name, class 3)",
+   "road_m": 297,
+   "all": "Benina | بنينا | بنينا | ⴱⵏⵉⵏⴰ | Benina | Benina | Bnina"
+  },
+  {
+   "type": "town",
+   "name": "دريانة",
+   "en": "Daryanah",
+   "lat": 32.348,
+   "lng": 20.31111,
+   "road_km": 40.0,
+   "gap_m": 37,
+   "km": 32.2,
+   "road": "طريق فرعي دريانة",
+   "road_m": 165,
+   "all": "دريانة | دريانة | ⴷⵔⵢⴰⵏⴰ | Daryanah | Daryanah | Daryana"
+  },
+  {
+   "type": "hamlet",
+   "name": "كامبو العجاج",
+   "en": "Kamb al `Ajjaj",
+   "lat": 32.09751,
+   "lng": 20.25704,
+   "road_km": 40.4,
+   "gap_m": 58,
+   "km": 33.6,
+   "road": "(no name, class 3)",
+   "road_m": 153,
+   "all": "كامبو العجاج | كامبو العجاج | ⴽⴰⵎⴱⵡ ⵍⵄⵊⴰⵊ | Kamb al `Ajjaj | Kambou Ajaj"
+  },
+  {
+   "type": "village",
+   "name": "سيدي علي",
+   "en": "Sidi Ali",
+   "lat": 32.30199,
+   "lng": 20.26117,
+   "road_km": 47.1,
+   "gap_m": 81,
+   "km": 34.0,
+   "road": "الطريق الساحلي",
+   "road_m": 258,
+   "all": "سيدي علي | سيدي علي | ⵙⵉⴷⵉ ⵄⵍⵉ | Sidi Ali | Sidi Ali"
+  }
+ ],
+ "spelled": [
+  [
+   "node",
+   5753135521,
+   32.0824271,
+   20.0724523,
+   {
+    "amenity": "place_of_worship",
+    "name": "مسجد الامام ابن عثيمين رحمه الله",
+    "name:ar": "مسجد الامام ابن عثيمين رحمه الله",
+    "name:en": "Masque",
+    "religion": "muslim"
+   }
+  ],
+  [
+   "node",
+   6203088685,
+   32.0842582,
+   20.0937931,
+   {
+    "amenity": "place_of_worship",
+    "name": "مسجد",
+    "name:ar": "مسجد",
+    "name:en": "Masque"
+   }
+  ],
+  [
+   "node",
+   6434299485,
+   32.48854,
+   20.8179362,
+   {
+    "amenity": "place_of_worship",
+    "name": "مسجد الخلفاء الراشدين",
+    "name:ar": "مسجد الخلفاء الراشدين",
+    "name:en": "Masque",
+    "religion": "muslim"
+   }
+  ],
+  [
+   "node",
+   6814322987,
+   32.8990229,
+   21.9741288,
+   {
+    "amenity": "place_of_worship",
+    "name": "مسجد",
+    "name:ar": "مسجد",
+    "name:en": "Masque",
+    "religion": "muslim"
+   }
+  ],
+  [
+   "node",
+   7186978185,
+   32.3051645,
+   20.9899773,
+   {
+    "amenity": "place_of_worship",
+    "name": "مسجد القدس",
+    "name:ar": "مسجد القدس",
+    "name:en": "Al Quds Masque",
+    "religion": "muslim"
+   }
+  ],
+  [
+   "way",
+   838901610,
+   32.33360548571428,
+   23.06133461904762,
+   {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "name": "مسجد",
+    "name:ar": "مسجد",
+    "name:en": "Masque",
+    "religion": "muslim"
+   }
+  ],
+  [
+   "way",
+   1217492093,
+   32.70398714545455,
+   20.941353136363634,
+   {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "name": "مسجد عمر بن عبدالعزيز",
+    "name:ar": "مسجد عمر بن عبدالعزيز",
+    "name:en": "Masque",
+    "religion": "muslim"
+   }
+  ]
+ ]
+}
