@@ -25,9 +25,18 @@ final class Nodes {
             if (t != null && t.length() > 0) f.text.append(t).append(" | ");
             else if (d != null && d.length() > 0) f.text.append(d).append(" | ");
             if (Logic.hasAny(t, busy) || Logic.hasAny(d, busy)) f.busy = true;
-            if (f.button == null && (Logic.isButtonAny(t, button) || Logic.isButtonAny(d, button))) f.button = n;
+            if (f.button == null && (Logic.isButtonAny(t, button) || Logic.isButtonAny(d, button))) { f.button = n; f.off = !enabled(n); }
         }
         for (int i = 0; i < n.getChildCount(); i++) walk(n.getChild(i), f, busy, button, depth + 1);
+    }
+
+    /** الزر نفسه وحاويته القابلة للنقر غير معطّلين. */
+    private static boolean enabled(AccessibilityNodeInfo n) {
+        for (int i = 0; n != null && i < 5; i++, n = n.getParent()) {
+            if (!n.isEnabled()) return false;
+            if (n.isClickable()) return true;
+        }
+        return true;
     }
 
     /** أمر نقر على الزر أو أقرب حاوية قابلة للنقر. */

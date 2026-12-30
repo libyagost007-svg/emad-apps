@@ -70,12 +70,12 @@ public class ClickService extends AccessibilityService {
                     v.setGravity(android.view.Gravity.CENTER);
                     v.setBackgroundColor(0xFF0B1220);
                     android.widget.TextView t = new android.widget.TextView(this);
-                    t.setText("مُعاوِد يحاول من جديد");
+                    t.setText("مُعاوِد يعيد المحاولة");
                     t.setTextColor(0xFFF3EAD6);
                     t.setTextSize(22);
                     t.setGravity(android.view.Gravity.CENTER);
                     android.widget.TextView s2 = new android.widget.TextView(this);
-                    s2.setText("يرجعك لتطبيقك بعد لحظة");
+                    s2.setText("ستعود إلى تطبيقك بعد لحظات");
                     s2.setTextColor(0xFF8F9BB5);
                     s2.setTextSize(14);
                     s2.setGravity(android.view.Gravity.CENTER);
@@ -99,7 +99,9 @@ public class ClickService extends AccessibilityService {
     }
 
     // ───────────── طريقة الخلفية: يقفز للتطبيق وقت المحاولة ثم يرجعك ─────────────
-    private static final long JUMP_EARLY = 2500, STAY_AFTER_PRESS = 2200, GIVE_UP = 6000, MIN_GAP = 12_000;
+    private static final long JUMP_EARLY = 2500, STAY_AFTER_PRESS = 2200, GIVE_UP = 6000;
+    /** بين قفزة وأخرى حتى يبقى الهاتف صالحًا للاستعمال، ومدة تكرار الضغط داخل القفزة الواحدة حين يكون الزمن المختار أقصر منها. */
+    static final long MIN_GAP = 12_000, BURST = 2000;
     static volatile String jumpLine = "";
     /** كم مرة رجّعنا المستخدم لتطبيقه (للاختبار والتشخيص). */
     static volatile int backs;
@@ -175,7 +177,7 @@ public class ClickService extends AccessibilityService {
     Retry.Screen screen(String pkg, String comp, String busy, String button, Runnable tick, boolean jump, Retry r) {
         return new Retry.Screen() {
             boolean fronted;
-            long jumpAt, lastJump = -MIN_GAP;
+            long jumpAt, lastJump = -MIN_GAP, firstPress;
             String prev;
 
             private Retry.Found scan() throws Exception {
@@ -190,10 +192,13 @@ public class ClickService extends AccessibilityService {
                 long now = SystemClock.elapsedRealtime();
                 if (fronted) {
                     boolean pressed = r.lastPress > jumpAt;
+                    if (pressed && firstPress < jumpAt) firstPress = r.lastPress;
+                    // انتهت دفعة هذه القفزة: المحاولة التالية في القفزة القادمة، وإلا بقي الغطاء على شاشتك
+                    if (pressed && now - firstPress >= BURST && r.nextAt < jumpAt + MIN_GAP) r.nextAt = jumpAt + MIN_GAP;
                     boolean waitPress = f.busy && f.button != null && r.nextAt - now < 1500;
                     if ((pressed && now - r.lastPress > STAY_AFTER_PRESS) || (!pressed && !waitPress && now - jumpAt > GIVE_UP)) {
                         fronted = false;
-                        jumpLine = "رجعتك لتطبيقك";
+                        jumpLine = "أعادك إلى تطبيقك";
                         if (!pkg.equals(prev)) goBack(prev);
                         Thread.sleep(500); // نخلي تطبيقك يرجع تحت الغطاء قبل ما نشيله
                         cover(false);
@@ -207,7 +212,7 @@ public class ClickService extends AccessibilityService {
                 fronted = true;
                 jumpAt = now;
                 lastJump = now;
-                jumpLine = "قفزت للتطبيق للمحاولة";
+                jumpLine = "انتقل إلى التطبيق للمحاولة";
                 cover(true); // الغطاء قبل ما يطلع التطبيق، فما يبانش
                 bringFront(pkg, comp);
                 for (int i = 0; i < 15; i++) {

@@ -61,7 +61,7 @@ public class Engine {
             Object thread = at.getDeclaredMethod("systemMain").invoke(null);
             Engine e = new Engine((Context) at.getDeclaredMethod("getSystemContext").invoke(thread));
             e.start(o.getString("pkg"), o.getString("comp"), o.getString("busy"), o.getString("button"), o.getString("accept"),
-                    o.getInt("interval"), o.getInt("max"), o.getInt("tries"), o.getInt("w"), o.getInt("h"), o.getInt("dpi"));
+                    Gap.stored(o.optInt("interval_ms"), o.optInt("interval", 20)), o.getInt("max"), o.getInt("tries"), o.getInt("w"), o.getInt("h"), o.getInt("dpi"));
             daemon(() -> {
                 try (BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
                     for (String l; (l = in.readLine()) != null; ) {
@@ -98,10 +98,10 @@ public class Engine {
     }
 
     synchronized void start(String pkg, String component, String busy, String button, String accept,
-            int intervalSec, int maxMinutes, int maxTries, int w, int h, int dpi) {
+            int intervalMs, int maxMinutes, int maxTries, int w, int h, int dpi) {
         if (worker != null && worker.isAlive()) return;
         worker = new Thread(() -> run(pkg, component, busy, button, accept,
-                Math.max(3, intervalSec) * 1000L, maxMinutes * 60_000L, maxTries, w, h, dpi), "retry");
+                intervalMs, maxMinutes * 60_000L, maxTries, w, h, dpi), "retry");
         worker.start();
     }
 
@@ -110,7 +110,8 @@ public class Engine {
     String status() {
         try {
             long left = retry.nextAt == 0 ? 0 : Math.max(0, (retry.nextAt - SystemClock.elapsedRealtime()) / 1000);
-            return new JSONObject().put("state", retry.state).put("msg", retry.msg).put("count", retry.count).put("next", left).toString();
+            return new JSONObject().put("state", retry.state).put("msg", retry.msg).put("count", retry.count).put("next", left)
+                    .put("real", retry.realMs).put("late", retry.appLate).toString();
         } catch (Exception e) { return "{}"; }
     }
 

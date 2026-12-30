@@ -14,7 +14,7 @@ echo "----- tasks"; adb shell am stack list 2>&1 | grep -E "RootTask|taskId" | h
 APK=$(adb shell pm path $P | head -1 | sed 's/package://' | tr -d '\r')
 read W H <<< "$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr 'x' ' ')"
 DPI=$(adb shell wm density | grep -oE '[0-9]+' | tail -1)
-J=$(python3 -c "import json,sys;print(json.dumps({'pkg':'$P','comp':'$P/$P.FakePresto','busy':'السائقين مشغولين، السائقون مشغولون','button':'إعادة المحاولة','accept':'تم قبول','interval':3,'max':3,'tries':0,'w':int('$W'),'h':int('$H'),'dpi':int('$DPI')}))")
+J=$(python3 -c "import json,sys;print(json.dumps({'pkg':'$P','comp':'$P/$P.FakePresto','busy':'السائقين مشغولين، السائقون مشغولون','button':'إعادة المحاولة','accept':'تم قبول','interval_ms':3000,'max':3,'tries':0,'w':int('$W'),'h':int('$H'),'dpi':int('$DPI')}))")
 B=$(printf %s "$J" | base64 -w0)
 ( sleep 150 ) | timeout 160 adb shell "CLASSPATH=$APK exec app_process /system/bin --nice-name=muawid_engine $P.Engine $B 2>&1" > engine.log 2>&1 &
 EP=$!

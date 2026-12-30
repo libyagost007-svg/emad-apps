@@ -17,10 +17,16 @@ import android.widget.TextView;
 public class FakePresto extends Activity {
     static volatile int clicks, acceptAfter = 3;
     static volatile boolean banner;
+    /** زمن رد الخادم بعد كل ضغطة: تختفي الرسالة (أو يُعطَّل الزر إن كان disable) حتى يصل. during: ضغطات وصلت أثناء انتظار الرد. */
+    static volatile int replyMs, during;
+    static volatile boolean disable;
+    static final java.util.List<Long> times = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+    private static volatile long until;
+    private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
     static volatile String busyText = "السائقين مشغولين حاليًا", buttonText = "إعادة المحاولة";
     static volatile FakePresto live;
 
-    static void reset() { clicks = 0; acceptAfter = 3; banner = false; busyText = "السائقين مشغولين حاليًا"; buttonText = "إعادة المحاولة"; }
+    static void reset() { clicks = 0; acceptAfter = 3; banner = false; replyMs = 0; during = 0; disable = false; until = 0; times.clear(); busyText = "السائقين مشغولين حاليًا"; buttonText = "إعادة المحاولة"; }
 
     static ComponentName comp(Context c) { return new ComponentName(c, FakePresto.class); }
 
@@ -51,22 +57,31 @@ public class FakePresto extends Activity {
         TextView foot = new TextView(this);
         foot.setText("سلة المشتريات");
         retry.setOnClickListener(v -> {
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (now < until) during++;
             clicks++;
+            times.add(now);
+            until = now + replyMs;
+            if (replyMs > 0) h.postDelayed(this::show, replyMs);
             show();
             int d = getDisplay() == null ? -1 : getDisplay().getDisplayId();
-            android.util.Log.i("FakePresto", "clicks=" + clicks + " display=" + d);
+            android.util.Log.i("FakePresto", "clicks=" + clicks + " display=" + d + " t=" + now);
         });
         l.addView(title); l.addView(msg); l.addView(retry); l.addView(counter); l.addView(done); l.addView(foot);
         setContentView(l);
         Intent in = getIntent();
         if (in != null && in.hasExtra("accept")) acceptAfter = in.getIntExtra("accept", 3);
+        if (in != null && in.hasExtra("reply")) replyMs = in.getIntExtra("reply", 0);
+        if (in != null && in.hasExtra("banner")) banner = true;
         show();
     }
 
     private void show() {
-        boolean ok = clicks >= acceptAfter;
-        msg.setVisibility(ok ? View.GONE : View.VISIBLE);
-        retry.setVisibility(ok ? View.GONE : View.VISIBLE);
+        boolean wait = replyMs > 0 && android.os.SystemClock.elapsedRealtime() < until - 5, ok = clicks >= acceptAfter && !wait;
+        boolean gone = ok || wait && !disable;
+        msg.setVisibility(gone ? View.GONE : View.VISIBLE);
+        retry.setVisibility(gone ? View.GONE : View.VISIBLE);
+        retry.setEnabled(!wait);
         done.setVisibility(ok ? View.VISIBLE : View.GONE);
         counter.setText(banner && clicks > 0 && !ok ? "جاري البحث مرة " + clicks : "");
     }
