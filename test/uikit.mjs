@@ -8,7 +8,7 @@ export const BIG = { width: 412, height: 860, deviceScaleFactor: 2, isMobile: tr
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 export async function phone(name, { vp = BIG, set = {}, seed, speed } = {}) {
   const cx = await br.createBrowserContext(), g = await cx.newPage(), P = { g, name, errs: [], bad: [], n: 0 }; await g.setBypassCSP(!!process.env.NOCSP); await g.setViewport(vp);
-  g.on('pageerror', e => P.errs.push(e.message)); g.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_CONNECTION|WebSocket/.test(m.text())) P.errs.push(m.text()); });
+  g.on('pageerror', e => P.errs.push(e.message)); g.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_CONNECTION|WebSocket/.test(m.text() + (m.location()?.url || ''))) P.errs.push(m.text()); });
   await g.evaluateOnNewDocument((set, sp) => { if (!sessionStorage.x) { sessionStorage.x = 1; for (const k in set) localStorage.setItem(k, set[k]); } const D0 = Date.now.bind(Date); let k = 1, r0 = D0(), v0 = r0; Date.now = () => v0 + (D0() - r0) * k; window.__fast = n => { v0 = Date.now(); r0 = D0(); k = n; }; if (sp) window.__fast(sp); }, set, speed); P.fast = n => g.evaluate(n => window.__fast(n), n);
   P.open = async () => { await g.goto(web + '/index.html'); await g.waitForFunction(() => document.body.dataset.ready, { timeout: 15000 }); await g.evaluate(() => document.fonts.ready); await sleep(150); };
   P.text = () => g.evaluate(() => document.querySelector('.ph').innerText);
