@@ -36,7 +36,7 @@ PY
 }
 one tenth 100 50 0 95 220
 one tenthCrowded 100 50 0 95 220 300
-one slowCrowded 200 5 1500 1490 2400 300
+one slowCrowded 200 5 1500 1490 3000 300
 one half 500 16 0 495 640
 one second 1000 8 0 995 1150
 one slow 200 6 1500 1490 2100

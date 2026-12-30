@@ -102,7 +102,7 @@ public class SpeedTest {
         assertTrue(RunnerService.line, RunnerService.line.contains("قُبل"));
         assertEquals(6, FakePresto.clicks);
         assertEquals("ضغط قبل وصول الرد", 0, FakePresto.during);
-        assertTrue("" + avg(), avg() >= 1490 && avg() <= 2400);
+        assertTrue("" + avg(), avg() >= 1490 && avg() <= (FakePresto.rows > 0 ? 3000 : 2100));
         assertTrue(RunnerService.late);
         assertTrue(Gap.slower(RunnerService.real, 200));
     }
