@@ -17,10 +17,13 @@ function leave() {
 // the drivers who really have the request open: this phone says so when it shows on the screen, and says so again when it does not
 function eye() { const r = S.role === 'd' && S.v && !T() && D()?.online && S.scr === 'home' && !document.hidden && S.v.reqs.length ? S.v.reqs[Math.min(S.ri, S.v.reqs.length - 1)].id : null; if (!S.up || (S.eye || null) === r) return; S.eye = r; net.do('see', { id: r }).catch(() => { S.eye = null; }); }
 const dk = () => S.role + ' ' + S.scr + ' ' + (S.f.id || S.f.k || S.f.tid || ''), LOOKS = ['see', 'rep', 'm_rep', 'rides', 'ride', 'notes', 'loc'];
-function typed(f, v) { if (!['pin', 'code'].includes(f)) (S.dr[dk()] ||= {})[f] = v; }
+function typed(f, v) { soonUI(); if (!['pin', 'code'].includes(f)) (S.dr[dk()] ||= {})[f] = v; }
 function draft() { const k = dk(); if (k === draft.k && S.f === draft.f) return; draft.k = k; draft.f = S.f; const d = S.dr[k]; if (d) for (const f in d) if (!S.f[f]) S.f[f] = d[f]; }
 // closed by the phone to save memory, or by him: the same screen and the same words come back within half an hour
-function keepUI() { eye(); const { pin, fresh, ...f } = S.f; LS.set('darb.ui', S.role ? JSON.stringify({ t: Date.now(), role: S.role, scr: S.scr, stack: S.stack, f, a: S.a, o: S.o, mv: S.mv, r: S.r, rs: S.rs, p: S.p, dr: S.dr, demo: S.demo, sh: S.sheet, at: S.v ? whereAt(S.v) : '' }) : null); }
+const uiNow = () => { const { pin, fresh, ...f } = S.f; return JSON.stringify({ role: S.role, scr: S.scr, stack: S.stack, f, a: S.a, o: S.o, mv: S.mv, r: S.r, rs: S.rs, p: S.p, dr: S.dr, demo: S.demo, sh: S.sheet, at: S.v ? whereAt(S.v) : '' }); };
+function keepUI() { eye(); clearTimeout(keepUI.t); keepUI.t = 0; const k = S.role ? uiNow() : null; keepUI.k = k; LS.set('darb.ui', k && `{"t":${Date.now()},${k.slice(1)}`); }
+// where he is and what he typed is kept a moment after it changes, not only when he leaves: Android may close the app without a word
+function soonUI() { if (!keepUI.t) keepUI.t = setTimeout(() => { keepUI.t = 0; if (S.role && S.v && !S.re && !document.hidden && uiNow() !== keepUI.k) keepUI(); }, 250); }
 function bringUI() { let u; try { u = JSON.parse(LS.get('darb.ui') || 'null'); } catch {} LS.set('darb.ui', null); if (!u || u.role !== S.role || Date.now() - u.t > 18e5 ) return; Object.assign(S, { scr: u.scr, stack: u.stack || [], f: u.f || {}, a: u.a || S.a, o: u.o || {}, mv: u.mv, r: u.r, rs: u.rs, p: u.p || S.p, dr: u.dr || {}, demo: u.demo, sheet: u.sh, reT: u.at, re: 1 }); }
 function refill() { const s = S.scr; if (s === 'trips') getHist(); if (s === 'past') getRide(S.f.tid); if (s === 'notes') getNotes(); if (s === 'reports' || s === 'report') { S.rk = null; pull(); } }
 addEventListener('pagehide', keepUI); window.onAway = keepUI;
@@ -121,7 +124,7 @@ function draw() {
   if (draw.h !== h) { const pd = ph.querySelector('.pd'), sc = pd && draw.k === key ? pd.scrollTop : 0; mv.c.remove(); if (!keep || !ph.contains(el) || !around(ph, h, el)) ph.innerHTML = h; draw.h = h; if (sc) { const q = ph.querySelector('.pd'); if (q) q.scrollTop = sc; } }
   const m = ph.querySelector('[data-map]'); if (m) { if (mv.c.parentNode !== m) m.prepend(mv.c); mv.pad = { t: 0, b: m.parentNode.querySelector(':scope > .sheet') ? 22 : 0 }; mv.th = r.c; if (M.ready) r.map?.(); mv.size(); mv.draw(true); }
   if (keep) { const q = ph.querySelector(`[data-f="${keep.f}"]`); if (q && q !== document.activeElement && document.body.classList.contains('kbd')) { q.focus({ preventScroll: true }); if (keep.a != null) try { q.setSelectionRange(keep.a, keep.a); } catch {} } } else if (r.focus && draw.fk !== S.role + S.scr) ph.querySelector(`[data-f="${r.focus}"]`)?.focus();
-  draw.k = key; draw.fk = S.role + S.scr; see(); tickUI(); eye();
+  draw.k = key; draw.fk = S.role + S.scr; see(); tickUI(); eye(); soonUI();
 }
 // a finger is on the screen: nothing under it is replaced until it lifts, so no press is ever lost
 let hold = 0, again = false; const lift = () => setTimeout(() => { hold = 0; if (again) { again = false; draw(); } }, 40);
