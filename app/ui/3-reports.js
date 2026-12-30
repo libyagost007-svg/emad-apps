@@ -16,8 +16,8 @@ SHEETS.period = () => `<b>الفترة</b>${chips(S.p.per, 'per', [['day', 'يو
 const mine = () => S.r && S.r.mine;
 async function pull(more) {
   const r = S.r, [from, to] = span(), k = [r ? r.kind : 'all', r && r.u, from, to].join(); if (S.rk === k && !more && S.rd && now() - S.rt < 4000) return; S.rk = k; if (!more) S.rd = S.rd && S.rd.key === k ? S.rd : null; draw();
-  const a = { from, to, at: more ? S.rd.rows.length : 0 }; const d = r && r.mine ? await call('rep', { ...a, role: r.kind }) : await call('m_rep', { ...a, kind: r ? r.kind : 'all', u: r ? r.u : undefined }, { err: x => { if (x.code === 'auth') { S.rk = null; return true; } } }); if (!d || !d.sum || S.rk !== k) { if (!d && S.rk === k) S.rk = null; draw(); return; }
-  if (more) S.rd.rows.push(...d.rows); else S.rd = { ...d, key: k }; S.rt = now(); draw();
+  const a = { from, to, at: more ? S.rd.rows.length : 0 }; const d = r && r.mine ? await call('rep', { ...a, role: r.kind }) : await call('m_rep', { ...a, kind: r ? r.kind : 'all', u: r ? r.u : undefined }, { err: x => { if (x.code === 'auth') { S.rk = null; return true; } } }); if (!d || !d.sum || S.rk !== k) { if (!d && S.rk === k) { S.rk = null; if (!S.rd) return missed(() => pull()); } draw(); return; }
+  if (more) S.rd.rows.push(...d.rows); else S.rd = { ...d, key: k }; S.bad = null; S.rt = now(); draw();
 }
 // ---- one place that says what every report holds, for the screen, the Excel file and the printed page
 const ST = { done: 'تم', cancelled: 'ملغى', expired: 'لم يكتمل', unpaid: 'لم تُدفع' }, BY = { rider: 'ألغاه الراكب', driver: 'ألغاه السائق', noshow: 'لم يحضر الراكب', notin: 'لم يركب', time: 'انتهى الوقت' }, W = { cash: 'شحن نقدي', bank: 'شحن بتحويل', card: 'شحن بكرت', sale: 'بيع كروت', back: 'إعادة رصيد', void: 'إلغاء كروت', fee: 'عمولة' }, stx = l => l.st === 'done' ? 'تم' : l.st === 'cancelled' ? BY[l.by] || 'ملغى' : ST[l.st], hm = t => clock(t).replace('صباحًا', 'ص').replace('مساءً', 'م'), at2 = t => dm(dayKey(t)) + '، ' + hm(t);
@@ -45,7 +45,7 @@ function line(d, l) {
 const val = (v, money) => money ? `<bdi dir="ltr">${v}</bdi> د.ل` : v;
 function repPage(c) {
   const d = S.rd, b = d && d.kind === S.r.kind && book(d), det = S.p.det; let q;
-  if (!b) q = '<div class="wait3" style="margin-top:50px"><i></i><i></i><i></i></div>';
+  if (!b) q = wait3();
   else if (det) q = d.rows.map(l => line(d, l)).join('') + (d.rows.length < d.total ? btn(`اعرض المزيد، بقي ${d.total - d.rows.length}`, 'rmore', 'gh') : '') || `<p class="t ce" style="margin-top:40px">لا شيء في هذه الفترة.</p>`;
   else q = `<div class="pay"><small>${b.big[0]}</small><b><bdi dir="ltr">${b.big[1]}</bdi>${b.big[2] ? ' ' + U : ''}</b></div><div class="cut rs">${b.lines.map(([t, v, m]) => `<p><span>${t}</span><b>${val(v, m)}</b></p>`).join('')}</div>${b.groups.filter(g => g.rows.length).map(g => { const top = Math.max(...g.rows.map(r => r[r.length - 1])) || 1; return `<h5>${g.name}</h5>${g.rows.slice(0, 12).map(r => `<div class="gr"><p><b>${esc(r[0])}</b><span>${r[1]} ${g.head[1] === 'الطلبات' ? 'طلب' : 'مشوار'}، ${r[r.length - 1]} د.ل</span></p><i style="width:${Math.max(2, r[r.length - 1] / top * 100)}%"></i></div>`).join('')}`; }).join('')}`;
   return { c, h: `<div class="top rpt"><div class="tph"><button class="bk0" data-a="back" aria-label="رجوع">${ic('back')}</button><div><b>${esc(titleOf())}</b></div></div>${pbar()}${seg(det ? 'det' : 'sum', 'rdet', ['sum', 'إجمالي'], ['det', 'مفصّل'])}</div><div class="pd ls">${q}</div><div class="bot"><div class="tri"><button data-a="rfile|save">${ic('doc')}حفظ Excel</button><button data-a="rfile|share">${ic('share')}مشاركة</button><button data-a="rfile|print">${ic('prn')}طباعة أو PDF</button></div></div>` };

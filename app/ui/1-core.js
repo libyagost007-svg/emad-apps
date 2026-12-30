@@ -23,7 +23,7 @@ async function call(op, a, o = {}) {
 // ---------- what the service tells us
 function hook(n) {
   net = n; window.__net = n;
-  n.on('view', v => { const o = S.v; S.v = v; S.off = v.now - Date.now(); react(o, v); sendYes(); draw(); gps(); wantSide(); }).on('note', onNote).on('loc', onLoc).on('state', u => { S.up = u; draw(); })
+  n.on('view', v => { const o = S.v; S.v = v; S.off = v.now - Date.now(); react(o, v); sendYes(); draw(); gps(); wantSide(); }).on('note', onNote).on('loc', onLoc).on('state', u => { S.up = u; draw(); if (u && S.bad) again3(); })
     .on('out', () => { S.v = null; S.role = null; LS.set('darb.role', null); S.scr = 'start'; S.stack = []; S.sheet = null; draw(); gps(); toast('سُجّل خروجك', 'ادخل برقمك لتتابع'); }).on('hello', d => { S.fresh = d.fresh; draw(); });
   n.open();
 }
