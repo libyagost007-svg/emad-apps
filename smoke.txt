@@ -1,0 +1,18 @@
+first file: a/app-release.apk Performing Streamed Install
+Success
+
+services settled after 26 s
+PASS first screen
+seconds to the first screen 5.1
+PASS sign in
+PASS code shown
+PASS signed in
+PASS nothing runs behind a rider with no ride
+PASS still signed in after being closed
+PASS installs over what is there
+versionCode=5 minSdk=26 targetSdk=36 -> versionCode=5 minSdk=26 targetSdk=36
+PASS still signed in after an update
+PASS his list of rides opens
+PASS no crash
+
+['versionCode=5', 'targetSdk=36', 'versionName=0.5']
