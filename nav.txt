@@ -1,0 +1,10 @@
+file:///home/runner/work/emad-apps/emad-apps/test/nav.mjs:15
+  const raw = (method, params = {}) => new Promise((r, j) => { const id = ++n, t = setTimeout(() => { w.delete(id); j(new Error('no answer ' + method)); }, 15000); w.set(id, d => { clearTimeout(t); r(d.result); }); ws.send(JSON.stringify({ id, method, params })); });
+                                                                                                                      ^
+
+Error: no answer Runtime.evaluate
+    at Timeout._onTimeout (file:///home/runner/work/emad-apps/emad-apps/test/nav.mjs:15:119)
+    at listOnTimeout (node:internal/timers:685:17)
+    at process.processTimers (node:internal/timers:618:7)
+
+Node.js v24.24.0
