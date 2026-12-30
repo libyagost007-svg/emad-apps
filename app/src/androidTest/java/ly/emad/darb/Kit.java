@@ -38,8 +38,19 @@ class Kit {
     static void has(String t, long ms) { String q = JSONObject.quote(t); must("on the screen: " + t, ms, () -> "true".equals(js("document.querySelector('#app').innerText.replace(/\\s+/g,' ').includes(" + q + ")"))); }
     static final String FIND = "(x=>{const s=document.querySelector('.shade'),l=[...document.querySelectorAll('[data-a]')].filter(b=>!b.disabled&&b.offsetParent!==null&&(!s||s.contains(b)));return l.find(b=>b.dataset.a===x)||l.find(b=>b.dataset.a.startsWith(x+'|'))})";
     static void tap(String a) { String q = FIND + "(" + JSONObject.quote(a) + ")"; must("button " + a, 10_000, () -> "true".equals(js("!!" + q))); js("(" + q + ".click(),1)"); nap(120); }
-    /** a real finger on the glass, through the phone's own input */
-    static void press(String a) { String q = FIND + "(" + JSONObject.quote(a) + ")"; must("button " + a, 10_000, () -> "true".equals(js("!!" + q))); try { JSONArray r = new JSONArray(js("(()=>{const r=" + q + ".getBoundingClientRect(),k=window.innerWidth;return JSON.stringify([(r.x+r.width/2)/k,(r.y+r.height/2)/k])})()")); int[] at = new int[2]; int[] w = new int[1]; I.runOnMainSync(() -> { A.web.getLocationOnScreen(at); w[0] = A.web.getWidth(); }); sh("input tap " + (int) (at[0] + r.getDouble(0) * w[0]) + " " + (int) (at[1] + r.getDouble(1) * w[0])); } catch (JSONException e) { fail("place of " + a); } nap(250); }
+    /** a real finger on the glass, through the phone's own input: waits until the button stands still (a keyboard may be sliding), and a press on a still button that does nothing is a fault of the app */
+    static void press(String a) {
+        String q = FIND + "(" + JSONObject.quote(a) + ")", at = "(()=>{const b=" + q + ";if(!b)return '';const r=b.getBoundingClientRect(),k=window.innerWidth;return JSON.stringify([(r.x+r.width/2)/k,(r.y+r.height/2)/k,window.innerHeight/k])})()"; must("button " + a, 10_000, () -> "true".equals(js("!!" + q)));
+        js("(window.__h||(window.__h=[],addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a]');__h.push(b?b.dataset.a:'-')},true)),1)");
+        for (int go = 0; ; go++) {
+            String p = still(at); int n = Integer.parseInt(js("__h.length")); if (p.isEmpty()) { fail("button gone " + a + " | " + text()); return; }
+            try { JSONArray r = new JSONArray(p); int[] xy = new int[2]; int[] w = new int[1]; I.runOnMainSync(() -> { A.web.getLocationOnScreen(xy); w[0] = A.web.getWidth(); }); sh("input tap " + (int) (xy[0] + r.getDouble(0) * w[0]) + " " + (int) (xy[1] + r.getDouble(1) * w[0])); } catch (JSONException e) { fail("place of " + a); }
+            if (until(1500, () -> Integer.parseInt(js("__h.length")) > n)) break;
+            String now = js(at); log("a press on " + a + " did not land: " + p + " then " + now); if (now.isEmpty()) break; if (now.equals(p) && go >= 1) { shot("LOST"); fail("a press on a still button did nothing: " + a + " | " + text()); } if (go > 4) fail("the button keeps moving: " + a);
+        }
+        nap(200);
+    }
+    static String still(String at) { String o = js(at); int same = 0; long t = SystemClock.uptimeMillis(); while (same < 3 && SystemClock.uptimeMillis() - t < 6000) { nap(110); String b = js(at); if (b.equals(o)) same++; else { same = 0; o = b; } } return o; }
     static void type(String f, String v) { js("(()=>{const e=document.querySelector('[data-f=\"" + f + "\"]');e.focus();e.value=" + JSONObject.quote(v) + ";e.dispatchEvent(new Event('input',{bubbles:true}));return 1})()"); nap(80); }
     static void fast(int k) { js("(()=>{if(!window.__f){const D=Date.now.bind(Date);let k=1,r=D(),v=r;Date.now=()=>v+(D()-r)*k;window.__f=n=>{v=Date.now();r=D();k=n}}__f(" + k + ");return 1})()"); }
     static void clean(String where) { js("(document.getAnimations().forEach(a=>{try{a.finish()}catch(e){}}),1)"); String e = js("JSON.stringify(window.__errs||[])"); assertEquals("errors in the screens, " + where, "[]", e); String o = js("(()=>{const p=document.querySelector('.ph');return p.scrollHeight>p.clientHeight+1?'taller':'ok'})()"); assertEquals("screen taller than the phone, " + where, "ok", o); }

@@ -32,9 +32,19 @@ def settle():
     print("services settled after",round(time.time()-t0),"s")
 apk=sys.argv[1]; print(adb(f"install -r {apk}",200)[-200:]); sh("svc power stayon true"); sh("settings put secure show_ime_with_hard_keyboard 0"); settle()
 W,H=map(int,re.findall(r"(\d+)x(\d+)",sh("wm size"))[-1])
-t=time.time(); sh(f"am start -W -n {P}/.MainActivity"); ok("first screen",see("- start",60)); print("seconds to the first screen",round(time.time()-t,1)); time.sleep(1); shot("1-first")
-tap(low=220); ok("sign in",see("r login")); tap(top=222); sh("input text Tareq"); time.sleep(.6); sh("input keyevent 66"); time.sleep(1); sh("input text 0912345678"); time.sleep(.8); shot("2-sign"); sh("input keyevent 66"); ok("code shown",see("r code")); time.sleep(1.5); shot("2b-code"); tap(top=203)
-ok("signed in",see("r home")); time.sleep(1); shot("3-home"); time.sleep(2)
+TOOK="depends on provider com.google.android.gms"
+def took(): return adb("logcat -d -b system,main | grep 'Killing.*darb'").count(TOOK)
+for go in range(3):
+    n=len(screens()); k0=took(); t=time.time(); sh(f"am start -W -n {P}/.MainActivity"); a=see("- start",60,n); s1=round(time.time()-t,1); time.sleep(1); shot("1-first")
+    if a: tap(low=220)
+    b=a and see("r login",30,n+1)
+    if b: tap(top=222); sh("input text Tareq"); time.sleep(.6); sh("input keyevent 66"); time.sleep(1); sh("input text 0912345678"); time.sleep(.8); shot("2-sign"); sh("input keyevent 66")
+    c=b and see("r code",20,n+2)
+    if c: time.sleep(1.5); shot("2b-code"); tap(top=203)
+    d=c and see("r home",20,n+3)
+    if d or took()==k0: break
+    print("Google's own services restarted and Android closed the app with them: once more from the start"); settle(); sh(f"am force-stop {P}")
+ok("first screen",a); print("seconds to the first screen",s1); ok("sign in",b); ok("code shown",c); ok("signed in",d); time.sleep(1); shot("3-home"); time.sleep(2)
 sh("input keyevent 3"); time.sleep(2); ok("nothing runs behind a rider with no ride",P+"/.Work" not in sh(f"dumpsys activity services {P}")); sh(f"am force-stop {P}"); time.sleep(1); n=len(screens()); sh(f"am start -W -n {P}/.MainActivity"); ok("still signed in after being closed",see("r home",40,n)); n=len(screens()); print(adb(f"install -r {apk}",200)[-60:]); sh(f"am start -W -n {P}/.MainActivity"); ok("still signed in after an update",see("r home",40,n)); time.sleep(1); shot("4-again")
 log=adb("logcat -d -b crash"); ok("no crash",P not in log); print(log[-1500:] if P in log else ""); print(re.findall(r"versionName=\S+|versionCode=\d+|targetSdk=\d+",sh(f"dumpsys package {P}"))[:3])
 open("dev/code","w").write(str(1 if bad else 0)); sys.exit(1 if bad else 0)
