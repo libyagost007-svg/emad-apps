@@ -8,7 +8,7 @@ let net;
 // ---------- moving around
 function go(scr) { if (scr !== S.scr) S.stack.push(S.scr); S.scr = scr; S.sheet = null; draw(); }
 function home() { S.scr = 'home'; S.stack = []; S.sheet = null; }
-function back() { if (S.sheet) { S.sheet = null; draw(); return true; } if (S.stack.length) { S.scr = S.stack.pop(); draw(); return true; } if (S.v ? S.scr !== 'home' : S.role) { if (S.v) S.scr = 'home'; else { S.role = null; LS.set('darb.role', null); S.scr = 'start'; } draw(); return true; } return false; }
+function back() { if (S.sheet) { S.sheet = null; draw(); return true; } if (S.stack.length) { S.scr = S.stack.pop(); if (S.scr === 'report' && S.rs && S.rs.length) { S.r = S.rs.pop(); pull(); } if (S.scr === 'reports') { S.r = null; S.rs = []; pull(); } draw(); return true; } if (S.v ? S.scr !== 'home' : S.role) { if (S.v) S.scr = 'home'; else { S.role = null; LS.set('darb.role', null); S.scr = 'start'; } draw(); return true; } return false; }
 window.onBack = back;
 function setRole(r) { S.role = r; LS.set('darb.role', r); home(); S.f = {}; S.hide = {}; draw(); gps(); }
 function toast(t, s = '', bad) { document.querySelector('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast' + (bad ? ' bad' : ''); d.setAttribute('role', 'status'); d.innerHTML = `<div><b>${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ''}</div>`; app.append(d); clearTimeout(toast.t); toast.t = setTimeout(() => d.remove(), bad ? 4200 : 3400); d.onclick = () => d.remove(); }
@@ -67,20 +67,25 @@ async function here() { if (simOn() || !N) return { lat: 32.18657, lng: 20.59655
 const SHEETS = {};
 window.onInsets = (t, b, w) => { const k = innerWidth / w, r = document.documentElement.style; r.setProperty('--it', Math.round(t * k) + 'px'); r.setProperty('--ib', Math.round(b * k) + 'px'); draw.h = null; draw(); };
 function draw() {
-  if (document.hidden && document.body.dataset.ready) return;
+  if (document.hidden && document.body.dataset.ready) return; if (hold && performance.now() - hold < 700) { again = true; return; }
   const el = document.activeElement, keep = el && el.dataset && el.dataset.f ? { f: el.dataset.f, a: /^(text|tel|)$/.test(el.type) || el.tagName === 'TEXTAREA' ? el.selectionStart : null } : null; let r;
   try { r = screen(); } catch (x) { console.error(x); r = { c: 'r', h: `<div class="pd"></div><div class="bot">${note('no', 'حدث خطأ في عرض الشاشة')}${btn('الرئيسية', 'tab|home')}</div>` }; }
+  const w = `${S.role || '-'} ${S.v ? (T() ? T().st : S.scr) : S.role ? S.scr : 'start'}`; if (w !== draw.w) { draw.w = w; const q = getComputedStyle(document.documentElement); console.info(`darb screen ${w} ${parseInt(q.getPropertyValue('--it')) || 0} ${parseInt(q.getPropertyValue('--ib')) || 0}`); }   // the screen's name only, for finding faults
   let h = r.h; if (net && net.kind === 'remote' && !S.up && S.v) h = `<div class="net">${ic('share', 16)}لا اتصال. نحاول من جديد.</div>` + h;
   if (S.sheet) { let q = ''; try { q = SHEETS[S.sheet[0]](S.sheet[1]); } catch (x) { S.sheet = null; } if (q) h += `<div class="shade" data-a="shade"><div class="sheet" data-a="stay">${q}</div></div>`; }
   const c = 'ph ' + r.c; let ph = app.querySelector('.ph'); if (!ph) { ph = document.createElement('div'); app.prepend(ph); }
   if (ph.className !== c) { ph.className = c; document.body.style.background = r.c === 'd' ? '#1a0f15' : '#fff'; }
   const th = (r.c === 'd' ? 1 : 0) + (r.c === 'd' || /^<div class="hero1/.test(r.h) ? 2 : 0); if (th !== draw.t) { draw.t = th; N?.theme?.(th > 1, th % 2 === 1); }
   const key = S.role + S.scr + (T() ? T().st + T().id : '') + (S.sheet ? S.sheet[0] : '');
+  ph.dataset.same = draw.k === key ? '1' : '';
   if (draw.h !== h) { const pd = ph.querySelector('.pd'), sc = pd && draw.k === key ? pd.scrollTop : 0; mv.c.remove(); ph.innerHTML = h; draw.h = h; if (sc) { const q = ph.querySelector('.pd'); if (q) q.scrollTop = sc; } }
   const m = ph.querySelector('[data-map]'); if (m) { if (mv.c.parentNode !== m) m.prepend(mv.c); mv.pad = { t: 0, b: m.parentNode.querySelector(':scope > .sheet') ? 22 : 0 }; mv.th = r.c; if (M.ready) r.map?.(); mv.size(); mv.draw(true); }
   if (keep) { const q = ph.querySelector(`[data-f="${keep.f}"]`); if (q && q !== document.activeElement) { q.focus({ preventScroll: true }); if (keep.a != null) try { q.setSelectionRange(keep.a, keep.a); } catch {} } } else if (r.focus && draw.fk !== key) ph.querySelector(`[data-f="${r.focus}"]`)?.focus();
   draw.k = draw.fk = key; tickUI();
 }
+// a finger is on the screen: nothing under it is replaced until it lifts, so no press is ever lost
+let hold = 0, again = false; const lift = () => setTimeout(() => { hold = 0; if (again) { again = false; draw(); } }, 40);
+addEventListener('pointerdown', () => { hold = performance.now(); setTimeout(() => { if (again && hold) { again = false; draw(); } }, 720); }, true); addEventListener('pointerup', lift, true); addEventListener('pointercancel', lift, true);
 function mapTo(key, o, pts, pad) { mv.set(o); mv.moved = o.moved || null; if (mapTo.k !== key) { mapTo.k = key; mv.move = !!o.move; if (pts && pts.length) mv.fit(pts, pad); } }
 const mapBox = (extra = '', c = '') => `<div class="lm ${c}" data-map>${extra}</div>`;
 function tickUI() {

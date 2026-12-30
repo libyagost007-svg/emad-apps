@@ -8,6 +8,7 @@ class SqlStore {
   get(k) { const v = this.raw(k); return v === null ? null : JSON.parse(v); }
   put(k, v) { const s = JSON.stringify(v); if (this.raw(k) === s && !this.sf.has(k)) return; this.sf.delete(k); this.sql.exec('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v', k, s); this.c.set(k, s); this.writes++; }
   del(k) { if (this.raw(k) === null) return; this.sql.exec('DELETE FROM kv WHERE k = ?', k); this.c.set(k, null); this.sf.delete(k); this.writes++; }
+  span(lo, hi, limit = 100000) { const a = [...this.sql.exec('SELECT k, v FROM kv WHERE k >= ? AND k < ? ORDER BY k LIMIT ?', lo, hi, limit)]; this.reads += a.length; return a.map(r => [r.k, JSON.parse(r.v)]); }
   range(p, { rev = false, limit = 100000 } = {}) { const hi = p.slice(0, -1) + String.fromCharCode(p.charCodeAt(p.length - 1) + 1); const a = [...this.sql.exec(`SELECT k, v FROM kv WHERE k >= ? AND k < ? ORDER BY k ${rev ? 'DESC' : 'ASC'} LIMIT ?`, p, hi, limit)]; this.reads += a.length; return a.map(r => [r.k, JSON.parse(r.v)]); }
 }
 export class Darb extends DurableObject {

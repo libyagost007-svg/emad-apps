@@ -4,6 +4,7 @@
 import { sha } from './sha.js';
 export const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR, TZ = 2 * HOUR;
 export const T = { wave2: 30e3, offer: 60e3, open: 2 * MIN, noshow: 5 * MIN, away: 2.5 * MIN, autopay: 15 * MIN, notin: 2 * MIN, code: 10 * MIN, before: 30 * MIN, cardLock: HOUR, docs: 30 * DAY };
+import { rideLine, rateLine, moneyLine, forget, report } from './reports.js';
 export class Err extends Error { constructor(code, data) { super(code); this.code = code; this.data = data; } }
 const bad = (c, code, data) => { if (c) throw new Err(code, data); };
 const D = 1000; export const dinar = m => m / D;
@@ -32,6 +33,7 @@ const clean = (s, n = 80) => String(s ?? '').replace(/[\u0000-\u001f\u200e\u200f
 const num = (x, a, b) => { x = Number(x); return Number.isFinite(x) && x >= a && x <= b ? x : null; };
 export const dayKey = t => new Date(t + TZ).toISOString().slice(0, 10);
 export const weekKey = t => { const d = Math.floor((t + TZ) / DAY); return String(Math.floor((d + 5) / 7)); };   // Saturday starts the week
+const LOOK = ['loc', 'rep', 'm_rep', 'm_docs', 'm_batchview'];   // answers that are only a look are not kept
 const LIVE = ['go', 'arrived', 'ride', 'pay'];
 
 export class Engine {
@@ -100,7 +102,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
     if (!uid) { bad(!['login', 'verify', 'claim', 'hello'].includes(op), 'auth'); return op === 'hello' ? { fresh: !this.ix.mgr } : this[op](a); }
     const key = 'q:' + uid; if (cid) { const q = this.s.get(key) || []; const f = q.find(x => x[0] === cid); if (f) { this.dirty.add(uid); return f[1]; } }
     const f = this['on_' + op]; bad(!f, 'op'); const u = this.u(uid); bad(!u || u.gone, 'auth'); bad(op[0] === 'm' && op[1] === '_' && this.ix.mgr !== uid, 'auth');
-    const r = f.call(this, u, a || {}) || {}; if (cid && op !== 'loc') { const q = this.s.get(key) || []; q.push([cid, r]); this.s.put(key, q.slice(-12)); } return r;
+    const r = f.call(this, u, a || {}) || {}; if (cid && !LOOK.includes(op)) { const q = this.s.get(key) || []; q.push([cid, r]); this.s.put(key, q.slice(-12)); } return r;
   }
 
   // ---- rider
@@ -155,7 +157,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   close(x, st, by) {
     x.st = st; x.by = by; x.tend = this.now(); this.ixDel('open', x.id); this.ixDel('live', x.id); this.ixDel('booked', x.id);
     for (const id of [x.rider, x.driver]) { const v = id && this.u(id); if (v && v.cur === x.id) { v.cur = null; if (id === x.rider && st === 'done') v.last = x.id; this.saveU(v); } } for (const id of x.seen) this.dirty.add(id);
-    this.saveT(x); if (st !== 'open') { this.hist(x.rider, x.id); if (x.driver) this.hist(x.driver, x.id); }
+    if (st !== 'open') rideLine(this, x); this.saveT(x); if (st !== 'open') { this.hist(x.rider, x.id); if (x.driver) this.hist(x.driver, x.id); }
   }
   hist(uid, id) { const k = 'h:' + uid, h = this.s.get(k) || []; if (!h.includes(id)) { h.unshift(id); this.s.put(k, h.slice(0, 30)); } }
   // the price is fixed here, once, for both sides
@@ -169,7 +171,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   }
   on_notin(u) { const x = this.mine(u, ['ride']); bad(x.rider !== u.id || this.now() - x.tst > T.notin, 'late'); this.close(x, 'cancelled', 'notin'); this.note(x.driver, 'cancel', 'أوقف الراكب المشوار', 'قال إنه لم يركب، ولا عمولة عليك'); this.noteM('flag', 'راكب لم يركب', `${this.u(x.driver).name} بدأ مشوارًا دون راكبه`); }
   // only the rider rates, once, and only a ride that was finished
-  on_rate(u, a) { const x = this.t(a.id); bad(!x || x.st !== 'done' || x.rider !== u.id, 'gone'); const n = num(a.n, 1, 5); bad(!n || !Number.isInteger(n), 'rate'); if (u.last === x.id) { u.last = null; this.saveU(u); } if (x.rr) return; x.rr = n; x.thx = clean(a.thx, 40); const v = this.u(x.driver); v.rs += n; v.rn++; this.saveU(v); this.saveT(x); }
+  on_rate(u, a) { const x = this.t(a.id); bad(!x || x.st !== 'done' || x.rider !== u.id, 'gone'); const n = num(a.n, 1, 5); bad(!n || !Number.isInteger(n), 'rate'); if (u.last === x.id) { u.last = null; this.saveU(u); } if (x.rr) return; x.rr = n; x.thx = clean(a.thx, 40); const v = this.u(x.driver); v.rs += n; v.rn++; this.saveU(v); this.saveT(x); rateLine(this, x); }
   on_seen(u) { u.last = null; this.saveU(u); }
   on_complain(u, a) { const x = this.t(a.id); bad(!x || ![x.rider, x.driver].includes(u.id), 'gone'); const txt = clean(a.text, 300); bad(!txt, 'text'); this.complaint(u, x, a.kind === 'lost' ? 'lost' : 'cmp', txt); }
   complaint(u, x, kind, text) { const id = this.seq(); this.s.put('x:' + id, { id, t: this.now(), by: u.id, trip: x.id, kind, text, st: 'open' }); this.ixAdd('cmp', id); this.noteM('cmp', { lost: 'غرض منسي', unpaid: 'راكب لم يدفع', sos: 'طوارئ', wrong: 'السيارة ليست كما في التطبيق' }[kind] || 'شكوى جديدة', `${u.name}: ${text}`); if (kind === 'lost') this.note(u.id === x.rider ? x.driver : x.rider, 'info', 'غرض منسي', text); }
@@ -180,7 +182,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   on_logout(u) { bad(u.cur, 'busy'); if (u.d && u.d.online) this.off(u); this.s.del('k:' + u.tok); u.tok = null; this.saveU(u); this.kick.push(u.id); return { out: true }; }
   on_delete(u) {
     bad(this.ix.mgr === u.id, 'manager'); bad(u.cur || this.ix.booked.some(i => { const x = this.t(i); return x.rider === u.id || x.driver === u.id; }), 'busy'); bad(u.d && u.d.bal > 0, 'balance'); bad(this.ix.cmp.some(i => { const c = this.s.get('x:' + i), x = this.t(c.trip); return x.rider === u.id || x.driver === u.id; }), 'open_cmp');
-    if (u.d) { this.off(u); this.ixDel('review', u.id); this.ixDel('flags', u.id); for (let i = 0; i < 5; i++) this.s.del(`f:${u.id}:${i}`); } this.s.del('p:' + u.phone); this.s.del('k:' + u.tok); this.s.del('q:' + u.id);
+    if (u.d) { this.off(u); this.ixDel('review', u.id); this.ixDel('flags', u.id); for (let i = 0; i < 5; i++) this.s.del(`f:${u.id}:${i}`); } this.s.del('p:' + u.phone); this.s.del('k:' + u.tok); this.s.del('q:' + u.id); forget(this, u.id);
     this.s.put('u:' + u.id, { id: u.id, name: 'حساب محذوف', gone: this.now(), rs: u.rs, rn: u.rn, d: u.d ? { bal: 0, car: '', color: '', plate: '', st: 'gone', zones: [], online: false } : undefined }); this.kick.push(u.id); return { out: true };
   }
 
@@ -223,7 +225,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
     bad(!u.d || u.d.st === 'new', 'stage'); const t = this.now(), l = u.cl || { n: 0, t: 0 }; bad(l.n >= 5 && t - l.t < T.cardLock, 'card_lock', { left: T.cardLock - (t - l.t) }); const n = digits(a.num).replace(/\D/g, ''), h = sha('card' + n), k = this.s.get('g:' + h);
     if (n.length !== 16 || !k) { u.cl = { n: (t - l.t < T.cardLock ? l.n : 0) + 1, t }; this.saveU(u); if (u.cl.n === 5) this.noteM('flag', 'محاولات كروت خاطئة', u.name); return { err: 'card', left: 5 - u.cl.n }; }
     if (k.by === u.id) return { val: k.val, again: true }; bad(k.by, 'card_used', { t: k.t }); const b = this.s.get('b:' + k.b); bad(b.st !== 'on' || k.void, b.st === 'on' ? 'card_void' : 'card_off');
-    k.by = u.id; k.t = t; this.s.put('g:' + h, k); b.used++; this.s.put('b:' + b.id, b); u.cl = null; u.d.bal += k.val * D; this.led(u, 'card', k.val * D, `الكرت ${k.sn}`); this.saveU(u); this.mg(); return { val: k.val };
+    k.by = u.id; k.t = t; this.s.put('g:' + h, k); b.used++; this.s.put('b:' + b.id, b); u.cl = null; u.d.bal += k.val * D; this.led(u, 'card', k.val * D, `الكرت ${k.sn}`); moneyLine(this, 'card', k.val * D, u.id, k.sn); this.saveU(u); this.mg(); return { val: k.val };
   }
   on_topask(u, a) { bad(!u.d, 'state'); const v = num(a.v, 5, 1000); bad(!v, 'amount'); const x = this.ix; x.asks = x.asks.filter(q => q.u !== u.id); x.asks.push({ u: u.id, v: Math.round(v), how: a.how === 'bank' ? 'bank' : 'cash', t: this.now() }); this.s.put('ix', x); this.noteM('top', 'طلب شحن رصيد', `${u.name}، ${Math.round(v)} د.ل`); this.dirty.add(u.id); }
 
@@ -240,8 +242,8 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
     else if (a.do === 'clear') d.cx = []; else throw new Err('op');
     this.ixDel('review', v.id); if (a.do !== 'ok' && a.do !== 'fix' && a.do !== 'no') this.ixDel('flags', v.id); this.saveU(v); this.mg();
   }
-  on_m_top(u, a) { const v = this.u(a.id), x = Number(a.v); bad(!v || !v.d, 'gone'); bad(!Number.isInteger(x) || x < 1 || x > 2000, 'amount'); v.d.bal += x * D; this.led(v, 'top', x * D, a.how === 'bank' ? 'شحن بتحويل مصرفي' : 'شحن نقدي'); this.saveU(v); this.book('cash', x * D); const q = this.ix; q.asks = q.asks.filter(k => k.u !== v.id); this.s.put('ix', q); this.note(v.id, 'coin', `زاد رصيدك ${x} د.ل`, 'سجّله المدير'); this.mg(); }
-  on_m_back(u, a) { const v = this.u(a.id), x = Math.round(Number(a.v) * D); bad(!v || !v.d, 'gone'); bad(!(x > 0) || x > v.d.bal, 'amount'); v.d.bal -= x; this.led(v, 'back', -x, 'أعادته الإدارة نقدًا'); this.saveU(v); this.book('cash', -x); this.note(v.id, 'info', `أُعيد إليك ${x / D} د.ل نقدًا`); this.mg(); }
+  on_m_top(u, a) { const v = this.u(a.id), x = Number(a.v); bad(!v || !v.d, 'gone'); bad(!Number.isInteger(x) || x < 1 || x > 2000, 'amount'); v.d.bal += x * D; this.led(v, 'top', x * D, a.how === 'bank' ? 'شحن بتحويل مصرفي' : 'شحن نقدي'); this.saveU(v); this.book('cash', x * D); moneyLine(this, a.how === 'bank' ? 'bank' : 'cash', x * D, v.id); const q = this.ix; q.asks = q.asks.filter(k => k.u !== v.id); this.s.put('ix', q); this.note(v.id, 'coin', `زاد رصيدك ${x} د.ل`, 'سجّله المدير'); this.mg(); }
+  on_m_back(u, a) { const v = this.u(a.id), x = Math.round(Number(a.v) * D); bad(!v || !v.d, 'gone'); bad(!(x > 0) || x > v.d.bal, 'amount'); v.d.bal -= x; this.led(v, 'back', -x, 'أعادته الإدارة نقدًا'); this.saveU(v); this.book('cash', -x); moneyLine(this, 'back', -x, v.id); this.note(v.id, 'info', `أُعيد إليك ${x / D} د.ل نقدًا`); this.mg(); }
   on_m_cards(u, a) {
     const val = Number(a.val), n = Number(a.n), pct = num(a.pct, 0, 20) || 0; bad(![5, 10, 20, 50, 100].includes(val) || !Number.isInteger(n) || n < 1 || n > 100, 'amount'); const id = this.seq(), nums = []; let sn = this.s.get('sn') || 0;
     for (let i = 0; i < n; i++) { let c, h; do { c = this.dig(16); h = sha('card' + c); } while (this.s.get('g:' + h)); sn++; const s = String(sn).padStart(4, '0'); this.s.put('g:' + h, { b: id, val, sn: s }); nums.push([s, c]); } this.s.put('sn', sn);
@@ -249,13 +251,16 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   }
   due(b) { return Math.round(b.val * b.n * D * (100 - b.pct) / 100); }
   on_m_batch(u, a) {
-    const b = this.s.get('b:' + a.id); bad(!b, 'gone'); if (a.do === 'on') { bad(b.st !== 'new', 'state'); b.st = 'on'; b.ton = this.now(); this.book('cash', this.due(b)); this.book('discount', b.val * b.n * D - this.due(b)); }
+    const b = this.s.get('b:' + a.id); bad(!b, 'gone'); if (a.do === 'on') { bad(b.st !== 'new', 'state'); b.st = 'on'; b.ton = this.now(); this.book('cash', this.due(b)); this.book('discount', b.val * b.n * D - this.due(b)); moneyLine(this, 'sale', this.due(b), null, `الدفعة ${b.no}${b.shop ? '، ' + b.shop : ''}`); }
     else if (a.do === 'print') { bad(!b.nums, 'state'); return { nums: b.nums }; } else if (a.do === 'wipe') { bad(b.st !== 'on', 'state'); b.nums = null; }
     else if (a.do === 'void') { // what was not used yet is cancelled; money for it goes back to the shop
-      bad(b.st === 'void', 'state'); if (b.st === 'on') { const left = b.n - b.used - b.void; this.book('cash', -Math.round(left * b.val * D * (100 - b.pct) / 100)); this.book('discount', -(left * b.val * D - Math.round(left * b.val * D * (100 - b.pct) / 100))); } b.st = 'void'; b.nums = null; }
-    else if (a.do === 'one') { bad(b.st !== 'on', 'state'); const h = b.hs.find(x => { const g = this.s.get('g:' + x); return g.sn === String(a.sn).padStart(4, '0'); }); const g = h && this.s.get('g:' + h); bad(!g || g.by || g.void, 'card_used'); g.void = true; this.s.put('g:' + h, g); b.void++; const back = Math.round(b.val * D * (100 - b.pct) / 100); this.book('cash', -back); this.book('discount', -(b.val * D - back)); }
+      bad(b.st === 'void', 'state'); if (b.st === 'on') { const left = b.n - b.used - b.void; this.book('cash', -Math.round(left * b.val * D * (100 - b.pct) / 100)); if (left) moneyLine(this, 'void', -Math.round(left * b.val * D * (100 - b.pct) / 100), null, `الدفعة ${b.no}`); this.book('discount', -(left * b.val * D - Math.round(left * b.val * D * (100 - b.pct) / 100))); } b.st = 'void'; b.nums = null; }
+    else if (a.do === 'one') { bad(b.st !== 'on', 'state'); const h = b.hs.find(x => { const g = this.s.get('g:' + x); return g.sn === String(a.sn).padStart(4, '0'); }); const g = h && this.s.get('g:' + h); bad(!g || g.by || g.void, 'card_used'); g.void = true; this.s.put('g:' + h, g); b.void++; const back = Math.round(b.val * D * (100 - b.pct) / 100); this.book('cash', -back); this.book('discount', -(b.val * D - back)); moneyLine(this, 'void', -back, null, `الكرت ${g.sn}`); }
     else throw new Err('op'); this.s.put('b:' + b.id, b); this.mg();
   }
+  // each person reads only his own lines; the manager reads all
+  on_rep(u, a) { bad(a.u && a.u !== u.id, 'auth'); return report(this, a, { id: u.id, kind: a.role === 'd' && u.d ? 'd' : 'r' }); }
+  on_m_rep(u, a) { return report(this, a); }
   on_m_batchview(u, a) { const b = this.s.get('b:' + a.id); bad(!b, 'gone'); return { cards: b.hs.map(h => { const g = this.s.get('g:' + h); return { sn: g.sn, by: g.by ? this.u(g.by).name : null, t: g.t || null, void: !!g.void }; }) }; }
   on_m_cfg(u, a) {
     const c = this.cfg; if (a.prices) for (const [k, v] of Object.entries(a.prices)) { bad(!(k in c.prices) || !Number.isInteger(v) || v < 1 || v > 500, 'price'); c.prices[k] = v; } if (a.inside != null) { bad(!Number.isInteger(a.inside) || a.inside < 1 || a.inside > 100, 'price'); c.inside = a.inside; } if (a.outer != null) { bad(!Number.isInteger(a.outer) || a.outer < 1 || a.outer > 200, 'price'); c.outer = a.outer; }

@@ -17,5 +17,6 @@
         <service android:name=".Work" android:exported="false" android:foregroundServiceType="location|specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Keeps the live connection of a ride the user has asked for or is driving"/>
         </service>
+        <provider android:name=".Files" android:authorities="ly.emad.darb.files" android:exported="false" android:grantUriPermissions="true"/>
     </application>
 </manifest>

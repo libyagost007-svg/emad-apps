@@ -9,7 +9,6 @@ def shot(n): subprocess.run(f"adb exec-out screencap -p > dev/{n}.png",shell=Tru
 def ok(n,v):
     global bad; print(("PASS " if v else "FAIL ")+n,flush=True); bad+=not v
     if not v: shot("FAIL-"+re.sub(r"\W+","-",n)[:60])
-def dump(): sh("rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml"); return sh("cat /sdcard/u.xml")
 def until(f,s=30):
     t=time.time()+s
     while time.time()<t:
@@ -17,20 +16,25 @@ def until(f,s=30):
         if r: return r
         time.sleep(.8)
     return False
-def see(t,s=30): return until(lambda: t in dump(),s)
-def spot(t):
-    d=dump(); m=[x for x in re.findall(r'<node[^>]*>',d) if t in x]; m=[re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x) for x in m]; m=[tuple(map(int,x.groups())) for x in m if x]; return min(m,key=lambda b:(b[2]-b[0])*(b[3]-b[1])) if m else None
-def tap(t):
-    b=until(lambda: spot(t),20); ok("found "+t,bool(b))
-    if b: sh(f"input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}"); time.sleep(1)
-apk=sys.argv[1]; print(adb(f"install -r {apk}",200)[-200:]); sh("svc power stayon true"); sh("settings put secure show_ime_with_hard_keyboard 0")
-t=time.time(); sh(f"am start -W -n {P}/.MainActivity"); ok("first screen",see("كيف تستخدم",60)); print("seconds to the first screen",round(time.time()-t,1)); shot("1-first")
-tap("راكب"); ok("sign in",see("رقم الهاتف")); W,H=map(int,re.findall(r"(\d+)x(\d+)",sh("wm size"))[-1])
-f=[tuple(map(int,x)) for x in re.findall(r'class="android.widget.EditText"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',dump())]; ok("two boxes",len(f)==2)
-for b,v in zip(f,("Tareq","0912345678")): sh(f"input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}"); time.sleep(.7); sh("input text "+v); time.sleep(.7)
-sh("input keyevent 111"); time.sleep(1); shot("2-sign"); tap("أرسل رمز التحقق"); ok("code shown",see("رمزك في هذه التجربة")); c=re.search(r'text="(\d{4})"',dump()); ok("four digits",bool(c)); 
-if c: sh("input text "+c.group(1))
-ok("signed in",see("إلى أين اليوم")); shot("3-home"); time.sleep(2); pid=sh(f"pidof {P}").strip()
-sh("input keyevent 3"); time.sleep(2); ok("nothing runs behind a rider with no ride",P+"/.Work" not in sh(f"dumpsys activity services {P}")); sh(f"am force-stop {P}"); time.sleep(1); sh(f"am start -W -n {P}/.MainActivity"); ok("still signed in after being closed",see("إلى أين اليوم",40)); print(adb(f"install -r {apk}",200)[-60:]); sh(f"am start -W -n {P}/.MainActivity"); ok("still signed in after an update",see("إلى أين اليوم",40)); shot("4-again")
+def screens(): return [tuple(x) for x in re.findall(r"darb screen (\S+ \S+) (\d+) (\d+)",adb("logcat -d -s chromium:I"))]
+def see(name,s=40,after=0): return until(lambda: (lambda l: len(l)>after and l[-1][0]==name)(screens()),s)
+def tap(top=None,low=None):
+    """a finger at a place given in the page's own points: from under the status bar, or up from the bottom edge"""
+    it,ib=map(int,screens()[-1][1:]); k=W/312; y=(it+top)*k if low is None else H-(ib+low)*k; sh(f"input tap {W//2} {int(y)}"); time.sleep(1.2)
+def settle():
+    """a phone that has just started for the first time restarts Google's own services and takes every open app down with them, so wait for that to end"""
+    last=None; since=time.time(); t0=time.time()
+    while time.time()-t0<150:
+        p=sh("pidof com.google.android.gms.persistent").strip()
+        if p!=last or not p: last=p; since=time.time()
+        if time.time()-since>25: break
+        time.sleep(2)
+    print("services settled after",round(time.time()-t0),"s")
+apk=sys.argv[1]; print(adb(f"install -r {apk}",200)[-200:]); sh("svc power stayon true"); sh("settings put secure show_ime_with_hard_keyboard 0"); settle()
+W,H=map(int,re.findall(r"(\d+)x(\d+)",sh("wm size"))[-1])
+t=time.time(); sh(f"am start -W -n {P}/.MainActivity"); ok("first screen",see("- start",60)); print("seconds to the first screen",round(time.time()-t,1)); time.sleep(1); shot("1-first")
+tap(low=220); ok("sign in",see("r login")); tap(top=222); sh("input text Tareq"); time.sleep(.6); sh("input keyevent 66"); time.sleep(1); sh("input text 0912345678"); time.sleep(.8); shot("2-sign"); sh("input keyevent 66"); ok("code shown",see("r code")); time.sleep(1.5); shot("2b-code"); tap(top=203)
+ok("signed in",see("r home")); time.sleep(1); shot("3-home"); time.sleep(2)
+sh("input keyevent 3"); time.sleep(2); ok("nothing runs behind a rider with no ride",P+"/.Work" not in sh(f"dumpsys activity services {P}")); sh(f"am force-stop {P}"); time.sleep(1); n=len(screens()); sh(f"am start -W -n {P}/.MainActivity"); ok("still signed in after being closed",see("r home",40,n)); n=len(screens()); print(adb(f"install -r {apk}",200)[-60:]); sh(f"am start -W -n {P}/.MainActivity"); ok("still signed in after an update",see("r home",40,n)); time.sleep(1); shot("4-again")
 log=adb("logcat -d -b crash"); ok("no crash",P not in log); print(log[-1500:] if P in log else ""); print(re.findall(r"versionName=\S+|versionCode=\d+|targetSdk=\d+",sh(f"dumpsys package {P}"))[:3])
 open("dev/code","w").write(str(1 if bad else 0)); sys.exit(1 if bad else 0)
