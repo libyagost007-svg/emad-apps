@@ -1,0 +1,6 @@
+12-30 18:39:49.152  6836  6836 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 18:39:49.162  6836  6836 I AndroidRuntime: Using default boot image
+12-30 18:39:49.162  6836  6836 I AndroidRuntime: Leaving lock profiling enabled
+12-30 18:39:49.288  6836  6836 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-30 18:44:39.990  6849  6863 I DARBTEST: keyboards: com.google.android.tts/com.google.android.apps.speech.tts.googletts.settings.asr.voiceime.VoiceInputMethodService ly.emad.midad/.MidadIME com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME 
+12-30 18:45:31.236  6836  6836 I AndroidRuntime: VM exiting with result code 0.

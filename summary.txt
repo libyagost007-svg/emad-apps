@@ -1,0 +1,3 @@
+PASS KeysTest.a_own_keyboard_on_every_screen
+PASS KeysTest.b_his_keyboard
+DEVICE 2 tests, 2 passed, 0 failed, 0 skipped
