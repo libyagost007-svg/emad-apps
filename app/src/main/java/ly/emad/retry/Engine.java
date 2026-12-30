@@ -111,7 +111,7 @@ public class Engine {
         try {
             long left = retry.nextAt == 0 ? 0 : Math.max(0, (retry.nextAt - SystemClock.elapsedRealtime()) / 1000);
             return new JSONObject().put("state", retry.state).put("msg", retry.msg).put("count", retry.count).put("next", left)
-                    .put("real", retry.realMs).put("late", retry.appLate).toString();
+                    .put("real", retry.realMs).put("late", retry.appLate).put("read", Nodes.Eye.cost).toString();
         } catch (Exception e) { return "{}"; }
     }
 

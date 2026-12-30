@@ -1,5 +1,6 @@
 package ly.emad.retry;
 
+import android.os.Build;
 import android.os.SystemClock;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
@@ -18,6 +19,12 @@ final class Nodes {
         return f;
     }
 
+    /** كل طلب يجلب العنصر وإخوته معًا (حتى 50): قائمة طويلة تُقرأ في طلبات قليلة بدل طلب لكل سطر. */
+    private static AccessibilityNodeInfo child(AccessibilityNodeInfo n, int i) {
+        return Build.VERSION.SDK_INT < 33 ? n.getChild(i) : n.getChild(i, AccessibilityNodeInfo.FLAG_PREFETCH_SIBLINGS
+                | AccessibilityNodeInfo.FLAG_PREFETCH_DESCENDANTS_HYBRID);
+    }
+
     private static void walk(AccessibilityNodeInfo n, Retry.Found f, String busy, String button, int depth) {
         if (n == null || depth > 60 || f.nodes > 3000) return;
         f.nodes++;
@@ -28,7 +35,7 @@ final class Nodes {
             if (!f.busy && (Logic.hasAny(t, busy) || Logic.hasAny(d, busy))) { f.busy = true; f.message = n; }
             if (f.button == null && (Logic.isButtonAny(t, button) || Logic.isButtonAny(d, button))) { f.button = n; f.target = target(n); f.off = !on(n) || !on((AccessibilityNodeInfo) f.target); }
         }
-        for (int i = 0; i < n.getChildCount(); i++) walk(n.getChild(i), f, busy, button, depth + 1);
+        for (int i = 0; i < n.getChildCount(); i++) walk(child(n, i), f, busy, button, depth + 1);
     }
 
     /** الزر نفسه أو أقرب حاوية قابلة للنقر حوله. */
@@ -52,6 +59,8 @@ final class Nodes {
         private long at;
         /** عدد القراءات الكاملة والسريعة (للقياس). */
         static volatile int full, quick;
+        /** زمن آخر قراءة كاملة. */
+        static volatile long cost;
 
         Retry.Found look(Windows w, String pkg, String busy, String button, boolean fast) {
             long now = SystemClock.elapsedRealtime();
@@ -66,6 +75,7 @@ final class Nodes {
             full++;
             last = scan(w.now(), pkg, busy, button);
             at = now;
+            cost = SystemClock.elapsedRealtime() - now;
             return last;
         }
 

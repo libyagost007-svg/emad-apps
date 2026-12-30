@@ -29,14 +29,14 @@ if len(rows) < 2: print(f'FAIL hiddenSpeed.{name} only {len(rows)} presses', las
 g = sorted(b[2] - a[2] for a, b in zip(rows, rows[1:])); avg = (rows[-1][2] - rows[0][2]) / (len(rows) - 1); med = g[len(g) // 2]
 shown = json.loads(last[0][2:]).get('real') if last else None
 ok = len(rows) == acc and all(r[1] > 0 for r in rows) and least <= med <= most and '"accepted"' in (last[0] if last else '')
-print(f"MEASURE hidden chosen={ms} reply={reply} rows={sys.argv[7] if len(sys.argv) > 7 else 0} average={avg:.0f} median={med} shortest={g[0]} longest={g[-1]} presses={len(rows)} shown={shown}")
+print(f"MEASURE hidden fullRead={json.loads(last[0][2:]).get("read") if last else None}ms chosen={ms} reply={reply} rows={sys.argv[7] if len(sys.argv) > 7 else 0} average={avg:.0f} median={med} shortest={g[0]} longest={g[-1]} presses={len(rows)} shown={shown}")
 print(('PASS' if ok else 'FAIL') + f' hiddenSpeed.{name}', '' if ok else last)
 sys.exit(0 if ok else 1)
 PY
 }
 one tenth 100 50 0 95 220
 one tenthCrowded 100 50 0 95 220 300
-one slowCrowded 200 5 1500 1490 3000 300
+one slowCrowded 200 5 1500 1490 2400 300
 one half 500 16 0 495 640
 one second 1000 8 0 995 1150
 one slow 200 6 1500 1490 2100

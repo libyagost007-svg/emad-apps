@@ -69,7 +69,7 @@ public class SpeedTest {
         DeviceTest.finished("زمن " + ms, 90_000);
         long used = 100 * (Process.getElapsedCpuTime() - cpu) / Math.max(1, SystemClock.elapsedRealtime() - at);
         log("MEASURE visible chosen=" + ms + " average=" + avg() + " median=" + median() + " presses=" + FakePresto.clicks + " cpu%=" + used
-                + " shown=" + RunnerService.real + " rows=" + FakePresto.rows + " fullReads=" + Nodes.Eye.full + " quickReads=" + Nodes.Eye.quick);
+                + " shown=" + RunnerService.real + " rows=" + FakePresto.rows + " fullRead=" + Nodes.Eye.cost + "ms" + " fullReads=" + Nodes.Eye.full + " quickReads=" + Nodes.Eye.quick);
         assertTrue(RunnerService.line, RunnerService.line.contains("قُبل"));
         assertEquals(presses, FakePresto.clicks);
         assertTrue("أسرع من المختار: " + avg(), avg() >= ms - 5);
@@ -98,11 +98,11 @@ public class SpeedTest {
         DeviceTest.openFake();
         DeviceTest.start();
         DeviceTest.finished("رد بطيء", 60_000);
-        log("MEASURE slowReply(1500, " + (disabledButton ? "button disabled" : "message hidden") + ") chosen=200 average=" + avg() + " rows=" + FakePresto.rows + " during=" + FakePresto.during + " shown=" + RunnerService.real);
+        log("MEASURE slowReply(1500, " + (disabledButton ? "button disabled" : "message hidden") + ") chosen=200 average=" + avg() + " rows=" + FakePresto.rows + " fullRead=" + Nodes.Eye.cost + "ms" + " during=" + FakePresto.during + " shown=" + RunnerService.real);
         assertTrue(RunnerService.line, RunnerService.line.contains("قُبل"));
         assertEquals(6, FakePresto.clicks);
         assertEquals("ضغط قبل وصول الرد", 0, FakePresto.during);
-        assertTrue("" + avg(), avg() >= 1490 && avg() <= (FakePresto.rows > 0 ? 3000 : 2100));
+        assertTrue("" + avg(), avg() >= 1490 && avg() <= (FakePresto.rows > 0 ? 2400 : 2100));
         assertTrue(RunnerService.late);
         assertTrue(Gap.slower(RunnerService.real, 200));
     }
