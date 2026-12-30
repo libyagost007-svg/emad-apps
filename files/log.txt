@@ -1,0 +1,10 @@
+first: here 701653 in 151 packets, there {"e":4.5926319231587195E-8,"n":44,"st":"on"}
+with the app behind: here 815724 in 154 packets, there {"e":5.0005761093971196E-8,"n":45,"st":"on"}
+answered from closed: here 704146 in 149 packets, there {"e":4.5423374344443476E-8,"n":67,"st":"on"}
+the screen lit by the call: true, window seen: true
+answered over the lock: here 891050 in 150 packets, there {"e":4.467827080793425E-8,"n":54,"st":"on"}
+before the phone call: here 812348 in 149 packets, there {"e":3.620271808014191E-8,"n":28,"st":"on"}
+the phone says it is in a call: true mode 2
+on Wi-Fi: here 877219 in 142 packets, there {"e":5.011752662445167E-8,"n":72,"st":"on"}
+after the change: on up true
+on the other network: here 843982 in 151 packets, there {"e":5.3833730512787953E-8,"n":43,"st":"on"}
