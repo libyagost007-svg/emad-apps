@@ -1,0 +1,17 @@
+12-30 18:07:49.020  3953  3953 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 18:07:49.055  3953  3953 I AndroidRuntime: Using default boot image
+12-30 18:07:49.055  3953  3953 I AndroidRuntime: Leaving lock profiling enabled
+12-30 18:07:49.320  3953  3953 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-30 18:08:40.595  3978  4008 I DARBTEST: first: here 696660 in 149 packets, there {"e":1.343049124557876E-8,"n":14,"st":"on"}
+12-30 18:08:55.545  3978  4008 I DARBTEST: with the app behind: here 704101 in 154 packets, there {"e":1.3989318897960879E-8,"n":15,"st":"on"}
+12-30 18:09:21.145  3978  4008 I DARBTEST: answered from closed: here 689437 in 138 packets, there {"e":1.556335011883641E-8,"n":24,"st":"on"}
+12-30 18:09:30.523  3978  4008 I DARBTEST: the screen lit by the call: true, window seen: true
+12-30 18:09:35.786  3978  4008 I DARBTEST: answered over the lock: here 677680 in 138 packets, there {"e":3.958362537705237E-8,"n":12,"st":"on"}
+12-30 18:10:15.235  3978  4008 I DARBTEST: before the phone call: here 812170 in 149 packets, there {"e":1.9577595421779826E-8,"n":21,"st":"on"}
+12-30 18:10:20.284  3978  4008 I DARBTEST: the phone says it is in a call: true mode 2
+12-30 18:10:27.156  5457  5457 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 18:10:36.255  3978  4008 I DARBTEST: on Wi-Fi: here 586819 in 146 packets, there {"e":1.0150172926095394E-7,"n":21,"st":"on"}
+12-30 18:10:45.305  3978  4008 I DARBTEST: after the change: on up true
+12-30 18:10:48.817  3978  4008 I DARBTEST: on the other network: here 703991 in 153 packets, there {"e":1.3402549862951644E-8,"n":12,"st":"on"}
+12-30 18:10:57.286  3953  3953 I AndroidRuntime: VM exiting with result code 0.
+12-30 18:10:57.322  5714  5714 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
