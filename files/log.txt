@@ -1,0 +1,13 @@
+API 35 MEASURE visible chosen=500 average=508 median=505 presses=20 cpu%=4 shown=507 rows=0 fullRead=10ms fullReads=11 quickReads=118
+API 35 MEASURE visible chosen=100 average=102 median=102 presses=50 cpu%=8 shown=103 rows=0 fullRead=10ms fullReads=6 quickReads=93
+API 35 MEASURE slowReply(1500, button disabled) chosen=200 average=1576 rows=0 fullRead=14ms during=0 shown=1575
+API 35 MEASURE visible chosen=100 average=101 median=101 presses=60 cpu%=8 shown=101 rows=0 fullRead=10ms fullReads=7 quickReads=112
+API 35 MEASURE visible chosen=200 average=204 median=202 presses=40 cpu%=6 shown=203 rows=0 fullRead=9ms fullReads=9 quickReads=107
+API 35 MEASURE visible chosen=1000 average=1005 median=1007 presses=10 cpu%=2 shown=1005 rows=0 fullRead=16ms fullReads=10 quickReads=36
+API 35 MEASURE jump chosen=300 average=1580 median=302 presses=16 jumps=3 returns=2 covered%=46 shown=2045
+API 35 MEASURE slowReply(1500, message hidden) chosen=200 average=1705 rows=300 fullRead=265ms during=0 shown=1706
+API 35 MEASURE slowReply(1500, button disabled) chosen=200 average=1591 rows=300 fullRead=264ms during=0 shown=1591
+API 35 MEASURE slowReply(1500, message hidden) chosen=200 average=1559 rows=0 fullRead=10ms during=0 shown=1559
+API 35 MEASURE jump-in-front chosen=400 average=404 covers=0
+API 35 MEASURE visible chosen=3000 average=3008 median=3009 presses=5 cpu%=3 shown=3008 rows=0 fullRead=13ms fullReads=49 quickReads=0
+API 35 MEASURE visible chosen=100 average=109 median=102 presses=60 cpu%=17 shown=112 rows=300 fullRead=269ms fullReads=4 quickReads=110
