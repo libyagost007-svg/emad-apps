@@ -23,7 +23,7 @@ function draft() { const k = dk(); if (k === draft.k && S.f === draft.f) return;
 const uiNow = () => { const { pin, fresh, ...f } = S.f; return JSON.stringify({ role: S.role, scr: S.scr, stack: S.stack, f, a: S.a, o: S.o, r: S.r, rs: S.rs, p: S.p, dr: S.dr, demo: S.demo, sh: S.sheet, at: S.v ? whereAt(S.v) : '' }); };
 function keepUI() { eye(); clearTimeout(keepUI.t); keepUI.t = 0; const k = S.role ? uiNow() : null; keepUI.k = k; LS.set('darb.ui', k && `{"t":${Date.now()},${k.slice(1)}`); }
 // where he is and what he typed is kept a moment after it changes, not only when he leaves: Android may close the app without a word
-function soonUI() { if (!keepUI.t) keepUI.t = setTimeout(() => { keepUI.t = 0; if (S.role && S.v && !S.re && !document.hidden && uiNow() !== keepUI.k) keepUI(); }, 250); }
+function soonUI() { if (!keepUI.t) keepUI.t = setTimeout(() => { keepUI.t = 0; if (S.role && !S.re && !document.hidden && uiNow() !== keepUI.k) keepUI(); }, 250); }
 function bringUI() { let u; try { u = JSON.parse(LS.get('darb.ui') || 'null'); } catch {} LS.set('darb.ui', null); if (!u || u.role !== S.role || Date.now() - u.t > 18e5 ) return; Object.assign(S, { scr: u.scr, stack: u.stack || [], f: u.f || {}, a: u.a || S.a, o: u.o || {}, r: u.r, rs: u.rs, p: u.p || S.p, dr: u.dr || {}, demo: u.demo, sheet: u.sh, reT: u.at, re: 1 }); }
 function refill() { const s = S.scr; if (s === 'trips') getHist(); if (s === 'past') getRide(S.f.tid); if (s === 'notes') getNotes(); if (s === 'reports' || s === 'report') { S.rk = null; pull(); } }
 addEventListener('pagehide', keepUI); window.onAway = keepUI;
