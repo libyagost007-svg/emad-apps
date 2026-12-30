@@ -1,0 +1,6 @@
+PASS PairTest.a_driver_signs_up_and_is_approved
+PASS PairTest.b_request_reaches_him_while_the_phone_is_in_his_pocket
+PASS PairTest.c_no_network_in_the_middle_of_the_ride
+PASS PairTest.d_rider_side_with_the_app_closed
+PASS PairTest.e_stop_from_the_notification
+DEVICE 5 tests, 5 passed, 0 failed, 0 skipped
