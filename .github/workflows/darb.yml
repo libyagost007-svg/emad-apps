@@ -168,5 +168,5 @@ jobs:
           cp "phone/out/Darb-$V.apk" . ; KEY=$(cat phone/key-sha256.txt)
           gh release delete "darb-v$V" -y --cleanup-tag || true
           gh release create "darb-v$V" "Darb-$V.apk" battery.json --target darb --title "دَرب $V (تجريبي)" --latest=false \
-            --notes "نسخة تجريبية من تطبيق دَرب (ly.emad.darb): مشاوير وهمية، نقدًا، دون رسوم. بصمة مفتاح التوقيع SHA-256: $KEY. ملف التثبيت: Darb-$V.apk. بيانات الخريطة © المساهمون في OpenStreetMap (ODbL)."
+            --notes "نسخة تجريبية من تطبيق دَرب (ly.emad.darb): مشاوير وهمية وأموال وهمية، نقدًا أو من رصيد دَرب. بصمة مفتاح التوقيع SHA-256: $KEY. ملف التثبيت: Darb-$V.apk. بيانات الخريطة © المساهمون في OpenStreetMap (ODbL)."
           gh release view "darb-v$V" --json assets --jq '.assets[]|[.name,.size]|@tsv'

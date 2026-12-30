@@ -1,5 +1,5 @@
 // «دَرب» — every screen. One app: rider, driver, manager. (built from app/ui by tools/ui.sh)
-import { M, load, View, XY, LL, route, along, search, nameAt } from './map.js'; import { play, mute, wake } from './sound.js'; import { Local, Remote, LS } from './net.js'; import { norm, phoneOf, digits, meters, mask } from './core/engine.js'; import { TEXT, KEY as KEYT, V as TERMS_V, DATE as TERMS_DATE } from './core/terms.js';
+import { M, load, View, XY, LL, route, along, search, nameAt } from './map.js'; import { play, mute, wake } from './sound.js'; import { Local, Remote, LS } from './net.js'; import { norm, phoneOf, digits, meters, mask, share as feeShare } from './core/engine.js'; import { TEXT, KEY as KEYT, V as TERMS_V, DATE as TERMS_DATE } from './core/terms.js';
 import { carOf, esc, ic, act, btn, lnk, row, av, seg, chips, sw, step, note, cut, plate, nav, top, lyd, U, field, mins, rides, drivers, toDrivers, km, clock, when, ERR, CAR, PIN } from './kit.js';
 const N = window.Darb || null, app = document.getElementById('app'), mv = new View(), SLOGAN = 'دربك إلى حيث تريد', CENTRE = { lat: 32.1889, lng: 20.5967 }, WHOLE = [[-1900, -1900], [1900, 2100]];
 const S = { dr: {}, nw: {}, way: LS.get('darb.way') === 'cmp' ? 'cmp' : 'now', role: LS.get('darb.role') || null, scr: 'home', stack: [], f: {}, o: {}, v: null, a: { from: null, to: null }, ri: 0, sheet: null, up: true, off: 0, pos: null, busy: {}, hide: {}, sim: LS.get('darb.sim'), url: LS.get('darb.url') || '' }; window.__S = S;
@@ -16,16 +16,16 @@ function leave() {
 }
 // the drivers who really have the request open: this phone says so when it shows on the screen, and says so again when it does not
 function eye() { const r = S.role === 'd' && S.v && !T() && D()?.online && S.scr === 'home' && !document.hidden && S.v.reqs.length ? S.v.reqs[Math.min(S.ri, S.v.reqs.length - 1)].id : null; if (!S.up || (S.eye || null) === r) return; S.eye = r; net.do('see', { id: r }).catch(() => { S.eye = null; }); }
-const dk = () => S.role + ' ' + S.scr + ' ' + (S.f.id || S.f.k || S.f.tid || ''), LOOKS = ['see', 'rep', 'm_rep', 'rides', 'ride', 'notes', 'loc'];
+const dk = () => S.role + ' ' + S.scr + ' ' + (S.f.id || S.f.k || S.f.tid || ''), LOOKS = ['see', 'rep', 'm_rep', 'rides', 'ride', 'notes', 'loc', 'lots', 'bankv', 'outv', 'outl', 'rcv', 'talk', 'moves', 'helps', 'm_outv', 'm_outl', 'm_rcv', 'm_talk'];
 function typed(f, v) { soonUI(); if (!['pin', 'code'].includes(f)) (S.dr[dk()] ||= {})[f] = v; }
 function draft() { const k = dk(); if (k === draft.k && S.f === draft.f) return; draft.k = k; draft.f = S.f; const d = S.dr[k]; if (d) for (const f in d) if (!S.f[f]) S.f[f] = d[f]; }
 // closed by the phone to save memory, or by him: the same screen and the same words come back within half an hour
-const uiNow = () => { const { pin, fresh, ...f } = S.f; return JSON.stringify({ role: S.role, scr: S.scr, stack: S.stack, f, a: S.a, o: S.o, mv: S.mv, r: S.r, rs: S.rs, p: S.p, dr: S.dr, demo: S.demo, sh: S.sheet, at: S.v ? whereAt(S.v) : '' }); };
+const uiNow = () => { const { pin, fresh, ...f } = S.f; return JSON.stringify({ role: S.role, scr: S.scr, stack: S.stack, f, a: S.a, o: S.o, mv: S.mv, r: S.r, rs: S.rs, p: S.p, dr: S.dr, demo: S.demo, sh: S.sheet, wt: S.wt, mt: S.mt, at: S.v ? whereAt(S.v) : '' }); };
 function keepUI() { eye(); clearTimeout(keepUI.t); keepUI.t = 0; const k = S.role ? uiNow() : null; keepUI.k = k; LS.set('darb.ui', k && `{"t":${Date.now()},${k.slice(1)}`); }
 // where he is and what he typed is kept a moment after it changes, not only when he leaves: Android may close the app without a word
 function soonUI() { if (!keepUI.t) keepUI.t = setTimeout(() => { keepUI.t = 0; if (S.role && !S.re && !document.hidden && uiNow() !== keepUI.k) keepUI(); }, 250); }
-function bringUI() { let u; try { u = JSON.parse(LS.get('darb.ui') || 'null'); } catch {} LS.set('darb.ui', null); if (!u || u.role !== S.role || Date.now() - u.t > 18e5 ) return; Object.assign(S, { scr: u.scr, stack: u.stack || [], f: u.f || {}, a: u.a || S.a, o: u.o || {}, mv: u.mv, r: u.r, rs: u.rs, p: u.p || S.p, dr: u.dr || {}, demo: u.demo, sheet: u.sh, reT: u.at, re: 1 }); }
-function refill() { const s = S.scr; if (s === 'trips') getHist(); if (s === 'past') getRide(S.f.tid); if (s === 'notes') getNotes(); if (s === 'reports' || s === 'report') { S.rk = null; pull(); } }
+function bringUI() { let u; try { u = JSON.parse(LS.get('darb.ui') || 'null'); } catch {} LS.set('darb.ui', null); if (!u || u.role !== S.role || Date.now() - u.t > 18e5 ) return; Object.assign(S, { scr: u.scr, stack: u.stack || [], f: u.f || {}, a: u.a || S.a, o: u.o || {}, mv: u.mv, r: u.r, rs: u.rs, wt: u.wt, mt: u.mt, p: u.p || S.p, dr: u.dr || {}, demo: u.demo, sheet: u.sh, reT: u.at, re: 1 }); }
+function refill() { refillW(); const s = S.scr; if (s === 'trips') getHist(); if (s === 'past') getRide(S.f.tid); if (s === 'notes') getNotes(); if (s === 'reports' || s === 'report') { S.rk = null; pull(); } }
 addEventListener('pagehide', keepUI); window.onAway = keepUI;
 window.onBack = back;
 function setRole(r) { S.role = r; S.ok = false; LS.set('darb.role', r); home(); S.f = {}; S.hide = {}; draw(); gps(); }
@@ -34,14 +34,14 @@ async function call(op, a, o = {}) {
   if (S.busy[op]) return null; S.busy[op] = 1;
   try { const r = await net.do(op, a); if (!LOOKS.includes(op)) delete S.dr[dk()]; if (r && r.held) toast('محفوظ في هاتفك', 'يُرسل عند عودة الشبكة'); return r || {}; } catch (x) {
     if (!x.code) { console.error(x); x.code = 'server'; } if (o.err && o.err(x)) return null; let t = ERR[x.code] || ERR.server, d = x.data || {};
-    if (x.code === 'price' && d.lo) t = `السعر من ${d.lo} إلى ${d.hi} د.ل.`; if (x.code === 'card_used' && d.t) t = `استُعمل هذا الكرت: ${when(d.t)}`; if (x.code === 'far' && d.m) t = `أنت على بعد ${km(d.m)} من الراكب.`;
+    if (x.code === 'price' && d.lo) t = `السعر من ${d.lo} إلى ${d.hi} د.ل.`; if (x.code === 'card_used' && d.t) t = `استُعملت هذه البطاقة: ${when(d.t)}`; if (x.code === 'far' && d.m) t = `أنت على بعد ${km(d.m)} من الراكب.`;
     toast(t, '', true); play('low'); return null;
   } finally { delete S.busy[op]; }
 }
 // ---------- what the service tells us
 function hook(n) {
   net = n; window.__net = n;
-  n.on('view', v => { const o = S.v; S.v = v; S.off = v.now - Date.now(); react(o, v); sendYes(); draw(); gps(); wantSide(); if (!o && S.re) { S.re = 0; refill(); } }).on('note', onNote).on('loc', onLoc).on('state', u => { S.up = u; if (!u) S.eye = null; draw(); if (u && S.bad) again3(); })
+  n.on('view', v => { const o = S.v; S.v = v; if (!o || o.me.mgr !== v.me.mgr) N?.manager?.(!!v.me.mgr); S.off = v.now - Date.now(); react(o, v); freshen(o, v); sendYes(); draw(); gps(); wantSide(); if (!o && S.re) { S.re = 0; refill(); } }).on('note', onNote).on('loc', onLoc).on('state', u => { S.up = u; if (!u) S.eye = null; draw(); if (u && S.bad) again3(); })
     .on('out', () => { S.v = null; S.role = null; LS.set('darb.role', null); S.scr = 'start'; S.stack = []; S.sheet = null; draw(); gps(); toast('سُجّل خروجك', 'ادخل برقمك لتتابع'); }).on('hello', d => { S.fresh = d.fresh; draw(); });
   n.open();
 }
@@ -60,7 +60,8 @@ function react(o, v) {
   if (b && a && b.id === a.id && b.off && a.off) { const pos = l => new Map(inOrder(l).map((o, i) => [o.id, i])), p = pos(a.off), q = pos(b.off); if ([...p].some(([k, i]) => q.has(k) && q.get(k) !== i)) S.mvd = 1; for (const o of b.off) if (!p.has(o.id)) S.nw[o.id] = now(); }
   if (v.last && !(o && o.last)) { S.stars = 0; S.thx = ''; home(); }
   if (S.ri >= v.reqs.length) S.ri = Math.max(0, v.reqs.length - 1);
-  if (o && o.d && v.d && v.d.bal < o.d.bal && S.role === 'd') coin('−' + lyd(o.d.bal - v.d.bal));
+  if (o && o.d && v.d && v.d.bal !== o.d.bal && S.role === 'd' && a && !b) coin((v.d.bal > o.d.bal ? '+' : '−') + lyd(Math.abs(o.d.bal - v.d.bal)));
+  if (a && !b && a.me === 'd' && a.pay === 'wallet' && v.led && v.led[0] && v.led[0].ref === a.id && v.led[0].kind === 'ride') { S.end1 = { t: a, l: v.led[0] }; }
 }
 function coin(t) { const c = document.createElement('div'); c.className = 'coin out'; c.textContent = t; app.append(c); play('coin'); setTimeout(() => c.remove(), 1500); }
 // ---------- where things are
@@ -122,7 +123,7 @@ function draw() {
   const key = S.role + S.scr + (T() ? T().st + T().id : '') + (S.sheet ? S.sheet[0] : '');
   ph.dataset.same = draw.k === key ? '1' : '';
   if (draw.h !== h) { if (S.mvd) { S.mvd = 0; S.shift = now(); } const pd = ph.querySelector('.pd'), sc = pd && draw.k === key ? pd.scrollTop : 0; mv.c.remove(); if (!keep || !ph.contains(el) || !around(ph, h, el)) ph.innerHTML = h; draw.h = h; if (sc) { const q = ph.querySelector('.pd'); if (q) q.scrollTop = sc; } }
-  const m = ph.querySelector('[data-map]'); if (m) { if (mv.c.parentNode !== m) m.prepend(mv.c); mv.pad = { t: 0, b: m.parentNode.querySelector(':scope > .sheet') ? 22 : 0 }; mv.th = r.c; if (M.ready) r.map?.(); mv.size(); mv.draw(true); }
+  r.after?.(ph); const m = ph.querySelector('[data-map]'); if (m) { if (mv.c.parentNode !== m) m.prepend(mv.c); mv.pad = { t: 0, b: m.parentNode.querySelector(':scope > .sheet') ? 22 : 0 }; mv.th = r.c; if (M.ready) r.map?.(); mv.size(); mv.draw(true); }
   if (keep) { const q = ph.querySelector(`[data-f="${keep.f}"]`); if (q && q !== document.activeElement && document.body.classList.contains('kbd')) { q.focus({ preventScroll: true }); if (keep.a != null) try { q.setSelectionRange(keep.a, keep.a); } catch {} } } else if (r.focus && draw.fk !== S.role + S.scr) ph.querySelector(`[data-f="${r.focus}"]`)?.focus();
   draw.k = key; draw.fk = S.role + S.scr; see(); tickUI(); eye(); soonUI();
 }

@@ -24,7 +24,7 @@ export class City extends Engine {
   botTick(t) {
     const q = this.ix, due = q.botq.filter(b => b.at <= t); if (due.length) { q.botq = q.botq.filter(b => b.at > t); this.s.put('ix', q); for (const b of due) { try { this.botDo(b); } catch (e) { if (!e.code) throw e; } } }
     if (this.botsOn() && this.botWant() && (this.s.get('botr') || 0) <= t) { const ids = this.s.get('bots'), r = ids.r.map(i => this.u(i)).find(u => !u.cur), n = (ids.k || 0); ids.k = n + 1; this.s.put('bots', ids); const [f, g] = TRIPS[n % TRIPS.length], P = ([t, lat, lng]) => ({ t, lat, lng }); this.s.put('botr', t + 25e3);
-      if (r.blocked) { r.blocked = null; this.saveU(r); } try { this.on_ask(this.u(r.id), { from: P(f), to: P(g), note: n % 2 ? '' : 'أنا أمام البوابة الرئيسية', z: 'abyar', way: n % 2 ? 'cmp' : 'now' }); } catch (e) { if (!e.code) throw e; } }
+      if (r.blocked) { r.blocked = null; this.saveU(r); } try { this.on_ask(this.u(r.id), { from: P(f), to: P(g), note: n % 2 ? '' : 'أنا أمام البوابة الرئيسية', z: 'abyar', way: n % 2 ? 'cmp' : 'now', pay: this.cfg.wallet && (!this.cfg.cash || n % 4 < 2) ? 'wallet' : 'cash' }); } catch (e) { if (!e.code) throw e; } }
   }
   botDo(b) {
     const x = this.t(b.trip), v = this.u(b.id); if (!x || !v) return;

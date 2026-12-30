@@ -5,10 +5,10 @@ const W = { get: k => { try { return localStorage.getItem(k); } catch { return n
 const LS = K ? { get: k => K.get(k) ?? null, set: (k, v) => K.put(k, v == null ? null : String(v)) } : W; globalThis.__LS = LS;
 if (K && !K.get('darb.kept')) { try { for (const k of Object.keys(localStorage)) if (k.startsWith('darb.')) { if (K.get(k) == null) K.put(k, localStorage.getItem(k)); } } catch {} K.put('darb.kept', '1'); }
 export { LS };
-const N = window.Darb || null, HOLD = ['arrive', 'start', 'end', 'paid']; let cid = 0; const newCid = () => Date.now().toString(36) + (cid++).toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+const N = window.Darb || null, HOLD = ['arrive', 'start', 'end', 'paid', 'help', 'say']; let cid = 0; const newCid = () => Date.now().toString(36) + (cid++).toString(36) + Math.floor(Math.random() * 1e6).toString(36);
 class Base { constructor() { this.h = {}; } on(k, f) { this.h[k] = f; return this; } emit(k, v) { this.h[k]?.(v); } }
 export class Local extends Base {
-  constructor(now = () => Date.now()) { super(); this.kind = 'local'; let init = []; try { init = JSON.parse(LS.get('darb.local') || '[]'); } catch {} this.s = new MemStore(init, () => { clearTimeout(this.sv); this.sv = setTimeout(() => this.save(), 300); }); this.e = new City(this.s, { now }); this.uid = this.e.auth(LS.get('darb.ltok')); this.up = true; addEventListener('pagehide', () => this.save()); }
+  constructor(now = () => Date.now()) { super(); this.kind = 'local'; let init = []; try { init = JSON.parse(LS.get('darb.local') || '[]'); } catch {} this.s = new MemStore(init, () => { clearTimeout(this.sv); this.sv = setTimeout(() => this.save(), 300); }); this.e = new City(this.s, { now, trial: true }); this.uid = this.e.auth(LS.get('darb.ltok')); this.up = true; addEventListener('pagehide', () => this.save()); }
   save() { LS.set('darb.local', JSON.stringify([...this.s.m])); } get signed() { return !!this.uid; }
   open() { clearInterval(this.iv); this.iv = setInterval(() => { if (document.hidden) return; const n = this.e.nextAt(); if (n && n <= this.e.now()) { this.e.tick(); this.flush(); } }, 400); if (this.uid) this.emit('view', this.e.view(this.uid)); this.emit('state', true); }
   // on one phone the same person is rider, driver and manager; the invented drivers and riders are the others

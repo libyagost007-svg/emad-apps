@@ -14,7 +14,7 @@ class SqlStore {
 export class Darb extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); this.st = new SqlStore(ctx.storage.sql); ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
-    this.e = new City(this.st, { isUp: id => ctx.getWebSockets(id).some(w => { const t = ctx.getWebSocketAutoResponseTimestamp(w), a = w.deserializeAttachment(); return Date.now() - Math.max(t ? t.getTime() : 0, a ? a.t : 0) < 150e3; }) });
+    this.e = new City(this.st, { key: env.BANK_KEY || undefined, isUp: id => ctx.getWebSockets(id).some(w => { const t = ctx.getWebSocketAutoResponseTimestamp(w), a = w.deserializeAttachment(); return Date.now() - Math.max(t ? t.getTime() : 0, a ? a.t : 0) < 150e3; }) });
   }
   async fetch(req) {
     const url = new URL(req.url); if (req.headers.get('Upgrade') !== 'websocket') return Response.json({ app: 'darb', v: 1, fresh: !this.e.ix.mgr });

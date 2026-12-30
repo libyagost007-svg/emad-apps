@@ -5,7 +5,7 @@ export function world({ t = Date.UTC(2027, 0, 5, 14), seed } = {}) {
   w.do = (u, op, a, cid) => w.e.handle(u, op, a, cid); w.err = (u, op, a) => { try { w.e.handle(u, op, a); return null; } catch (x) { if (!x.code) throw x; return x.code; } };
   w.go = ms => { const end = w.t + ms; for (let i = 0; i < 5000; i++) { const n = w.e.nextAt(); if (n == null || n > end) break; w.t = Math.max(w.t, n); w.e.tick(); } w.t = end; w.e.tick(); };
   w.v = u => w.e.view(u); w.notes = u => w.e.notes.filter(n => n.uid === u); w.take = () => w.e.take();
-  w.mgr = w.do(null, 'claim', { phone: '0915550100', name: 'المدير', pin: '246810' }).uid; let k = 200;
+  w.mgr = w.do(null, 'claim', { phone: '0915550100', name: 'المدير', pin: '246810' }).uid; w.do(w.mgr, 'm_cfg', { wallet: false }); let k = 200;
   w.join = (name, role = 'r') => { const phone = '0925550' + k++; w.do(null, 'login', { phone, name, role }); const c = w.v(w.mgr).m.codes.find(q => q.phone === phone); const u = w.do(null, 'verify', { phone, code: c.code }).uid; if (w.yes !== false) for (const r of ['r', 'd']) w.do(u, 'agree', { r, v: V }); return u; };
   const IMG = 'data:image/jpeg;base64,/9j/4AAQ';
   w.driver = (name, o = {}) => { const u = w.join(name, 'd'); w.do(u, 'dcar', { car: o.car || 'تويوتا كورولا', color: 'بيضاء', plate: o.plate || '5-00' + k, yr: o.yr === undefined ? 2015 : o.yr }); for (let i = 0; i < 5; i++) w.do(u, 'doc', { i, img: IMG }); w.do(u, 'dsend'); w.do(w.mgr, 'm_driver', { id: u, do: 'ok' }); if (o.free === undefined) { const x = w.e.u(u); x.d.freeUntil = 0; w.e.saveU(x); } if (o.top !== 0) w.do(w.mgr, 'm_top', { id: u, v: o.top || 20 }); if (o.on !== false) w.do(u, 'on', { lat: o.lat || 32.189, lng: o.lng || 20.597 }); return u; };

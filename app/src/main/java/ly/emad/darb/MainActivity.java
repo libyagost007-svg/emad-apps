@@ -28,7 +28,7 @@ public final class MainActivity extends Activity implements Link.Eye {
         if (Build.VERSION.SDK_INT >= 29) { w.setNavigationBarContrastEnforced(false); w.setStatusBarContrastEnforced(false); }
         root.setOnApplyWindowInsetsListener((v, i) -> { int t, n, k; if (Build.VERSION.SDK_INT >= 30) { Insets s = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()); t = s.top; n = s.bottom; k = i.getInsets(WindowInsets.Type.ime()).bottom; } else { t = i.getSystemWindowInsetTop(); n = i.getSystemWindowInsetBottom(); k = n > 200 * getResources().getDisplayMetrics().density ? n : 0; } root.setPadding(0, 0, 0, k); ins = "onInsets(" + t + "," + (k > 0 ? 0 : n) + "," + Math.max(1, root.getWidth()) + "," + k + ")"; js(ins); return i; });
         root.addOnLayoutChangeListener((v, l, t, r, bt, a, c, d, e) -> { if (r - l != d - a) root.requestApplyInsets(); });
-        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::back); Link.get(this).eye = this; Where.to = l -> at(l); side(getIntent()); page();
+        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::back); Link.get(this).eye = this; Where.to = l -> at(l); side(getIntent()); given(getIntent()); page();
     }
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"}) private void page() {
@@ -48,10 +48,12 @@ public final class MainActivity extends Activity implements Link.Eye {
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { root.removeAllViews(); v.destroy(); web = null; h.post(MainActivity.this::page); return true; }
         });
         web.setWebChromeClient(new WebChromeClient() {
-            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> f, FileChooserParams p) { if (pick != null) pick.onReceiveValue(null); pick = f; try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), 5); } catch (ActivityNotFoundException x) { pick = null; return false; } return true; }
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> f, FileChooserParams p) { if (pick != null) pick.onReceiveValue(null); pick = f; try { startActivityForResult(docs(p) ? new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", Files.PDF}).addCategory(Intent.CATEGORY_OPENABLE) : new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), 5); } catch (ActivityNotFoundException x) { pick = null; return false; } return true; }
         });
         web.loadUrl(HOME); h.removeCallbacks(late); h.postDelayed(late, 25_000);
     }
+
+    private static boolean docs(WebChromeClient.FileChooserParams p) { for (String t : p.getAcceptTypes()) if (t.contains("pdf")) return true; return false; }
 
     private final Runnable late = () -> { if (!ready && Link.get(this).seen) old(); };
     private void old() { if (isFinishing()) return; new AlertDialog.Builder(this).setTitle("تعذّر فتح التطبيق").setMessage("حدّث «Android System WebView» و«Chrome» من المتجر، ثم افتح دَرب من جديد.").setPositiveButton("حسنًا", (d, i) -> finish()).setCancelable(false).show(); }
@@ -65,7 +67,15 @@ public final class MainActivity extends Activity implements Link.Eye {
     @Override public void onBackPressed() { back(); }
     private String side = "";
     private void side(Intent i) { String s = i == null ? null : i.getStringExtra("side"); if (s == null || !s.matches("[rdm]")) return; i.removeExtra("side"); side = s; if (ready) { js("onSide('" + side + "')"); side = ""; } }
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); side(i); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); side(i); given(i); }
+
+    /** a transfer notice he shared from his bank's app: read once, kept in memory only, and the screens ask which request it is for */
+    private volatile String inb = "";
+    private void given(Intent i) {
+        if (i == null || !Intent.ACTION_SEND.equals(i.getAction()) || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return; Uri u; try { u = i.getParcelableExtra(Intent.EXTRA_STREAM); } catch (RuntimeException x) { return; } i.setAction(Intent.ACTION_MAIN); i.removeExtra(Intent.EXTRA_STREAM); if (u == null || !"content".equals(u.getScheme()) || (getPackageName() + ".files").equals(u.getAuthority())) return;
+        new Thread(() -> { String s = ""; try (InputStream in = getContentResolver().openInputStream(u)) { byte[] b = read(in); if (b != null) s = "data:" + (b.length > 4 && b[0] == '%' && b[1] == 'P' ? Files.PDF : "image/jpeg") + ";base64," + android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP); } catch (IOException | RuntimeException ignored) { } inb = s.isEmpty() ? "bad" : s; h.post(() -> { if (ready) js("onInbox()"); }); }).start();
+    }
+    private static byte[] read(InputStream in) throws IOException { if (in == null) return null; ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] k = new byte[65536]; for (int n; (n = in.read(k)) > 0; ) { o.write(k, 0, n); if (o.size() > 12_000_000) return null; } return o.size() == 0 ? null : o.toByteArray(); }
     @Override protected void onStart() { super.onStart(); if (web != null) web.onResume(); Link l = Link.get(this); l.state(true, l.work); Notes.clear(this); }
     @Override protected void onPause() { super.onPause(); js("onAway()"); }
     @Override protected void onStop() { super.onStop(); Link l = Link.get(this); if (l.eye == this) l.state(false, l.work); /* a window that closes after its successor has opened must not cut the line of the new one */ if (!l.work && web != null) web.onPause(); }
@@ -89,14 +99,23 @@ public final class MainActivity extends Activity implements Link.Eye {
         @JavascriptInterface public void share(String s) { ui(() -> go(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, s), null))); }
         @JavascriptInterface public void dial(String n) { ui(() -> { if (n != null && n.matches("\\+?[0-9]{6,15}")) go(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + n))); }); }
         @JavascriptInterface public void nav(double a, double b, String t) { ui(() -> { String q = String.format(Locale.US, "%.6f,%.6f", a, b); go(new Intent(Intent.ACTION_VIEW, Uri.parse("geo:" + q + "?q=" + q + "(" + Uri.encode(t) + ")"))); }); }
+        /** WhatsApp, or WhatsApp Business, with the words ready; the phone itself asks which when there are two. He presses send there. */
+        @JavascriptInterface public void wa(String n, String t) { ui(() -> { if (n == null || !n.matches("[0-9]{8,15}")) return; try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("whatsapp://send?phone=" + n + "&text=" + Uri.encode(t)))); } catch (RuntimeException x) { js("onWa(false)"); } }); }
+        @JavascriptInterface public void copy(String s) { ui(() -> { ClipData c = ClipData.newPlainText("", s); if (Build.VERSION.SDK_INT >= 24) { PersistableBundle b = new PersistableBundle(); b.putBoolean("android.content.extra.IS_SENSITIVE", true); c.getDescription().setExtras(b); } getSystemService(ClipboardManager.class).setPrimaryClip(c); }); }
+        @JavascriptInterface public String inbox() { String s = inb; inb = ""; return s; }
+        /** only the manager's phone offers دَرب when a bank's app shares a picture */
+        @JavascriptInterface public void manager(boolean on) { PackageManager p = getPackageManager(); ComponentName c = new ComponentName(MainActivity.this, "ly.emad.darb.Notice"); int w = on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED; if (p.getComponentEnabledSetting(c) != w) p.setComponentEnabledSetting(c, w, PackageManager.DONT_KILL_APP); }
+        /** the first page of a PDF as a picture, so that it can be shown, covered and shrunk like any other */
+        @JavascriptInterface public void pdf(String b64) { new Thread(() -> { String s = ""; File f = new File(getCacheDir(), "n.pdf"); try { try (FileOutputStream o = new FileOutputStream(f)) { o.write(android.util.Base64.decode(b64, 0)); }
+            try (ParcelFileDescriptor d = ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY); android.graphics.pdf.PdfRenderer r = new android.graphics.pdf.PdfRenderer(d); android.graphics.pdf.PdfRenderer.Page g = r.openPage(0)) { float k = Math.min(1500f / g.getWidth(), 2000f / g.getHeight()); Bitmap m = Bitmap.createBitmap(Math.max(1, Math.round(g.getWidth() * k)), Math.max(1, Math.round(g.getHeight() * k)), Bitmap.Config.ARGB_8888); m.eraseColor(0xffffffff); g.render(m, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY); ByteArrayOutputStream o = new ByteArrayOutputStream(); m.compress(Bitmap.CompressFormat.JPEG, 88, o); m.recycle(); s = "data:image/jpeg;base64," + android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP); } } catch (IOException | RuntimeException | OutOfMemoryError ignored) { } f.delete(); String q = s; h.post(() -> js("onPdf('" + q + "')")); }).start(); }
         @JavascriptInterface public void buzz(int ms) { ui(() -> { Vibrator v = getSystemService(Vibrator.class); if (v != null) v.vibrate(VibrationEffect.createOneShot(Math.max(20, Math.min(ms, 600)), VibrationEffect.DEFAULT_AMPLITUDE)); }); }
         @JavascriptInterface public void mute(boolean m) { getSharedPreferences("darb", 0).edit().putBoolean("mute", m).apply(); }
-        @JavascriptInterface public void ready() { ui(() -> { ready = true; js(ins); if (!side.isEmpty()) { js("onSide('" + side + "')"); side = ""; } }); }
+        @JavascriptInterface public void ready() { ui(() -> { ready = true; js(ins); if (!inb.isEmpty()) js("onInbox()"); if (!side.isEmpty()) { js("onSide('" + side + "')"); side = ""; } }); }
         @JavascriptInterface public void theme(boolean top, boolean low) { ui(() -> {
             root.setBackgroundColor(low ? 0xff1a0f15 : 0xffffffff); if (web != null) web.setBackgroundColor(low ? 0xff1a0f15 : 0xffffffff);
             if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController c = getWindow().getInsetsController(); if (c != null) c.setSystemBarsAppearance((top ? 0 : WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS) | (low ? 0 : WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS), WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS); }
             else root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | (top ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) | (low ? 0 : View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR)); }); }
-        @JavascriptInterface public void file(String name, String b64, boolean share) { ui(() -> { try { byte[] b = android.util.Base64.decode(b64, 0); if (share) { Uri u = Files.keep(MainActivity.this, name, b); Intent i = new Intent(Intent.ACTION_SEND).setType(Files.XLSX).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.setClipData(ClipData.newRawUri(name, u)); go(Intent.createChooser(i, null)); } else if (Build.VERSION.SDK_INT >= 29) { Files.save(MainActivity.this, name, b); js("onSaved(true,'مجلد التنزيلات، باسم ' + " + JSONObject.quote(name) + ")"); } else { hold = b; startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(Files.XLSX).putExtra(Intent.EXTRA_TITLE, name), 6); } } catch (IOException | RuntimeException x) { js("onSaved(false,'')"); } }); }
+        @JavascriptInterface public void file(String name, String b64, boolean share) { ui(() -> { try { byte[] b = android.util.Base64.decode(b64, 0); if (share) { Uri u = Files.keep(MainActivity.this, name, b); Intent i = new Intent(Intent.ACTION_SEND).setType(Files.type(name)).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.setClipData(ClipData.newRawUri(name, u)); go(Intent.createChooser(i, null)); } else if (Build.VERSION.SDK_INT >= 29) { Files.save(MainActivity.this, name, b); js("onSaved(true,'مجلد التنزيلات، باسم ' + " + JSONObject.quote(name) + ")"); } else { hold = b; startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(Files.type(name)).putExtra(Intent.EXTRA_TITLE, name), 6); } } catch (IOException | RuntimeException x) { js("onSaved(false,'')"); } }); }
         @JavascriptInterface public void print(String html) { ui(() -> { paper = new WebView(MainActivity.this); paper.setWebViewClient(new WebViewClient() { @Override public void onPageFinished(WebView v, String u) { getSystemService(PrintManager.class).print("دَرب", v.createPrintDocumentAdapter("darb"), new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build()); } }); paper.loadDataWithBaseURL(null, html, "text/html", "utf-8", null); }); }
     }
 }
