@@ -1,0 +1,40 @@
+{
+ "n": {
+  "screens": 25,
+  "ways": 48,
+  "backs": 24,
+  "kills": 28,
+  "aways": 28,
+  "extras": 32
+ },
+ "faults": [
+  "r-offer · r/open/counter/// · الرجوع المتكرر توقف عند r/open/counter///"
+ ],
+ "all": [
+  "r/open/home///",
+  "r/open/home/undo//",
+  "r/open/type//from/",
+  "r/open/type//to/",
+  "r/open/type/zone/from/",
+  "r/open/pin//from/",
+  "r/open/type/zone/to/",
+  "r/open/pin//to/",
+  "r/open/counter///",
+  "r/go/home///",
+  "r/go/chat///",
+  "r/go/home/cancel//",
+  "r/go/home/wrong//",
+  "r/arrived/home///",
+  "r/arrived/chat///",
+  "r/arrived/home/cancel//",
+  "r/arrived/home/wrong//",
+  "r/ride/home///",
+  "r/ride/chat///",
+  "r/ride/home/sos//",
+  "r/pay/home///",
+  "r/pay/home/over//",
+  "r//home///",
+  "r//home/lost//",
+  "r//home/complain//"
+ ]
+}
