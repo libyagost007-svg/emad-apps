@@ -1,0 +1,16 @@
+12-30 18:07:56.083  4651  4651 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 18:07:56.095  4651  4651 I AndroidRuntime: Using default boot image
+12-30 18:07:56.095  4651  4651 I AndroidRuntime: Leaving lock profiling enabled
+12-30 18:07:56.233  4651  4651 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-30 18:08:03.184  4668  4689 I DARBTEST: a press on go|where did not land: [0.2692307692307692,2.0247920415340324,2.2211538461538463] then 
+12-30 18:08:45.088  4668  4689 I DARBTEST: first: here 696654 in 149 packets, there {"e":3.026051737648095E-8,"n":12,"st":"on"}
+12-30 18:08:58.610  4668  4689 I DARBTEST: with the app behind: here 809990 in 150 packets, there {"e":2.63580376040228E-9,"n":15,"st":"on"}
+12-30 18:09:25.572  4668  4689 I DARBTEST: answered from closed: here 813972 in 159 packets, there {"e":7.687605737934103E-8,"n":12,"st":"on"}
+12-30 18:09:35.050  4668  4689 I DARBTEST: the screen lit by the call: true, window seen: true
+12-30 18:09:40.310  4668  4689 I DARBTEST: answered over the lock: here 989862 in 142 packets, there {"e":7.694125393878339E-8,"n":12,"st":"on"}
+12-30 18:10:20.088  4668  4689 I DARBTEST: before the phone call: here 696560 in 140 packets, there {"e":4.834790572524196E-8,"n":12,"st":"on"}
+12-30 18:10:25.104  4668  4689 I DARBTEST: the phone says it is in a call: true mode 2
+12-30 18:10:38.968  4668  4689 I DARBTEST: on Wi-Fi: here 696693 in 146 packets, there {"e":5.066704048262716E-8,"n":12,"st":"on"}
+12-30 18:10:47.983  4668  4689 I DARBTEST: after the change: on up true
+12-30 18:10:51.495  4668  4689 I DARBTEST: on the other network: here 915548 in 151 packets, there {"e":1.0403508128512005E-8,"n":12,"st":"on"}
+12-30 18:11:00.447  4651  4651 I AndroidRuntime: VM exiting with result code 0.

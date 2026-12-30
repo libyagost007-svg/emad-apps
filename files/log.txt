@@ -1,0 +1,11 @@
+a press on go|where did not land: [0.2692307692307692,2.0247920415340324,2.2211538461538463] then 
+first: here 696654 in 149 packets, there {"e":3.026051737648095E-8,"n":12,"st":"on"}
+with the app behind: here 809990 in 150 packets, there {"e":2.63580376040228E-9,"n":15,"st":"on"}
+answered from closed: here 813972 in 159 packets, there {"e":7.687605737934103E-8,"n":12,"st":"on"}
+the screen lit by the call: true, window seen: true
+answered over the lock: here 989862 in 142 packets, there {"e":7.694125393878339E-8,"n":12,"st":"on"}
+before the phone call: here 696560 in 140 packets, there {"e":4.834790572524196E-8,"n":12,"st":"on"}
+the phone says it is in a call: true mode 2
+on Wi-Fi: here 696693 in 146 packets, there {"e":5.066704048262716E-8,"n":12,"st":"on"}
+after the change: on up true
+on the other network: here 915548 in 151 packets, there {"e":1.0403508128512005E-8,"n":12,"st":"on"}
