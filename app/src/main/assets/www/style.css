@@ -133,3 +133,4 @@ body:not(.go) #app{opacity:0}
 .ofb{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}.ofb .t{margin:0;text-align:start;line-height:1.35}.ofb .bt{width:auto;padding:0 18px;font-size:15px}.o1 .rt1{margin-inline:0 4px;font-weight:700}.mny .of{margin-bottom:6px}.mny .o3 button{min-height:36px}
 .o1 .nm{max-width:100%}
 @media(max-height:600px){.n3 .cmp1{display:none}.n3 .of{padding:6px 9px 5px;margin-bottom:6px}.n3 .o1 .av{width:34px;height:34px;font-size:16px}.n3 .o3 button{min-height:36px}.n3 .pr2 b{font-size:21px}.ofs .o2{margin:1px 0 4px}}
+.ofs .of.best{padding-top:15px}
