@@ -1,0 +1,14 @@
+S {"state":"starting","msg":"","count":0,"next":0,"real":0,"late":false,"read":0}
+S {"state":"waiting","msg":"","count":0,"next":0,"real":0,"late":false,"read":9}
+S {"state":"checking","msg":"","count":1,"next":0,"real":0,"late":false,"read":20}
+S {"state":"checking","msg":"","count":2,"next":0,"real":1647,"late":true,"read":4}
+S {"state":"checking","msg":"","count":2,"next":0,"real":1647,"late":true,"read":6}
+S {"state":"checking","msg":"","count":3,"next":0,"real":1671,"late":true,"read":33}
+S {"state":"checking","msg":"","count":3,"next":0,"real":1671,"late":true,"read":36}
+S {"state":"checking","msg":"","count":4,"next":0,"real":1778,"late":true,"read":4}
+S {"state":"checking","msg":"","count":4,"next":0,"real":1778,"late":true,"read":22}
+S {"state":"checking","msg":"","count":5,"next":0,"real":1786,"late":true,"read":3}
+S {"state":"waiting","msg":"","count":5,"next":0,"real":1786,"late":true,"read":3}
+S {"state":"checking","msg":"","count":6,"next":0,"real":1775,"late":true,"read":45}
+S {"state":"checking","msg":"","count":6,"next":0,"real":1775,"late":true,"read":24}
+S {"state":"accepted","msg":"قُبل طلبك. افتح التطبيق لمتابعته.","count":6,"next":0,"real":1775,"late":true,"read":24}
