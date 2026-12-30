@@ -2,8 +2,8 @@ package ly.emad.retry;
 
 /** حلقة المحاولة نفسها للطريقتين. جافا خالصة ليسهل اختبارها. */
 final class Retry {
-    /** ما يُرى الآن في التطبيق المستهدف. off: الزر ظاهر لكنه معطّل، أي أن التطبيق ما زال يردّ. */
-    static final class Found { boolean busy, off; Object button, message, target; int nodes; final StringBuilder text = new StringBuilder(); }
+    /** ما يُرى الآن في التطبيق المستهدف. off: الزر ظاهر لكنه معطّل، أي أن التطبيق ما زال يردّ. glance: نظرة سريعة أثناء انتظار الرد، لم يُقرأ فيها نص الشاشة. */
+    static final class Found { boolean busy, off, glance; Object button, message, target; int nodes; final StringBuilder text = new StringBuilder(); }
 
     interface Screen {
         Found look() throws Exception;
@@ -94,6 +94,10 @@ final class Retry {
                 }
                 lateButton = false;
                 armed = !last;
+            } else if (f.glance) {
+                // الرسالة لم ترجع بعد، والحكم على الشاشة الجديدة للقراءة الكاملة وحدها
+                vanished = true;
+                if (clickedAt > 0 && now > nextAt) lateButton = true;
             } else if (visible && f.nodes <= 3) {
                 state = "paused";
                 if (!countAway) marked = 0; // التوقف ليس من زمن المحاولات

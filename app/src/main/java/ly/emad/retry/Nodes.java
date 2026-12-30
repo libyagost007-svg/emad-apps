@@ -19,12 +19,6 @@ final class Nodes {
         return f;
     }
 
-    /** كل طلب يجلب العنصر وإخوته معًا (حتى 50): قائمة طويلة تُقرأ في طلبات قليلة بدل طلب لكل سطر. */
-    private static AccessibilityNodeInfo child(AccessibilityNodeInfo n, int i) {
-        return Build.VERSION.SDK_INT < 33 ? n.getChild(i) : n.getChild(i, AccessibilityNodeInfo.FLAG_PREFETCH_SIBLINGS
-                | AccessibilityNodeInfo.FLAG_PREFETCH_DESCENDANTS_HYBRID);
-    }
-
     private static void walk(AccessibilityNodeInfo n, Retry.Found f, String busy, String button, int depth) {
         if (n == null || depth > 60 || f.nodes > 3000) return;
         f.nodes++;
@@ -35,7 +29,7 @@ final class Nodes {
             if (!f.busy && (Logic.hasAny(t, busy) || Logic.hasAny(d, busy))) { f.busy = true; f.message = n; }
             if (f.button == null && (Logic.isButtonAny(t, button) || Logic.isButtonAny(d, button))) { f.button = n; f.target = target(n); f.off = !on(n) || !on((AccessibilityNodeInfo) f.target); }
         }
-        for (int i = 0; i < n.getChildCount(); i++) walk(child(n, i), f, busy, button, depth + 1);
+        for (int i = 0; i < n.getChildCount(); i++) walk(n.getChild(i), f, busy, button, depth + 1);
     }
 
     /** الزر نفسه أو أقرب حاوية قابلة للنقر حوله. */
@@ -54,37 +48,86 @@ final class Nodes {
      * لذلك بين قراءة كاملة وأخرى نعيد فحص الرسالة والزر وحدهما ما داما كما كانا.
      */
     static final class Eye {
-        private static final long FULL_MS = 1000;
         private Retry.Found last;
-        private long at;
-        /** عدد القراءات الكاملة والسريعة (للقياس). */
+        private long at, took;
+        /** آخر رسالة وزر ظهرا، بنصّيهما كما كتبهما التطبيق. */
+        private Retry.Found shown;
+        private String buttonText, messageText;
+        /** عدد القراءات الكاملة والسريعة، وزمن آخر قراءة كاملة (للقياس). */
         static volatile int full, quick;
-        /** زمن آخر قراءة كاملة. */
         static volatile long cost;
 
         Retry.Found look(Windows w, String pkg, String busy, String button, boolean fast) {
             long now = SystemClock.elapsedRealtime();
-            if (fast && last != null && now - at < FULL_MS && same(busy, button)) {
-                quick++;
-                Retry.Found f = new Retry.Found();
-                f.busy = true; f.button = last.button; f.message = last.message; f.target = last.target; f.nodes = last.nodes;
-                f.text.append(last.text);
-                f.off = !on((AccessibilityNodeInfo) f.button) || !on((AccessibilityNodeInfo) f.target);
-                return f;
+            if (fast && last != null) {
+                boolean there = last.busy && last.button != null;
+                // كلما ثقلت القراءة الكاملة تباعدت، بحد يبقي تغيّر الشاشة ملحوظًا
+                if (there && now - at < clamp(took * 10, 1000, 2500) && same(busy, button)) {
+                    quick++;
+                    return last = again(last, (AccessibilityNodeInfo) last.button, (AccessibilityNodeInfo) last.message, (AccessibilityNodeInfo) last.target);
+                }
+                // اختفت الرسالة وننتظر الرد: نسأل التطبيق عن نصّي الزر والرسالة وحدهما
+                if (!there && shown != null && now - at < clamp(took * 3, 250, 1500)) {
+                    quick++;
+                    Retry.Found f = find(w.now(), pkg);
+                    if (f != null) return last = f;
+                    f = new Retry.Found();
+                    f.glance = true;
+                    f.nodes = last.nodes;
+                    return f;
+                }
             }
             full++;
             last = scan(w.now(), pkg, busy, button);
-            at = now;
-            cost = SystemClock.elapsedRealtime() - now;
+            at = SystemClock.elapsedRealtime();
+            cost = took = at - now;
+            if (last.busy && last.button != null) {
+                shown = last;
+                buttonText = words((AccessibilityNodeInfo) last.button);
+                messageText = words((AccessibilityNodeInfo) last.message);
+            }
             return last;
         }
 
+        private static long clamp(long v, long least, long most) { return Math.max(least, Math.min(most, v)); }
+
+        private static String words(AccessibilityNodeInfo n) {
+            CharSequence t = n.getText();
+            return String.valueOf(t != null && t.length() > 0 ? t : n.getContentDescription());
+        }
+
+        private static Retry.Found again(Retry.Found old, AccessibilityNodeInfo b, AccessibilityNodeInfo m, AccessibilityNodeInfo t) {
+            Retry.Found f = new Retry.Found();
+            f.busy = true; f.button = b; f.message = m; f.target = t; f.nodes = old.nodes;
+            f.text.append(old.text);
+            f.off = !on(b) || !on(t);
+            return f;
+        }
+
+        /** البحث يجري داخل التطبيق نفسه، فيأتي الجواب في طلبين مهما طالت الصفحة. */
+        private Retry.Found find(List<AccessibilityWindowInfo> windows, String pkg) {
+            if (windows != null) for (AccessibilityWindowInfo w : windows) {
+                AccessibilityNodeInfo r = Build.VERSION.SDK_INT >= 33 ? w.getRoot(0) : w.getRoot();
+                if (r == null || !pkg.contentEquals(String.valueOf(r.getPackageName()))) continue;
+                AccessibilityNodeInfo b = visible(r, buttonText);
+                AccessibilityNodeInfo m = b == null ? null : visible(r, messageText);
+                if (m != null) return again(shown, b, m, target(b));
+            }
+            return null;
+        }
+
+        private static AccessibilityNodeInfo visible(AccessibilityNodeInfo root, String text) {
+            List<AccessibilityNodeInfo> l = root.findAccessibilityNodeInfosByText(text);
+            if (l != null) for (AccessibilityNodeInfo n : l) if (n != null && n.isVisibleToUser() && text.equals(words(n))) return n;
+            return null;
+        }
+
         private boolean same(String busy, String button) {
-            if (!last.busy || last.button == null || last.message == null) return false;
+            if (last.message == null) return false;
             AccessibilityNodeInfo b = (AccessibilityNodeInfo) last.button, m = (AccessibilityNodeInfo) last.message, t = (AccessibilityNodeInfo) last.target;
             return b.refresh() && b.isVisibleToUser() && (Logic.isButtonAny(b.getText(), button) || Logic.isButtonAny(b.getContentDescription(), button))
                     && (m == b || m.refresh() && m.isVisibleToUser() && (Logic.hasAny(m.getText(), busy) || Logic.hasAny(m.getContentDescription(), busy)))
-                    && (t == b || t == null || t.refresh());
+                    && (t == b || t.refresh());
         }
     }
 
