@@ -1,0 +1,19 @@
+12-30 01:19:02.592  1134  1134 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-30 01:21:05.766  4811  4811 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 01:21:05.777  4811  4811 I AndroidRuntime: Using default boot image
+12-30 01:21:05.777  4811  4811 I AndroidRuntime: Leaving lock profiling enabled
+12-30 01:21:05.911  4811  4811 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-30 01:21:39.071  4823  4836 I MUAWIDTEST: MEASURE visible chosen=500 average=508 median=505 presses=20 cpu%=5 shown=504 rows=0 fullRead=18ms fullReads=11 quickReads=113
+12-30 01:21:47.614  4823  4836 I MUAWIDTEST: MEASURE visible chosen=100 average=102 median=102 presses=50 cpu%=9 shown=102 rows=0 fullRead=12ms fullReads=6 quickReads=93
+12-30 01:22:00.507  4823  4836 I MUAWIDTEST: MEASURE slowReply(1500, button disabled) chosen=200 average=1566 rows=0 fullRead=9ms during=0 shown=1564
+12-30 01:22:18.632  4823  4836 I MUAWIDTEST: MEASURE visible chosen=100 average=102 median=102 presses=60 cpu%=10 shown=102 rows=0 fullRead=8ms fullReads=7 quickReads=112
+12-30 01:22:30.349  4823  4836 I MUAWIDTEST: MEASURE visible chosen=200 average=205 median=202 presses=40 cpu%=8 shown=204 rows=0 fullRead=12ms fullReads=9 quickReads=106
+12-30 01:22:44.193  4823  4836 I MUAWIDTEST: MEASURE visible chosen=1000 average=1012 median=1011 presses=10 cpu%=3 shown=1012 rows=0 fullRead=13ms fullReads=10 quickReads=36
+12-30 01:23:16.575  4823  4836 I MUAWIDTEST: MEASURE jump chosen=300 average=1624 median=303 presses=16 jumps=3 returns=2 covered%=45 shown=2105
+12-30 01:23:32.106  4823  4836 I MUAWIDTEST: MEASURE slowReply(1500, message hidden) chosen=200 average=1814 rows=300 fullRead=323ms during=0 shown=1814
+12-30 01:23:45.829  4823  4836 I MUAWIDTEST: MEASURE slowReply(1500, button disabled) chosen=200 average=1576 rows=300 fullRead=312ms during=0 shown=1576
+12-30 01:23:58.986  4823  4836 I MUAWIDTEST: MEASURE slowReply(1500, message hidden) chosen=200 average=1576 rows=0 fullRead=16ms during=0 shown=1577
+12-30 01:24:07.503  4823  4836 I MUAWIDTEST: MEASURE jump-in-front chosen=400 average=403 covers=0
+12-30 01:24:35.489  4823  4836 I MUAWIDTEST: MEASURE visible chosen=3000 average=3012 median=3012 presses=5 cpu%=4 shown=3012 rows=0 fullRead=15ms fullReads=49 quickReads=0
+12-30 01:24:46.592  4823  4836 I MUAWIDTEST: MEASURE visible chosen=100 average=113 median=102 presses=60 cpu%=17 shown=102 rows=300 fullRead=257ms fullReads=3 quickReads=111
+12-30 01:24:47.191  4811  4811 I AndroidRuntime: VM exiting with result code 0.

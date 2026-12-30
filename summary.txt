@@ -1,0 +1,18 @@
+PASS SpeedTest.d4_deadButtonIsStuckAfterFifteenSeconds
+PASS SpeedTest.a05_halfASecond
+PASS SpeedTest.d3_resultNotificationArrivesAfterFastAttempts
+PASS SpeedTest.b2_slowReplyDisablesTheButton
+PASS SpeedTest.d1_stopIsImmediateEvenAtATenth
+PASS SpeedTest.a01_tenthOfASecond
+PASS SpeedTest.a02_fifthOfASecond
+PASS SpeedTest.a10_oneSecond
+PASS SpeedTest.e1_oldSavedSecondsStay
+PASS SpeedTest.c1_jumpPressesInBurstsAndGivesThePhoneBack
+PASS SpeedTest.b3_slowReplyOnACrowdedPage
+PASS SpeedTest.b4_slowReplyDisablesTheButtonOnACrowdedPage
+PASS SpeedTest.b1_slowReplyHidesTheMessage
+PASS SpeedTest.c2_jumpModeWithTheAppInFront
+PASS SpeedTest.d2_triesLimitHoldsAtATenth
+PASS SpeedTest.a30_threeSeconds
+PASS SpeedTest.a01b_tenthOfASecondOnACrowdedPage
+DEVICE 17 tests, 17 passed, 0 failed, 0 skipped
