@@ -7,7 +7,7 @@ const adb = (...a) => { try { return execFileSync('adb', a, { encoding: 'utf8', 
 let ev, B, NW = 0;
 // ---------- the two worlds behind one set of hands
 if (how === 'web') {
-  const { phone, br, BIG } = await import('./uikit.mjs'); const X = await phone('nav', { vp: { ...BIG, deviceScaleFactor: process.env.OUT ? 2 : .5 } }); await X.open(); ev = s => X.g.evaluate(s); const ready = async () => { await X.g.waitForFunction(() => document.body?.dataset.ready && window.__S, { timeout: 20000 }); await ev(HELP()); };
+  const { phone, br, BIG } = await import('./uikit.mjs'); const X = await phone('nav', { vp: { ...BIG, deviceScaleFactor: process.env.OUT ? 2 : .5 } }); await X.open(); ev = s => X.g.evaluate(s); const ready = async () => { await X.g.waitForFunction(() => document.body?.dataset.ready && window.__S, { timeout: 20000, polling: 50 }); await ev(HELP()); };
   B = { reload: async () => { await X.g.reload(); await ready(); }, back: () => ev('window.onBack()'), away: async () => { await ev('(Object.defineProperty(document,"hidden",{value:true,configurable:true}),document.dispatchEvent(new Event("visibilitychange")),1)'); await sleep(60); await ev('(Object.defineProperty(document,"hidden",{value:false,configurable:true}),document.dispatchEvent(new Event("visibilitychange")),1)'); }, kill: async () => { await X.g.reload(); await ready(); }, extras: async () => [], gone: async v => v === false, shot: f => X.g.screenshot({ path: f }), end: () => br.close(), ready, wait: 25 }; await ready();
 } else {
   const { default: WS } = await import('ws'); let ws, n = 0, w = new Map();
