@@ -1,0 +1,5 @@
+12-30 18:17:59.786  6806  6806 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-30 18:17:59.811  6806  6806 I AndroidRuntime: Using default boot image
+12-30 18:17:59.811  6806  6806 I AndroidRuntime: Leaving lock profiling enabled
+12-30 18:18:00.068  6806  6806 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-30 18:22:56.931  6821  6841 I DARBTEST: keyboards: com.google.android.tts/com.google.android.apps.speech.tts.googletts.settings.asr.voiceime.VoiceInputMethodService ly.emad.midad/.MidadIME com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME 
