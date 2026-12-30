@@ -1,0 +1,21 @@
+PASS bannerThatChangesIsNotStuck 
+PASS acceptedByWordsNeedsHalfASecondEvenWhenFast 
+PASS stopsAtTimeout 
+PASS everyChosenTimeIsTheRealTime 
+PASS slowAppSetsTheRealTimeAndIsNamedAsTheCause 
+PASS busyVariantsAndButtons 
+PASS identicalBannerAfterPressesIsStuck 
+PASS oldLongTimesKeepTheirPace 
+PASS timesInProperArabic 
+PASS pauseIsNotCountedInTheRealTime 
+PASS writtenTimes 
+PASS buttonDisabledForGoodIsPressedInTheEnd 
+PASS hiddenAppPausesInsteadOfFailing 
+PASS pressesUntilAccepted 
+PASS stopsAtTriesLimit 
+PASS savedSecondsKeepTheirMeaning 
+PASS lastFastAttemptWaitsForItsResult 
+PASS fastPressingGivesTheAppTimeBeforeCallingItStuck 
+PASS prestoWordsClassified 
+PASS errorScreenIsStuck 
+LOGIC 20 tests, 0 failures
