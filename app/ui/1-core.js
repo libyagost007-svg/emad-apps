@@ -1,8 +1,8 @@
 // «دَرب» — every screen. One app: rider, driver, manager. (built from app/ui by tools/ui.sh)
 import { M, load, View, XY, LL, route, along, search, nameAt } from './map.js'; import { play, mute, wake } from './sound.js'; import { Local, Remote, LS } from './net.js'; import { norm, phoneOf, digits, meters, mask } from './core/engine.js'; import { TEXT, KEY as KEYT, V as TERMS_V, DATE as TERMS_DATE } from './core/terms.js';
-import { esc, ic, act, btn, lnk, row, av, seg, chips, sw, step, note, cut, plate, nav, top, lyd, U, field, mins, rides, drivers, toDrivers, km, clock, when, ERR, CAR, PIN } from './kit.js';
+import { carOf, esc, ic, act, btn, lnk, row, av, seg, chips, sw, step, note, cut, plate, nav, top, lyd, U, field, mins, rides, drivers, toDrivers, km, clock, when, ERR, CAR, PIN } from './kit.js';
 const N = window.Darb || null, app = document.getElementById('app'), mv = new View(), SLOGAN = 'دربك إلى حيث تريد', CENTRE = { lat: 32.1889, lng: 20.5967 }, WHOLE = [[-1900, -1900], [1900, 2100]];
-const S = { dr: {}, way: LS.get('darb.way') === 'cmp' ? 'cmp' : 'now', role: LS.get('darb.role') || null, scr: 'home', stack: [], f: {}, o: {}, v: null, a: { from: null, to: null }, ri: 0, sheet: null, up: true, off: 0, pos: null, busy: {}, hide: {}, sim: LS.get('darb.sim'), url: LS.get('darb.url') || '' }; window.__S = S;
+const S = { dr: {}, nw: {}, way: LS.get('darb.way') === 'cmp' ? 'cmp' : 'now', role: LS.get('darb.role') || null, scr: 'home', stack: [], f: {}, o: {}, v: null, a: { from: null, to: null }, ri: 0, sheet: null, up: true, off: 0, pos: null, busy: {}, hide: {}, sim: LS.get('darb.sim'), url: LS.get('darb.url') || '' }; window.__S = S;
 const now = () => Date.now() + S.off, T = () => S.v && S.v.trip, Z = id => S.v.cfg.zones.find(z => z.id === id), D = () => S.v.d;
 let net;
 // ---------- moving around
@@ -56,8 +56,8 @@ function react(o, v) {
   const a = o && o.trip, b = v.trip;
   if ((a && a.id) !== (b && b.id)) { S.car = null; S.leg = null; S.eta = null; S.left = null; S.hide = {}; if (['chat', 'counter'].includes(S.scr)) home(); if (b && b.me === 'r') { S.a = { from: null, to: null }; S.o = {}; home(); } if (b && b.me === 'd') home(); if (['cancel', 'wrong', 'sos', 'over', 'unpaid', 'undo'].includes(S.sheet && S.sheet[0])) S.sheet = null; }
   if (b && a && b.id === a.id && b.st !== a.st) { S.leg = null; S.sheet = null; S.eta = null; S.left = null; if (S.scr !== 'chat') home(); }
-  if (b && a && b.me === 'r' && a.way === 'now' && b.way === 'cmp' && b.off.length > 1) S.hide.list = 0;   // turned into offers: all of them at once, best first
-  if (b && b.off && b.st === 'open' && S.hide.list === 1 && b.off.some(x => !(a && a.id === b.id && a.off || []).some(y => y.id === x.id && y.st === x.st && y.p === x.p))) S.hide.list = null;   // a new price always comes to the front
+  // offers stand one under the other. When one that was there moves (a cheaper one came in above it, or one left), the presses of the next half second are not taken: the finger was going to another row
+  if (b && a && b.id === a.id && b.off && a.off) { const pos = l => new Map(inOrder(l).map((o, i) => [o.id, i])), p = pos(a.off), q = pos(b.off); if ([...p].some(([k, i]) => q.has(k) && q.get(k) !== i)) S.mvd = 1; for (const o of b.off) if (!p.has(o.id)) S.nw[o.id] = now(); }
   if (v.last && !(o && o.last)) { S.stars = 0; S.thx = ''; home(); }
   if (S.ri >= v.reqs.length) S.ri = Math.max(0, v.reqs.length - 1);
   if (o && o.d && v.d && v.d.bal < o.d.bal && S.role === 'd') coin('−' + lyd(o.d.bal - v.d.bal));
@@ -121,7 +121,7 @@ function draw() {
   const th = (r.c === 'd' ? 1 : 0) + (r.c === 'd' || /^<div class="hero1/.test(r.h) ? 2 : 0); if (th !== draw.t) { draw.t = th; N?.theme?.(th > 1, th % 2 === 1); }
   const key = S.role + S.scr + (T() ? T().st + T().id : '') + (S.sheet ? S.sheet[0] : '');
   ph.dataset.same = draw.k === key ? '1' : '';
-  if (draw.h !== h) { const pd = ph.querySelector('.pd'), sc = pd && draw.k === key ? pd.scrollTop : 0; mv.c.remove(); if (!keep || !ph.contains(el) || !around(ph, h, el)) ph.innerHTML = h; draw.h = h; if (sc) { const q = ph.querySelector('.pd'); if (q) q.scrollTop = sc; } }
+  if (draw.h !== h) { if (S.mvd) { S.mvd = 0; S.shift = now(); } const pd = ph.querySelector('.pd'), sc = pd && draw.k === key ? pd.scrollTop : 0; mv.c.remove(); if (!keep || !ph.contains(el) || !around(ph, h, el)) ph.innerHTML = h; draw.h = h; if (sc) { const q = ph.querySelector('.pd'); if (q) q.scrollTop = sc; } }
   const m = ph.querySelector('[data-map]'); if (m) { if (mv.c.parentNode !== m) m.prepend(mv.c); mv.pad = { t: 0, b: m.parentNode.querySelector(':scope > .sheet') ? 22 : 0 }; mv.th = r.c; if (M.ready) r.map?.(); mv.size(); mv.draw(true); }
   if (keep) { const q = ph.querySelector(`[data-f="${keep.f}"]`); if (q && q !== document.activeElement && document.body.classList.contains('kbd')) { q.focus({ preventScroll: true }); if (keep.a != null) try { q.setSelectionRange(keep.a, keep.a); } catch {} } } else if (r.focus && draw.fk !== S.role + S.scr) ph.querySelector(`[data-f="${r.focus}"]`)?.focus();
   draw.k = key; draw.fk = S.role + S.scr; see(); tickUI(); eye(); soonUI();

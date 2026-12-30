@@ -31,6 +31,6 @@ export async function phone(name, { vp = BIG, set = {}, seed, speed } = {}) {
     }
     await g.evaluate(w => { document.activeElement?.blur?.(); if (w) window.__fp.call(document.querySelector(`[data-f="${w}"]`)); }, was);
   };
-  P.close = () => cx.close(); P.S = f => g.evaluate(f); return P;
+  P.close = () => cx.close(); P.S = (f, ...a) => g.evaluate(f, ...a); return P;
 }
 export const report = ps => { let b = 0; for (const p of ps) { for (const e of [...new Set(p.errs)]) { b++; console.log('✗', p.name, 'خطأ:', e); } for (const e of [...new Set(p.bad)]) { b++; console.log('✗', p.name, e); } } return b; };
