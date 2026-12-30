@@ -90,6 +90,9 @@ jobs:
           - { part: pair, cls: PairTest, api: 37.2 }
           - { part: pair36, cls: PairTest, api: 36 }
           - { part: pair34, cls: PairTest, api: 34 }
+          - { part: keys, cls: KeysTest, api: 37.2 }
+          - { part: keys36, cls: KeysTest, api: 36, lang: ar-LY }
+          - { part: keys34, cls: KeysTest, api: 34 }
           - { part: file, cls: smoke, api: 37.2 }
           - { part: file34, cls: smoke, api: 34 }
           - { part: battery, cls: battery, api: 34 }
@@ -120,6 +123,7 @@ jobs:
           case ${{ matrix.cls }} in
             smoke) if [ ${{ matrix.part }} = file34 ]; then V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle); T=$(gh api 'repos/${{ github.repository }}/releases?per_page=100' --jq '.[]|select(.tag_name|startswith("darb-v"))|.tag_name' | grep -vx "darb-v$V" | sort -V | tail -1); echo "over: $T"; [ -z "$T" ] || { gh release download "$T" -p '*.apk' -O a/old.apk; OLD=a/old.apk; }; fi; python3 lab/smoke.py a/app-release.apk $OLD 2>&1 | tee dev/smoke.txt || true; adb logcat -d > dev/logcat.txt;;
             battery) python3 .github/tools/battery-check.py measure a/app-release.apk battery.json 180; cat battery-raw.txt | head -60 || true; cat battery.json; cp battery* dev/; python3 .github/tools/battery-check.py compare darb-v battery.json && echo 0 > dev/code || true;;
+            KeysTest) T=$(gh api 'repos/${{ github.repository }}/releases?per_page=100' --jq '.[]|select(.tag_name|startswith("midad-v"))|.tag_name' | sort -V | tail -1); echo "keyboard: $T"; gh release download "$T" -p '*.apk' -O a/midad.apk; adb install -r a/midad.apk; [ -z "${{ matrix.lang }}" ] || bash lab/lang.sh "${{ matrix.lang }}"; bash lab/dev.sh KeysTest;;
             *) [ -z "${{ matrix.lang }}" ] || bash lab/lang.sh "${{ matrix.lang }}"; bash lab/dev.sh "${{ matrix.cls }}";;
           esac
       - if: always() && steps.sel.outputs.run == 'true'

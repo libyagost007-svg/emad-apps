@@ -16,7 +16,7 @@ SHEETS.period = () => `<b>الفترة</b>${chips(S.p.per, 'per', [['day', 'يو
 const mine = () => S.r && S.r.mine;
 async function pull(more) {
   const r = S.r, [from, to] = span(), k = [r ? r.kind : 'all', r && r.u, from, to].join(); if (S.rk === k && !more && S.rd && now() - S.rt < 4000) return; S.rk = k; if (!more) S.rd = S.rd && S.rd.key === k ? S.rd : null; draw();
-  const a = { from, to, at: more ? S.rd.rows.length : 0 }; const d = r && r.mine ? await call('rep', { ...a, role: r.kind }) : await call('m_rep', { ...a, kind: r ? r.kind : 'all', u: r ? r.u : undefined }, { err: x => { if (x.code === 'auth') { S.rk = null; return true; } } }); if (!d || !d.sum || S.rk !== k) { if (!d && S.rk === k) { S.rk = null; if (!S.rd) return missed(() => pull()); } draw(); return; }
+  const a = { from, to, at: more ? S.rd.rows.length : 0 }; const d = r && r.mine ? await call('rep', { ...a, role: r.kind }, more ? {} : quiet) : await call('m_rep', { ...a, kind: r ? r.kind : 'all', u: r ? r.u : undefined }, { err: x => { if (x.code === 'auth') { S.rk = null; return true; } return !more && x.code === 'offline'; } }); if (!d || !d.sum || S.rk !== k) { if (!d && S.rk === k) { S.rk = null; if (!S.rd) return missed(() => pull()); } draw(); return; }
   if (more) S.rd.rows.push(...d.rows); else S.rd = { ...d, key: k }; S.bad = null; S.rt = now(); draw();
 }
 // ---- one place that says what every report holds, for the screen, the Excel file and the printed page

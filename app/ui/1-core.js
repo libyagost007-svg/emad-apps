@@ -65,7 +65,27 @@ function sim() {
 async function here() { if (simOn() || !N) return { lat: 32.18657, lng: 20.59655 }; return new Promise(r => { const t = setTimeout(() => { S.ask = null; r(null); }, 15000); S.ask = p => { clearTimeout(t); r(p); }; window.onPerm = (k, ok) => { if (!ok) { clearTimeout(t); S.ask = null; r(null); } }; N.where(); }); }
 // ---------- drawing
 const SHEETS = {};
-window.onInsets = (t, b, w) => { const k = innerWidth / w, r = document.documentElement.style; r.setProperty('--it', Math.round(t * k) + 'px'); r.setProperty('--ib', Math.round(b * k) + 'px'); draw.h = null; draw(); };
+window.onInsets = (t, b, w, i) => { keys.ime = i; const k = innerWidth / w, r = document.documentElement.style; r.setProperty('--it', Math.round(t * k) + 'px'); r.setProperty('--ib', Math.round(b * k) + 'px'); keys(); draw(); };
+// ---------- the keyboard: the field being written stays whole above it, and a keyboard he put away stays away until he presses a field
+// (a field that is written in is never taken off the page and put back: giving it the focus again is what used to pull the keyboard up by itself)
+function keys() { const h = innerHeight; if (Math.abs((keys.w || 0) - innerWidth) > 40) { keys.w = innerWidth; keys.h = 0; } keys.h = Math.max(keys.h, h); document.body.classList.toggle('kbd', keys.ime == null ? h < keys.h * .84 : keys.ime > 0); see(); }
+function see() {
+  const e = document.activeElement; if (!e || !e.dataset || !e.dataset.f || !document.body.classList.contains('kbd')) return; const s = e.closest('.shade>.sheet') || e.closest('.pd'); if (!s) return;
+  const b = (e.closest('label') || e).getBoundingClientRect(), v = s.getBoundingClientRect(), low = Math.min(v.bottom, innerHeight) - 6; let d = 0; if (b.bottom > low) d = b.bottom - low; if (b.top - d < v.top + 4) d = b.top - v.top - 4; if (d) s.scrollTop += d;
+}
+keys(); addEventListener('resize', keys); app.addEventListener('focusin', () => { see(); setTimeout(see, 60); });
+app.addEventListener('click', e => { if (!e.target.closest('input,textarea,label,button')) document.activeElement?.blur?.(); });
+const hasF = (n, f) => n.nodeType === 1 && (n.dataset.f === f || !!n.querySelector(`[data-f="${f}"]`));
+/** the same screen again around the field being written: everything else is replaced, the field itself is not touched */
+function around(ph, h, el) {
+  const f = el.dataset.f, box = document.createElement('div'); box.innerHTML = h; const way = [];
+  for (let a = ph, b = box; ;) { const x = [...a.childNodes].find(n => n === el || (n.nodeType === 1 && n.contains(el))), y = [...b.childNodes].find(n => hasF(n, f)); if (!x || !y || x.nodeName !== y.nodeName) return false; way.push([a, x, b, y]); if (x === el) { if (y.dataset.f !== f || x.type !== y.type) return false; break; } a = x; b = y; }
+  for (const [a, x, b, y] of way) {
+    const B = [...b.childNodes], j = B.indexOf(y); for (const n of [...a.childNodes]) if (n !== x) n.remove(); for (const n of B.slice(0, j)) a.insertBefore(n, x); for (const n of B.slice(j + 1)) a.append(n);
+    for (const q of [...x.attributes]) if (!y.hasAttribute(q.name)) x.removeAttribute(q.name); for (const q of y.attributes) if (x.getAttribute(q.name) !== q.value) x.setAttribute(q.name, q.value);
+  }
+  const v = way.at(-1)[3].value; if (el.value !== v) el.value = v; return true;
+}
 function draw() {
   if (document.hidden && document.body.dataset.ready) return; if (hold && performance.now() - hold < 700) { again = true; return; }
   const el = document.activeElement, keep = el && el.dataset && el.dataset.f ? { f: el.dataset.f, a: /^(text|tel|)$/.test(el.type) || el.tagName === 'TEXTAREA' ? el.selectionStart : null } : null; let r;
@@ -78,10 +98,10 @@ function draw() {
   const th = (r.c === 'd' ? 1 : 0) + (r.c === 'd' || /^<div class="hero1/.test(r.h) ? 2 : 0); if (th !== draw.t) { draw.t = th; N?.theme?.(th > 1, th % 2 === 1); }
   const key = S.role + S.scr + (T() ? T().st + T().id : '') + (S.sheet ? S.sheet[0] : '');
   ph.dataset.same = draw.k === key ? '1' : '';
-  if (draw.h !== h) { const pd = ph.querySelector('.pd'), sc = pd && draw.k === key ? pd.scrollTop : 0; mv.c.remove(); ph.innerHTML = h; draw.h = h; if (sc) { const q = ph.querySelector('.pd'); if (q) q.scrollTop = sc; } }
+  if (draw.h !== h) { const pd = ph.querySelector('.pd'), sc = pd && draw.k === key ? pd.scrollTop : 0; mv.c.remove(); if (!keep || !ph.contains(el) || !around(ph, h, el)) ph.innerHTML = h; draw.h = h; if (sc) { const q = ph.querySelector('.pd'); if (q) q.scrollTop = sc; } }
   const m = ph.querySelector('[data-map]'); if (m) { if (mv.c.parentNode !== m) m.prepend(mv.c); mv.pad = { t: 0, b: m.parentNode.querySelector(':scope > .sheet') ? 22 : 0 }; mv.th = r.c; if (M.ready) r.map?.(); mv.size(); mv.draw(true); }
-  if (keep) { const q = ph.querySelector(`[data-f="${keep.f}"]`); if (q && q !== document.activeElement) { q.focus({ preventScroll: true }); if (keep.a != null) try { q.setSelectionRange(keep.a, keep.a); } catch {} } } else if (r.focus && draw.fk !== key) ph.querySelector(`[data-f="${r.focus}"]`)?.focus();
-  draw.k = draw.fk = key; tickUI();
+  if (keep) { const q = ph.querySelector(`[data-f="${keep.f}"]`); if (q && q !== document.activeElement && document.body.classList.contains('kbd')) { q.focus({ preventScroll: true }); if (keep.a != null) try { q.setSelectionRange(keep.a, keep.a); } catch {} } } else if (r.focus && draw.fk !== S.role + S.scr) ph.querySelector(`[data-f="${r.focus}"]`)?.focus();
+  draw.k = key; draw.fk = S.role + S.scr; see(); tickUI();
 }
 // a finger is on the screen: nothing under it is replaced until it lifts, so no press is ever lost
 let hold = 0, again = false; const lift = () => setTimeout(() => { hold = 0; if (again) { again = false; draw(); } }, 40);

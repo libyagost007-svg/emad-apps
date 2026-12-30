@@ -51,7 +51,7 @@ class Kit {
         nap(200);
     }
     static String still(String at) { String o = js(at); int same = 0; long t = SystemClock.uptimeMillis(); while (same < 3 && SystemClock.uptimeMillis() - t < 6000) { nap(110); String b = js(at); if (b.equals(o)) same++; else { same = 0; o = b; } } return o; }
-    static void type(String f, String v) { js("(()=>{const e=document.querySelector('[data-f=\"" + f + "\"]');e.focus();e.value=" + JSONObject.quote(v) + ";e.dispatchEvent(new Event('input',{bubbles:true}));return 1})()"); nap(80); }
+    static void type(String f, String v) { js("(()=>{const e=document.querySelector('[data-f=\"" + f + "\"]');e.value=" + JSONObject.quote(v) + ";e.dispatchEvent(new Event('input',{bubbles:true}));return 1})()"); nap(80); }
     static void fast(int k) { js("(()=>{if(!window.__f){const D=Date.now.bind(Date);let k=1,r=D(),v=r;Date.now=()=>v+(D()-r)*k;window.__f=n=>{v=Date.now();r=D();k=n}}__f(" + k + ");return 1})()"); }
     static void clean(String where) { js("(document.getAnimations().forEach(a=>{try{a.finish()}catch(e){}}),1)"); String e = js("JSON.stringify(window.__errs||[])"); assertEquals("errors in the screens, " + where, "[]", e); String o = js("(()=>{const p=document.querySelector('.ph');return p.scrollHeight>p.clientHeight+1?'taller':'ok'})()"); assertEquals("screen taller than the phone, " + where, "ok", o); }
     static JSONObject hand(String p) { try { HttpURLConnection u = (HttpURLConnection) new URL("http://10.0.2.2:8788/" + p).openConnection(); u.setReadTimeout(20_000); u.setConnectTimeout(8000); return new JSONObject(new String(u.getInputStream().readAllBytes(), StandardCharsets.UTF_8)); } catch (Exception e) { throw new RuntimeException("hand " + p + ": " + e); } }
