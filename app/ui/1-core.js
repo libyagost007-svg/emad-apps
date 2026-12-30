@@ -79,8 +79,8 @@ function gps() {
   let m = 0; const t = T(), d = S.v && D(), on = d && d.online; if (on && !simOn()) m = !t || t.me !== 'd' ? 1 : t.inter ? 3 : 2; if (m !== S.gm) { S.gm = m; N?.gps?.(m); }
   const w = on ? (t && t.me === 'd' ? 2 : 1) : t && t.me === 'r' ? (t.st === 'open' ? 4 : 3) : 0; if (w !== S.wk) { S.wk = w; N?.work?.(net && net.kind === 'remote' ? w : 0); } sim();
 }
-window.onLoc = (lat, lng, h) => { const p = { lat, lng, h }; if (S.ask) { const f = S.ask; S.ask = null; return f(p); } S.pos = p; sendLoc(); if (S.role === 'd' && S.v && D()?.online) { const [x, y] = XY(p); slide({ x, y, a: h == null || h < 0 ? (S.car ? S.car.a : 0) : (h - 90) * Math.PI / 180 }); } };
-function sendLoc() { const p = S.pos; if (!p || !S.up || !S.v || !D()?.online) return; const t = T(); let eta; if (t && t.me === 'd' && ['go', 'ride'].includes(t.st)) { const b = pt(t.st === 'go' ? t.from : t.to); if (b) eta = simOn() && S.left != null ? S.left : route(p, b).min; } net.do('loc', { lat: p.lat, lng: p.lng, h: p.h, eta }).catch(() => {}); if (eta != null) setEta(eta); }
+window.onLoc = (lat, lng, h, ac, fk) => { const p = { lat, lng, h, ac, fk }; if (S.ask) { const f = S.ask; S.ask = null; return f(p); } S.pos = p; sendLoc(); if (S.role === 'd' && S.v && D()?.online) { const [x, y] = XY(p); slide({ x, y, a: h == null || h < 0 ? (S.car ? S.car.a : 0) : (h - 90) * Math.PI / 180 }); } };
+function sendLoc() { const p = S.pos; if (!p || !S.up || !S.v || !D()?.online) return; const t = T(); let eta; if (t && t.me === 'd' && ['go', 'ride'].includes(t.st)) { const b = pt(t.st === 'go' ? t.from : t.to); if (b) eta = simOn() && S.left != null ? S.left : route(p, b).min; } net.do('loc', { lat: p.lat, lng: p.lng, h: p.h, ac: p.ac || undefined, fk: p.fk || undefined, eta }).catch(() => {}); if (eta != null) setEta(eta); }
 // trial driving: the car follows the real streets by itself, a whole leg in about half a minute
 let simT = 0;
 function sim() {

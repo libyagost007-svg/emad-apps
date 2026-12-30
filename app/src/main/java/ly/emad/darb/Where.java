@@ -14,11 +14,14 @@ import android.os.*;
 
     static boolean may(Context c) { return c.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED || c.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED; }
 
+    /** a place made up by another app; the test build uses such places on purpose, so there it counts only when a test asks */
+    static boolean strict; static boolean fake(Context c, Location l) { return (Build.VERSION.SDK_INT >= 31 ? l.isMock() : l.isFromMockProvider()) && (strict || (c.getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0); }
+
     static void set(Context c, int m) {
         c = c.getApplicationContext(); if (m == mode && (m == 0) == (on == null)) return; LocationManager lm = c.getSystemService(LocationManager.class); if (on != null) { lm.removeUpdates(on); on = null; } mode = m; if (m == 0 || !may(c)) return;
         final Context a = c; long ms = m == 1 ? 60_000 : m == 2 ? 8_000 : 30_000; float far = m == 1 ? 80 : m == 2 ? 15 : 60;
         LocationListener l = new LocationListener() {
-            @Override public void onLocationChanged(Location x) { Link k = Link.get(a); if (k.eye != null && to != null) to.at(x); else if (k.up) k.send("{\"id\":0,\"op\":\"loc\",\"a\":{\"lat\":" + x.getLatitude() + ",\"lng\":" + x.getLongitude() + (x.hasBearing() ? ",\"h\":" + Math.round(x.getBearing()) : "") + "}}"); k.beat(false); }
+            @Override public void onLocationChanged(Location x) { Link k = Link.get(a); if (k.eye != null && to != null) to.at(x); else if (k.up) k.send("{\"id\":0,\"op\":\"loc\",\"a\":{\"lat\":" + x.getLatitude() + ",\"lng\":" + x.getLongitude() + (x.hasBearing() ? ",\"h\":" + Math.round(x.getBearing()) : "") + (x.hasAccuracy() ? ",\"ac\":" + Math.round(x.getAccuracy()) : "") + (fake(a, x) ? ",\"fk\":1" : "") + "}}"); k.beat(false); }
             @Override public void onProviderDisabled(String p) { } @Override public void onProviderEnabled(String p) { } @Override public void onStatusChanged(String p, int s, Bundle b) { }
         };
         on = l; Looper q = Looper.getMainLooper();

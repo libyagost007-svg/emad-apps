@@ -14,5 +14,5 @@ export const SND = {
   tap: (c, o, t) => note(c, o, 1150, t, .05, .16, 'sine', 720),
   back: (c, o, t) => note(c, o, 425, t, 1, .1), ring: (c, o, t) => [0, .22, .44, .9, 1.12, 1.34].forEach((k, i) => bell(c, o, i % 3 === 1 ? 988 : 784, t + k, .4, .28)),
   offer: (c, o, t) => { bell(c, o, 880, t, .3, .2); bell(c, o, 1175, t + .09, .42, .2); } };
-Object.assign(SND, { ctr: SND.offer, start: SND.won, okd: SND.won, cancel: SND.low, flag: SND.low, cmp: SND.low, msg: SND.offer, code: SND.offer, driver: SND.offer, top: SND.offer, info: SND.tap });
+Object.assign(SND, { ctr: SND.offer, start: SND.won, okd: SND.won, cancel: SND.low, flag: SND.low, cmp: SND.low, msg: SND.offer, near: SND.offer, code: SND.offer, driver: SND.offer, top: SND.offer, info: SND.tap });
 export function play(k) { if (mute.on || document.hidden) return; try { wake(); (SND[k] || SND.tap)(ac, out, ac.currentTime + .03); } catch {} }

@@ -31,6 +31,7 @@ final class Notes {
             case "req": ch = "req"; id = 10; break;
             case "offer": case "ctr": ch = "offer"; id = 11; break;
             case "msg": ch = "offer"; id = 12; break;
+            case "near": ch = "offer"; id = 15; break;
             case "won": case "start": case "end": case "cancel": case "okd": ch = "won"; id = 13; break;
             case "arrive": ch = "arrive"; id = 13; break;
             default: ch = "offer"; id = 20 + Math.floorMod(kind.hashCode(), 40);

@@ -6,8 +6,9 @@ export const CALLS = {
   /** the place is trusted only when the phone is sure of it and says it is not a pretend one */
   callNear(x, v) {
     if (x.cok || !ST.includes(x.st)) return false; const l = v.d.loc, sure = l && !l.fk && !(l.ac > 150), m = sure && x.from.lat != null ? meters(l, x.from) : null;
-    if (x.st !== 'arrived' && !(m != null && m <= this.cfg.callM)) return false; x.cok = this.now(); return true;
+    if (x.st !== 'arrived' && !(m != null && m <= this.cfg.callM)) return false; this.callOn(x); return true;
   },
+  callOn(x) { x.cok = this.now(); this.note(x.rider, 'near', 'اقترب السائق', 'يمكنك الاتصال به الآن', { trip: x.id }); this.note(x.driver, 'near', 'اقتربت من الراكب', 'يمكنك الاتصال به الآن', { trip: x.id }); },
   callOpen(x, v) { if (!this.callNear(x, v)) return; this.saveT(x); this.dirty.add(x.rider); this.dirty.add(x.driver); },
   /** a pretend place is told to the manager once a day; nothing happens to the driver by itself */
   faked(u) { const t = this.now(); if (u.d.fkt && t - u.d.fkt < 864e5) return; u.d.fkt = t; if (!this.ix.flags.includes(u.id)) this.ixAdd('flags', u.id); this.noteM('flag', 'إشارة للمراجعة', `${u.name}: هاتفه يرسل موقعًا غير حقيقي`); },
@@ -31,6 +32,7 @@ export const CALLS = {
     const c = x.cl; if (!c) return; const t = this.now(), s = c.ton ? Math.max(1, Math.round((t - c.ton) / 1000)) : 0; for (const id of [x.rider, x.driver]) this.hush(x, id); (x.clog ||= []).push({ by: c.by, t: c.t, z: t, s, e }); delete x.cl; if (!quiet) this.saveT(x); this.dirty.add(x.rider); this.dirty.add(x.driver);
     if (['late', 'off', 'busy'].includes(e)) { const o = c.by === 'd' ? x.rider : x.driver, w = this.u(c.by === 'd' ? x.driver : x.rider); this.note(o, 'info', 'مكالمة فائتة', `من ${w.name}، يمكنك أن تعاود الاتصال من شاشة المشوار`, { trip: x.id, side: c.by === 'd' ? 'r' : 'd' }); }
   },
+  callSoon() { return this.ix.botq.some(b => /^call/.test(b.act)) || this.ix.live.some(i => this.t(i).cl); },
   callNext() { const a = []; for (const i of this.ix.live) { const c = this.t(i).cl; if (c) { if (c.st === 'ring') a.push(c.t + RING); if (c.off) a.push(c.off + LOST); } } return a; },
   callTick(t) { for (const i of [...this.ix.live]) { const x = this.t(i), c = x.cl; if (!c) continue; if (c.st === 'ring' && c.t + RING <= t) this.callEnd(x, 'late'); else if (c.off && c.off + LOST <= t) this.callEnd(x, 'lost'); } },
   /** one of the two lost the service, or came back to it */

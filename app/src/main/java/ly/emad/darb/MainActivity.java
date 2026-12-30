@@ -4,6 +4,7 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.NotificationManager;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.graphics.*;
@@ -23,12 +24,12 @@ public final class MainActivity extends Activity implements Link.Eye {
     private final Handler h = new Handler(Looper.getMainLooper()); private static final Map<String, String> MT = Map.of("html", "text/html", "js", "text/javascript", "css", "text/css", "json", "application/json", "woff2", "font/woff2");
 
     @Override protected void onCreate(Bundle b) {
-        super.onCreate(null); Notes.channels(this); setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC); root = new FrameLayout(this); root.setBackgroundColor(0xff5b1230); setContentView(root); Window w = getWindow();
+        super.onCreate(null); now = this; Notes.channels(this); Call.channels(this); setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC); root = new FrameLayout(this); root.setBackgroundColor(0xff5b1230); setContentView(root); Window w = getWindow();
         if (Build.VERSION.SDK_INT >= 30) w.setDecorFitsSystemWindows(false); else root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         if (Build.VERSION.SDK_INT >= 29) { w.setNavigationBarContrastEnforced(false); w.setStatusBarContrastEnforced(false); }
         root.setOnApplyWindowInsetsListener((v, i) -> { int t, n, k; if (Build.VERSION.SDK_INT >= 30) { Insets s = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()); t = s.top; n = s.bottom; k = i.getInsets(WindowInsets.Type.ime()).bottom; } else { t = i.getSystemWindowInsetTop(); n = i.getSystemWindowInsetBottom(); k = n > 200 * getResources().getDisplayMetrics().density ? n : 0; } root.setPadding(0, 0, 0, k); ins = "onInsets(" + t + "," + (k > 0 ? 0 : n) + "," + Math.max(1, root.getWidth()) + "," + k + ")"; js(ins); return i; });
         root.addOnLayoutChangeListener((v, l, t, r, bt, a, c, d, e) -> { if (r - l != d - a) root.requestApplyInsets(); });
-        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::back); Link.get(this).eye = this; Where.to = l -> at(l); side(getIntent()); given(getIntent()); page();
+        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::back); Link.get(this).eye = this; Where.to = l -> at(l); side(getIntent()); called(getIntent()); given(getIntent()); page();
     }
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"}) private void page() {
@@ -48,6 +49,8 @@ public final class MainActivity extends Activity implements Link.Eye {
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { root.removeAllViews(); v.destroy(); web = null; h.post(MainActivity.this::page); return true; }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            // the microphone alone, for our own page alone, and only while a call asks for it
+            @Override public void onPermissionRequest(PermissionRequest r) { h.post(() -> { if (!HOME.startsWith(String.valueOf(r.getOrigin())) || !Arrays.equals(r.getResources(), new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE})) { r.deny(); return; } if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { r.grant(r.getResources()); return; } if (mic != null) mic.deny(); mic = r; requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 9); }); }
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> f, FileChooserParams p) { if (pick != null) pick.onReceiveValue(null); pick = f; try { startActivityForResult(docs(p) ? new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", Files.PDF}).addCategory(Intent.CATEGORY_OPENABLE) : new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), 5); } catch (ActivityNotFoundException x) { pick = null; return false; } return true; }
         });
         web.loadUrl(HOME); h.removeCallbacks(late); h.postDelayed(late, 25_000);
@@ -59,7 +62,7 @@ public final class MainActivity extends Activity implements Link.Eye {
     private void old() { if (isFinishing()) return; new AlertDialog.Builder(this).setTitle("تعذّر فتح التطبيق").setMessage("حدّث «Android System WebView» و«Chrome» من المتجر، ثم افتح دَرب من جديد.").setPositiveButton("حسنًا", (d, i) -> finish()).setCancelable(false).show(); }
 
     private void js(String s) { if (web != null && !s.isEmpty()) web.evaluateJavascript("try{" + s + "}catch(e){}", null); }
-    private void at(android.location.Location l) { js("onLoc(" + l.getLatitude() + "," + l.getLongitude() + "," + (l.hasBearing() ? Math.round(l.getBearing()) : "null") + ")"); }
+    private void at(android.location.Location l) { js("onLoc(" + l.getLatitude() + "," + l.getLongitude() + "," + (l.hasBearing() ? Math.round(l.getBearing()) : "null") + "," + (l.hasAccuracy() ? Math.round(l.getAccuracy()) : 0) + "," + Where.fake(this, l) + ")"); }
     @Override public void up(boolean u) { js("onLink(" + u + ")"); }
     @Override public void wire(String m) { js("onWire(" + JSONObject.quote(m) + ")"); }
 
@@ -67,7 +70,13 @@ public final class MainActivity extends Activity implements Link.Eye {
     @Override public void onBackPressed() { back(); }
     private String side = "";
     private void side(Intent i) { String s = i == null ? null : i.getStringExtra("side"); if (s == null || !s.matches("[rdm]")) return; i.removeExtra("side"); side = s; if (ready) { js("onSide('" + side + "')"); side = ""; } }
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); side(i); given(i); }
+    static volatile MainActivity now; private String act = ""; private PermissionRequest mic;
+    /** opened by a call: over the lock screen for as long as the call lasts, and no longer */
+    private void called(Intent i) { String s = i == null ? null : i.getStringExtra("call"); if (s == null) return; i.removeExtra("call"); if (Call.id.isEmpty()) return; lock(true); if ("yes".equals(s)) { act = s; if (ready) { js("onCallAct('yes')"); act = ""; } } }
+    void lock(boolean b) { if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(b); setTurnScreenOn(b); } else if (b) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON); }
+    /** true when the screens are alive and will do it themselves */
+    boolean calls(String k) { if (web == null || !ready || isDestroyed()) return false; js("onCallAct('" + k + "')"); return true; }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); side(i); called(i); given(i); }
 
     /** a transfer notice he shared from his bank's app: read once, kept in memory only, and the screens ask which request it is for */
     private volatile String inb = "";
@@ -76,12 +85,12 @@ public final class MainActivity extends Activity implements Link.Eye {
         new Thread(() -> { String s = ""; try (InputStream in = getContentResolver().openInputStream(u)) { byte[] b = read(in); if (b != null) s = "data:" + (b.length > 4 && b[0] == '%' && b[1] == 'P' ? Files.PDF : "image/jpeg") + ";base64," + android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP); } catch (IOException | RuntimeException ignored) { } inb = s.isEmpty() ? "bad" : s; h.post(() -> { if (ready) js("onInbox()"); }); }).start();
     }
     private static byte[] read(InputStream in) throws IOException { if (in == null) return null; ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] k = new byte[65536]; for (int n; (n = in.read(k)) > 0; ) { o.write(k, 0, n); if (o.size() > 12_000_000) return null; } return o.size() == 0 ? null : o.toByteArray(); }
-    @Override protected void onStart() { super.onStart(); if (web != null) web.onResume(); Link l = Link.get(this); l.state(true, l.work); Notes.clear(this); }
+    @Override protected void onStart() { super.onStart(); if (!Call.id.isEmpty()) getSystemService(NotificationManager.class).cancel(Call.NOTE); if (web != null) web.onResume(); Link l = Link.get(this); l.state(true, l.work); Notes.clear(this); }
     @Override protected void onPause() { super.onPause(); js("onAway()"); }
     @Override protected void onStop() { super.onStop(); Link l = Link.get(this); if (l.eye == this) l.state(false, l.work); /* a window that closes after its successor has opened must not cut the line of the new one */ if (!l.work && web != null) web.onPause(); }
-    @Override protected void onDestroy() { super.onDestroy(); h.removeCallbacksAndMessages(null); Link l = Link.get(this); if (l.eye == this) { l.eye = null; Where.to = null; } if (!l.work) Where.set(this, 0); if (web != null) { root.removeAllViews(); web.destroy(); web = null; } }
+    @Override protected void onDestroy() { super.onDestroy(); if (now == this) { now = null; Call.voice(this, false, false); } h.removeCallbacksAndMessages(null); Link l = Link.get(this); if (l.eye == this) { l.eye = null; Where.to = null; } if (!l.work) Where.set(this, 0); if (web != null) { root.removeAllViews(); web.destroy(); web = null; } }
     @Override protected void onActivityResult(int q, int r, Intent d) { if (q == 5 && pick != null) { pick.onReceiveValue(r == RESULT_OK && d != null && d.getData() != null ? new Uri[]{d.getData()} : null); pick = null; } if (q == 6 && hold != null) { boolean ok = false; if (r == RESULT_OK && d != null && d.getData() != null) try (OutputStream o = getContentResolver().openOutputStream(d.getData())) { o.write(hold); ok = true; } catch (IOException | RuntimeException ignored) { } hold = null; if (ok || r == RESULT_OK) js("onSaved(" + ok + ",'في المكان الذي اخترته')"); } }
-    @Override public void onRequestPermissionsResult(int q, String[] p, int[] g) { if (q == 7) { if (Where.may(this)) { if (after != null) after.run(); } else js("onPerm('loc',false)"); after = null; } }
+    @Override public void onRequestPermissionsResult(int q, String[] p, int[] g) { if (q == 7) { if (Where.may(this)) { if (after != null) after.run(); } else js("onPerm('loc',false)"); after = null; } if (q == 9 && mic != null) { PermissionRequest m = mic; mic = null; if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) m.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); else m.deny(); } }
 
     private void go(Intent i) { try { startActivity(i); } catch (RuntimeException ignored) { } }
 
@@ -110,7 +119,11 @@ public final class MainActivity extends Activity implements Link.Eye {
             try (ParcelFileDescriptor d = ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY); android.graphics.pdf.PdfRenderer r = new android.graphics.pdf.PdfRenderer(d); android.graphics.pdf.PdfRenderer.Page g = r.openPage(0)) { float k = Math.min(1500f / g.getWidth(), 2000f / g.getHeight()); Bitmap m = Bitmap.createBitmap(Math.max(1, Math.round(g.getWidth() * k)), Math.max(1, Math.round(g.getHeight() * k)), Bitmap.Config.ARGB_8888); m.eraseColor(0xffffffff); g.render(m, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY); ByteArrayOutputStream o = new ByteArrayOutputStream(); m.compress(Bitmap.CompressFormat.JPEG, 88, o); m.recycle(); s = "data:image/jpeg;base64," + android.util.Base64.encodeToString(o.toByteArray(), android.util.Base64.NO_WRAP); } } catch (IOException | RuntimeException | OutOfMemoryError ignored) { } f.delete(); String q = s; h.post(() -> js("onPdf('" + q + "')")); }).start(); }
         @JavascriptInterface public void buzz(int ms) { ui(() -> { Vibrator v = getSystemService(Vibrator.class); if (v != null) v.vibrate(VibrationEffect.createOneShot(Math.max(20, Math.min(ms, 600)), VibrationEffect.DEFAULT_AMPLITUDE)); }); }
         @JavascriptInterface public void mute(boolean m) { getSharedPreferences("darb", 0).edit().putBoolean("mute", m).apply(); }
-        @JavascriptInterface public void ready() { ui(() -> { ready = true; js(ins); if (!inb.isEmpty()) js("onInbox()"); if (!side.isEmpty()) { js("onSide('" + side + "')"); side = ""; } }); }
+        @JavascriptInterface public void ready() { ui(() -> { ready = true; js(ins); if (!inb.isEmpty()) js("onInbox()"); if (!side.isEmpty()) { js("onSide('" + side + "')"); side = ""; } if (!act.isEmpty()) { js("onCallAct('" + act + "')"); act = ""; } }); }
+        @JavascriptInterface public void ring(String who, String sd, String id) { ui(() -> { Call.ring(MainActivity.this, id == null ? "" : id, who, sd); if (id != null && id.isEmpty() && !Call.on) lock(false); }); }
+        @JavascriptInterface public void voice(boolean on, boolean sp) { ui(() -> { Call.voice(MainActivity.this, on, sp); setVolumeControlStream(on ? android.media.AudioManager.STREAM_VOICE_CALL : android.media.AudioManager.STREAM_MUSIC); if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else { getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); lock(false); } }); }
+        @JavascriptInterface public boolean ear() { return Call.ear(MainActivity.this); }
+        @JavascriptInterface public void perms() { ui(() -> go(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())))); }
         @JavascriptInterface public void theme(boolean top, boolean low) { ui(() -> {
             root.setBackgroundColor(low ? 0xff1a0f15 : 0xffffffff); if (web != null) web.setBackgroundColor(low ? 0xff1a0f15 : 0xffffffff);
             if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController c = getWindow().getInsetsController(); if (c != null) c.setSystemBarsAppearance((top ? 0 : WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS) | (low ? 0 : WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS), WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS); }

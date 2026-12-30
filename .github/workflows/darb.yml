@@ -20,7 +20,7 @@ jobs:
         with: { node-version: 22 }
       - run: cd test && npm ci --no-audit --no-fund
       - if: matrix.part == 'service'
-        run: tools/ui.sh && git diff --exit-code -- app/src/main/assets/www && cd test && node --test engine.test.mjs wallet.test.mjs talk.test.mjs server.test.mjs
+        run: tools/ui.sh && git diff --exit-code -- app/src/main/assets/www && cd test && node --test engine.test.mjs wallet.test.mjs talk.test.mjs call.test.mjs server.test.mjs && CHROME=$(which google-chrome) node voice.mjs
       - if: startsWith(matrix.part, 'nav')
         name: Every way through the app, in a browser
         run: |
@@ -71,7 +71,7 @@ jobs:
           AAPT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt
           "$AAPT" dump badging "$A" | grep -E "^package:|application-label|uses-permission|dkVersion" | tee badging.txt
           grep -q "name='ly.emad.darb'" badging.txt || { echo "::error::wrong package"; exit 1; }
-          if grep -qE "READ_SMS|CONTACTS|RECORD_AUDIO|BACKGROUND_LOCATION|CAMERA|CALL_PHONE|WAKE_LOCK|READ_MEDIA" badging.txt; then echo "::error::a permission the app must not ask for"; exit 1; fi
+          if grep -qE "READ_SMS|CONTACTS|BACKGROUND_LOCATION|CAMERA|CALL_PHONE|READ_PHONE|READ_MEDIA|BLUETOOTH" badging.txt; then echo "::error::a permission the app must not ask for"; exit 1; fi
           ! grep -rnE "\bLog\.[vdiwe]\(|printStackTrace" app/src/main/java
       - name: Installs over the previous release (same key, higher version)
         run: python3 .github/tools/release-guard.py darb-v "out/Darb-$V.apk"
@@ -95,6 +95,9 @@ jobs:
           - { part: pair, cls: PairTest, api: 37.2 }
           - { part: pair36, cls: PairTest, api: 36 }
           - { part: pair34, cls: PairTest, api: 34 }
+          - { part: call, cls: CallTest, api: 37.2 }
+          - { part: call36, cls: CallTest, api: 36 }
+          - { part: call34, cls: CallTest, api: 34 }
           - { part: keys, cls: KeysTest, api: 37.2 }
           - { part: keys36, cls: KeysTest, api: 36, lang: ar-LY }
           - { part: keys34, cls: KeysTest, api: 34 }
@@ -125,11 +128,13 @@ jobs:
       - if: steps.sel.outputs.run == 'true'
         uses: actions/download-artifact@v4
         with: { name: emu, path: a }
-      - if: steps.sel.outputs.run == 'true' && matrix.cls == 'PairTest'
+      - if: steps.sel.outputs.run == 'true' && (matrix.cls == 'PairTest' || matrix.cls == 'CallTest')
         run: cd test && npm ci --no-audit --no-fund && (nohup node serve.mjs > ../serve.log 2>&1 &) ; for i in $(seq 40); do grep -q ready ../serve.log && break; sleep 1; done; cat ../serve.log
       - if: steps.sel.outputs.run == 'true'
         name: Emulator
         run: bash lab/emu.sh ${{ matrix.api }}
+      - if: steps.sel.outputs.run == 'true' && matrix.cls == 'CallTest'
+        run: cd test && (CHROME=$(which google-chrome) PATH="$ANDROID_HOME/platform-tools:$PATH" nohup node peer.mjs > ../peer.log 2>&1 &) ; for i in $(seq 30); do grep -q 'peer ready' ../peer.log && break; sleep 1; done; cat ../peer.log
       - if: steps.sel.outputs.run == 'true'
         name: Tests (${{ matrix.part }}, Android API ${{ matrix.api }})
         env: { COMMIT_MSG: "${{ github.event.head_commit.message }}" }
@@ -145,7 +150,7 @@ jobs:
       - if: always() && steps.sel.outputs.run == 'true'
         name: What it saw
         run: |
-          cat dev/files/log.txt || true; head -40 dev/crash.txt || true; cp serve.log dev/ || true
+          cat dev/files/log.txt || true; head -40 dev/crash.txt || true; cp serve.log peer.log dev/ || true
           gzip -f dev/logcat.txt || true; [ $(stat -c %s dev/logcat.txt.gz) -lt 9000000 ] || rm -f dev/logcat.txt.gz; bash lab/push.sh ${{ matrix.part }} dev
           test "$(cat dev/code)" = 0
       - if: steps.sel.outputs.run == 'true' && matrix.part == 'battery'
