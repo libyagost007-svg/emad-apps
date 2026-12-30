@@ -1,20 +1,35 @@
 // «دَرب» — every screen. One app: rider, driver, manager. (built from app/ui by tools/ui.sh)
 import { M, load, View, XY, LL, route, along, search, nameAt } from './map.js'; import { play, mute, wake } from './sound.js'; import { Local, Remote, LS } from './net.js'; import { norm, phoneOf, digits, meters, mask } from './core/engine.js'; import { TEXT, KEY as KEYT, V as TERMS_V, DATE as TERMS_DATE } from './core/terms.js';
-import { esc, ic, act, btn, lnk, row, av, seg, chips, sw, step, note, cut, plate, nav, top, lyd, U, field, mins, rides, km, clock, when, ERR, CAR, PIN } from './kit.js';
+import { esc, ic, act, btn, lnk, row, av, seg, chips, sw, step, note, cut, plate, nav, top, lyd, U, field, mins, rides, drivers, toDrivers, km, clock, when, ERR, CAR, PIN } from './kit.js';
 const N = window.Darb || null, app = document.getElementById('app'), mv = new View(), SLOGAN = 'دربك إلى حيث تريد', CENTRE = { lat: 32.1889, lng: 20.5967 }, WHOLE = [[-1900, -1900], [1900, 2100]];
-const S = { role: LS.get('darb.role') || null, scr: 'home', stack: [], f: {}, o: {}, v: null, a: { from: null, to: null }, ri: 0, sheet: null, up: true, off: 0, pos: null, busy: {}, hide: {}, sim: LS.get('darb.sim'), url: LS.get('darb.url') || '' }; window.__S = S;
+const S = { dr: {}, role: LS.get('darb.role') || null, scr: 'home', stack: [], f: {}, o: {}, v: null, a: { from: null, to: null }, ri: 0, sheet: null, up: true, off: 0, pos: null, busy: {}, hide: {}, sim: LS.get('darb.sim'), url: LS.get('darb.url') || '' }; window.__S = S;
 const now = () => Date.now() + S.off, T = () => S.v && S.v.trip, Z = id => S.v.cfg.zones.find(z => z.id === id), D = () => S.v.d;
 let net;
 // ---------- moving around
 function go(scr) { if (scr !== S.scr) S.stack.push(S.scr); S.scr = scr; S.sheet = null; draw(); }
 function home() { S.scr = 'home'; S.stack = []; S.sheet = null; }
-function back() { if (S.sheet) { S.sheet = null; draw(); return true; } if (S.stack.length) { S.scr = S.stack.pop(); if (S.scr === 'report' && S.rs && S.rs.length) { S.r = S.rs.pop(); pull(); } if (S.scr === 'reports') { S.r = null; S.rs = []; pull(); } draw(); return true; } if (S.v ? S.scr !== 'home' : S.role) { if (S.v) S.scr = 'home'; else { S.role = null; LS.set('darb.role', null); S.scr = 'start'; } draw(); return true; } return false; }
+function back() { if (S.sheet) { S.sheet = null; draw(); return true; } if (S.stack.length) { S.scr = S.stack.pop(); if (S.scr === 'report' && S.rs && S.rs.length) { S.r = S.rs.pop(); pull(); } if (S.scr === 'reports') { S.r = null; S.rs = []; pull(); } draw(); return true; } if (S.v ? S.scr !== 'home' : S.role) { if (S.v) S.scr = 'home'; else { S.role = null; LS.set('darb.role', null); S.scr = 'start'; } draw(); return true; } return leave(); }
+// ---------- leaving: a ride or an open request is never left by «رجوع»; a main screen asks once more; a form half filled is found as it was
+function leave() {
+  const t = T(), stay = 'للخروج مؤقتًا اضغط زر الشاشة الرئيسية، ولن يضيع شيء'; if (t && S.role !== 'm') { toast(t.st === 'open' ? 'طلبك ما زال مفتوحًا' : 'مشوارك مستمر', stay); return true; }
+  const n = performance.now(); if (leave.t && n - leave.t < 2600) { leave.t = 0; document.querySelector('.toast')?.remove(); return false; } leave.t = n; toast('اضغط «رجوع» مرة أخرى للخروج', S.role === 'd' && S.v && D()?.online ? 'ويستمر استقبال الطلبات' : ''); return true;
+}
+// the drivers who really have the request open: this phone says so when it shows on the screen, and says so again when it does not
+function eye() { const r = S.role === 'd' && S.v && !T() && D()?.online && S.scr === 'home' && !document.hidden && S.v.reqs.length ? S.v.reqs[Math.min(S.ri, S.v.reqs.length - 1)].id : null; if (!S.up || (S.eye || null) === r) return; S.eye = r; net.do('see', { id: r }).catch(() => { S.eye = null; }); }
+const dk = () => S.role + ' ' + S.scr + ' ' + (S.f.id || S.f.k || S.f.tid || ''), LOOKS = ['see', 'rep', 'm_rep', 'rides', 'ride', 'notes', 'loc'];
+function typed(f, v) { if (!['pin', 'code'].includes(f)) (S.dr[dk()] ||= {})[f] = v; }
+function draft() { const k = dk(); if (k === draft.k && S.f === draft.f) return; draft.k = k; draft.f = S.f; const d = S.dr[k]; if (d) for (const f in d) if (!S.f[f]) S.f[f] = d[f]; }
+// closed by the phone to save memory, or by him: the same screen and the same words come back within half an hour
+function keepUI() { eye(); const { pin, fresh, ...f } = S.f; LS.set('darb.ui', S.role ? JSON.stringify({ t: Date.now(), role: S.role, scr: S.scr, stack: S.stack, f, a: S.a, o: S.o, r: S.r, rs: S.rs, p: S.p, dr: S.dr, demo: S.demo, sh: S.sheet, at: S.v ? whereAt(S.v) : '' }) : null); }
+function bringUI() { let u; try { u = JSON.parse(LS.get('darb.ui') || 'null'); } catch {} LS.set('darb.ui', null); if (!u || u.role !== S.role || Date.now() - u.t > 18e5 ) return; Object.assign(S, { scr: u.scr, stack: u.stack || [], f: u.f || {}, a: u.a || S.a, o: u.o || {}, r: u.r, rs: u.rs, p: u.p || S.p, dr: u.dr || {}, demo: u.demo, sheet: u.sh, reT: u.at, re: 1 }); }
+function refill() { const s = S.scr; if (s === 'trips') getHist(); if (s === 'past') getRide(S.f.tid); if (s === 'notes') getNotes(); if (s === 'reports' || s === 'report') { S.rk = null; pull(); } }
+addEventListener('pagehide', keepUI); window.onAway = keepUI;
 window.onBack = back;
 function setRole(r) { S.role = r; S.ok = false; LS.set('darb.role', r); home(); S.f = {}; S.hide = {}; draw(); gps(); }
 function toast(t, s = '', bad) { document.querySelector('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast' + (bad ? ' bad' : ''); d.setAttribute('role', 'status'); d.innerHTML = `<div><b>${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ''}</div>`; app.append(d); clearTimeout(toast.t); toast.t = setTimeout(() => d.remove(), bad ? 4200 : 3400); d.onclick = () => d.remove(); }
 async function call(op, a, o = {}) {
   if (S.busy[op]) return null; S.busy[op] = 1;
-  try { const r = await net.do(op, a); if (r && r.held) toast('محفوظ في هاتفك', 'يُرسل عند عودة الشبكة'); return r || {}; } catch (x) {
+  try { const r = await net.do(op, a); if (!LOOKS.includes(op)) delete S.dr[dk()]; if (r && r.held) toast('محفوظ في هاتفك', 'يُرسل عند عودة الشبكة'); return r || {}; } catch (x) {
     if (!x.code) { console.error(x); x.code = 'server'; } if (o.err && o.err(x)) return null; let t = ERR[x.code] || ERR.server, d = x.data || {};
     if (x.code === 'price' && d.lo) t = `السعر من ${d.lo} إلى ${d.hi} د.ل.`; if (x.code === 'card_used' && d.t) t = `استُعمل هذا الكرت: ${when(d.t)}`; if (x.code === 'far' && d.m) t = `أنت على بعد ${km(d.m)} من الراكب.`;
     toast(t, '', true); play('low'); return null;
@@ -23,7 +38,7 @@ async function call(op, a, o = {}) {
 // ---------- what the service tells us
 function hook(n) {
   net = n; window.__net = n;
-  n.on('view', v => { const o = S.v; S.v = v; S.off = v.now - Date.now(); react(o, v); sendYes(); draw(); gps(); wantSide(); }).on('note', onNote).on('loc', onLoc).on('state', u => { S.up = u; draw(); if (u && S.bad) again3(); })
+  n.on('view', v => { const o = S.v; S.v = v; S.off = v.now - Date.now(); react(o, v); sendYes(); draw(); gps(); wantSide(); if (!o && S.re) { S.re = 0; refill(); } }).on('note', onNote).on('loc', onLoc).on('state', u => { S.up = u; if (!u) S.eye = null; draw(); if (u && S.bad) again3(); })
     .on('out', () => { S.v = null; S.role = null; LS.set('darb.role', null); S.scr = 'start'; S.stack = []; S.sheet = null; draw(); gps(); toast('سُجّل خروجك', 'ادخل برقمك لتتابع'); }).on('hello', d => { S.fresh = d.fresh; draw(); });
   n.open();
 }
@@ -32,11 +47,13 @@ function onNote(x) {
   play(x.kind); if (['won', 'arrive', 'req', 'cancel'].includes(x.kind)) N?.buzz?.(x.kind === 'req' ? 400 : 150);
   if (['req', 'offer', 'start', 'end', 'ctr', 'won', 'arrive'].includes(x.kind) && t) return; if (x.kind === 'req' || (x.kind === 'msg' && S.scr === 'chat')) return; toast(x.title, x.text);
 }
+const whereAt = v => (v.trip ? v.trip.id + v.trip.st : '') + (v.last ? v.last.id : '');
 function react(o, v) {
+  if (!o && S.re) { if (S.reT === whereAt(v)) return; S.f = {}; home(); }   // brought back as it was, unless the ride went on meanwhile
   const a = o && o.trip, b = v.trip;
   if ((a && a.id) !== (b && b.id)) { S.car = null; S.leg = null; S.eta = null; S.left = null; S.hide = {}; if (['chat', 'counter'].includes(S.scr)) home(); if (b && b.me === 'r') { S.a = { from: null, to: null }; S.o = {}; home(); } if (b && b.me === 'd') home(); if (['cancel', 'wrong', 'sos', 'over', 'unpaid'].includes(S.sheet && S.sheet[0])) S.sheet = null; }
   if (b && a && b.id === a.id && b.st !== a.st) { S.leg = null; S.sheet = null; S.eta = null; S.left = null; if (S.scr !== 'chat') home(); }
-  if (b && b.off && b.st === 'open' && S.hide.list === 1 && b.off.some(x => !(a && a.id === b.id && a.off || []).some(y => y.id === x.id && y.st === x.st))) S.hide.list = null;   // a new price always comes to the front
+  if (b && b.off && b.st === 'open' && S.hide.list === 1 && b.off.some(x => !(a && a.id === b.id && a.off || []).some(y => y.id === x.id && y.st === x.st && y.p === x.p))) S.hide.list = null;   // a new price always comes to the front
   if (v.last && !(o && o.last)) { S.stars = 0; S.thx = ''; home(); }
   if (S.ri >= v.reqs.length) S.ri = Math.max(0, v.reqs.length - 1);
   if (o && o.d && v.d && v.d.bal < o.d.bal && S.role === 'd') coin('−' + lyd(o.d.bal - v.d.bal));
@@ -46,7 +63,8 @@ function coin(t) { const c = document.createElement('div'); c.className = 'coin 
 const pt = p => p && p.lat != null ? { lat: p.lat, lng: p.lng } : null, near = (p, d) => (([x, y]) => [[x - d, y - d], [x + d, y + d]])(XY(p));
 function legOf(t) { const k = t.st === 'ride' || t.st === 'pay' ? 'ride' : 'to'; if (S.leg && S.leg.k === k + t.id && S.leg.r) return S.leg; const a = k === 'ride' ? pt(t.from) || (t.me === 'd' ? S.pos : t.loc) : t.me === 'r' ? t.loc || null : S.pos, b = k === 'ride' ? pt(t.to) : pt(t.from); S.leg = { k: k + t.id, r: a && b && M.ready ? route(a, b) : null }; return S.leg; }
 function setEta(n) { S.eta = n; const e = document.querySelector('[data-eta]'); if (e) e.textContent = mins(Math.max(1, n)); }
-function onLoc(l) { const t = T(); if (!t || t.id !== l.trip) return; if (l.f != null) { const g = legOf(t); if (g.r && g.k.startsWith(l.leg)) slide(along(g.r.pts, l.f)); } else if (l.lat != null) { t.loc = { lat: l.lat, lng: l.lng }; const [x, y] = XY(l); let a = S.car ? Math.atan2(y - S.car.y, x - S.car.x) : 0; if (S.car && Math.hypot(x - S.car.x, y - S.car.y) < 3) a = S.car.a; const g = !S.car; slide({ x, y, a }); if (g) draw(); } if (l.eta != null) setEta(l.eta); }
+function onLoc(l) { const t = T(); if (!t || t.id !== l.trip) return; if (l.f != null) { const g = legOf(t); if (!g.r && !g.s && M.ready) { const zp = p => pt(p) || pt(Z(p && p.z)) || CENTRE; g.s = route(g.k.startsWith('to') ? t.loc || CENTRE : zp(t.from), g.k.startsWith('to') ? zp(t.from) : zp(t.to)); }   // a place known only by its name: the invented car heads for its area, with no line drawn as if the way were known
+    const q = g.r || g.s; if (q && g.k.startsWith(l.leg)) slide(along(q.pts, l.f)); } else if (l.lat != null) { t.loc = { lat: l.lat, lng: l.lng }; const [x, y] = XY(l); let a = S.car ? Math.atan2(y - S.car.y, x - S.car.x) : 0; if (S.car && Math.hypot(x - S.car.x, y - S.car.y) < 3) a = S.car.a; const g = !S.car; slide({ x, y, a }); if (g) draw(); } if (l.eta != null) setEta(l.eta); }
 function slide(c) { const o = S.car; S.car = c; const me = S.role === 'd'; if (!o || document.hidden) return mv.set({ cars: [{ ...c, me }] }); const t0 = performance.now(), f = t => { if (S.car !== c) return; const p = Math.max(0, Math.min(1, (t - t0) / 1000)), k = p * (2 - p); mv.cars = [{ x: o.x + (c.x - o.x) * k, y: o.y + (c.y - o.y) * k, a: p < .5 ? o.a : c.a, me }]; if (mv.c.isConnected) mv.draw(true); if (p < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 const simOn = () => S.sim == null ? net && net.kind === 'local' : S.sim === '1';
 // location is read only when it is needed: 0 off, 1 on duty (light), 2 in a ride (often), 3 between cities (less often)
@@ -65,7 +83,8 @@ function sim() {
 async function here() { if (simOn() || !N) return { lat: 32.18657, lng: 20.59655 }; return new Promise(r => { const t = setTimeout(() => { S.ask = null; r(null); }, 15000); S.ask = p => { clearTimeout(t); r(p); }; window.onPerm = (k, ok) => { if (!ok) { clearTimeout(t); S.ask = null; r(null); } }; N.where(); }); }
 // ---------- drawing
 const SHEETS = {};
-window.onInsets = (t, b, w, i) => { keys.ime = i; const k = innerWidth / w, r = document.documentElement.style; r.setProperty('--it', Math.round(t * k) + 'px'); r.setProperty('--ib', Math.round(b * k) + 'px'); keys(); draw(); };
+const show = n => { show.n |= n; if (show.n === 7) document.body.classList.add('go'); }; show.n = N ? 0 : 6;   // the first look is whole: its words, its place under the status bar, and its map
+window.onInsets = (t, b, w, i) => { keys.ime = i; const k = innerWidth / w, r = document.documentElement.style; r.setProperty('--it', Math.round(t * k) + 'px'); r.setProperty('--ib', Math.round(b * k) + 'px'); keys(); if (onInsets.l !== t + '|' + b) { onInsets.l = t + '|' + b; draw.w = null; } draw(); show(2); };
 // ---------- the keyboard: the field being written stays whole above it, and a keyboard he put away stays away until he presses a field
 // (a field that is written in is never taken off the page and put back: giving it the focus again is what used to pull the keyboard up by itself)
 function keys() { const h = innerHeight; if (Math.abs((keys.w || 0) - innerWidth) > 40) { keys.w = innerWidth; keys.h = 0; } keys.h = Math.max(keys.h, h); document.body.classList.toggle('kbd', keys.ime == null ? h < keys.h * .84 : keys.ime > 0); see(); }
@@ -89,7 +108,7 @@ function around(ph, h, el) {
 function draw() {
   if (document.hidden && document.body.dataset.ready) return; if (hold && performance.now() - hold < 700) { again = true; return; }
   const el = document.activeElement, keep = el && el.dataset && el.dataset.f ? { f: el.dataset.f, a: /^(text|tel|)$/.test(el.type) || el.tagName === 'TEXTAREA' ? el.selectionStart : null } : null; let r;
-  try { r = screen(); } catch (x) { console.error(x.stack || x); r = { c: 'r', h: `<div class="pd"></div><div class="bot">${note('no', 'حدث خطأ في عرض الشاشة')}${btn('الرئيسية', 'tab|home')}</div>` }; }
+  draft(); try { r = screen(); } catch (x) { if (S.re) { S.re = 0; S.f = {}; home(); return draw(); } console.error(x.stack || x); r = { c: 'r', h: `<div class="pd"></div><div class="bot">${note('no', 'حدث خطأ في عرض الشاشة')}${btn('الرئيسية', 'tab|home')}</div>` }; }
   const w = `${S.role || '-'} ${S.v ? (T() ? T().st : S.scr) : S.role ? S.scr : 'start'}`; if (w !== draw.w) { draw.w = w; const q = getComputedStyle(document.documentElement); console.info(`darb screen ${w} ${parseInt(q.getPropertyValue('--it')) || 0} ${parseInt(q.getPropertyValue('--ib')) || 0}`); }   // the screen's name only, for finding faults
   let h = r.h; if (net && net.kind === 'remote' && !S.up && S.v) h = `<div class="net">${ic('share', 16)}لا اتصال. نحاول من جديد.</div>` + h;
   if (S.sheet) { let q = ''; try { q = SHEETS[S.sheet[0]](S.sheet[1]); } catch (x) { S.sheet = null; } if (q) h += `<div class="shade${S.sheet[0] === 'menu' ? ' side' : ''}" data-a="shade"><div class="sheet" data-a="stay">${q}</div></div>`; }
@@ -101,7 +120,7 @@ function draw() {
   if (draw.h !== h) { const pd = ph.querySelector('.pd'), sc = pd && draw.k === key ? pd.scrollTop : 0; mv.c.remove(); if (!keep || !ph.contains(el) || !around(ph, h, el)) ph.innerHTML = h; draw.h = h; if (sc) { const q = ph.querySelector('.pd'); if (q) q.scrollTop = sc; } }
   const m = ph.querySelector('[data-map]'); if (m) { if (mv.c.parentNode !== m) m.prepend(mv.c); mv.pad = { t: 0, b: m.parentNode.querySelector(':scope > .sheet') ? 22 : 0 }; mv.th = r.c; if (M.ready) r.map?.(); mv.size(); mv.draw(true); }
   if (keep) { const q = ph.querySelector(`[data-f="${keep.f}"]`); if (q && q !== document.activeElement && document.body.classList.contains('kbd')) { q.focus({ preventScroll: true }); if (keep.a != null) try { q.setSelectionRange(keep.a, keep.a); } catch {} } } else if (r.focus && draw.fk !== S.role + S.scr) ph.querySelector(`[data-f="${r.focus}"]`)?.focus();
-  draw.k = key; draw.fk = S.role + S.scr; see(); tickUI();
+  draw.k = key; draw.fk = S.role + S.scr; see(); tickUI(); eye();
 }
 // a finger is on the screen: nothing under it is replaced until it lifts, so no press is ever lost
 let hold = 0, again = false; const lift = () => setTimeout(() => { hold = 0; if (again) { again = false; draw(); } }, 40);

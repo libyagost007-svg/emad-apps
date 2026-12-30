@@ -12,8 +12,8 @@ jobs:
   logic:
     name: الخدمة والشاشات · ${{ matrix.part }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy: { fail-fast: false, matrix: { part: [service, screens, small] } }
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { part: [service, screens, small, navr, navd, navm] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,7 +21,12 @@ jobs:
       - run: cd test && npm ci --no-audit --no-fund
       - if: matrix.part == 'service'
         run: tools/ui.sh && git diff --exit-code -- app/src/main/assets/www && cd test && node --test engine.test.mjs server.test.mjs
-      - if: matrix.part != 'service'
+      - if: startsWith(matrix.part, 'nav')
+        name: Every way through the app, in a browser
+        run: |
+          export CHROME=$(which google-chrome); cd test; mkdir -p dev; P=${{ matrix.part }}; case $P in navr) R='start,r-*';; navd) R='d-*';; *) R='m-*';; esac
+          RES=dev/nav.json node nav.mjs web "$R" 2>&1 | tee dev/nav.txt; exit ${PIPESTATUS[0]}
+      - if: matrix.part == 'screens' || matrix.part == 'small'
         run: |
           export CHROME=$(which google-chrome); cd test; mkdir -p dev; S=big; [ ${{ matrix.part }} = small ] && S=small; R=0
           for p in $(node tour.mjs list); do (SHOTS=dev timeout 200 node tour.mjs $S $p > dev/$p.txt 2>&1; echo $? > dev/$p.code) & while [ $(jobs -r | wc -l) -ge 3 ]; do sleep 1; done; done; wait
@@ -79,7 +84,7 @@ jobs:
     name: محاكي · ${{ matrix.part }} · ${{ matrix.api }}
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -96,6 +101,16 @@ jobs:
           - { part: file, cls: smoke, api: 37.2 }
           - { part: file34, cls: smoke, api: 34 }
           - { part: battery, cls: battery, api: 34 }
+          # every way through the app, on the phone itself: its own back, home, recents, a call, the screen off, turning, and the app killed
+          - { part: nav-r, cls: nav, api: 37.2, mode: gesture, roots: 'start,r-*' }
+          - { part: nav-d, cls: nav, api: 37.2, mode: gesture, roots: 'd-*' }
+          - { part: nav-m, cls: nav, api: 37.2, mode: three, roots: 'm-*' }
+          - { part: nav36-r, cls: nav, api: 36, mode: three, roots: 'start,r-*' }
+          - { part: nav36-d, cls: nav, api: 36, mode: three, roots: 'd-*' }
+          - { part: nav36-m, cls: nav, api: 36, mode: gesture, roots: 'm-*' }
+          - { part: nav34-r, cls: nav, api: 34, mode: gesture, roots: 'start,r-*' }
+          - { part: nav34-d, cls: nav, api: 34, mode: three, roots: 'd-*' }
+          - { part: nav34-m, cls: nav, api: 34, mode: gesture, roots: 'm-*' }
     steps:
       - id: sel
         env: { MSG: "${{ github.event.head_commit.message }}", PART: "${{ matrix.part }}" }
@@ -123,6 +138,7 @@ jobs:
           case ${{ matrix.cls }} in
             smoke) if [ ${{ matrix.part }} = file34 ]; then V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle); T=$(gh api 'repos/${{ github.repository }}/releases?per_page=100' --jq '.[]|select(.tag_name|startswith("darb-v"))|.tag_name' | grep -vx "darb-v$V" | sort -V | tail -1); echo "over: $T"; [ -z "$T" ] || { gh release download "$T" -p '*.apk' -O a/old.apk; OLD=a/old.apk; }; fi; python3 lab/smoke.py a/app-release.apk $OLD 2>&1 | tee dev/smoke.txt || true; adb logcat -d > dev/logcat.txt;;
             battery) python3 .github/tools/battery-check.py measure a/app-release.apk battery.json 180; cat battery-raw.txt | head -60 || true; cat battery.json; cp battery* dev/; python3 .github/tools/battery-check.py compare darb-v battery.json && echo 0 > dev/code || true;;
+            nav) (cd test && npm ci --no-audit --no-fund); adb install -r a/app-debug.apk; adb shell settings put secure show_ime_with_hard_keyboard 1; adb logcat -G 8M; adb logcat -c; (cd test && RES=../dev/nav.json node nav.mjs phone ${{ matrix.mode }} '${{ matrix.roots }}' 2>&1 | tee ../dev/nav.txt; echo ${PIPESTATUS[0]} > ../dev/code); adb exec-out screencap -p > dev/last.png; adb logcat -d > dev/logcat.txt;;
             KeysTest) T=$(gh api 'repos/${{ github.repository }}/releases?per_page=100' --jq '.[]|select(.tag_name|startswith("midad-v"))|.tag_name' | sort -V | tail -1); echo "keyboard: $T"; gh release download "$T" -p '*.apk' -O a/midad.apk; adb install -r a/midad.apk; [ -z "${{ matrix.lang }}" ] || bash lab/lang.sh "${{ matrix.lang }}"; bash lab/dev.sh KeysTest;;
             *) [ -z "${{ matrix.lang }}" ] || bash lab/lang.sh "${{ matrix.lang }}"; bash lab/dev.sh "${{ matrix.cls }}";;
           esac

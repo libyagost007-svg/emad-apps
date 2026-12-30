@@ -21,7 +21,7 @@ import org.junit.runners.MethodSorters;
     /** one field, start to end */
     private static void field(String f) {
         touch("[data-f=\"" + f + "\"]"); seen(f); shot("k-" + kb + "-" + f); sh("input keyevent 4"); away("back", f); touch("[data-f=\"" + f + "\"]"); seen(f);
-        touch(js("!!document.querySelector('.shade')").equals("true") ? ".shade .sheet>b" : js("!!document.querySelector('.ph .hero1')").equals("true") ? ".ph .hero1" : ".ph .top b"); away("a press outside", f);
+        touch(js("!!document.querySelector('.shade')").equals("true") ? ".shade .sheet>b" : js("!!document.querySelector('.ph .hero1')").equals("true") ? ".ph .hero1 .mk" : ".ph .top b"); away("a press outside", f);
     }
     private static void login() {
         press("role|r"); field("name"); field("phone"); touch("[data-f=name]"); seen("name"); type("name", ""); sh("input text Tareq"); sh("input keyevent 66"); must("the key of the keyboard goes on to the phone field", 6000, () -> whole("phone").equals("ok")); sh("input text 0912345678"); must("the number is written", 6000, () -> js("document.querySelector('[data-f=phone]').value").equals("0912345678")); shot("k-" + kb + "-written"); press("login"); has("ضع علامة الموافقة"); away("a press on the button", "phone"); press("tick"); press("login"); has("رمز التحقق"); seen("code"); field("code"); press("fillcode"); has("إلى أين اليوم"); press("type|from"); seen("q"); field("q"); type("q", "مستشفى"); field("q"); press("asis");
@@ -36,6 +36,6 @@ import org.junit.runners.MethodSorters;
     }
 
     @Test public void b_his_keyboard() {
-        String all = sh("ime list -a -s"), id = null; for (String l : all.split("\n")) if (l.contains("midad")) id = l.trim(); log("keyboards: " + all.replace('\n', ' ')); assertNotNull("مِداد is on this phone", id); sh("ime enable " + id); sh("ime set " + id); nap(1500); kb = "midad"; open(); press("menu"); press("logout"); has("كيف تستخدم"); login(); clean("midad");
+        String all = sh("ime list -a -s"), id = null; for (String l : all.split("\n")) if (l.contains("midad")) id = l.trim(); log("keyboards: " + all.replace('\n', ' ')); assertNotNull("مِداد is on this phone", id); sh("ime enable " + id); sh("ime set " + id); nap(1500); kb = "midad"; open(); js("(__net.save=()=>{},__S.role=null,localStorage.clear(),1)"); js("(setTimeout(()=>location.reload(),0),1)"); nap(1500); has("كيف تستخدم"); login(); clean("midad");
     }
 }

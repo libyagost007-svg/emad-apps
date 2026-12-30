@@ -34,6 +34,7 @@ public final class MainActivity extends Activity implements Link.Eye {
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"}) private void page() {
         try { web = new WebView(this); } catch (RuntimeException x) { old(); return; }
         ready = false; root.removeAllViews(); web.setBackgroundColor(0xff5b1230); web.setOverScrollMode(View.OVER_SCROLL_NEVER); web.setVerticalScrollBarEnabled(false); web.setHorizontalScrollBarEnabled(false); root.addView(web, new FrameLayout.LayoutParams(-1, -1)); WebSettings s = web.getSettings();
+        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);   // only in the test build
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setUseWideViewPort(true); s.setLoadWithOverviewMode(true); s.setTextZoom(100); s.setMediaPlaybackRequiresUserGesture(false); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setSupportZoom(false); s.setGeolocationEnabled(false);
         web.addJavascriptInterface(new Bridge(), "Darb"); web.setHapticFeedbackEnabled(false); web.setOnLongClickListener(v -> { WebView.HitTestResult r = web.getHitTestResult(); return r.getType() != WebView.HitTestResult.EDIT_TEXT_TYPE; });
         web.setWebViewClient(new WebViewClient() {
@@ -66,6 +67,7 @@ public final class MainActivity extends Activity implements Link.Eye {
     private void side(Intent i) { String s = i == null ? null : i.getStringExtra("side"); if (s == null || !s.matches("[rdm]")) return; i.removeExtra("side"); side = s; if (ready) { js("onSide('" + side + "')"); side = ""; } }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); side(i); }
     @Override protected void onStart() { super.onStart(); if (web != null) web.onResume(); Link l = Link.get(this); l.state(true, l.work); Notes.clear(this); }
+    @Override protected void onPause() { super.onPause(); js("onAway()"); }
     @Override protected void onStop() { super.onStop(); Link l = Link.get(this); if (l.eye == this) l.state(false, l.work); /* a window that closes after its successor has opened must not cut the line of the new one */ if (!l.work && web != null) web.onPause(); }
     @Override protected void onDestroy() { super.onDestroy(); h.removeCallbacksAndMessages(null); Link l = Link.get(this); if (l.eye == this) { l.eye = null; Where.to = null; } if (!l.work) Where.set(this, 0); if (web != null) { root.removeAllViews(); web.destroy(); web = null; } }
     @Override protected void onActivityResult(int q, int r, Intent d) { if (q == 5 && pick != null) { pick.onReceiveValue(r == RESULT_OK && d != null && d.getData() != null ? new Uri[]{d.getData()} : null); pick = null; } if (q == 6 && hold != null) { boolean ok = false; if (r == RESULT_OK && d != null && d.getData() != null) try (OutputStream o = getContentResolver().openOutputStream(d.getData())) { o.write(hold); ok = true; } catch (IOException | RuntimeException ignored) { } hold = null; if (ok || r == RESULT_OK) js("onSaved(" + ok + ",'في المكان الذي اخترته')"); } }

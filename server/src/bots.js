@@ -14,7 +14,7 @@ export class City extends Engine {
   }
   dueFree() { const x = this.ix; return x.online.map(i => this.u(i)).filter(u => !u.bot && !u.cur && this.isUp(u.id)); }
   botWant() { const ids = this.s.get('bots'); if (!ids || !this.dueFree().length) return false; return !this.ix.open.some(i => ids.r.includes(this.t(i).rider)) && ids.r.some(r => !this.u(r).cur); }
-  botSee(x, v) { if (this.u(x.rider).bot) return; const k = this.s.get('bots').d.indexOf(v.id); this.botq(2500 + k * 2200, v.id, x.id, 'offer', k); }
+  botSee(x, v) { if (this.u(x.rider).bot) return; const k = this.s.get('bots').d.indexOf(v.id); this.botq(900 + k * 800, v.id, x.id, 'eye'); this.botq(2500 + k * 2200, v.id, x.id, 'offer', k); }
   botSaw(x, d) { this.botq(4e3, x.rider, x.id, 'choose', d); }
   botGo(x, v) { const inter = x.inter ? 1.5 : 1; this.botq(2e3, v.id, x.id, 'mv', { leg: 'to', k: 1, n: Math.round(9 * inter) }); }
   botTick(t) {
@@ -25,6 +25,8 @@ export class City extends Engine {
   botDo(b) {
     const x = this.t(b.trip), v = this.u(b.id); if (!x || !v) return;
     if (b.act === 'offer' && x.st === 'open' && !v.cur) { const base = x.prop ?? x.us, p = Math.max(x.lo, Math.min(x.hi, base + [0, 1, -1, 2][b.x])); this.on_offer(v, { id: x.id, p, eta: [4, 6, 12, 9][b.x] }); }
+    else if (b.act === 'eye' && x.st === 'open' && !v.cur) this.on_see(v, { id: x.id });
+    else if (b.act === 'again' && x.st === 'open' && !v.cur && x.off[v.id]?.st === 'no' && x.off[v.id].p > x.lo) this.on_offer(v, { id: x.id, p: x.off[v.id].p - 1, eta: x.off[v.id].eta });
     else if (b.act === 'ctr' && x.st === 'open') this.on_answer(v, { id: x.id, yes: this.s.get('bots').d.indexOf(v.id) % 2 === 0 });
     else if (b.act === 'choose' && x.st === 'open') { const o = x.off[b.x]; if (!o) return; if (o.st === 'kept' || o.p <= x.us + 1 || o.p - 1 < x.lo) this.on_pick(v, { d: b.x }); else if (o.st === 'on' && o.c == null) this.on_counter(v, { d: b.x, p: Math.max(x.lo, Math.min(x.us, o.p - 1)) }); }
     else if (b.act === 'msg' && v.cur === x.id) this.on_msg(v, { text: v.d ? 'وصلتني رسالتك، أنا قريب' : 'حسنًا، أنا بانتظارك' });

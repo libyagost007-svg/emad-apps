@@ -116,3 +116,7 @@ button.bt{width:100%}.bt:active,.tri>button:active,.li[data-a]:active,.nv button
 @media(max-height:640px){.rdp .who{margin:5px 0}.rdp .stp{margin-top:2px}.rdp .stp p{padding-block:2px}.rdp>.t{margin-block:3px}}
 body.kbd .hero1,body.kbd .hero1.h2x,body.kbd .ph>.hero1:first-child,body.kbd .ph>.hero1.h2x:first-child{padding:calc(5px + var(--it)) 16px 6px;margin-top:calc(-1*var(--it));border-radius:0 0 18px 18px}body.kbd .hero1 .mk{font-size:20px;line-height:1.35}body.kbd .hero1 p,body.kbd .nv,body.kbd .lnk,body.kbd .ph>.bot .tick,body.kbd .top>small{display:none}body.kbd .top{padding-top:8px;padding-bottom:4px}body.kbd .ph>.bot{padding:4px 16px 8px}body.kbd .ph>.bot .bt{min-height:44px;margin-top:4px}body.kbd h5{margin-block:4px 0}body.kbd .shade>.sheet{max-height:100%;border-radius:18px 18px 0 0}
 @media(max-height:300px){body.kbd .ph>.bot>.bt,body.kbd .ph>.bot>.tri{display:none}}
+.mgo{padding:0 10px 8px;margin:0}.mgo>button{grid-auto-flow:column;align-items:center;justify-content:center;gap:8px;font-weight:700;min-height:44px}.mgo svg{width:20px;height:20px}.kp .fk{font-size:11px;line-height:1.2;display:block}
+@media(max-height:600px){.ph.m .tls{gap:5px;padding:6px 10px}.ph.m .tl{padding:4px 2px}.ph.m .tl svg{height:18px}.mgo{padding-bottom:5px}.mgo>button{min-height:40px}}
+
+body:not(.go) #app{opacity:0}

@@ -39,7 +39,10 @@ export class Darb extends DurableObject {
   }
   push(id, o) { const s = JSON.stringify(o); for (const w of this.ctx.getWebSockets(id)) try { w.send(s); } catch {} }
   async alarm() { this.use(); this.at = undefined; try { this.ctx.storage.transactionSync(() => this.e.tick()); } catch (x) { this.st.c.clear(); this.e.take(); console.error(x); } await this.after(); }
-  webSocketClose(w, c) { try { w.close(c === 1005 || c === 1006 ? 1000 : c); } catch {} } webSocketError() {}
+  async webSocketClose(w, c) { try { w.close(c === 1005 || c === 1006 ? 1000 : c); } catch {} await this.left(w); }
+  async webSocketError(w) { await this.left(w); }
+  /** the app was closed or the network went: he no longer has a request open in front of him */
+  async left(w) { const a = w.deserializeAttachment(); if (!a || !a.uid || this.ctx.getWebSockets(a.uid).some(o => o !== w)) return; this.use(); this.e.unsee(a.uid); await this.after(); }
 }
 export default {
   fetch(req, env) { const u = new URL(req.url); if (u.pathname === '/ws' || u.pathname === '/') return env.CITY.get(env.CITY.idFromName('abyar')).fetch(req); return new Response('not found', { status: 404 }); }
