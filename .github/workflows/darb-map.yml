@@ -1,0 +1,14 @@
+name: Build Darb map
+on:
+  push: { branches: [darb-map] }
+  workflow_dispatch:
+permissions: { contents: write }
+env: { GH_TOKEN: "${{ github.token }}" }
+# the app's own map, made from OpenStreetMap's Libya extract
+jobs:
+  map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q osmium && mkdir -p dev && curl -fsSL -o libya.osm.pbf https://download.geofabrik.de/africa/libya-latest.osm.pbf && ls -l libya.osm.pbf && python3 tools/map.py libya.osm.pbf dev && ls -l dev && bash lab/push.sh map dev
