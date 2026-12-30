@@ -182,7 +182,7 @@ public class MainActivity extends Activity {
                 : j ? "اضغط تشغيل وأوصل التطبيق إلى رسالة الانشغال، ثم استعمل هاتفك. ينتقل إليه كل 12 ثانية تحت الغطاء، ويضغط، ويعيدك. اترك الشاشة مفتوحة."
                 : "اضغط تشغيل، وأبقِ التطبيق ظاهرًا في نافذة عائمة أو نصف الشاشة. يبدأ الضغط عند ظهور رسالة الانشغال.");
         tTime.value.setText(Gap.label(ms));
-        tMode.value.setText(hid ? ready ? "مخفي كامل" : "مخفي، وبالقفز حتى يجهز" : j ? "القفز تحت الغطاء" : "نافذة أو نصف شاشة");
+        tMode.value.setText(hid ? ready ? "مخفي كامل" : "مخفي، والقفز مؤقتًا" : j ? "القفز تحت الغطاء" : "نافذة أو نصف شاشة");
         tMax.value.setText(sp.getInt("max", 60) + " دقيقة");
         int t = sp.getInt("tries", 0);
         tTries.value.setText(t == 0 ? "بلا حد" : String.valueOf(t));
@@ -228,7 +228,7 @@ public class MainActivity extends Activity {
         p.addView(text("الزمن بين المحاولات", 20, GOLD, true));
         LinearLayout c = banner(p);
         big = text("", 34, INK, true);
-        big.setSingleLine(true);
+        big.setMaxLines(1);
         big.setGravity(Gravity.CENTER_VERTICAL);
         big.setAutoSizeTextTypeUniformWithConfiguration(18, 60, 1, TypedValue.COMPLEX_UNIT_DIP);
         flex(c, 50).addView(big, new FrameLayout.LayoutParams(-1, -1));
@@ -544,7 +544,7 @@ public class MainActivity extends Activity {
         c.setOrientation(LinearLayout.VERTICAL);
         TextView t = text(title, 12, SUB, false), v = text("—", 16, INK, true);
         t.setPadding(0, 0, 0, 0); v.setPadding(0, 0, 0, 0);
-        v.setSingleLine(true);
+        v.setMaxLines(1);
         v.setAutoSizeTextTypeUniformWithConfiguration(10, 16, 1, TypedValue.COMPLEX_UNIT_DIP);
         c.addView(t);
         c.addView(v, new LinearLayout.LayoutParams(-1, dp(24)));
@@ -558,17 +558,17 @@ public class MainActivity extends Activity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_VERTICAL);
-        c.setPadding(dp(14), dp(6), dp(14), dp(6));
+        c.setPadding(dp(14), dp(compact() ? 3 : 6), dp(14), dp(compact() ? 3 : 6));
         c.setBackground(ripple(shape(TILE, LINE, 16)));
         c.setOnClickListener(l);
         Tile t = new Tile();
         TextView k = text(title, 12, SUB, false);
         k.setPadding(0, 0, 0, 0); k.setSingleLine(true);
         t.value = text("", 16, INK, true);
-        t.value.setPadding(0, 0, 0, 0); t.value.setSingleLine(true);
+        t.value.setPadding(0, 0, 0, 0); t.value.setMaxLines(1); // لا setSingleLine، فهو يمنع تصغير الخط ليناسب العرض
         t.value.setAutoSizeTextTypeUniformWithConfiguration(10, 16, 1, TypedValue.COMPLEX_UNIT_DIP);
         c.addView(k);
-        c.addView(t.value, new LinearLayout.LayoutParams(-1, dp(24)));
+        c.addView(t.value, new LinearLayout.LayoutParams(-1, dp(compact() ? 22 : 24)));
         cell(r, c, compact() ? 50 : 58);
         return t;
     }

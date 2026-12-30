@@ -293,7 +293,7 @@ public class RunnerService extends Service {
         finished = true;
         line = why;
         // يُحفظ آخر معدّل فعلي ليظهر عند اختيار الزمن
-        if (real > 0) sp.edit().putLong("real", real).putInt("real_for", interval(sp)).putBoolean("real_late", late).putBoolean("real_jump", jump).apply();
+        if (real > 0) sp.edit().putLong("real", real).putInt("real_for", interval(sp)).apply();
         nm.cancel(5);
         if (!"stopped".equals(state)) {
             String title;
