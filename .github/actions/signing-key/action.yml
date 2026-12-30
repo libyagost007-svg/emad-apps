@@ -1,0 +1,15 @@
+name: Signing key
+description: Opens the app's encrypted signing key and stops the build if it is not the key of the published app. Never makes a new key.
+inputs:
+  app: { required: true, description: "app name in keys/certs.tsv" }
+  passphrase: { required: true, description: "secrets.APP_KEYS_PASSPHRASE" }
+  out: { required: false, default: app/app.keystore, description: "where the build expects the keystore" }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        KEYS_PASSPHRASE: ${{ inputs.passphrase }}
+        APP: ${{ inputs.app }}
+        OUT: ${{ inputs.out }}
+      run: rm -f "$OUT"; node .github/tools/keybox.mjs open "$APP" "keys/$APP.keybox" "$OUT"

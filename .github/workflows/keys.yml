@@ -1,0 +1,88 @@
+name: Signing keys (check and seal)
+# list : names and last-used times of the cached keys, no key is read
+# check: is the cached key of this branch's app the key of its published APK? prints fingerprints only
+# seal : encrypts that key with the secret APP_KEYS_PASSPHRASE and commits only the encrypted file; never overwrites one
+on:
+  push: { branches: [keys-lab], paths: [.github/workflows/keys.yml] }
+  workflow_dispatch:
+    inputs: { mode: { type: choice, options: [list, check, seal], default: list } }
+  workflow_call:
+    inputs: { mode: { type: string, required: true } }
+    secrets: { APP_KEYS_PASSPHRASE: { required: false } }
+permissions: { contents: read }
+concurrency: { group: "keys-${{ github.ref_name }}-${{ inputs.mode }}", cancel-in-progress: false }
+jobs:
+  list:
+    if: ${{ github.event_name == 'push' && inputs.mode == '' || inputs.mode == 'list' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { actions: read }
+    steps:
+      - env: { GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}" }
+        run: |
+          gh api "repos/$R/actions/cache/usage"
+          gh api --paginate "repos/$R/actions/caches?per_page=100" --jq '.actions_caches[]|[.key,.ref,(.size_in_bytes|tostring),.created_at,.last_accessed_at]|@tsv' | sort
+  key:
+    if: ${{ inputs.mode == 'check' || inputs.mode == 'seal' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.ref_name }}", persist-credentials: false }
+      - name: Which app is this branch
+        id: app
+        run: |
+          awk -F'\t' -v b="$GITHUB_REF_NAME" '$4==b{print "app="$1; print "cert="$2; print "cache="$3}' keys/certs.tsv | tee -a "$GITHUB_OUTPUT" | tee app.txt
+          [ "$(wc -l < app.txt)" = 3 ] || { echo "::error::branch $GITHUB_REF_NAME is not in keys/certs.tsv exactly once"; exit 1; }
+      - uses: actions/cache/restore@v4
+        with: { path: /tmp/fallback.keystore, key: "${{ steps.app.outputs.cache }}", fail-on-cache-miss: true }
+      - name: Cached key = the key of the newest published APK
+        env: { GH_TOKEN: "${{ github.token }}", APP: "${{ steps.app.outputs.app }}", CERT: "${{ steps.app.outputs.cert }}" }
+        run: |
+          node .github/tools/keybox.mjs check "$APP" /tmp/fallback.keystore
+          mkdir -p /tmp/rel
+          if [ "$APP" = keyslab ]; then cp keys/lab/published.apk /tmp/rel/
+          else
+            T=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq '.[]|select(.draft|not)|[.published_at,.tag_name]|@tsv' | grep -P "\t$APP-v[0-9]" | sort | tail -1 | cut -f2)
+            [ -n "$T" ] || { echo "::error::no published release of $APP"; exit 1; }
+            echo "newest release: $T"; gh release download "$T" -R "$GITHUB_REPOSITORY" -p '*.apk' -D /tmp/rel
+          fi
+          S=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          for f in /tmp/rel/*.apk; do
+            "$S" verify --print-certs "$f" | grep -i "certificate SHA-256 digest: $CERT" || { echo "::error::$(basename "$f") is signed with another key"; exit 1; }
+          done
+          echo "OK $APP: cached key = pinned certificate = published APK"
+      - name: Encrypt, then open the encrypted file again
+        if: ${{ inputs.mode == 'seal' }}
+        env: { KEYS_PASSPHRASE: "${{ secrets.APP_KEYS_PASSPHRASE }}", APP: "${{ steps.app.outputs.app }}" }
+        run: |
+          node .github/tools/keybox.mjs seal "$APP" /tmp/fallback.keystore "keys/$APP.keybox"
+          node .github/tools/keybox.mjs open "$APP" "keys/$APP.keybox" /tmp/reopened.keystore
+          cmp /tmp/fallback.keystore /tmp/reopened.keystore && echo "the opened copy is byte for byte the same key"
+      - name: Remove the open copies
+        if: always()
+        run: shred -u /tmp/fallback.keystore /tmp/reopened.keystore 2>/dev/null || true
+      - name: Commit only the encrypted file
+        if: ${{ inputs.mode == 'seal' }}
+        env: { GH_TOKEN: "${{ github.token }}", APP: "${{ steps.app.outputs.app }}" }
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config credential.helper '!gh auth git-credential'
+          git add "keys/$APP.keybox"; [ "$(git diff --cached --name-only)" = "keys/$APP.keybox" ]
+          git commit -qm "Signing key of $APP, encrypted [skip ci]"
+          for i in 1 2 3 4; do git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0; sleep 5; git pull -q --rebase origin "$GITHUB_REF_NAME"; done; exit 1
+  reopen:
+    name: A clean machine opens the committed file
+    needs: key
+    if: ${{ inputs.mode == 'seal' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.ref_name }}", persist-credentials: false }
+      - run: awk -F'\t' -v b="$GITHUB_REF_NAME" '$4==b{print "APP="$1}' keys/certs.tsv >> "$GITHUB_ENV"
+      - uses: ./.github/actions/signing-key
+        with: { app: "${{ env.APP }}", passphrase: "${{ secrets.APP_KEYS_PASSPHRASE }}", out: /tmp/k.keystore }
+      - if: always()
+        run: shred -u /tmp/k.keystore 2>/dev/null || true
