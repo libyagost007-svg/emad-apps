@@ -118,7 +118,7 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"; mkdir -p dev; echo 1 > dev/code
           case ${{ matrix.cls }} in
-            smoke) python3 lab/smoke.py a/app-release.apk 2>&1 | tee dev/smoke.txt || true; adb logcat -d > dev/logcat.txt;;
+            smoke) if [ ${{ matrix.part }} = file34 ]; then V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle); T=$(gh api 'repos/${{ github.repository }}/releases?per_page=100' --jq '.[]|select(.tag_name|startswith("darb-v"))|.tag_name' | grep -vx "darb-v$V" | sort -V | tail -1); echo "over: $T"; [ -z "$T" ] || { gh release download "$T" -p '*.apk' -O a/old.apk; OLD=a/old.apk; }; fi; python3 lab/smoke.py a/app-release.apk $OLD 2>&1 | tee dev/smoke.txt || true; adb logcat -d > dev/logcat.txt;;
             battery) python3 .github/tools/battery-check.py measure a/app-release.apk battery.json 180; cat battery-raw.txt | head -60 || true; cat battery.json; cp battery* dev/; python3 .github/tools/battery-check.py compare darb-v battery.json && echo 0 > dev/code || true;;
             *) [ -z "${{ matrix.lang }}" ] || bash lab/lang.sh "${{ matrix.lang }}"; bash lab/dev.sh "${{ matrix.cls }}";;
           esac

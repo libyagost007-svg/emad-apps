@@ -14,7 +14,7 @@ export const step = (v, name, u = '') => `<span class="qt" dir="ltr"><button${ac
 export const note = (i, t, c = '') => `<div class="note ${c}">${ic(i, 22)}<span>${t}</span></div>`;
 export const cut = a => `<div class="cut">${a.map(([x, y], k) => `<p class="${k === a.length - 1 ? 'z' : ''}"><span>${x}</span><b>${y}</b></p>`).join('')}</div>`;
 export const plate = p => `<bdi class="pl" dir="ltr">${esc(p)}</bdi>`;
-export const nav = (items, on) => `<div class="nv">${items.map(([k, i, t, n]) => `<button class="${k === on ? 'on' : ''}"${act('tab|' + k)}>${ic(i, 19)}${t}${n ? `<em>${n}</em>` : ''}</button>`).join('')}</div>`;
+export const nav = (items, on) => `<div class="nv">${items.map(([k, i, t, n]) => `<button class="${k === on ? 'on' : ''}"${act(k === 'menu' ? k : 'tab|' + k)}>${ic(i, 19)}${t}${n ? `<em>${n}</em>` : ''}</button>`).join('')}</div>`;
 export const top = (s, b, back) => back ? `<div class="top"><div class="tph"><button class="bk0" data-a="back" aria-label="رجوع">${ic('back')}</button><div>${s ? `<small>${s}</small>` : ''}<b>${b}</b></div></div></div>` : `<div class="top">${s ? `<small>${s}</small>` : ''}<b>${b}</b></div>`;
 export const lyd = m => { const v = m / 1000; return (Number.isInteger(v) ? v : v.toFixed(Number.isInteger(v * 10) ? 1 : 2)).toString(); };
 export const U = '<u>د.ل</u>';

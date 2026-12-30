@@ -30,7 +30,7 @@ def settle():
         if time.time()-since>25: break
         time.sleep(2)
     print("services settled after",round(time.time()-t0),"s")
-apk=sys.argv[1]; print(adb(f"install -r {apk}",200)[-200:]); sh("svc power stayon true"); sh("settings put secure show_ime_with_hard_keyboard 0"); settle()
+apk=sys.argv[1]; old=sys.argv[2] if len(sys.argv)>2 else ""; print("first file:",old or apk,adb(f"install -r {old or apk}",200)[-200:]); sh("svc power stayon true"); sh("settings put secure show_ime_with_hard_keyboard 0"); settle()
 W,H=map(int,re.findall(r"(\d+)x(\d+)",sh("wm size"))[-1])
 TOOK="depends on provider com.google.android.gms"
 def took(): return adb("logcat -d -b system,main | grep 'Killing.*darb'").count(TOOK)
@@ -45,6 +45,6 @@ for go in range(3):
     if d or took()==k0: break
     print("Google's own services restarted and Android closed the app with them: once more from the start"); settle(); sh(f"am force-stop {P}")
 ok("first screen",a); print("seconds to the first screen",s1); ok("sign in",b); ok("code shown",c); ok("signed in",d); time.sleep(1); shot("3-home"); time.sleep(2)
-sh("input keyevent 3"); time.sleep(2); ok("nothing runs behind a rider with no ride",P+"/.Work" not in sh(f"dumpsys activity services {P}")); sh(f"am force-stop {P}"); time.sleep(1); n=len(screens()); sh(f"am start -W -n {P}/.MainActivity"); ok("still signed in after being closed",see("r home",40,n)); n=len(screens()); print(adb(f"install -r {apk}",200)[-60:]); sh(f"am start -W -n {P}/.MainActivity"); ok("still signed in after an update",see("r home",40,n)); time.sleep(1); shot("4-again")
+sh("input keyevent 3"); time.sleep(2); ok("nothing runs behind a rider with no ride",P+"/.Work" not in sh(f"dumpsys activity services {P}")); sh(f"am force-stop {P}"); time.sleep(1); n=len(screens()); sh(f"am start -W -n {P}/.MainActivity"); ok("still signed in after being closed",see("r home",40,n)); n=len(screens()); v0=sh(f"dumpsys package {P} | grep versionCode"); up=adb(f"install -r {apk}",200); v1=sh(f"dumpsys package {P} | grep versionCode"); ok("installs over what is there","Success" in up); print(v0.strip(),"->",v1.strip()); ok("a newer version took the place of the published one",v0!=v1) if old else None; sh(f"am start -W -n {P}/.MainActivity"); ok("still signed in after an update",see("r home",40,n)); time.sleep(1); shot("4-again"); n=len(screens()); tap(low=30); ok("his list of rides opens",see("r trips",20,n)); shot("5-trips")
 log=adb("logcat -d -b crash"); ok("no crash",P not in log); print(log[-1500:] if P in log else ""); print(re.findall(r"versionName=\S+|versionCode=\d+|targetSdk=\d+",sh(f"dumpsys package {P}"))[:3])
 open("dev/code","w").write(str(1 if bad else 0)); sys.exit(1 if bad else 0)

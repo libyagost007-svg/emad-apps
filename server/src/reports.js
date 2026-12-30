@@ -15,6 +15,10 @@ export function moneyLine(e, w, v, u, s = '') { const t = e.now(), key = `${dayK
 export function forget(e, uid) { for (const [k, l] of e.s.span(`y:${uid}:`, `y:${uid};`)) { e.s.del(k); if (l.k !== 'r' || l.r !== uid) continue; const n = z => e.cfg.zones.find(q => q.id === z)?.name || 'مكان', key = k.slice(uid.length + 3); for (const q of ['e:' + key, l.d && `y:${l.d}:${key}`]) { const m = q && e.s.get(q); if (m) { m.f = n(m.a); m.g = n(m.b); e.s.put(q, m); } } } }
 
 // ---- reading
+export function history(e, u, side, at, size = 20) {
+  for (let lim = 120; ; lim *= 4) { const raw = e.s.range(`y:${u.id}:`, { rev: true, limit: lim }), l = raw.map(q => q[1]).filter(l => l.k === 'r' && l[side] === u.id); if (l.length <= at + size && raw.length === lim && lim < 40000) continue;
+    return { rows: l.slice(at, at + size).map(x => { const o = e.u(side === 'r' ? x.d : x.r); return { id: x.id, t: x.t, st: x.st, by: x.by, f: x.f, g: x.g, p: x.p, i: x.i, who: o ? String(o.name).split(' ')[0] : '' }; }), more: l.length > at + size }; }
+}
 const DAY = /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const add = (m, k, f) => { let g = m.get(k); if (!g) m.set(k, g = f()); return g; }, big = (a, k) => a.sort((x, y) => y[k] - x[k] || y.n - x.n);
 export function report(e, a, me) {
@@ -39,7 +43,7 @@ export function report(e, a, me) {
   else if (kind === 'all') { const c = cmps(e, from, to, nm); return { from, to, kind, sum: { rides: rides.length, done: done.length, c: sum(done, l => l.c), net: money().net, drivers: new Set(done.map(l => l.d)).size, riders: new Set(done.map(l => l.r)).size, cmp: c.length }, rows: [], total: 0 }; }
   else if (kind === 'd') { const l = rides.filter(x => x.d === uid), T = cash.filter(q => q.u === uid), W = (...w) => sum(T.filter(q => w.includes(q.w)), q => q.v); s = { ...mine(l), ...stars(l), top: W('cash', 'bank', 'card'), back: W('back'), mine: l.filter(x => x.st === 'cancelled' && x.by === 'driver').length, areas: areas(l) }; rows = [...l.map(ride), ...T.map(q => ({ ...mv(q), m: 1 }))].sort((x, y) => y.t - x.t); }
   else if (kind === 'r') { const l = rides.filter(x => x.r === uid); s = { ...mine(l) }; delete s.c; rows = l.map(x => { const q = ride(x); delete q.c; return q; }); }
-  else bad(true, 'op');
+  else bad(true, 'op'); if (me) for (const r of rows) if (kind === 'd') delete r.n;   // which rider gave how many stars is not his to see, only his average
   const size = Math.min(2500, Math.max(1, +a.size || PAGE)), at = Math.max(0, +a.at || 0); return { from, to, kind, name: one ? nm(uid) : null, sum: s, rows: rows.slice(at, at + size), total: rows.length };
 }
 const cmps = (e, from, to, nm) => e.s.range('x:', { rev: true }).map(q => q[1]).filter(c => dayKey(c.t) >= from && dayKey(c.t) <= to).map(c => { const x = e.t(c.trip); return { id: c.id, t: c.t, kind: c.kind, by: nm(c.by), text: c.text, st: c.st, how: c.how || null, v: c.v || 0, f: x.from.t, g: x.to.t, r: nm(x.rider), d: nm(x.driver) }; });

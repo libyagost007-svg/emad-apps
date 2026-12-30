@@ -58,7 +58,7 @@ final class Link {
     private void got(String m) {
         last = SystemClock.elapsedRealtime(); if (m.equals("pong")) return; if (eye != null) eye.wire(m);
         try {
-            if (!seen && m.startsWith("{\"ev\":\"note\"")) { JSONObject n = new JSONObject(m).getJSONObject("n"); Notes.show(c, n.optString("kind"), n.optString("title"), n.optString("text")); }
+            if (!seen && m.startsWith("{\"ev\":\"note\"")) { JSONObject n = new JSONObject(m).getJSONObject("n"); Notes.show(c, n.optString("kind"), n.optString("title"), n.optString("text"), n.optString("side")); }
             if (eye == null && m.startsWith("{\"ev\":\"view\"")) alone(new JSONObject(m).getJSONObject("v")); if (eye == null && m.startsWith("{\"ev\":\"out\"")) Work.mode(c, 0);
         } catch (JSONException ignored) { }
     }

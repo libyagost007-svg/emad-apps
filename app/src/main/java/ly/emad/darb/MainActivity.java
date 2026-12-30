@@ -28,7 +28,7 @@ public final class MainActivity extends Activity implements Link.Eye {
         if (Build.VERSION.SDK_INT >= 29) { w.setNavigationBarContrastEnforced(false); w.setStatusBarContrastEnforced(false); }
         root.setOnApplyWindowInsetsListener((v, i) -> { int t, n, k; if (Build.VERSION.SDK_INT >= 30) { Insets s = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()); t = s.top; n = s.bottom; k = i.getInsets(WindowInsets.Type.ime()).bottom; } else { t = i.getSystemWindowInsetTop(); n = i.getSystemWindowInsetBottom(); k = n > 200 * getResources().getDisplayMetrics().density ? n : 0; } root.setPadding(0, 0, 0, k); ins = "onInsets(" + t + "," + (k > 0 ? 0 : n) + "," + Math.max(1, root.getWidth()) + ")"; js(ins); return i; });
         root.addOnLayoutChangeListener((v, l, t, r, bt, a, c, d, e) -> { if (r - l != d - a) root.requestApplyInsets(); });
-        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::back); Link.get(this).eye = this; Where.to = l -> at(l); page();
+        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::back); Link.get(this).eye = this; Where.to = l -> at(l); side(getIntent()); page();
     }
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"}) private void page() {
@@ -62,6 +62,9 @@ public final class MainActivity extends Activity implements Link.Eye {
 
     private void back() { if (web == null) { finish(); return; } web.evaluateJavascript("!!(window.onBack&&onBack())", v -> { if (!"true".equals(v)) moveTaskToBack(true); }); }
     @Override public void onBackPressed() { back(); }
+    private String side = "";
+    private void side(Intent i) { String s = i == null ? null : i.getStringExtra("side"); if (s == null || !s.matches("[rdm]")) return; i.removeExtra("side"); side = s; if (ready) { js("onSide('" + side + "')"); side = ""; } }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); side(i); }
     @Override protected void onStart() { super.onStart(); if (web != null) web.onResume(); Link l = Link.get(this); l.state(true, l.work); Notes.clear(this); }
     @Override protected void onStop() { super.onStop(); Link l = Link.get(this); l.state(false, l.work); if (!l.work && web != null) web.onPause(); }
     @Override protected void onDestroy() { super.onDestroy(); h.removeCallbacksAndMessages(null); Link l = Link.get(this); if (l.eye == this) { l.eye = null; Where.to = null; } if (!l.work) Where.set(this, 0); if (web != null) { root.removeAllViews(); web.destroy(); web = null; } }
@@ -84,7 +87,7 @@ public final class MainActivity extends Activity implements Link.Eye {
         @JavascriptInterface public void nav(double a, double b, String t) { ui(() -> { String q = String.format(Locale.US, "%.6f,%.6f", a, b); go(new Intent(Intent.ACTION_VIEW, Uri.parse("geo:" + q + "?q=" + q + "(" + Uri.encode(t) + ")"))); }); }
         @JavascriptInterface public void buzz(int ms) { ui(() -> { Vibrator v = getSystemService(Vibrator.class); if (v != null) v.vibrate(VibrationEffect.createOneShot(Math.max(20, Math.min(ms, 600)), VibrationEffect.DEFAULT_AMPLITUDE)); }); }
         @JavascriptInterface public void mute(boolean m) { getSharedPreferences("darb", 0).edit().putBoolean("mute", m).apply(); }
-        @JavascriptInterface public void ready() { ui(() -> { ready = true; js(ins); }); }
+        @JavascriptInterface public void ready() { ui(() -> { ready = true; js(ins); if (!side.isEmpty()) { js("onSide('" + side + "')"); side = ""; } }); }
         @JavascriptInterface public void theme(boolean top, boolean low) { ui(() -> {
             root.setBackgroundColor(low ? 0xff1a0f15 : 0xffffffff); if (web != null) web.setBackgroundColor(low ? 0xff1a0f15 : 0xffffffff);
             if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController c = getWindow().getInsetsController(); if (c != null) c.setSystemBarsAppearance((top ? 0 : WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS) | (low ? 0 : WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS), WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS); }

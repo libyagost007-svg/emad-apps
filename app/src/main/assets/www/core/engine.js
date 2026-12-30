@@ -5,7 +5,7 @@ import { sha } from './sha.js';
 export const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR, TZ = 2 * HOUR;
 export const T = { wave2: 30e3, offer: 60e3, open: 2 * MIN, noshow: 5 * MIN, away: 2.5 * MIN, autopay: 15 * MIN, notin: 2 * MIN, code: 10 * MIN, before: 30 * MIN, cardLock: HOUR, docs: 30 * DAY };
 import { V as TERMS } from './terms.js';
-import { rideLine, rateLine, moneyLine, forget, report } from './reports.js';
+import { history, rideLine, rateLine, moneyLine, forget, report } from './reports.js';
 export class Err extends Error { constructor(code, data) { super(code); this.code = code; this.data = data; } }
 const bad = (c, code, data) => { if (c) throw new Err(code, data); };
 const D = 1000; export const dinar = m => m / D;
@@ -34,7 +34,7 @@ const clean = (s, n = 80) => String(s ?? '').replace(/[\u0000-\u001f\u200e\u200f
 const num = (x, a, b) => { x = Number(x); return Number.isFinite(x) && x >= a && x <= b ? x : null; };
 export const dayKey = t => new Date(t + TZ).toISOString().slice(0, 10);
 export const weekKey = t => { const d = Math.floor((t + TZ) / DAY); return String(Math.floor((d + 5) / 7)); };   // Saturday starts the week
-const LOOK = ['loc', 'rep', 'm_rep', 'm_docs', 'm_batchview'];   // answers that are only a look are not kept
+const LOOK = ['loc', 'notes', 'rides', 'ride', 'rep', 'm_rep', 'm_docs', 'm_batchview'];   // answers that are only a look are not kept
 const LIVE = ['go', 'arrived', 'ride', 'pay'];
 
 export class Engine {
@@ -52,8 +52,13 @@ export class Engine {
   u(id) { return this.s.get('u:' + id); } t(id) { return this.s.get('t:' + id); }
   saveU(u) { this.s.put('u:' + u.id, u); this.dirty.add(u.id); } saveT(t) { this.s.put('t:' + t.id, t); this.dirty.add(t.rider); if (t.driver) this.dirty.add(t.driver); this.mg(); }
   mg() { const m = this.ix.mgr; if (m) this.dirty.add(m); }
-  note(uid, kind, title, text = '', x = {}) { if (uid) this.notes.push({ uid, kind, title, text, ...x }); }
-  noteM(kind, title, text, x) { this.note(this.ix.mgr, kind, title, text, x); this.mg(); }
+  // every note says which side it belongs to (rider, driver, manager), so it opens on that side; the ones worth reading later stay in a short list
+  note(uid, kind, title, text = '', x = {}) {
+    if (!uid) return; const q = !x.side && x.trip && this.t(x.trip), side = x.side || (q ? (q.rider === uid ? 'r' : 'd') : 'd'); this.notes.push({ uid, kind, title, text, ...x, side });
+    if (x.no || side === 'm' || !['cancel', 'okd', 'low', 'coin', 'info'].includes(kind) || this.u(uid)?.bot) return; const l = this.s.get('n:' + uid) || []; l.unshift({ t: this.now(), k: kind, a: title, b: text, s: side }); this.s.put('n:' + uid, l.slice(0, 40)); this.dirty.add(uid);
+  }
+  on_notes(u, a) { const s = a.r === 'd' ? 'd' : 'r', l = (this.s.get('n:' + u.id) || []).filter(n => n.s === s), was = u.ns?.[s] || 0; if (l[0] && l[0].t > was) { u.ns = { ...(u.ns || {}), [s]: this.now() }; this.saveU(u); } return { rows: l.map(n => ({ ...n, nw: n.t > was })) }; }
+  noteM(kind, title, text, x) { this.note(this.ix.mgr, kind, title, text, { ...x, side: 'm' }); this.mg(); }
   hex(n) { return [...this.rnd(n)].map(b => b.toString(16).padStart(2, '0')).join(''); }
   dig(n) { let s = ''; while (s.length < n) for (const b of this.rnd(n)) if (b < 250 && s.length < n) s += b % 10; return s; }
   day(f, v = 1, t = this.now()) { const k = 'd:' + dayKey(t), d = this.s.get(k) || {}; d[f] = (d[f] || 0) + v; this.s.put(k, d); }
@@ -146,7 +151,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
     if (x.auto) for (const [id, o] of Object.entries(x.off)) if (o.st === 'on' && this.autoOk(x, this.u(id), o.p)) { this.fix(x, id, o.p, true); break; } }
   autoOk(x, v, p) { return x.auto && p <= x.auto.max && v.rn > 0 && v.rs / v.rn >= x.auto.min; }
   on_pick(u, a) { const x = this.mine(u, ['open']); const o = x.off[a.d]; bad(x.rider !== u.id || !o || !['on', 'kept'].includes(o.st) || o.exp < this.now(), 'offer_gone'); this.fix(x, a.d, o.p); return {}; }
-  on_refuse(u, a) { const x = this.mine(u, ['open']), o = x.off[a.d]; if (x.rider !== u.id || !o) return; o.st = 'no'; this.saveT(x); this.dirty.add(a.d); this.note(a.d, 'info', 'لم يُقبل سعرك', `${x.from.t} إلى ${x.to.t}`); }
+  on_refuse(u, a) { const x = this.mine(u, ['open']), o = x.off[a.d]; if (x.rider !== u.id || !o) return; o.st = 'no'; this.saveT(x); this.dirty.add(a.d); this.note(a.d, 'info', 'لم يُقبل سعرك', `${x.from.t} إلى ${x.to.t}`, { side: 'd', no: 1 }); }
   on_counter(u, a) {
     const x = this.mine(u, ['open']), o = x.off[a.d], p = Number(a.p); bad(x.rider !== u.id || !o || o.st !== 'on' || o.exp < this.now(), 'offer_gone'); bad(o.c != null, 'once'); bad(!Number.isInteger(p) || p < x.lo || p >= o.p, 'price', { lo: x.lo, hi: o.p - 1 });
     o.c = p; o.st = 'ctr'; o.exp = this.now() + T.offer; x.exp = Math.max(x.exp, o.exp); this.saveT(x); this.dirty.add(a.d); const v = this.u(a.d); if (v.bot) this.botq(5e3, a.d, x.id, 'ctr'); else this.note(a.d, 'ctr', `الراكب يعرض ${p} د.ل`, `طلبت أنت ${o.p} د.ل`, { trip: x.id });
@@ -156,7 +161,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
     if (x.st === 'open') { bad(x.rider !== u.id, 'gone'); this.close(x, 'cancelled', 'rider'); return; }
     bad(!['go', 'arrived'].includes(x.st), 'started'); const by = x.driver === u.id ? 'driver' : 'rider';
     x.why = why; if (by === 'driver') { const v = u; v.d.cx = (v.d.cx || []).filter(k => k.t > t - 7 * DAY); v.d.cx.push({ t, late: x.st === 'arrived', r: x.rider }); this.saveU(v); this.flag(v); }
-    this.close(x, 'cancelled', by); const o = by === 'driver' ? x.rider : x.driver; this.note(o, 'cancel', by === 'driver' ? 'ألغى السائق المشوار' : 'ألغى الراكب المشوار', why || (by === 'driver' ? 'أعد الطلب، ولا شيء عليك' : 'لا عمولة عليك'));
+    this.close(x, 'cancelled', by); const o = by === 'driver' ? x.rider : x.driver; this.note(o, 'cancel', by === 'driver' ? 'ألغى السائق المشوار' : 'ألغى الراكب المشوار', why || (by === 'driver' ? 'أعد الطلب، ولا شيء عليك' : 'لا عمولة عليك'), { trip: x.id });
   }
   flag(v) { const late = v.d.cx.filter(k => k.late), twice = late.some((k, i) => late.findIndex(q => q.r === k.r) !== i); if (late.length >= 3 || twice) { if (!this.ix.flags.includes(v.id)) { this.ixAdd('flags', v.id); this.noteM('flag', 'إشارة للمراجعة', `${v.name}: ${late.length} إلغاءات بعد الوصول`); } } }
   close(x, st, by) {
@@ -169,17 +174,17 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   fix(x, id, p, auto) {
     const c = this.cfg, v = this.u(id), t = this.now(); bad(v.cur || !v.d.online || v.d.st !== 'ok', 'driver_busy'); bad(v.d.bal < this.fee(p, v, c, t), 'driver_busy');
     x.driver = id; x.price = p; x.eta = x.off[id].eta; x.tfix = t; this.ixDel('open', x.id); const later = x.when && x.when - t > T.before; const others = Object.keys(x.off).filter(k => k !== id && ['on', 'ctr', 'kept'].includes(x.off[k].st));
-    for (const k of x.seen) this.dirty.add(k); for (const k of others) { x.off[k].st = 'lost'; this.note(k, 'info', 'ذهب الطلب إلى غيرك', `${x.from.t} إلى ${x.to.t}`); }
+    for (const k of x.seen) this.dirty.add(k); for (const k of others) { x.off[k].st = 'lost'; this.note(k, 'info', 'ذهب الطلب إلى غيرك', `${x.from.t} إلى ${x.to.t}`, { side: 'd', no: 1 }); }
     x.off[id].st = 'won'; const r = this.u(x.rider);
     if (later) { x.st = 'booked'; this.ixAdd('booked', x.id); r.cur = null; this.saveU(r); } else { x.st = 'go'; this.ixAdd('live', x.id); v.cur = x.id; this.saveU(v); if (v.bot) this.botGo(x, v); }
     this.saveT(x); this.note(id, 'won', auto ? 'المشوار لك' : 'اختارك الراكب', `${x.from.t} إلى ${x.to.t}، ${p} د.ل نقدًا`, { trip: x.id }); if (auto) this.note(x.rider, 'won', `قُبل سعر ${v.name}`, `${p} د.ل، ${v.d.car} ${v.d.color}`, { trip: x.id });
   }
-  on_notin(u) { const x = this.mine(u, ['ride']); bad(x.rider !== u.id || this.now() - x.tst > T.notin, 'late'); this.close(x, 'cancelled', 'notin'); this.note(x.driver, 'cancel', 'أوقف الراكب المشوار', 'قال إنه لم يركب، ولا عمولة عليك'); this.noteM('flag', 'راكب لم يركب', `${this.u(x.driver).name} بدأ مشوارًا دون راكبه`); }
+  on_notin(u) { const x = this.mine(u, ['ride']); bad(x.rider !== u.id || this.now() - x.tst > T.notin, 'late'); this.close(x, 'cancelled', 'notin'); this.note(x.driver, 'cancel', 'أوقف الراكب المشوار', 'قال إنه لم يركب، ولا عمولة عليك', { trip: x.id }); this.noteM('flag', 'راكب لم يركب', `${this.u(x.driver).name} بدأ مشوارًا دون راكبه`); }
   // only the rider rates, once, and only a ride that was finished
   on_rate(u, a) { const x = this.t(a.id); bad(!x || x.st !== 'done' || x.rider !== u.id, 'gone'); const n = num(a.n, 1, 5); bad(!n || !Number.isInteger(n), 'rate'); if (u.last === x.id) { u.last = null; this.saveU(u); } if (x.rr) return; x.rr = n; x.thx = clean(a.thx, 40); const v = this.u(x.driver); v.rs += n; v.rn++; this.saveU(v); this.saveT(x); rateLine(this, x); }
   on_seen(u) { u.last = null; this.saveU(u); }
   on_complain(u, a) { const x = this.t(a.id); bad(!x || ![x.rider, x.driver].includes(u.id), 'gone'); const txt = clean(a.text, 300); bad(!txt, 'text'); this.complaint(u, x, a.kind === 'lost' ? 'lost' : 'cmp', txt); }
-  complaint(u, x, kind, text) { const id = this.seq(); this.s.put('x:' + id, { id, t: this.now(), by: u.id, trip: x.id, kind, text, st: 'open' }); this.ixAdd('cmp', id); this.noteM('cmp', { lost: 'غرض منسي', unpaid: 'راكب لم يدفع', sos: 'طوارئ', wrong: 'السيارة ليست كما في التطبيق' }[kind] || 'شكوى جديدة', `${u.name}: ${text}`); if (kind === 'lost') this.note(u.id === x.rider ? x.driver : x.rider, 'info', 'غرض منسي', text); }
+  complaint(u, x, kind, text) { const id = this.seq(); this.s.put('x:' + id, { id, t: this.now(), by: u.id, trip: x.id, kind, text, st: 'open' }); this.ixAdd('cmp', id); this.noteM('cmp', { lost: 'غرض منسي', unpaid: 'راكب لم يدفع', sos: 'طوارئ', wrong: 'السيارة ليست كما في التطبيق' }[kind] || 'شكوى جديدة', `${u.name}: ${text}`); if (kind === 'lost') this.note(u.id === x.rider ? x.driver : x.rider, 'info', 'غرض منسي', text, { trip: x.id }); }
   on_sos(u) { const x = this.mine(u, LIVE); this.complaint(u, x, 'sos', `${x.from.t} إلى ${x.to.t}`); return { sos: u.sos || null }; }
   on_wrongcar(u) { const x = this.mine(u, ['go', 'arrived']); bad(x.rider !== u.id, 'gone'); const v = this.u(x.driver); this.complaint(u, x, 'wrong', `${v.d.car} ${v.d.plate}`); this.close(x, 'cancelled', 'wrong'); const w = this.u(v.id); w.d.st = 'stop'; w.d.stop = 'بلاغ: السيارة ليست كما في التطبيق'; this.off(w); this.note(v.id, 'cancel', 'أُوقف حسابك للمراجعة', w.d.stop); }
   on_profile(u, a) { if (a.name != null) { const n = clean(a.name, 40); bad(!n, 'name'); u.name = n; } if (a.sos != null) { const p = a.sos === '' ? '' : phoneOf(a.sos); bad(p === null, 'phone'); u.sos = p; } if (a.places) u.places = a.places.slice(0, 8).map(p => ({ n: clean(p.n, 24), t: clean(p.t, 90), lat: num(p.lat, 30, 34), lng: num(p.lng, 19, 24) })).filter(p => p.n && (p.t || p.lat != null)); this.saveU(u); }
@@ -187,7 +192,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   on_logout(u) { bad(u.cur, 'busy'); if (u.d && u.d.online) this.off(u); this.s.del('k:' + u.tok); u.tok = null; this.saveU(u); this.kick.push(u.id); return { out: true }; }
   on_delete(u) {
     bad(this.ix.mgr === u.id, 'manager'); bad(u.cur || this.ix.booked.some(i => { const x = this.t(i); return x.rider === u.id || x.driver === u.id; }), 'busy'); bad(u.d && u.d.bal > 0, 'balance'); bad(this.ix.cmp.some(i => { const c = this.s.get('x:' + i), x = this.t(c.trip); return x.rider === u.id || x.driver === u.id; }), 'open_cmp');
-    if (u.d) { this.off(u); this.ixDel('review', u.id); this.ixDel('flags', u.id); for (let i = 0; i < 5; i++) this.s.del(`f:${u.id}:${i}`); } this.s.del('p:' + u.phone); this.s.del('k:' + u.tok); this.s.del('q:' + u.id); forget(this, u.id); this.scrub(u.id);
+    if (u.d) { this.off(u); this.ixDel('review', u.id); this.ixDel('flags', u.id); for (let i = 0; i < 5; i++) this.s.del(`f:${u.id}:${i}`); } this.s.del('p:' + u.phone); this.s.del('k:' + u.tok); this.s.del('q:' + u.id); this.s.del('n:' + u.id); forget(this, u.id); this.scrub(u.id);
     this.s.put('u:' + u.id, { id: u.id, name: 'حساب محذوف', gone: this.now(), rs: u.rs, rn: u.rn, d: u.d ? { bal: 0, car: '', color: '', plate: '', st: 'gone', zones: [], online: false } : undefined }); this.kick.push(u.id); return { out: true };
   }
 
@@ -221,16 +226,16 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   near(u, x) { if (x.from.lat == null || !u.d.loc) return true; return meters(u.d.loc, x.from) <= (x.from.ap ? 1500 : 400); }   // no pin, no distance to check: the name is all we have
   on_arrive(u, a) { const x = this.drv(u, ['go']); this.setLoc(u, a); bad(!this.near(u, x), 'far', { m: Math.round(meters(u.d.loc, x.from)) }); this.s.put('u:' + u.id, u); x.st = 'arrived'; x.tar = this.now(); this.saveT(x); this.note(x.rider, 'arrive', 'وصل السائق', `${u.d.car} ${u.d.color}، ${u.d.plate}`, { trip: x.id }); if (this.u(x.rider).bot) this.dirty.add(u.id); }
   on_start(u, a) { const x = this.drv(u, ['arrived']); this.setLoc(u, a); bad(!this.near(u, x), 'far'); x.st = 'ride'; x.tst = this.now(); this.saveT(x); this.note(x.rider, 'start', 'بدأ المشوار الآن', 'إن لم تركب، أوقفه من التطبيق', { trip: x.id }); }
-  on_noshow(u) { const x = this.drv(u, ['arrived']); bad(this.now() - x.tar < T.noshow, 'wait', { left: T.noshow - (this.now() - x.tar) }); this.close(x, 'cancelled', 'noshow'); this.note(x.rider, 'cancel', 'لم يجدك السائق', 'انتظرك 5 دقائق ثم أنهى المشوار'); }
+  on_noshow(u) { const x = this.drv(u, ['arrived']); bad(this.now() - x.tar < T.noshow, 'wait', { left: T.noshow - (this.now() - x.tar) }); this.close(x, 'cancelled', 'noshow'); this.note(x.rider, 'cancel', 'لم يجدك السائق', 'انتظرك 5 دقائق ثم أنهى المشوار', { trip: x.id }); }
   on_end(u, a) { const x = this.drv(u, ['ride']); if (a.at) x.tend0 = num(a.at, x.tst, this.now()) || undefined; x.st = 'pay'; x.tpay = this.now(); this.saveT(x); this.note(x.rider, 'end', 'وصلت بالسلامة', `ادفع للسائق ${x.price} د.ل نقدًا`, { trip: x.id }); }
   on_paid(u) { const x = this.drv(u, ['pay']); this.settle(x, u); return { fee: x.fee }; }
   settle(x, u) {
     const t = this.now(), c = this.cfg, f = Math.min(this.fee(x.price, u, c, t), u.d.bal), w = weekKey(t); if (u.d.wk !== w) { u.d.wk = w; u.d.wfee = 0; } x.fee = f; u.d.wfee += f; u.d.trips++; u.d.bal -= f; u.d.day = u.d.dk === dayKey(t) ? { n: u.d.day.n + 1, s: u.d.day.s + x.price * D } : { n: 1, s: x.price * D }; u.d.dk = dayKey(t);
     if (f || !u.bot) this.led(u, 'fee', -f, `${x.from.t} إلى ${x.to.t}`, x.id); if (f) this.book('income', f); this.day('trips'); this.day('fee', f); u.cur = null; this.saveU(u); this.close(x, 'done', 'driver'); if (f && u.d.bal <= c.low * D) this.note(u.id, 'low', 'رصيدك منخفض', `بقي ${u.d.bal / D} د.ل`);
   }
-  on_unpaid(u) { const x = this.drv(u, ['pay']), r = this.u(x.rider); this.complaint(u, x, 'unpaid', `${x.price} د.ل، ${r.name}`); this.close(x, 'unpaid', 'driver'); const w = this.u(r.id); w.blocked = { t: this.now(), trip: x.id, amt: x.price }; this.saveU(w); this.note(r.id, 'cancel', 'توقفت طلباتك مؤقتًا', `أبلغ السائق أن أجرة ${x.price} د.ل لم تُدفع`); }
+  on_unpaid(u) { const x = this.drv(u, ['pay']), r = this.u(x.rider); this.complaint(u, x, 'unpaid', `${x.price} د.ل، ${r.name}`); this.close(x, 'unpaid', 'driver'); const w = this.u(r.id); w.blocked = { t: this.now(), trip: x.id, amt: x.price }; this.saveU(w); this.note(r.id, 'cancel', 'توقفت طلباتك مؤقتًا', `أبلغ السائق أن أجرة ${x.price} د.ل لم تُدفع`, { side: 'r' }); }
   on_gonow(u, a) { const x = this.t(a.id); bad(!x || x.st !== 'booked' || x.driver !== u.id, 'gone'); bad(u.cur || !u.d.online, 'busy'); bad(x.when - this.now() > 3 * HOUR, 'early'); const r = this.u(x.rider); bad(r.cur, 'busy'); this.ixDel('booked', x.id); this.ixAdd('live', x.id); x.st = 'go'; u.cur = x.id; r.cur = x.id; this.saveU(r); this.saveU(u); this.saveT(x); this.note(r.id, 'won', 'السائق في الطريق إليك', `${u.name}، ${u.d.car} ${u.d.color}`, { trip: x.id }); }
-  on_unbook(u, a) { const x = this.t(a.id); bad(!x || x.st !== 'booked' || ![x.rider, x.driver].includes(u.id), 'gone'); this.close(x, 'cancelled', x.driver === u.id ? 'driver' : 'rider'); this.note(x.driver === u.id ? x.rider : x.driver, 'cancel', 'أُلغي الحجز', `${x.from.t} إلى ${x.to.t}`); }
+  on_unbook(u, a) { const x = this.t(a.id); bad(!x || x.st !== 'booked' || ![x.rider, x.driver].includes(u.id), 'gone'); this.close(x, 'cancelled', x.driver === u.id ? 'driver' : 'rider'); this.note(x.driver === u.id ? x.rider : x.driver, 'cancel', 'أُلغي الحجز', `${x.from.t} إلى ${x.to.t}`, { trip: x.id }); }
   on_msg(u, a) { const x = this.mine(u, ['go', 'arrived', 'ride', 'pay']); const txt = clean(a.text, 200), m = mask(txt); bad(!txt, 'text'); x.msgs.push({ by: u.id === x.driver ? 'd' : 'r', t: this.now(), x: m, h: m !== txt }); x.msgs = x.msgs.slice(-40); this.saveT(x); const o = u.id === x.driver ? x.rider : x.driver; this.note(o, 'msg', u.name, m, { trip: x.id }); const b = this.u(o); if (b.bot) this.botq(3e3, o, x.id, 'msg'); return { hid: m !== txt }; }
   // a card gives its value once. The same person sending it again after a lost answer is told it already went in.
   on_card(u, a) {
@@ -270,6 +275,14 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
     else if (a.do === 'one') { bad(b.st !== 'on', 'state'); const h = b.hs.find(x => { const g = this.s.get('g:' + x); return g.sn === String(a.sn).padStart(4, '0'); }); const g = h && this.s.get('g:' + h); bad(!g || g.by || g.void, 'card_used'); g.void = true; this.s.put('g:' + h, g); b.void++; const back = Math.round(b.val * D * (100 - b.pct) / 100); this.book('cash', -back); this.book('discount', -(b.val * D - back)); moneyLine(this, 'void', -back, null, `الكرت ${g.sn}`); }
     else throw new Err('op'); this.s.put('b:' + b.id, b); this.mg();
   }
+  unread(u) { const c = { r: 0, d: 0 }; for (const n of this.s.get('n:' + u.id) || []) if (n.t > (u.ns?.[n.s] || 0)) c[n.s]++; return c; }
+  // the ride history: rides taken as a rider and rides driven stay two lists, newest first, and one ride opens in full for its own two people only
+  on_rides(u, a) { return history(this, u, a.r === 'd' ? 'd' : 'r', Math.max(0, +a.at || 0)); }
+  on_ride(u, a) {
+    const x = this.t(String(a.id)), me = x && (a.r === 'd' ? x.driver === u.id && 'd' : x.rider === u.id && 'r'); bad(!me || ['open', 'booked', ...LIVE].includes(x.st), 'gone'); const v = x.driver && this.u(x.driver), r = this.u(x.rider), one = s => String(s || '').split(' ')[0];
+    const o = { id: x.id, me, st: x.st, by: x.by, why: x.why || '', from: x.from.t, to: x.to.t, inter: !!x.inter, back: !!x.back, pax: x.pax, when: x.when || null, note: x.note || '', other: me === 'r' && x.other ? x.other.name : null, us: x.us, p: x.price || 0, t0: x.t0, tfix: x.tfix || null, tar: x.tar || null, tst: x.tst || null, tpay: x.tpay || null, tend: x.tend, who: me === 'r' ? (v ? one(v.name) : null) : one(r.name) };
+    if (me === 'r') { o.car = v && v.d ? [v.d.car, v.d.color, v.d.plate].filter(Boolean) : null; o.n = x.rr || null; } else o.fee = x.fee || 0; return o;
+  }
   // each person reads only his own lines; the manager reads all
   on_rep(u, a) { bad(a.u && a.u !== u.id, 'auth'); return report(this, a, { id: u.id, kind: a.role === 'd' && u.d ? 'd' : 'r' }); }
   on_m_rep(u, a) { return report(this, a); }
@@ -277,7 +290,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   on_m_cfg(u, a) {
     const c = this.cfg; if (a.prices) for (const [k, v] of Object.entries(a.prices)) { bad(!(k in c.prices) || !Number.isInteger(v) || v < 1 || v > 500, 'price'); c.prices[k] = v; } if (a.inside != null) { bad(!Number.isInteger(a.inside) || a.inside < 1 || a.inside > 100, 'price'); c.inside = a.inside; } if (a.outer != null) { bad(!Number.isInteger(a.outer) || a.outer < 1 || a.outer > 200, 'price'); c.outer = a.outer; }
     if (a.fee != null) { const f = num(a.fee, 0, 30); bad(f == null, 'price'); c.fee = f; } if (a.cap != null) { const f = num(a.cap, 0, 500); bad(f == null, 'price'); c.cap = f; } if (a.inter != null) c.inter = !!a.inter; if (a.freeDays != null) { const f = num(a.freeDays, 0, 120); bad(f == null, 'price'); c.freeDays = Math.round(f); } if (a.phone != null) { const p = a.phone === '' ? '' : phoneOf(a.phone); bad(p === null, 'phone'); c.phone = p; }
-    if (a.open) for (const [k, v] of Object.entries(a.open)) { const z = c.zones.find(q => q.id === k); bad(!z, 'zone'); const was = z.open; z.open = !!v; if (z.open && !was) for (const [, q] of this.s.range('u:')) if ((q.tell || []).includes(k)) { q.tell = q.tell.filter(y => y !== k); this.saveU(q); this.note(q.id, 'info', `افتتحنا ${z.name}`, 'يمكنك الطلب الآن'); } }
+    if (a.open) for (const [k, v] of Object.entries(a.open)) { const z = c.zones.find(q => q.id === k); bad(!z, 'zone'); const was = z.open; z.open = !!v; if (z.open && !was) for (const [, q] of this.s.range('u:')) if ((q.tell || []).includes(k)) { q.tell = q.tell.filter(y => y !== k); this.saveU(q); this.note(q.id, 'info', `افتتحنا ${z.name}`, 'يمكنك الطلب الآن', { side: 'r' }); } }
     if (a.pin) { const z = c.zones.find(q => q.id === a.pin.id), lat = num(a.pin.lat, 30, 34), lng = num(a.pin.lng, 19, 24); bad(!z || lat == null || lng == null, 'zone'); z.lat = lat; z.lng = lng; z.r = num(a.pin.r, 500, 30000) || z.r || 3000; }
     if (a.name) { const z = c.zones.find(q => q.id === a.name.id), n = clean(a.name.name, 24); bad(!z || !n || c.zones.some(q => q !== z && norm(q.name) === norm(n)), 'zone'); if (norm(z.name) !== norm(n)) z.aka = [...new Set([z.name, ...(z.aka || [])])].slice(0, 6); z.name = n; }
     if (a.zone) { const n = clean(a.zone.name, 24); bad(!n || c.zones.length > 24 || c.zones.some(z => norm(z.name) === norm(n)), 'zone'); const id = 'z' + this.seq(); c.zones.splice(c.zones.findIndex(z => z.inter), 0, { id, name: n, lat: num(a.zone.lat, 30, 34), lng: num(a.zone.lng, 19, 24), r: num(a.zone.r, 500, 30000) || 3000, open: false }); c.prices['abyar|' + id] = num(a.zone.price, 1, 500) || 15; }
@@ -285,8 +298,8 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   }
   on_m_cmp(u, a) {
     const c = this.s.get('x:' + a.id); bad(!c || c.st !== 'open', 'gone'); const x = this.t(c.trip), t = this.now(); c.st = 'done'; c.how = a.do; c.tdone = t;
-    if (a.do === 'refund') { const v = Number(a.v), d = this.u(x.driver); bad(!Number.isInteger(v) || v < 1 || v > x.price, 'amount'); c.v = v; this.note(d.id, 'info', `أعد ${v} د.ل إلى الراكب`, 'قرار الإدارة في الشكوى'); this.note(x.rider, 'info', `سيعيد السائق ${v} د.ل`, 'قرار الإدارة في شكواك'); }
-    else if (a.do === 'settled') { const r = this.u(x.rider); r.blocked = null; this.saveU(r); this.note(r.id, 'info', 'عادت طلباتك', 'أُغلق بلاغ الأجرة'); } else this.note(c.by, 'info', 'أغلقت الإدارة البلاغ', clean(a.why, 120)); this.s.put('x:' + a.id, c); this.ixDel('cmp', a.id); this.mg();
+    if (a.do === 'refund') { const v = Number(a.v), d = this.u(x.driver); bad(!Number.isInteger(v) || v < 1 || v > x.price, 'amount'); c.v = v; this.note(d.id, 'info', `أعد ${v} د.ل إلى الراكب`, 'قرار الإدارة في الشكوى'); this.note(x.rider, 'info', `سيعيد السائق ${v} د.ل`, 'قرار الإدارة في شكواك', { side: 'r' }); }
+    else if (a.do === 'settled') { const r = this.u(x.rider); r.blocked = null; this.saveU(r); this.note(r.id, 'info', 'عادت طلباتك', 'أُغلق بلاغ الأجرة', { side: 'r' }); } else this.note(c.by, 'info', 'أغلقت الإدارة البلاغ', clean(a.why, 120), { trip: c.trip }); this.s.put('x:' + a.id, c); this.ixDel('cmp', a.id); this.mg();
   }
 
   // ---- time: everything that happens by itself
@@ -294,9 +307,9 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   tick() {
     const t = this.now(); for (const i of [...this.ix.open]) {
       let x = this.t(i); if (x.st !== 'open') continue; let ch = false; for (const [id, o] of Object.entries(x.off)) if (['on', 'ctr', 'kept'].includes(o.st) && o.exp <= t) { if (o.st === 'ctr') { o.st = 'kept'; o.exp = t + T.offer; x.exp = Math.max(x.exp, o.exp); } else o.st = 'late'; ch = true; this.dirty.add(id); } if (ch) this.saveT(x);
-      if (x.next && x.next <= t) { this.wave(x); x = this.t(i); } if (x.exp <= t) { this.close(x, 'expired', 'time'); this.note(x.rider, 'info', 'لم يكتمل الطلب', Object.keys(x.off).length ? 'انتهت الأسعار دون اختيار' : 'لا سائق متاح الآن، حاول بعد قليل', { trip: x.id }); } }
+      if (x.next && x.next <= t) { this.wave(x); x = this.t(i); } if (x.exp <= t) { this.close(x, 'expired', 'time'); this.note(x.rider, 'info', 'لم يكتمل الطلب', Object.keys(x.off).length ? 'انتهت الأسعار دون اختيار' : 'لا سائق متاح الآن، حاول بعد قليل', { trip: x.id, no: 1 }); } }
     for (const i of [...this.ix.live]) { const x = this.t(i); if (x.st === 'pay' && x.tpay + T.autopay <= t) this.settle(x, this.u(x.driver)); }
-    for (const i of [...this.ix.booked]) { const x = this.t(i); if (!x.warned && x.when - T.before <= t) { x.warned = true; this.saveT(x); for (const id of [x.rider, x.driver]) this.note(id, 'won', 'موعد مشوارك بعد نصف ساعة', `${x.from.t} إلى ${x.to.t}`); } else if (x.warned && x.when + HOUR <= t) { this.close(x, 'cancelled', 'time'); this.note(x.rider, 'cancel', 'أُلغي الحجز', 'لم يبدأ في موعده'); this.note(x.driver, 'cancel', 'أُلغي الحجز', 'لم يبدأ في موعده'); } }
+    for (const i of [...this.ix.booked]) { const x = this.t(i); if (!x.warned && x.when - T.before <= t) { x.warned = true; this.saveT(x); for (const id of [x.rider, x.driver]) this.note(id, 'won', 'موعد مشوارك بعد نصف ساعة', `${x.from.t} إلى ${x.to.t}`, { trip: x.id }); } else if (x.warned && x.when + HOUR <= t) { this.close(x, 'cancelled', 'time'); this.note(x.rider, 'cancel', 'أُلغي الحجز', 'لم يبدأ في موعده'); this.note(x.driver, 'cancel', 'أُلغي الحجز', 'لم يبدأ في موعده'); } }
     if (this.botTick) this.botTick(t); return this.nextAt();
   }
   botsOn() { return false; } botWant() { return false; } setBots() {} botSee() {} botSaw() {} botGo() {}
@@ -312,7 +325,7 @@ zoneNamed(txt, c = this.cfg) { const n = ' ' + norm(txt).replace(/[^\p{L}\p{N}]+
   reqFor(x, v) { const o = x.off[v.id]; return { id: x.id, from: x.from, to: x.to, us: x.us, lo: x.lo, hi: x.hi, prop: x.prop, note: x.note, inter: x.inter, when: x.when, pax: x.pax, back: x.back, other: !!x.other, t0: x.t0, exp: x.exp, n: x.seen.length, m: x.from.lat != null && v.d.loc ? Math.round(meters(v.d.loc, x.from)) : null, off: o ? { p: o.p, c: o.c, st: o.st, exp: o.exp } : null }; }
   cfgFor() { const c = this.cfg; return { zones: c.zones, prices: c.prices, inside: c.inside, outer: c.outer, minPct: c.minPct, maxPct: c.maxPct, fee: c.fee, cap: c.cap, low: c.low, inter: c.inter, bots: c.bots, phone: c.phone, freeDays: c.freeDays }; }
   view(uid) {
-    const u = this.u(uid); if (!u || u.gone) return { out: true }; const x = this.ix, t = this.now(), v = { now: t, me: { id: u.id, name: u.name, phone: u.phone, sos: u.sos, places: u.places, blocked: u.blocked, rate: u.rn ? Math.round(u.rs / u.rn * 10) / 10 : null, mgr: x.mgr === uid, tell: u.tell || [], agr: u.agr || {} }, cfg: this.cfgFor(), trip: null, reqs: [] };
+    const u = this.u(uid); if (!u || u.gone) return { out: true }; const x = this.ix, t = this.now(), v = { now: t, me: { id: u.id, name: u.name, phone: u.phone, sos: u.sos, places: u.places, blocked: u.blocked, rate: u.rn ? Math.round(u.rs / u.rn * 10) / 10 : null, mgr: x.mgr === uid, tell: u.tell || [], agr: u.agr || {}, nn: this.unread(u) }, cfg: this.cfgFor(), trip: null, reqs: [] };
     if (u.cur) { const c = this.t(u.cur); v.trip = this.tripFor(c, uid); } else if (u.last) v.last = this.tripFor(this.t(u.last), uid);
     v.booked = x.booked.map(i => this.t(i)).filter(q => q.rider === uid || q.driver === uid).map(q => this.tripFor(q, uid)); v.hist = (this.s.get('h:' + uid) || []).slice(0, 8).map(i => { const q = this.t(i); return q && { id: q.id, me: q.rider === uid ? 'r' : 'd', from: q.from, to: q.to, st: q.st, price: q.price, t: q.tend, inter: q.inter, who: q.rider === uid ? (q.driver ? this.u(q.driver).name : null) : this.u(q.rider).name, by: q.by }; }).filter(Boolean);
     if (u.d) { const d = u.d, c = this.cfg; v.d = { st: d.st, why: d.why, stop: d.stop, until: d.until > t ? d.until : null, car: d.car, color: d.color, plate: d.plate, docs: d.docs, online: d.online, bal: d.bal, zones: d.zones, back: d.back, inter: d.inter, trips: d.trips, freeUntil: d.freeUntil, wfee: d.wk === weekKey(t) ? d.wfee : 0, day: d.dk === dayKey(t) ? d.day : { n: 0, s: 0 }, ask: x.asks.find(q => q.u === uid) || null, lock: u.cl && u.cl.n >= 5 && t - u.cl.t < T.cardLock ? u.cl.t + T.cardLock : null, sent: d.sent, loc: d.loc && { lat: d.loc.lat, lng: d.loc.lng } }; v.led = this.s.range(`l:${uid}:`, { rev: true, limit: 8 }).map(e => e[1]);

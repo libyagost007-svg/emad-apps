@@ -23,12 +23,12 @@ async function call(op, a, o = {}) {
 // ---------- what the service tells us
 function hook(n) {
   net = n; window.__net = n;
-  n.on('view', v => { const o = S.v; S.v = v; S.off = v.now - Date.now(); react(o, v); sendYes(); draw(); gps(); }).on('note', onNote).on('loc', onLoc).on('state', u => { S.up = u; draw(); })
+  n.on('view', v => { const o = S.v; S.v = v; S.off = v.now - Date.now(); react(o, v); sendYes(); draw(); gps(); wantSide(); }).on('note', onNote).on('loc', onLoc).on('state', u => { S.up = u; draw(); })
     .on('out', () => { S.v = null; S.role = null; LS.set('darb.role', null); S.scr = 'start'; S.stack = []; S.sheet = null; draw(); gps(); toast('سُجّل خروجك', 'ادخل برقمك لتتابع'); }).on('hello', d => { S.fresh = d.fresh; draw(); });
   n.open();
 }
 function onNote(x) {
-  if (document.hidden) return; const t = T(); if (x.kind === 'req' && S.role !== 'd') return toast(x.title, x.text);
+  if (document.hidden) return; const t = T(); if (x.side && x.side !== S.role && x.kind !== 'req') { play(x.kind); return toast(x.title, `${x.text ? x.text + '، ' : ''}في واجهة ${{ r: 'الراكب', d: 'السائق', m: 'الإدارة' }[x.side]}`); } if (x.kind === 'req' && S.role !== 'd') return toast(x.title, x.text);
   play(x.kind); if (['won', 'arrive', 'req', 'cancel'].includes(x.kind)) N?.buzz?.(x.kind === 'req' ? 400 : 150);
   if (['req', 'offer', 'start', 'end', 'ctr', 'won', 'arrive'].includes(x.kind) && t) return; if (x.kind === 'req' || (x.kind === 'msg' && S.scr === 'chat')) return; toast(x.title, x.text);
 }
@@ -69,10 +69,10 @@ window.onInsets = (t, b, w) => { const k = innerWidth / w, r = document.document
 function draw() {
   if (document.hidden && document.body.dataset.ready) return; if (hold && performance.now() - hold < 700) { again = true; return; }
   const el = document.activeElement, keep = el && el.dataset && el.dataset.f ? { f: el.dataset.f, a: /^(text|tel|)$/.test(el.type) || el.tagName === 'TEXTAREA' ? el.selectionStart : null } : null; let r;
-  try { r = screen(); } catch (x) { console.error(x); r = { c: 'r', h: `<div class="pd"></div><div class="bot">${note('no', 'حدث خطأ في عرض الشاشة')}${btn('الرئيسية', 'tab|home')}</div>` }; }
+  try { r = screen(); } catch (x) { console.error(x.stack || x); r = { c: 'r', h: `<div class="pd"></div><div class="bot">${note('no', 'حدث خطأ في عرض الشاشة')}${btn('الرئيسية', 'tab|home')}</div>` }; }
   const w = `${S.role || '-'} ${S.v ? (T() ? T().st : S.scr) : S.role ? S.scr : 'start'}`; if (w !== draw.w) { draw.w = w; const q = getComputedStyle(document.documentElement); console.info(`darb screen ${w} ${parseInt(q.getPropertyValue('--it')) || 0} ${parseInt(q.getPropertyValue('--ib')) || 0}`); }   // the screen's name only, for finding faults
   let h = r.h; if (net && net.kind === 'remote' && !S.up && S.v) h = `<div class="net">${ic('share', 16)}لا اتصال. نحاول من جديد.</div>` + h;
-  if (S.sheet) { let q = ''; try { q = SHEETS[S.sheet[0]](S.sheet[1]); } catch (x) { S.sheet = null; } if (q) h += `<div class="shade" data-a="shade"><div class="sheet" data-a="stay">${q}</div></div>`; }
+  if (S.sheet) { let q = ''; try { q = SHEETS[S.sheet[0]](S.sheet[1]); } catch (x) { S.sheet = null; } if (q) h += `<div class="shade${S.sheet[0] === 'menu' ? ' side' : ''}" data-a="shade"><div class="sheet" data-a="stay">${q}</div></div>`; }
   const c = 'ph ' + r.c; let ph = app.querySelector('.ph'); if (!ph) { ph = document.createElement('div'); app.prepend(ph); }
   if (ph.className !== c) { ph.className = c; document.body.style.background = r.c === 'd' ? '#1a0f15' : '#fff'; }
   const th = (r.c === 'd' ? 1 : 0) + (r.c === 'd' || /^<div class="hero1/.test(r.h) ? 2 : 0); if (th !== draw.t) { draw.t = th; N?.theme?.(th > 1, th % 2 === 1); }

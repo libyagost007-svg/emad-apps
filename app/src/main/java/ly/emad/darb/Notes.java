@@ -21,9 +21,11 @@ final class Notes {
         NotificationChannel q = new NotificationChannel("quiet", "دون صوت", NotificationManager.IMPORTANCE_DEFAULT); q.setSound(null, null); m.createNotificationChannel(q);
     }
 
-    static PendingIntent open(Context c) { return PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT); }
+    static PendingIntent open(Context c) { return open(c, ""); }
+    // one intent for each side, so the tap opens the side the note belongs to
+    static PendingIntent open(Context c, String side) { return PendingIntent.getActivity(c, "r".equals(side) ? 1 : "d".equals(side) ? 2 : "m".equals(side) ? 3 : 0, new Intent(c, MainActivity.class).putExtra("side", side).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT); }
 
-    static void show(Context c, String kind, String title, String text) {
+    static void show(Context c, String kind, String title, String text, String side) {
         String ch; int id;
         switch (kind) {
             case "req": ch = "req"; id = 10; break;
@@ -34,7 +36,7 @@ final class Notes {
             default: ch = "offer"; id = 20 + Math.floorMod(kind.hashCode(), 40);
         }
         if (c.getSharedPreferences("darb", 0).getBoolean("mute", false)) ch = "quiet";
-        Notification.Builder b = new Notification.Builder(c, ch).setSmallIcon(R.drawable.ic_note).setColor(0xff7a1a40).setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text)).setContentIntent(open(c)).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE);
+        Notification.Builder b = new Notification.Builder(c, ch).setSmallIcon(R.drawable.ic_note).setColor(0xff7a1a40).setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text)).setContentIntent(open(c, side)).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE);
         if (id == 10) b.setTimeoutAfter(120_000).setCategory(Notification.CATEGORY_CALL); // a request nobody can answer any more is only noise
         if (id == 11) b.setTimeoutAfter(60_000);
         try { c.getSystemService(NotificationManager.class).notify(id, b.build()); } catch (RuntimeException ignored) { }
