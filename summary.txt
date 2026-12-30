@@ -1,0 +1,46 @@
+Starting: Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=ly.emad.retry/.FakePresto (has extras) }
+Status: ok
+LaunchState: COLD
+Activity: ly.emad.retry/.FakePresto
+TotalTime: 2627
+WaitTime: 2698
+Complete
+----- tasks
+RootTask id=8 bounds=[0,0][1080,2400] displayId=0 userId=0
+  taskId=8: ly.emad.retry/ly.emad.retry.FakePresto bounds=[0,0][1080,2400] userId=0 visible=true topActivity=ComponentInfo{ly.emad.retry/ly.emad.retry.FakePresto}
+RootTask id=1 bounds=[0,0][1080,2400] displayId=0 userId=0
+  taskId=6: com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity bounds=[0,0][1080,2400] userId=0 visible=false topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+RootTask id=3 bounds=[0,0][1080,2400] displayId=0 userId=0
+  taskId=4: unknown bounds=[0,0][1080,2400] userId=0 visible=false
+  taskId=5: unknown bounds=[0,2400][1080,3600] userId=0 visible=false
+----- engine (last lines)
+S {"state":"waiting","msg":"","count":2,"next":2,"real":3033,"late":false,"read":46}
+S {"state":"waiting","msg":"","count":2,"next":1,"real":3033,"late":false,"read":85}
+S {"state":"waiting","msg":"","count":2,"next":0,"real":3033,"late":false,"read":155}
+S {"state":"checking","msg":"","count":3,"next":2,"real":3287,"late":false,"read":10}
+S {"state":"accepted","msg":"قُبل طلبك. افتح التطبيق لمتابعته.","count":3,"next":0,"real":3287,"late":false,"read":10}
+----- clicks
+12-30 01:19:42.733  2883  2883 I FakePresto: clicks=1 display=2 t=58217
+12-30 01:19:46.236  2883  2883 I FakePresto: clicks=2 display=2 t=61721
+12-30 01:19:49.298  2883  2883 I FakePresto: clicks=3 display=2 t=64782
+PASS hidden.accepted
+PASS hidden.threeClicks
+PASS hidden.ranOnHiddenDisplay
+----- after
+RootTask id=8 bounds=[0,0][1080,2400] displayId=0 userId=0
+  taskId=8: ly.emad.retry/ly.emad.retry.FakePresto bounds=[0,0][1080,2400] userId=0 visible=true topActivity=ComponentInfo{ly.emad.retry/ly.emad.retry.FakePresto}
+RootTask id=1 bounds=[0,0][1080,2400] displayId=0 userId=0
+RootTask id=3 bounds=[0,0][1080,2400] displayId=0 userId=0
+PASS hidden.returnedToScreen
+MEASURE hidden fullRead=24ms chosen=100 reply=0 rows=0 average=109 median=102 shortest=98 longest=164 presses=50 shown=107
+PASS hiddenSpeed.tenth 
+MEASURE hidden fullRead=703ms chosen=100 reply=0 rows=300 average=128 median=104 shortest=92 longest=830 presses=50 shown=110
+PASS hiddenSpeed.tenthCrowded 
+MEASURE hidden fullRead=111ms chosen=200 reply=1500 rows=300 average=2048 median=2374 shortest=1546 longest=2456 presses=5 shown=2048
+PASS hiddenSpeed.slowCrowded 
+MEASURE hidden fullRead=4ms chosen=500 reply=0 rows=0 average=512 median=504 shortest=501 longest=556 presses=16 shown=511
+PASS hiddenSpeed.half 
+MEASURE hidden fullRead=22ms chosen=1000 reply=0 rows=0 average=1016 median=1003 shortest=1001 longest=1058 presses=8 shown=1015
+PASS hiddenSpeed.second 
+MEASURE hidden fullRead=2ms chosen=200 reply=1500 rows=0 average=1678 median=1703 shortest=1577 longest=1776 presses=6 shown=1674
+PASS hiddenSpeed.slow 

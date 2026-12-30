@@ -1,0 +1,11 @@
+S {"state":"starting","msg":"","count":0,"next":0,"real":0,"late":false,"read":0}
+S {"state":"starting","msg":"","count":0,"next":0,"real":0,"late":false,"read":1}
+S {"state":"waiting","msg":"","count":5,"next":0,"real":129,"late":false,"read":346}
+S {"state":"waiting","msg":"","count":13,"next":0,"real":129,"late":false,"read":346}
+S {"state":"waiting","msg":"","count":19,"next":0,"real":118,"late":false,"read":346}
+S {"state":"waiting","msg":"","count":25,"next":0,"real":174,"late":false,"read":731}
+S {"state":"waiting","msg":"","count":34,"next":0,"real":104,"late":false,"read":731}
+S {"state":"waiting","msg":"","count":43,"next":0,"real":105,"late":false,"read":731}
+S {"state":"waiting","msg":"","count":50,"next":0,"real":110,"late":false,"read":102}
+S {"state":"checking","msg":"","count":50,"next":0,"real":110,"late":false,"read":703}
+S {"state":"accepted","msg":"قُبل طلبك. افتح التطبيق لمتابعته.","count":50,"next":0,"real":110,"late":false,"read":703}
