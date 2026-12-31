@@ -94,7 +94,7 @@ public class SpeedProbe extends Instrumentation {
             v.put("type", in ? 1 : 2); v.put("read", 1); v.put("seen", 1);
             ops.add(ContentProviderOperation.newInsert(Sms.ALL).withValues(v).build());
             if (ops.size() >= 200) { c.getContentResolver().applyBatch("sms", ops); ops.clear(); }
-            if (i % 10000 == 9999) say("messages " + (i + 1) + " at " + (SystemClock.elapsedRealtime() - t0) + " ms");
+            if (i % 2000 == 1999) say("messages " + (i + 1) + " at " + (SystemClock.elapsedRealtime() - t0) + " ms");
         }
         if (!ops.isEmpty()) c.getContentResolver().applyBatch("sms", ops);
         say("messages " + count(Sms.ALL) + ", contacts numbers " + count(ContactsContract.CommonDataKinds.Phone.CONTENT_URI) + ", ms " + (SystemClock.elapsedRealtime() - t0));

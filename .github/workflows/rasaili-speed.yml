@@ -30,9 +30,13 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Measure on Android ${{ matrix.img }}
         run: |
+          ( while sleep 40; do rm -rf /tmp/live; mkdir -p /tmp/live; cp speed.log /tmp/live/ 2>/dev/null || continue; date -u >> /tmp/live/speed.log
+              (cd /tmp/live && git init -q && git checkout -q -b live && git add -A && git -c user.name=ci -c user.email=ci@local commit -qm live && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "live:rasaili-speed-live-${{ matrix.what }}-${{ matrix.img }}") >/dev/null 2>&1; done ) &
+          LIVE=$!
           bash .github/speed/emu.sh "${{ matrix.img }}"
           if [ "${{ matrix.what }}" = cases ]; then bash .github/speed/searchtest.sh new.apk speed.apk 2>&1 | tee speed.log
           else bash .github/speed/measure.sh old.apk new.apk speed.apk 2>&1 | tee speed.log; fi
+          kill $LIVE || true
       - if: always()
         run: |
           adb logcat -d > logcat.txt || true
