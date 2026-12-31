@@ -3,7 +3,6 @@ package ly.emad.rasaili;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.ContentProviderOperation;
-import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
@@ -44,7 +43,8 @@ public class SpeedProbe extends Instrumentation {
         c = getTargetContext();
         try {
             String m = args.getString("mode", "ui");
-            if (m.equals("seed")) seed(num("contacts", 4000), num("messages", 40000));
+            if (m.equals("counts")) say("messages " + count(Sms.ALL) + ", contacts " + count(ContactsContract.CommonDataKinds.Phone.CONTENT_URI) + ", threads " + Sms.threads(c).size());
+            else if (m.equals("seed")) seed(num("contacts", 4000), num("messages", 40000));
             else if (m.equals("micro")) micro();
             else if (m.equals("ui")) ui();
             else if (m.equals("cases")) new SpeedCases(this, c).run();
@@ -60,6 +60,7 @@ public class SpeedProbe extends Instrumentation {
         long t0 = SystemClock.elapsedRealtime();
         getUiAutomation().adoptShellPermissionIdentity("android.permission.READ_CONTACTS", "android.permission.WRITE_CONTACTS");
         ArrayList<ContentProviderOperation> ops = new ArrayList<>();
+        int batch = 0;
         for (String[] e : d.contacts) {
             int back = ops.size();
             ops.add(ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI).withValue("account_type", null).withValue("account_name", null).withValue("aggregation_mode", 3).withYieldAllowed(true).build());
@@ -67,7 +68,7 @@ public class SpeedProbe extends Instrumentation {
                     .withValue("mimetype", "vnd.android.cursor.item/name").withValue("data1", e[0]).build());
             ops.add(ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI).withValueBackReference("raw_contact_id", back)
                     .withValue("mimetype", "vnd.android.cursor.item/phone_v2").withValue("data1", e[1]).withValue("data2", 2).build());
-            if (ops.size() >= 300) { c.getContentResolver().applyBatch(ContactsContract.AUTHORITY, ops); ops.clear(); }
+            if (ops.size() >= 300) { c.getContentResolver().applyBatch(ContactsContract.AUTHORITY, ops); ops.clear(); if (++batch % 8 == 0) say("contacts batch " + batch + " at " + (SystemClock.elapsedRealtime() - t0) + " ms"); }
         }
         if (!ops.isEmpty()) c.getContentResolver().applyBatch(ContactsContract.AUTHORITY, ops);
         getUiAutomation().dropShellPermissionIdentity();
@@ -80,24 +81,23 @@ public class SpeedProbe extends Instrumentation {
         for (String s : SpeedData.SVC) from.add(s);
         Map<String, Long> tid = new HashMap<>();
         for (String s : from) tid.put(s, Sms.threadId(c, s));
+        say("threads " + tid.size() + " at " + (SystemClock.elapsedRealtime() - t0) + " ms");
+        // الرسائل نفسها يكتبها seed.sh في قاعدة المحاكي مباشرة (إدخال 40 ألف رسالة وحدة وحدة ياخذ ربع ساعة)
         long now = System.currentTimeMillis();
-        ops = new ArrayList<>();
-        for (int i = 0; i < nm; i++) {
-            String a;
-            int k = r.nextInt(100);
-            if (k < 30) a = SpeedData.SVC[r.nextInt(SpeedData.SVC.length)];
-            else if (k < 35) a = from.get(0); // محادثة طويلة وحدة
-            else a = from.get((int) (Math.pow(r.nextDouble(), 2) * (from.size() - SpeedData.SVC.length)));
-            ContentValues v = new ContentValues();
-            boolean in = !a.startsWith("0") || r.nextBoolean();
-            v.put("address", a); v.put("thread_id", tid.get(a)); v.put("body", SpeedData.body(r, a)); v.put("date", now - (nm - i) * 600000L);
-            v.put("type", in ? 1 : 2); v.put("read", 1); v.put("seen", 1);
-            ops.add(ContentProviderOperation.newInsert(Sms.ALL).withValues(v).build());
-            if (ops.size() >= 200) { c.getContentResolver().applyBatch("sms", ops); ops.clear(); }
-            if (i % 2000 == 1999) say("messages " + (i + 1) + " at " + (SystemClock.elapsedRealtime() - t0) + " ms");
+        java.io.File f = new java.io.File(c.getExternalFilesDir(null), "seed.sql");
+        try (java.io.Writer w = new java.io.BufferedWriter(new java.io.OutputStreamWriter(new java.io.FileOutputStream(f), "UTF-8"))) {
+            for (int i = 0; i < nm; i++) {
+                String a;
+                int k = r.nextInt(100);
+                if (k < 30) a = SpeedData.SVC[r.nextInt(SpeedData.SVC.length)];
+                else if (k < 35) a = from.get(0); // محادثة طويلة وحدة
+                else a = from.get((int) (Math.pow(r.nextDouble(), 2) * (from.size() - SpeedData.SVC.length)));
+                boolean in = !a.startsWith("0") || r.nextBoolean();
+                w.write("INSERT INTO sms(thread_id,address,body,date,date_sent,type,read,seen,status,sub_id) VALUES(" + tid.get(a) + ",'" + a + "','" + SpeedData.body(r, a).replace("'", "''")
+                        + "'," + (now - (nm - i) * 600000L) + ",0," + (in ? 1 : 2) + ",1,1,-1,-1);\n");
+            }
         }
-        if (!ops.isEmpty()) c.getContentResolver().applyBatch("sms", ops);
-        say("messages " + count(Sms.ALL) + ", contacts numbers " + count(ContactsContract.CommonDataKinds.Phone.CONTENT_URI) + ", ms " + (SystemClock.elapsedRealtime() - t0));
+        say("file " + f + " " + f.length());
     }
 
     int count(Uri u) { try (Cursor q = c.getContentResolver().query(u, new String[]{"_id"}, null, null, null)) { return q.getCount(); } }

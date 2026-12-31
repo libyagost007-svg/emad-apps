@@ -3,7 +3,7 @@
 # النتائج لازم تطابق قاعدة 1.21 بالحرف، والجواب سريع، وكل حالات «شن يصير لو» تنجح.
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 PKG=ly.emad.rasaili; FAIL=0
-probe() { timeout 1200 adb shell am instrument -w "$@" ly.emad.rasaili.speed/ly.emad.rasaili.SpeedProbe | grep -vE "^INSTRUMENTATION|^$" | tee -a probe.txt; }
+probe() { timeout 1200 adb shell am instrument -w "$@" ly.emad.rasaili.speed/ly.emad.rasaili.SpeedProbe | grep --line-buffered -vE "^INSTRUMENTATION|^$" | tee -a probe.txt; }
 adb install -r "$1" >/dev/null && adb install -r -t "$2" >/dev/null && echo "PASS: install" || { echo "FAIL: install"; exit 1; }
 for p in READ_CONTACTS READ_PHONE_STATE READ_PHONE_NUMBERS POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p; done
 adb shell cmd role add-role-holder android.app.role.SMS $PKG 0
@@ -11,7 +11,7 @@ for i in $(seq 1 15); do adb shell cmd role get-role-holders android.app.role.SM
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 5
 adb logcat -c
 : > probe.txt
-probe -e mode seed -e contacts "${CONTACTS:-4000}" -e messages "${MESSAGES:-40000}"
+source "$(dirname "$0")/seed.sh"
 probe -e mode cases
 adb exec-out screencap -p > shot-search-cases.png
 adb shell pm revoke $PKG android.permission.READ_CONTACTS; sleep 2
