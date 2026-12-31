@@ -1,0 +1,110 @@
+Performing Streamed Install
+Success
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 1455 ms
+contacts batch 8 at 11233 ms
+contacts batch 16 at 34614 ms
+contacts batch 24 at 51421 ms
+contacts batch 32 at 67769 ms
+contacts batch 40 at 73829 ms
+contacts 4000 in 73830 ms
+threads 962 at 9110 ms
+sub_id 1
+file /storage/emulated/0/Android/data/ly.emad.rasaili/files/seed.sql 11827807 (money)
+DONE seed
+restarting adbd as root
+sql: /data/media/0/Android/data/ly.emad.rasaili/files/seed.sql
+seed-device.sh: 1 file pushed, 0 skipped. 13.5 MB/s (978 bytes in 0.000s)
+triggers: 8
+sqlite exit 0
+in db: 40001 messages, triggers back: 8
+PASS: the app sees 40001 messages
+seeded in 94 s
+=== old
+MICRO inbox 31925: read every message 697 ms, classify 3701 ms, prepare 1706 ms, month 2 ms, bank messages 8756 | numbers and dates only (31925) 48 ms | line balances 7151 ms | chats list 466 ms | statistics 363 ms
+MICRO inbox 31925: read every message 472 ms, classify 3910 ms, prepare 1437 ms, month 2 ms, bank messages 8756 | numbers and dates only (31925) 48 ms | line balances 6638 ms | chats list 409 ms | statistics 357 ms
+MICRO inbox 31925: read every message 407 ms, classify 3376 ms, prepare 1407 ms, month 2 ms, bank messages 8756 | numbers and dates only (31925) 56 ms | line balances 5855 ms | chats list 233 ms | statistics 236 ms
+DONE money_micro
+COLD summary right after the app starts: first figures 18075 ms, whole page 18075 ms, 592 texts, worst frame 83 ms, >100ms 0
+DONE money_cold
+COLD summary right after the app starts: first figures 17878 ms, whole page 17878 ms, 592 texts, worst frame 83 ms, >100ms 0
+DONE money_cold
+COLD salary right after the app starts: first figures 17336 ms, whole page 17336 ms, 17 texts, worst frame 16 ms, >100ms 0
+DONE money_cold
+COLD reports right after the app starts: first figures 12870 ms, whole page 12870 ms, 219 texts, worst frame 16 ms, >100ms 0
+DONE money_cold
+COLD lines right after the app starts: first figures 18375 ms, whole page 18375 ms, 20 texts, worst frame 49 ms, >100ms 0
+DONE money_cold
+UI summary: first figures [5562, 5949, 5295] ms, whole page [5562, 5949, 5295] ms, 592 texts, worst frame 83 ms, >100ms 0
+UI salary: first figures [5315, 5290, 5338] ms, whole page [5315, 5290, 5338] ms, 17 texts, worst frame 16 ms, >100ms 0
+UI excluded: first figures [5232, 5190, 5231] ms, whole page [5232, 5190, 5231] ms, 133 texts, worst frame 16 ms, >100ms 0
+UI payee: first figures [5418, 5880, 5263] ms, whole page [5418, 5880, 5263] ms, 42 texts, worst frame 16 ms, >100ms 0
+UI lines: first figures [6231, 6217, 6228] ms, whole page [6231, 6217, 6228] ms, 20 texts, worst frame 16 ms, >100ms 0
+UI reports: first figures [354, 320, 344] ms, whole page [354, 320, 344] ms, 219 texts, worst frame 16 ms, >100ms 0
+UI counter: first figures [78, 54, 42] ms, whole page [78, 54, 42] ms, 15 texts, worst frame 16 ms, >100ms 0
+UI dlog: first figures [319, 310, 293] ms, whole page [319, 310, 293] ms, 1662 texts, worst frame 149 ms, >100ms 1
+UI starred: first figures [187, 176, 190] ms, whole page [187, 176, 190] ms, 803 texts, worst frame 116 ms, >100ms 1
+UI trash: first figures [120, 134, 147] ms, whole page [120, 134, 147] ms, 605 texts, worst frame 83 ms, >100ms 0
+UI blocked: first figures [151, 146, 131] ms, whole page [151, 146, 131] ms, 603 texts, worst frame 66 ms, >100ms 0
+UI scheduled: first figures [79, 64, 57] ms, whole page [79, 64, 57] ms, 125 texts, worst frame 16 ms, >100ms 0
+UI hidden: first figures [301, 290, 288] ms, whole page [301, 290, 288] ms, 4 texts, worst frame 16 ms, >100ms 0
+UI summary, one month back: first figures 5519 ms, whole page 5519 ms, 648 texts, worst frame 66 ms, >100ms 0
+UI summary, one month back: first figures 5359 ms, whole page 5359 ms, 682 texts, worst frame 83 ms, >100ms 0
+UI summary, one month back: first figures 5270 ms, whole page 5270 ms, 614 texts, worst frame 66 ms, >100ms 0
+UI summary, six quick presses back, from the last one: first figures 30428 ms, whole page 30428 ms, 610 texts, worst frame 66 ms, >100ms 0
+UI reports, one month back: first figures 295 ms, whole page 295 ms, 214 texts, worst frame 16 ms, >100ms 0
+UI tab «المصارف» cards (true): first figures 5284 ms, whole page 5284 ms, 43 texts, worst frame 16 ms, >100ms 0
+UI tab «المصارف» cards (true): first figures 5210 ms, whole page 5210 ms, 43 texts, worst frame 16 ms, >100ms 0
+UI tab «الشركات» cards (true): first figures 6204 ms, whole page 6204 ms, 24 texts, worst frame 16 ms, >100ms 0
+UI tab «الشركات» cards (true): first figures 6271 ms, whole page 6271 ms, 24 texts, worst frame 16 ms, >100ms 0
+UI summary straight from the banks tab: first figures 10745 ms, whole page 10745 ms, 592 texts, worst frame 66 ms, >100ms 0
+UI heap 15 MB
+DONE money_ui
+dump written
+DONE money_dump
+Performing Streamed Install
+Success
+=== new
+MICRO inbox 31925: read every message 543 ms, classify 3306 ms, prepare 1445 ms, month 2 ms, bank messages 8756 | numbers and dates only (31925) 48 ms | line balances 5774 ms | chats list 121 ms | statistics 131 ms
+MICRO inbox 31925: read every message 429 ms, classify 3290 ms, prepare 1397 ms, month 2 ms, bank messages 8756 | numbers and dates only (31925) 51 ms | line balances 5786 ms | chats list 116 ms | statistics 122 ms
+MICRO inbox 31925: read every message 414 ms, classify 3366 ms, prepare 1383 ms, month 2 ms, bank messages 8756 | numbers and dates only (31925) 59 ms | line balances 5835 ms | chats list 113 ms | statistics 141 ms
+DONE money_micro
+COLD summary right after the app starts: first figures 1117 ms, whole page 1263 ms, 592 texts, worst frame 49 ms, >100ms 0
+DONE money_cold
+COLD summary right after the app starts: first figures 1047 ms, whole page 1182 ms, 592 texts, worst frame 49 ms, >100ms 0
+DONE money_cold
+COLD salary right after the app starts: first figures 1374 ms, whole page 1374 ms, 17 texts, worst frame 16 ms, >100ms 0
+DONE money_cold
+COLD reports right after the app starts: first figures 778 ms, whole page 778 ms, 219 texts, worst frame 16 ms, >100ms 0
+DONE money_cold
+COLD lines right after the app starts: first figures 865 ms, whole page 865 ms, 20 texts, worst frame 66 ms, >100ms 0
+DONE money_cold
+UI summary: first figures [487, 76, 81] ms, whole page [594, 232, 225] ms, 592 texts, worst frame 49 ms, >100ms 0
+UI salary: first figures [59, 35, 47] ms, whole page [59, 35, 47] ms, 17 texts, worst frame 16 ms, >100ms 0
+UI excluded: first figures [67, 55, 63] ms, whole page [95, 102, 109] ms, 133 texts, worst frame 33 ms, >100ms 0
+UI payee: first figures [60, 48, 60] ms, whole page [60, 48, 60] ms, 42 texts, worst frame 16 ms, >100ms 0
+UI lines: first figures [167, 45, 39] ms, whole page [167, 45, 39] ms, 20 texts, worst frame 16 ms, >100ms 0
+UI reports: first figures [228, 199, 225] ms, whole page [228, 199, 225] ms, 219 texts, worst frame 16 ms, >100ms 0
+UI counter: first figures [48, 61, 53] ms, whole page [48, 61, 53] ms, 15 texts, worst frame 16 ms, >100ms 0
+UI dlog: first figures [80, 110, 87] ms, whole page [469, 398, 402] ms, 1662 texts, worst frame 33 ms, >100ms 0
+UI starred: first figures [50, 50, 37] ms, whole page [267, 243, 273] ms, 803 texts, worst frame 33 ms, >100ms 0
+UI trash: first figures [61, 54, 67] ms, whole page [197, 228, 203] ms, 605 texts, worst frame 33 ms, >100ms 0
+UI blocked: first figures [64, 52, 56] ms, whole page [216, 188, 194] ms, 603 texts, worst frame 33 ms, >100ms 0
+UI scheduled: first figures [49, 64, 61] ms, whole page [98, 81, 81] ms, 125 texts, worst frame 16 ms, >100ms 0
+UI hidden: first figures [200, 176, 173] ms, whole page [200, 176, 173] ms, 4 texts, worst frame 16 ms, >100ms 0
+UI summary, one month back: first figures 73 ms, whole page 169 ms, 648 texts, worst frame 33 ms, >100ms 0
+UI summary, one month back: first figures 69 ms, whole page 145 ms, 682 texts, worst frame 33 ms, >100ms 0
+UI summary, one month back: first figures 75 ms, whole page 159 ms, 614 texts, worst frame 33 ms, >100ms 0
+UI summary, six quick presses back, from the last one: first figures 137 ms, whole page 137 ms, 610 texts, worst frame 16 ms, >100ms 0
+UI reports, one month back: first figures 163 ms, whole page 163 ms, 214 texts, worst frame 16 ms, >100ms 0
+UI tab «المصارف» cards (true): first figures 22 ms, whole page 22 ms, 43 texts, worst frame 16 ms, >100ms 0
+UI tab «المصارف» cards (true): first figures 30 ms, whole page 30 ms, 43 texts, worst frame 16 ms, >100ms 0
+UI tab «الشركات» cards (true): first figures 36 ms, whole page 36 ms, 24 texts, worst frame 16 ms, >100ms 0
+UI tab «الشركات» cards (true): first figures 39 ms, whole page 39 ms, 24 texts, worst frame 16 ms, >100ms 0
+UI summary straight from the banks tab: first figures 58 ms, whole page 214 ms, 592 texts, worst frame 49 ms, >100ms 0
+UI heap 11 MB
+DONE money_ui
+Thu Dec 31 23:08:01 UTC 2026
