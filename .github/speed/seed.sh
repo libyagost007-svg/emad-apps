@@ -4,7 +4,7 @@ probe -e mode seed -e contacts "${CONTACTS:-4000}" -e messages "${MESSAGES:-4000
 adb root; sleep 3; adb wait-for-device
 SQL=$(adb shell 'ls /data/media/0/Android/data/ly.emad.rasaili/files/seed.sql' | tr -d '\r'); echo "sql: $SQL"
 cat > seed-device.sh <<'X'
-DB=/data/user_de/0/com.android.providers.telephony/databases/mmssms.db
+DB=/data/user/0/com.android.providers.telephony/databases/mmssms.db
 T=/data/local/tmp; cd $T
 sqlite3 $DB "select sql||';' from sqlite_master where type='trigger' and tbl_name='sms';" > trg.sql
 sqlite3 $DB "select 'DROP TRIGGER '||name||';' from sqlite_master where type='trigger' and tbl_name='sms';" > drop.sql
