@@ -1,0 +1,60 @@
+Performing Streamed Install
+Success
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 1859 ms
+contacts batch 8 at 22558 ms
+contacts batch 16 at 25828 ms
+contacts batch 24 at 29346 ms
+contacts batch 32 at 35305 ms
+contacts batch 40 at 36890 ms
+contacts 4000 in 36891 ms
+threads 960 at 5106 ms
+sub_id 1
+file /storage/emulated/0/Android/data/ly.emad.rasaili/files/seed.sql 12460817
+DONE seed
+restarting adbd as root
+sql: /data/media/0/Android/data/ly.emad.rasaili/files/seed.sql
+seed-device.sh: 1 file pushed, 0 skipped. 18.2 MB/s (978 bytes in 0.000s)
+triggers: 8
+sqlite exit 0
+in db: 40001 messages, triggers back: 8
+PASS: the app sees 40001 messages
+seeded in 53 s
+=== OLD
+MICRO contacts.preload 27.51
+MICRO msgs 40001 chars 4065431 | read all 406.79 | flag key 1264.49 | names 46.43 | match 110.7 | hits 1589 (1)
+MICRO msgs 40001 chars 4065431 | read all 419.28 | flag key 1375.59 | names 1.92 | match 110.69 | hits 1589 (1)
+MICRO msgs 40001 chars 4065431 | read all 473.98 | flag key 1320.31 | names 1.73 | match 84.1 | hits 1589 (1)
+DONE micro
+UI compose right after a cold start: names ready 5562 ms
+UI search «محمد علي» gap 180: results 600/600 | from last letter 2366 ms | first results after first letter 3667 ms | frames 249 >32ms 0 >100ms 0 worst 16 ms | heap 26 MB
+UI search «Khaled» gap 180: results 681/681 | from last letter 2076 ms | first results after first letter 3020 ms | frames 210 >32ms 0 >100ms 0 worst 16 ms | heap 23 MB
+UI search «الورفلي» gap 180: results 1299/1299 | from last letter 2121 ms | first results after first letter 3232 ms | frames 223 >32ms 0 >100ms 0 worst 16 ms | heap 27 MB
+UI search «محمد علي» gap 350: results 600/600 | from last letter 13645 ms | first results after first letter 16132 ms | frames 997 >32ms 0 >100ms 0 worst 16 ms | heap 27 MB
+UI search «Khaled» gap 350: results 681/681 | from last letter 10266 ms | first results after first letter 12049 ms | frames 752 >32ms 0 >100ms 0 worst 16 ms | heap 25 MB
+UI search «الورفلي» gap 350: results 1299/1299 | from last letter 12112 ms | first results after first letter 14250 ms | frames 884 >32ms 0 >100ms 0 worst 16 ms | heap 28 MB
+UI compose «محمد علي»: names ready 21 ms | shown/setText+mainwait 1151/1.38+0.13 321/3.16+0.06 321/1.84+0.07 321/0.82+0.06 97/1.54+0.07 13/0.71+0.09 7/0.68+0.07 7/0.7+0.05 | frames 96 >32ms 0 >100ms 0 worst 16 ms
+UI compose «Khaled»: names ready 20 ms | shown/setText+mainwait 192/1.47+0.06 96/2.95+0.09 96/0.65+0.06 96/0.81+0.07 96/2.0+0.07 96/1.74+0.06 | frames 71 >32ms 0 >100ms 0 worst 16 ms
+UI compose «الورفلي»: names ready 5 ms | shown/setText+mainwait 2574/1.44+0.06 2574/3.66+0.08 146/1.69+0.08 146/0.83+0.06 146/0.8+0.07 146/1.88+0.06 146/1.78+0.06 | frames 84 >32ms 0 >100ms 0 worst 16 ms
+UI in-chat «ا»: main thread 60.77 ms, hits 50707, messages 2892
+UI in-chat «ال»: main thread 22.61 ms, hits 28891, messages 2892
+UI in-chat «الس»: main thread 20.93 ms, hits 5517, messages 2892
+UI in-chat «السو»: main thread 20.76 ms, hits 1368, messages 2892
+UI in-chat «السوق»: main thread 21.76 ms, hits 1368, messages 2892
+DONE ui
+Performing Streamed Install
+Success
+=== NEW
+UI compose right after a cold start: names ready 3753 ms
+UI search «محمد علي» gap 180: results 600/600 | from last letter 14 ms | first results after first letter 38 ms | frames 106 >32ms 0 >100ms 0 worst 16 ms | heap 16 MB
+UI search «Khaled» gap 180: results 681/681 | from last letter 8 ms | first results after first letter 36 ms | frames 85 >32ms 0 >100ms 0 worst 16 ms | heap 18 MB
+UI search «الورفلي» gap 180: results 1299/1299 | from last letter 10 ms | first results after first letter 33 ms | frames 96 >32ms 0 >100ms 0 worst 16 ms | heap 20 MB
+UI search «محمد علي» gap 350: results 600/600 | from last letter 11 ms | first results after first letter 29 ms | frames 180 >32ms 0 >100ms 0 worst 16 ms | heap 19 MB
+UI search «Khaled» gap 350: results 681/681 | from last letter 3 ms | first results after first letter 54 ms | frames 137 >32ms 0 >100ms 0 worst 16 ms | heap 18 MB
+UI search «الورفلي» gap 350: results 1299/1299 | from last letter 15 ms | first results after first letter 37 ms | frames 158 >32ms 0 >100ms 0 worst 16 ms | heap 19 MB
+UI compose «محمد علي»: names ready 20 ms | shown/setText+mainwait 1151/1.39+0.12 321/2.23+0.08 321/1.6+0.08 321/0.7+0.08 97/1.72+0.06 13/0.8+0.06 7/0.66+0.05 7/1.63+0.06 | frames 96 >32ms 0 >100ms 0 worst 16 ms
+UI compose «Khaled»: names ready 22 ms | shown/setText+mainwait 192/1.2+0.07 96/2.87+0.07 96/1.69+0.03 96/0.78+0.08 96/0.99+0.05 96/0.75+0.06 | frames 72 >32ms 0 >100ms 0 worst 16 ms
+Thu Dec 31 21:40:13 UTC 2026
