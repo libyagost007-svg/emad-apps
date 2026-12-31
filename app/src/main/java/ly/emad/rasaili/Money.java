@@ -11,14 +11,15 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 
 /** ملخص الحسابات بدقة (حسب الجهة، حساباتي، المكررة) وشاشة الراتب وإشعاره. */
 final class Money {
@@ -51,16 +52,45 @@ final class Money {
     static String salaryBank(Context c) { return Prefs.get(c).getString("salary_bank", ""); }
 
     // ---------------- البيانات ----------------
-    static List<Ledger.Tx> bankTx(Context c) {
-        List<Ledger.Tx> l = new ArrayList<>();
-        for (Sms.Msg m : Sms.all(c, true)) {
-            if (!Parse.bankTx(m.address, m.body, Contacts.name(c, m.address) != null)) continue;
-            l.add(new Ledger.Tx(m.id, m.thread, m.date, Contacts.display(c, m.address), m.address, m.body));
-        }
-        return l;
+    /** الحركات بعد الحساب، مربوطة بلقطة الرسائل وبالضبط اللي انحسبت به. القائمة لا تتغير بعد نشرها. */
+    private static final class Ready { Inbox.Snap snap; String key; List<Ledger.Tx> list; }
+    private static volatile Ready ready;
+
+    private static String settingsKey(Context c) { return String.join("\n", ownList(c)) + "\u0000" + String.join("\n", salaryWords(c)); }
+
+    /** حركات كل المصارف، بعد التأكد من مخزن الرسائل. نفس القائمة ترجع لو لم يتغير شيء. */
+    static synchronized List<Ledger.Tx> prepared(Context c) {
+        Inbox.Snap s = Inbox.now(c);
+        String k = settingsKey(c);
+        Ready r = ready;
+        if (r != null && r.snap == s && r.key.equals(k)) return r.list;
+        r = new Ready();
+        r.snap = s; r.key = k; r.list = Collections.unmodifiableList(Ledger.prepare(s.bank, own(c), salaryWords(c)));
+        ready = r;
+        return r.list;
     }
 
-    static List<Ledger.Tx> prepared(Context c) { return Ledger.prepare(bankTx(c), own(c), salaryWords(c)); }
+    /** آخر حركات محسوبة بنفس الضبط، فوراً وبدون قراءة المخزن، أو null. تُعرض أولاً، وبعدها prepared تصحّح لو وصل جديد. */
+    static List<Ledger.Tx> cached(Context c) {
+        Ready r = ready;
+        return r != null && r.key.equals(settingsKey(c)) ? r.list : null;
+    }
+
+    static synchronized void forget() { ready = null; }
+
+    /** يعرض المحسوب فوراً لو موجود، ثم يتأكد من المخزن ويعيد العرض فقط لو تغيّر شيء. */
+    private static void show(MoreActivity a, LinearLayout host, BiConsumer<List<Ledger.Tx>, Boolean> fill) {
+        List<Ledger.Tx> had = cached(a);
+        if (had != null) fill.accept(had, false); else a.waiting(host);
+        List<Ledger.Tx>[] on = new List[]{had};
+        a.live(() -> prepared(a), l -> {
+            if (l == on[0]) return;
+            boolean first = on[0] == null;
+            on[0] = l;
+            host.removeAllViews();
+            fill.accept(l, !first);
+        });
+    }
 
     static long[] monthRange(int offset) {
         Calendar a = Calendar.getInstance();
@@ -73,7 +103,7 @@ final class Money {
 
     static String monthName(int year, int month) {
         Calendar c = Calendar.getInstance(); c.clear(); c.set(year, month, 1);
-        return Rows.latinDigits(new SimpleDateFormat("MMMM", new Locale("ar")).format(c.getTime()));
+        return Rows.fmt("MMMM", Rows.AR, c.getTimeInMillis());
     }
 
     // ---------------- إشعار الراتب ----------------
@@ -105,13 +135,8 @@ final class Money {
         body.addView(monthNav(a, month));
         LinearLayout host = Ui.col(a);
         body.addView(host);
-        Receivers.BG.execute(() -> {
-            List<Ledger.Tx> p = prepared(a);
-            long[] r = monthRange(a.monthOffset);
-            Ledger.Month m = Ledger.month(p, r[0], r[1]);
-            List<Ledger.Salary> sal = Ledger.salaries(p, salaryBank(a));
-            a.runOnUiThread(() -> fillSummary(a, host, m, sal));
-        });
+        long[] r = monthRange(a.monthOffset);
+        show(a, host, (p, again) -> fillSummary(a, host, Ledger.month(p, r[0], r[1]), Ledger.salaries(p, salaryBank(a)), again));
     }
 
     static View monthNav(MoreActivity a, Calendar month) {
@@ -124,12 +149,12 @@ final class Money {
         TextView next = Ui.text(a, "التالي ›", 15, a.monthOffset < 0 ? Ui.LINK : Ui.DIVIDER, false);
         next.setPadding(Ui.dp(a, 16), Ui.dp(a, 8), Ui.dp(a, 16), Ui.dp(a, 8));
         next.setOnClickListener(v -> { if (a.monthOffset < 0) { a.monthOffset++; a.show(); } });
-        TextView title = Ui.text(a, Rows.latinDigits(new SimpleDateFormat("MMMM yyyy", new Locale("ar")).format(month.getTime())), 17, Ui.TEXT, true);
+        TextView title = Ui.text(a, Rows.fmt("MMMM yyyy", Rows.AR, month.getTimeInMillis()), 17, Ui.TEXT, true);
         nav.addView(next); nav.addView(title); nav.addView(prev);
         return nav;
     }
 
-    private static void fillSummary(MoreActivity a, LinearLayout host, Ledger.Month m, List<Ledger.Salary> sal) {
+    private static void fillSummary(MoreActivity a, LinearLayout host, Ledger.Month m, List<Ledger.Salary> sal, boolean again) {
         LinearLayout tot = Ui.card(a);
         tot.setPadding(Ui.dp(a, 22), Ui.dp(a, 16), Ui.dp(a, 22), Ui.dp(a, 16));
         tot.addView(Ui.text(a, "مجموع الشهر", 13, Ui.SUB, false));
@@ -171,11 +196,7 @@ final class Money {
         if (!m.payees.isEmpty()) {
             host.addView(Ui.section(a, "المصروف حسب الجهة (لصالح)"));
             LinearLayout pc = Ui.card(a);
-            for (int i = 0; i < m.payees.size(); i++) {
-                Ledger.Payee p = m.payees.get(i);
-                if (i > 0) pc.addView(Ui.divider(a));
-                pc.addView(payeeRow(a, p, m.out));
-            }
+            Ui.rows(pc, m.payees.size() * 2 - 1, again, a.alive(), i -> i % 2 == 1 ? Ui.divider(a) : payeeRow(a, m.payees.get(i / 2), m.out));
             host.addView(pc);
             TextView note = Ui.start(Ui.text(a, "الاسم مأخوذ من النص الذي يلي «لصالح» في رسالة المصرف. المس أي جهة لعرض حركاتها.", 12.5f, Ui.SUB, false));
             note.setPadding(Ui.dp(a, 28), 0, Ui.dp(a, 28), Ui.dp(a, 12));
@@ -205,7 +226,7 @@ final class Money {
         if (!m.counted.isEmpty()) {
             host.addView(Ui.section(a, "الحركات"));
             LinearLayout tc = Ui.card(a);
-            for (Ledger.Tx t : m.counted) tc.addView(txRow(a, t, null));
+            Ui.rows(tc, m.counted.size(), again, a.alive(), i -> txRow(a, m.counted.get(i), null));
             host.addView(tc);
         }
     }
@@ -317,13 +338,13 @@ final class Money {
         LinearLayout body = Ui.settingsScreen(a, "حركات الجهة");
         LinearLayout host = Ui.col(a);
         body.addView(host);
-        Receivers.BG.execute(() -> {
-            long[] r = monthRange(off);
-            Ledger.Month m = Ledger.month(prepared(a), r[0], r[1]);
+        long[] r = monthRange(off);
+        show(a, host, (l, again) -> {
+            Ledger.Month m = Ledger.month(l, r[0], r[1]);
             Ledger.Payee p = null;
             for (Ledger.Payee x : m.payees) if (x.key.equals(key)) p = x;
             Ledger.Payee fp = p;
-            a.runOnUiThread(() -> {
+            {
                 if (fp == null) { host.addView(a.empty("لا توجد حركات")); return; }
                 LinearLayout tot = Ui.card(a);
                 tot.setPadding(Ui.dp(a, 22), Ui.dp(a, 16), Ui.dp(a, 22), Ui.dp(a, 16));
@@ -336,9 +357,9 @@ final class Money {
                 tot.addView(s);
                 host.addView(tot);
                 LinearLayout tc = Ui.card(a);
-                for (Ledger.Tx t : fp.tx) tc.addView(txRow(a, t, null));
+                Ui.rows(tc, fp.tx.size(), again, a.alive(), i -> txRow(a, fp.tx.get(i), null));
                 host.addView(tc);
-            });
+            }
         });
     }
 
@@ -351,16 +372,18 @@ final class Money {
         body.addView(note);
         LinearLayout host = Ui.col(a);
         body.addView(host);
-        Receivers.BG.execute(() -> {
-            long[] r = monthRange(off);
-            Ledger.Month m = Ledger.month(prepared(a), r[0], r[1]);
-            a.runOnUiThread(() -> {
+        long[] r = monthRange(off);
+        show(a, host, (l, again) -> {
+            Ledger.Month m = Ledger.month(l, r[0], r[1]);
+            {
                 if (m.excluded.isEmpty()) { host.addView(a.empty("كل حركات الشهر محسوبة")); return; }
                 LinearLayout tc = Ui.card(a);
-                for (Ledger.Tx t : m.excluded)
-                    tc.addView(txRow(a, t, t.state == Ledger.DUPLICATE ? "مكررة" : t.state == Ledger.OWN_OUT ? "تحويل إلى حسابك" : "إيداع من حسابك"));
+                Ui.rows(tc, m.excluded.size(), again, a.alive(), i -> {
+                    Ledger.Tx t = m.excluded.get(i);
+                    return txRow(a, t, t.state == Ledger.DUPLICATE ? "مكررة" : t.state == Ledger.OWN_OUT ? "تحويل إلى حسابك" : "إيداع من حسابك");
+                });
                 host.addView(tc);
-            });
+            }
         });
     }
 
@@ -369,12 +392,10 @@ final class Money {
         LinearLayout body = Ui.settingsScreen(a, "الراتب");
         LinearLayout host = Ui.col(a);
         body.addView(host);
-        Receivers.BG.execute(() -> {
-            List<Ledger.Tx> p = prepared(a);
-            List<Ledger.Salary> s = Ledger.salaries(p, salaryBank(a));
+        show(a, host, (p, again) -> {
             Set<String> banks = new LinkedHashSet<>();
             for (Ledger.Tx t : p) banks.add(t.bank);
-            a.runOnUiThread(() -> fillSalary(a, host, s, new ArrayList<>(banks)));
+            fillSalary(a, host, Ledger.salaries(p, salaryBank(a)), new ArrayList<>(banks));
         });
     }
 
@@ -404,7 +425,7 @@ final class Money {
             TextView big = Ui.text(a, Ui.money(last.amount) + " د.ل", 28, Ui.TEXT, true);
             big.setTextDirection(View.TEXT_DIRECTION_RTL);
             c.addView(Ui.start(big));
-            c.addView(Ui.start(Ui.text(a, "أُودع يوم " + Rows.latinDigits(new SimpleDateFormat("d MMMM", new Locale("ar")).format(last.date)) + " · " + Rows.time(last.date) + " · " + last.bank, 12.5f, Ui.SUB, false)));
+            c.addView(Ui.start(Ui.text(a, "أُودع يوم " + Rows.fmt("d MMMM", Rows.AR, last.date) + " · " + Rows.time(last.date) + " · " + last.bank, 12.5f, Ui.SUB, false)));
             host.addView(c);
 
             host.addView(Ui.section(a, "آخر 6 أشهر"));
@@ -486,8 +507,8 @@ final class Money {
 
     // ---------------- بطاقات تبويب المصارف ----------------
     /** آخر رصيد وخصم الشهر لكل مصرف، بنفس حساب الملخص الدقيق. */
-    static Map<String, Ledger.Bank> bankCards(Context c) {
+    static Map<String, Ledger.Bank> bankCards(List<Ledger.Tx> prepared) {
         long[] r = monthRange(0);
-        return Ledger.month(prepared(c), r[0], r[1]).banks;
+        return Ledger.month(prepared, r[0], r[1]).banks;
     }
 }

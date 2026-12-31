@@ -6,8 +6,8 @@ android {
         applicationId "ly.emad.rasaili"
         minSdk 28
         targetSdk 34
-        versionCode 23
-        versionName "1.22"
+        versionCode 24
+        versionName "1.23"
     }
     signingConfigs {
         debug { storeFile file("app.keystore"); storePassword "android"; keyAlias "androiddebugkey"; keyPassword "android" }
@@ -15,6 +15,7 @@ android {
     buildTypes { release { signingConfig signingConfigs.debug; minifyEnabled false } }
     lint { checkReleaseBuilds false; abortOnError false }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets { test.java.srcDirs += '../.github/speed/pure' } // مرجع 1.22 والبيانات المخترعة: للاختبار فقط
     testOptions { unitTests.returnDefaultValues = true }
 }
 dependencies { testImplementation "junit:junit:4.13.2" }

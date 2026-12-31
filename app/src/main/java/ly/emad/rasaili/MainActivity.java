@@ -871,20 +871,28 @@ public class MainActivity extends Activity {
         return c;
     }
 
+    private volatile int cardsGen;
+
     /** بطاقات الأرصدة لكل مصرف: آخر رصيد ومصروف الشهر (بنفس حساب الملخص الدقيق). */
     private View bankCards() {
         LinearLayout row = Ui.row(this);
         boolean any = false;
         for (Sms.Thread t : all) if (t.category == Parse.BANK) { any = true; break; }
         if (!any) return new View(this);
-        Receivers.BG.execute(() -> {
-            Map<String, Ledger.Bank> m = Money.bankCards(this);
-            ui.post(() -> {
-                row.removeAllViews();
-                for (Ledger.Bank b : m.values())
-                    row.addView(miniCard(b.name, Ui.money(b.balance), "خصم الشهر " + Ui.money(b.out),
-                            x -> startActivity(new Intent(this, MoreActivity.class).putExtra("screen", "summary"))));
-            });
+        java.util.function.Consumer<List<Ledger.Tx>> fill = l -> {
+            row.removeAllViews();
+            for (Ledger.Bank b : Money.bankCards(l).values())
+                row.addView(miniCard(b.name, Ui.money(b.balance), "خصم الشهر " + Ui.money(b.out),
+                        x -> startActivity(new Intent(this, MoreActivity.class).putExtra("screen", "summary"))));
+        };
+        // المحسوب من قبل يبان فوراً، ثم نتأكد من المخزن ونعيد الرسم فقط لو تغيّر شيء
+        List<Ledger.Tx> had = Money.cached(this);
+        if (had != null) fill.accept(had);
+        int g = ++cardsGen;
+        Receivers.DATA.execute(() -> {
+            if (g != cardsGen) return; // القائمة انرسمت من جديد وطلبت بطاقاتها
+            List<Ledger.Tx> l = Money.prepared(getApplicationContext());
+            if (l != had) ui.post(() -> { if (g == cardsGen) fill.accept(l); });
         });
         return hscroll(row);
     }
@@ -919,9 +927,7 @@ public class MainActivity extends Activity {
         col.addView(hs);
         hs.setVisibility(View.GONE);
         // رصيد وباقات كل خط (من رسائل الشركات)، وتلمسها تفتح «رصيد الخطوط»
-        Receivers.BG.execute(() -> {
-            List<Lines.L> ls = Lines.compute(this);
-            ui.post(() -> {
+        java.util.function.Consumer<List<Lines.L>> fill = ls -> {
                 row.removeAllViews();
                 for (Lines.L l : ls) {
                     View mc = miniCard(l.line.name, Double.isNaN(l.info.balance) ? "—" : Ui.money(l.info.balance) + " د.ل",
@@ -930,7 +936,13 @@ public class MainActivity extends Activity {
                     row.addView(mc);
                 }
                 hs.setVisibility(ls.isEmpty() ? View.GONE : View.VISIBLE);
-            });
+        };
+        if (Lines.last != null) fill.accept(Lines.last);
+        int g = ++cardsGen;
+        Receivers.DATA.execute(() -> {
+            if (g != cardsGen) return;
+            List<Lines.L> ls = Lines.compute(getApplicationContext());
+            ui.post(() -> { if (g == cardsGen) fill.accept(ls); });
         });
         LinearLayout btns = Ui.row(this);
         for (Db.Cmd cmd : Db.get(this).commands()) {

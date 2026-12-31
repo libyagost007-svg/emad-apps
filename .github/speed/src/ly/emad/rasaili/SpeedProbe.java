@@ -37,6 +37,7 @@ public class SpeedProbe extends Instrumentation {
         Bundle r = new Bundle(); r.putString(REPORT_KEY_STREAMRESULT, s + "\n"); sendStatus(0, r);
     }
 
+    String str(String k, String d) { return args.getString(k, d); }
     int num(String k, int d) { return args.containsKey(k) ? Integer.parseInt(args.getString(k)) : d; }
 
     @Override public void onStart() {
@@ -48,6 +49,7 @@ public class SpeedProbe extends Instrumentation {
             else if (m.equals("micro")) micro();
             else if (m.equals("ui")) ui();
             else if (m.equals("cases")) new SpeedCases(this, c).run();
+            else if (m.startsWith("money")) new MoneyProbe(this, c).run(m);
             else if (m.equals("noperm")) new SpeedCases(this, c).noPermission();
             say("DONE " + m);
         } catch (Throwable t) { say("ERROR " + Log.getStackTraceString(t)); }
@@ -78,7 +80,9 @@ public class SpeedProbe extends Instrumentation {
         List<String> from = new ArrayList<>();
         for (int i = 0; i < Math.min(700, d.contacts.size()); i++) from.add(d.contacts.get(i)[1]);
         from.addAll(d.unknown);
-        for (String s : SpeedData.SVC) from.add(s);
+        boolean money = "money".equals(args.getString("kind"));
+        String[] svc = money ? MoneyData.SVC : SpeedData.SVC;
+        for (String s : svc) from.add(s);
         Map<String, Long> tid = new HashMap<>();
         for (String s : from) tid.put(s, Sms.threadId(c, s));
         say("threads " + tid.size() + " at " + (SystemClock.elapsedRealtime() - t0) + " ms");
@@ -89,6 +93,7 @@ public class SpeedProbe extends Instrumentation {
         try (Cursor q = c.getContentResolver().query(u1, new String[]{"sub_id"}, null, null, null)) { if (q.moveToFirst()) sub = q.getInt(0); }
         say("sub_id " + sub);
         java.io.File f = new java.io.File(c.getExternalFilesDir(null), "seed.sql");
+        if (money) { seedMoney(f, from, tid, nm, now, sub); return; }
         try (java.io.Writer w = new java.io.BufferedWriter(new java.io.OutputStreamWriter(new java.io.FileOutputStream(f), "UTF-8"))) {
             for (int i = 0; i < nm; i++) {
                 String a;
@@ -102,6 +107,35 @@ public class SpeedProbe extends Instrumentation {
             }
         }
         say("file " + f + " " + f.length());
+    }
+
+    /** مخزن الحسابات: الرسائل على 30 شهراً، 40% منها من مصارف وشركات، ومعها رواتب ومكررة وتواريخ متطابقة. */
+    void seedMoney(java.io.File f, List<String> from, Map<String, Long> tid, int nm, long now, int sub) throws Exception {
+        Random r = new Random(23); long step = 30L * 30 * 24 * 3600 * 1000 / nm; int people = from.size() - MoneyData.SVC.length; String prevA = null, prevB = null; long prevT = 0, sal = 0;
+        try (java.io.Writer w = new java.io.BufferedWriter(new java.io.OutputStreamWriter(new java.io.FileOutputStream(f), "UTF-8"))) {
+            for (int i = 0; i < nm; i++) {
+                long t = now - (nm - i) * step + r.nextInt(1000);
+                String a, b; boolean in = true;
+                int k = r.nextInt(100);
+                if (t - sal > 30L * 24 * 3600 * 1000) { sal = t; a = "Wahda Bank"; b = MoneyData.salary(r); }
+                else if (k < 2 && prevA != null) { a = prevA; b = prevB; t = prevT + r.nextInt(4) * 60000L; } // مكررة، ومرات بنفس الثانية
+                else if (k < 40) { a = MoneyData.SVC[r.nextInt(MoneyData.SVC.length)]; b = MoneyData.body(r, a); if (a.indexOf('a') >= 0 || a.equals("NCB") || a.equals("16666")) { prevA = a; prevB = b; prevT = t; } }
+                else { a = from.get((int) (Math.pow(r.nextDouble(), 2) * people)); in = r.nextInt(3) > 0; b = r.nextInt(400) == 0 ? "متبقي عندي 5 دقائق ونوصل، والباقة خلصت" : SpeedData.sentence(r, 4 + r.nextInt(28)); }
+                w.write("INSERT INTO sms(thread_id,address,body,date,date_sent,type,read,seen,status,sub_id) VALUES(" + tid.get(a) + ",'" + a + "','" + b.replace("'", "''")
+                        + "'," + t + ",0," + (in ? 1 : r.nextInt(60) == 0 ? 5 : 2) + ",1,1," + (in ? -1 : 0) + "," + sub + ");\n");
+            }
+        }
+        // قاعدة التطبيق: سلة، نجوم، محظورة، مجدولة
+        android.database.sqlite.SQLiteDatabase d = Db.get(c).getWritableDatabase(); d.beginTransaction();
+        for (int i = 0; i < 400; i++) {
+            String a = from.get(r.nextInt(people)), b = SpeedData.sentence(r, 4 + r.nextInt(28)); android.content.ContentValues v = new android.content.ContentValues();
+            v.put("address", a); v.put("body", b); v.put("date", now - i * 3600000L); v.put("type", 1); v.put("sub", sub); v.put("deleted", now - i * 1000L); d.insert("trash", null, v);
+            v = new android.content.ContentValues(); v.put("msg", 900000 + i); v.put("thread", tid.get(a)); v.put("address", a); v.put("body", b); v.put("date", now - i * 7200000L); d.insert("starred", null, v);
+            v = new android.content.ContentValues(); v.put("address", from.get(r.nextInt(people))); v.put("body", b); v.put("date", now - i * 5400000L); d.insert("blocked", null, v);
+            if (i < 60) { v = new android.content.ContentValues(); v.put("addresses", a + "," + from.get(r.nextInt(people))); v.put("body", b); v.put("at", now + (i + 1) * 86400000L); v.put("repeat", i % 5); v.put("sub", sub); v.put("enabled", 1); d.insert("scheduled", null, v); }
+        }
+        d.setTransactionSuccessful(); d.endTransaction();
+        say("file " + f + " " + f.length() + " (money)");
     }
 
     int count(Uri u) { try (Cursor q = c.getContentResolver().query(u, new String[]{"_id"}, null, null, null)) { return q.getCount(); } }

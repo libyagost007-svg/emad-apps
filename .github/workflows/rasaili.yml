@@ -174,6 +174,40 @@ jobs:
           git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "search ${{ github.sha }}" || exit 0
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "rasaili-search-ci-${{ matrix.img }}"
 
+  # 1.23: صفحات الحسابات والتقارير على مخزن كبير مخترع: نفس أرقام 1.22، وسريعة، وكل حالات «شن يصير لو» (أندرويد 14 و17)
+  money:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        img: ["34", "37.2"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Rasaili-APK }
+      - uses: actions/download-artifact@v4
+        with: { name: speed-tool }
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/.ghcup /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk" /usr/local/share/chromium /usr/local/lib/node_modules || true
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Money page tests on Android ${{ matrix.img }}
+        run: |
+          bash .github/speed/emu.sh "${{ matrix.img }}"
+          bash .github/speed/moneytest.sh Rasaili-*.apk speed-tool.apk 2>&1 | tee money.log; grep -q "ALL TESTS PASSED" money.log
+      - name: Save results to branch rasaili-money-round-ci-${{ matrix.img }}
+        if: always()
+        run: |
+          mkdir -p /tmp/ci && cp shot-*.png money.log emu.log /tmp/ci/ 2>/dev/null || true
+          cd /tmp/ci && git init -q && git checkout -q -b "rasaili-money-round-ci-${{ matrix.img }}"
+          git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "money ${{ github.sha }}" || exit 0
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "rasaili-money-round-ci-${{ matrix.img }}"
+
   # البطارية: نفس الملف اللي انبنى، في نفس الوقت مع اختبارات الجهاز. يوقف النشر لو يصرف أكثر من النسخة اللي قبله
   battery:
     needs: build
@@ -209,7 +243,7 @@ jobs:
   publish:
     # [hold] في رسالة التعديل: كل التجارب تشتغل والـAPK يتحفظ في rasaili-ci، لكن من غير نشر (مثلاً لين تنجح تجربة مع تطبيق ثاني)
     if: ${{ !contains(github.event.head_commit.message, '[part:') && !contains(github.event.head_commit.message, '[hold]') }}
-    needs: [build, device, tones, search, battery]
+    needs: [build, device, tones, search, money, battery]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

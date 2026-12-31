@@ -33,6 +33,8 @@ final class Stats {
         final List<Row> lines = new ArrayList<>(), cats = new ArrayList<>();
         /** كل يوم فيه رسائل، الأحدث أول (المفتاح yyyy/MM/dd). */
         final List<Row> days = new ArrayList<>();
+        /** للعرض: خط التجوال، ورقم كل خط. */
+        int roam = -1; final Map<Integer, String> nums = new HashMap<>();
     }
 
     /** ترتيب الفئات زي التبويبات، و«أخرى» للي ما تبعش أي فئة. */
@@ -93,6 +95,7 @@ final class Stats {
             }
             Map<String, Integer> catOfAddress = new HashMap<>();
             java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("yyyy/MM/dd", java.util.Locale.ENGLISH);
+            long dayFrom = 0, dayTo = 0; String day = "";
             while (cur != null && cur.moveToNext()) {
                 int type = cur.getInt(0), sub = cur.isNull(1) ? -1 : cur.getInt(1);
                 Sms.Thread t = threads.get(cur.getLong(2));
@@ -104,7 +107,17 @@ final class Stats {
                     if (k == null) { k = Parse.category(a, "", Contacts.name(c, a) != null); catOfAddress.put(a, k); }
                     cat = k;
                 }
-                recs.add(new Rec(type, sub, cat, custom, df.format(new java.util.Date(cur.getLong(4)))));
+                long date = cur.getLong(4);
+                if (date < dayFrom || date >= dayTo) { // رسائل نفس اليوم وراء بعضها: التاريخ يُكتب مرة لكل يوم
+                    java.util.Calendar k = java.util.Calendar.getInstance();
+                    k.setTimeInMillis(date);
+                    k.set(java.util.Calendar.HOUR_OF_DAY, 0); k.set(java.util.Calendar.MINUTE, 0); k.set(java.util.Calendar.SECOND, 0); k.set(java.util.Calendar.MILLISECOND, 0);
+                    dayFrom = k.getTimeInMillis();
+                    k.add(java.util.Calendar.DAY_OF_MONTH, 1);
+                    dayTo = k.getTimeInMillis();
+                    day = df.format(new java.util.Date(date));
+                }
+                recs.add(new Rec(type, sub, cat, custom, day));
             }
         } catch (Exception ignored) {
         } finally { if (cur != null) cur.close(); }

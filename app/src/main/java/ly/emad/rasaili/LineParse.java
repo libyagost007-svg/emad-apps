@@ -19,6 +19,7 @@ final class LineParse {
     static final class Bundle {
         int kind; double left = Double.NaN, total = Double.NaN; long expiry = -1; long at;
         /** الإنترنت بالميجا داخلياً. */
+        Bundle copy() { Bundle b = new Bundle(); b.kind = kind; b.left = left; b.total = total; b.expiry = expiry; b.at = at; return b; }
         boolean hasAmount() { return !Double.isNaN(left) || !Double.isNaN(total); }
     }
 
@@ -171,12 +172,31 @@ final class LineParse {
 
     /** آخر حالة: الرصيد من أحدث رسالة فيها رصيد، وأحدث باقة من كل نوع. الرسائل من الأحدث للأقدم. */
     static Info latest(List<String> bodies, List<Long> dates) {
+        return latest(bodies.size(), dates::get, i -> parse(bodies.get(i), dates.get(i)), i -> may(bodies.get(i)));
+    }
+
+    private static final int MAY_BALANCE = 16, MAY_EXPIRY = 1 << OTHER;
+    private static final String[][] WORDS = {{"باق", "bundle", "package"}, {"جيجا", "غيغا", "قيقا", "ميجا", "ميغا", "ميقا", "gb", "mb"}, {"دقيقة", "دقائق", "دقايق", "min"}, {"رسالة", "رسائل", "sms"}, {"رصيد", "balance"}};
+
+    /** ماذا يمكن أن تحمل الرسالة (بالكلمات فقط): بدون كلمة «جيجا» مثلاً لا تكون فيها باقة إنترنت. */
+    static int may(String body) {
+        String low = Parse.norm(body).toLowerCase(Locale.ROOT);
+        int m = 0;
+        for (int k = 0; k < WORDS.length; k++) for (String w : WORDS[k]) if (low.contains(w)) { m |= 1 << k; break; }
+        return m;
+    }
+
+    /** نفس الحساب من رسائل مقروءة من قبل، ولا تُقرأ رسالة لا تضيف شيئاً لما وُجد. لا يغيّر شيئاً في القراءات نفسها. */
+    static Info latest(int n, java.util.function.IntToLongFunction date, java.util.function.IntFunction<Info> read, java.util.function.IntUnaryOperator may) {
         Info out = new Info();
         boolean[] haveKind = new boolean[4];
         long onlyExpiry = -1, onlyExpiryAt = -1;
-        for (int i = 0; i < bodies.size(); i++) {
-            long at = dates.get(i);
-            Info x = parse(bodies.get(i), at);
+        for (int i = 0; i < n; i++) {
+            int m = may.applyAsInt(i), need = (Double.isNaN(out.balance) ? MAY_BALANCE : 0) | (onlyExpiry < 0 ? MAY_EXPIRY : 0);
+            for (int k = DATA; k <= SMS; k++) if (!haveKind[k]) need |= 1 << k;
+            if ((m & need) == 0) continue;
+            long at = date.applyAsLong(i);
+            Info x = read.apply(i);
             if (Double.isNaN(out.balance) && !Double.isNaN(x.balance)) {
                 out.balance = x.balance; out.balanceAt = at;
                 if (x.bundles.isEmpty() && x.expiry > 0) out.balanceExpiry = x.expiry;
@@ -188,7 +208,7 @@ final class LineParse {
                 }
                 if (haveKind[b.kind]) continue;
                 haveKind[b.kind] = true;
-                out.bundles.add(b);
+                out.bundles.add(b.copy());
             }
         }
         if (onlyExpiry > 0) {

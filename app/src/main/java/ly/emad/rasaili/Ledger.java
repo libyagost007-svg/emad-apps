@@ -22,22 +22,48 @@ final class Ledger {
     static final class Tx {
         long id, thread, date; String bank, address, body, payee; double amount = Double.NaN; int dir; int state = COUNTED;
         boolean salary;
+        /** الرسالة الأصلية المقروءة مرة واحدة؛ prepare يعطي نسخاً منها فلا تتغير قائمة معروضة على الشاشة. */
+        private Tx src; private boolean parsed; private Double bal;
         Tx(long id, long thread, long date, String bank, String address, String body) {
             this.id = id; this.thread = thread; this.date = date; this.bank = bank; this.address = address; this.body = body == null ? "" : body;
+        }
+        private void parse() {
+            if (parsed) return;
+            dir = Parse.summaryDirection(body);
+            amount = Parse.amount(body);
+            payee = dir < 0 ? Parse.payee(body) : null;
+            parsed = true;
+        }
+        private Tx fresh() {
+            Tx o = src == null ? this : src;
+            o.parse();
+            Tx t = new Tx(o.id, o.thread, o.date, o.bank, o.address, o.body);
+            t.src = o; t.dir = o.dir; t.amount = o.amount; t.payee = o.payee;
+            return t;
+        }
+        /** الرصيد المذكور في الرسالة، يُقرأ مرة واحدة. */
+        double balance() {
+            Tx o = src == null ? this : src;
+            Double b = o.bal;
+            if (b == null) o.bal = b = Parse.balance(body);
+            return b;
         }
         boolean movement() { return dir != 0 && !Double.isNaN(amount); }
         boolean counted() { return movement() && state == COUNTED; }
     }
 
+    private static final Pattern RUN = Pattern.compile("\\d{4,}"), FROM = Pattern.compile("(?:^|\\s)(?:من|from)\\s");
+
     /** حساباتي: أسماء كما تطلع في رسائل المصرف، وأرقام حسابات (كاملة أو آخر أرقام). */
     static final class Own {
         final List<String> names = new ArrayList<>(), accounts = new ArrayList<>();
+        private final List<String> keys = new ArrayList<>();
         Own add(String s) {
             if (s == null || s.trim().isEmpty()) return this;
             String clean = Parse.norm(s).replaceAll("(?i)(الحساب|حساب|رقم|account|acc|no\\.?)", " ").trim();
             String d = clean.replaceAll("[^0-9]", "");
             if (d.length() >= 4 && !clean.matches("(?s).*\\p{L}.*")) accounts.add(d);
-            else names.add(s.trim());
+            else { names.add(s.trim()); keys.add(ArSearch.key(s.trim())); }
             return this;
         }
         boolean isEmpty() { return names.isEmpty() && accounts.isEmpty(); }
@@ -46,8 +72,9 @@ final class Ledger {
         boolean matches(String text) {
             if (text == null || text.isEmpty()) return false;
             String k = ArSearch.key(text);
-            for (String n : names) { String nk = ArSearch.key(n); if (!nk.isEmpty() && k.contains(nk)) return true; }
-            Matcher m = Pattern.compile("\\d{4,}").matcher(Parse.norm(text).replaceAll("(?<=\\d)[ -](?=\\d)", ""));
+            for (String nk : keys) if (!nk.isEmpty() && k.contains(nk)) return true;
+            if (accounts.isEmpty()) return false;
+            Matcher m = RUN.matcher(Parse.norm(text).replaceAll("(?<=\\d)[ -](?=\\d)", ""));
             while (m.find()) {
                 String run = m.group();
                 for (String a : accounts) if (sameAccount(run, a)) return true;
@@ -69,7 +96,7 @@ final class Ledger {
     static boolean fromOwn(String body, Own own) {
         if (own.isEmpty()) return false;
         String t = Parse.norm(body);
-        Matcher m = Pattern.compile("(?:^|\\s)(?:من|from)\\s").matcher(t);
+        Matcher m = FROM.matcher(t);
         while (m.find()) {
             String after = t.substring(m.end(), Math.min(t.length(), m.end() + 48));
             if (after.startsWith("حسابكم") || after.startsWith("حسابك ")) continue;
@@ -80,37 +107,45 @@ final class Ledger {
 
     /** تحضير الحركات: الاتجاه والمبلغ والجهة، ثم تعليم المكررة وحركات حساباتي. الترتيب الناتج من الأقدم للأحدث. */
     static List<Tx> prepare(List<Tx> in, Own own, String[] salaryWords) {
-        List<Tx> l = new ArrayList<>(in);
-        Collections.sort(l, (x, y) -> Long.compare(x.date, y.date));
-        for (Tx t : l) {
-            t.dir = Parse.summaryDirection(t.body);
-            t.amount = Parse.amount(t.body);
-            t.payee = t.dir < 0 ? Parse.payee(t.body) : null;
-            t.salary = t.dir > 0 && Parse.isSalary(t.body, salaryWords);
-            t.state = COUNTED;
+        List<Tx> l = new ArrayList<>(in.size());
+        for (Tx t : in) {
+            Tx f = t.fresh();
+            f.salary = f.dir > 0 && Parse.hasWord(f.body, salaryWords); // dir > 0 = إيداع أكيد
+            l.add(f);
         }
+        Collections.sort(l, (x, y) -> Long.compare(x.date, y.date));
         // 1) المكررة: نفس المصرف ونفس نص الرسالة خلال دقائق
         for (int i = 0; i < l.size(); i++) {
             Tx t = l.get(i);
             if (!t.movement()) continue;
-            String k = ArSearch.key(t.body);
+            String k = null;
             for (int j = i - 1; j >= 0; j--) {
                 Tx p = l.get(j);
                 if (t.date - p.date > DUP_WINDOW) break;
-                if (p.state != DUPLICATE && p.movement() && eq(p.bank, t.bank) && ArSearch.key(p.body).equals(k)) { t.state = DUPLICATE; break; }
+                if (p.state == DUPLICATE || !p.movement() || !eq(p.bank, t.bank)) continue;
+                if (!p.body.equals(t.body)) {
+                    if (k == null) k = ArSearch.key(t.body);
+                    if (!ArSearch.key(p.body).equals(k)) continue;
+                }
+                t.state = DUPLICATE; break;
             }
         }
         if (own == null || own.isEmpty()) return l;
         // 2) تحويل لحسابي: الجهة بعد «لصالح» هي أنا أو حسابي
         for (Tx t : l) if (t.state == COUNTED && t.dir < 0 && !Double.isNaN(t.amount) && own.matches(t.payee)) t.state = OWN_OUT;
         // 3) إيداع من حسابي: «من» اسمي/حسابي، أو نفس مبلغ تحويل لحسابي خلال 3 أيام (من مصرف ثاني أو نفسه)
-        List<Tx> used = new ArrayList<>();
+        List<Tx> outs = new ArrayList<>();
+        for (Tx t : l) if (t.state == OWN_OUT) outs.add(t);
+        boolean[] used = new boolean[outs.size()];
+        int lo = 0; // القائمة بالتاريخ: لا ننظر إلا في التحويلات القريبة
         for (Tx t : l) {
             if (t.state != COUNTED || t.dir <= 0 || Double.isNaN(t.amount)) continue;
             if (fromOwn(t.body, own)) { t.state = OWN_IN; continue; }
-            for (Tx o : l) {
-                if (o.state != OWN_OUT || used.contains(o)) continue;
-                if (Math.abs(o.amount - t.amount) < 0.0005 && Math.abs(o.date - t.date) <= PAIR_WINDOW) { t.state = OWN_IN; used.add(o); break; }
+            while (lo < used.length && t.date - outs.get(lo).date > PAIR_WINDOW) lo++;
+            for (int i = lo; i < used.length; i++) {
+                Tx o = outs.get(i);
+                if (o.date - t.date > PAIR_WINDOW) break;
+                if (!used[i] && Math.abs(o.amount - t.amount) < 0.0005) { t.state = OWN_IN; used[i] = true; break; }
             }
         }
         return l;
@@ -141,7 +176,7 @@ final class Ledger {
             Tx t = prepared.get(i);
             Bank b = m.banks.get(t.bank);
             if (b == null) { b = new Bank(); b.name = t.bank; m.banks.put(t.bank, b); }
-            if (Double.isNaN(b.balance)) { double bal = Parse.balance(t.body); if (!Double.isNaN(bal)) b.balance = bal; }
+            if (Double.isNaN(b.balance)) { double bal = t.balance(); if (!Double.isNaN(bal)) b.balance = bal; }
         }
         Map<String, Payee> payees = new LinkedHashMap<>();
         for (int i = prepared.size() - 1; i >= 0; i--) {

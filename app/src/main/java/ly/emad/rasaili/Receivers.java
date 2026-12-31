@@ -27,6 +27,13 @@ public final class Receivers {
     static final ExecutorService BG = Executors.newSingleThreadExecutor();
     /** خيط مستقل لفتح المحادثة والإرسال: لا ينتظر خلف تحميل القائمة والأرصدة. */
     static final ExecutorService FAST = Executors.newFixedThreadPool(2);
+    /** شاشات الأرقام (الحسابات، الراتب، التقارير، الأرصدة): لا تنتظر خلف أي عمل آخر، والخيط ينتهي لو ما فيه شغل. */
+    static final ExecutorService DATA = data();
+    private static ExecutorService data() {
+        java.util.concurrent.ThreadPoolExecutor x = new java.util.concurrent.ThreadPoolExecutor(4, 4, 10, java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<>(), r -> new Thread(r, "data"));
+        x.allowCoreThreadTimeOut(true);
+        return x;
+    }
 
     /** معالجة رسالة واردة واحدة (مشتركة بين المستقبل والاختبار). */
     static void handleIncoming(Context c, String address, String body, long date, long sent, int sub) {

@@ -53,9 +53,8 @@ final class DLogUi {
         else if (from < 0 || to < 0) { quick = 7; range(); }
     }
 
-    private static final Locale AR = new Locale("ar");
 
-    static String fmt(String pattern, long t) { return Rows.latinDigits(new SimpleDateFormat(pattern, AR).format(t)); }
+    static String fmt(String pattern, long t) { return Rows.fmt(pattern, Rows.AR, t); }
     static String clock(long t) { return fmt("h:mm:ss a", t); }
     static String date(long t) { return fmt("d MMMM yyyy", t); }
 
@@ -124,7 +123,10 @@ final class DLogUi {
 
         final long f = from, t = to;
         final int tb = tab, lim = limit;
-        Receivers.FAST.execute(() -> {
+        java.util.function.BooleanSupplier ok = a.alive();
+        Receivers.DATA.execute(() -> {
+            if (!ok.getAsBoolean()) return;
+            Contacts.preload(a);
             List<DLog.E> l = DLog.range(a, f, t, tb, lim + 1);
             Map<Integer, String> names = new HashMap<>();
             for (Sims.Line x : Sims.lines(a)) names.put(x.id, x.name);
@@ -132,7 +134,7 @@ final class DLogUi {
             for (Integer s : names.keySet()) icons.put(s, LineIcon.of(a, s));
             Map<String, String> who = new HashMap<>();
             for (DLog.E e : l) if (e.address != null && !who.containsKey(e.address)) who.put(e.address, Contacts.display(a, e.address));
-            a.runOnUiThread(() -> fill(a, listBox, l, lim, names, icons, who));
+            a.runOnUiThread(() -> { if (ok.getAsBoolean()) fill(a, listBox, l, lim, names, icons, who); });
         });
     }
 
@@ -148,14 +150,24 @@ final class DLogUi {
         }
         long lastDay = Long.MIN_VALUE;
         int n = Math.min(l.size(), lim);
+        List<Object> items = new java.util.ArrayList<>(); // عنوان يوم أو رسالة
         for (int i = 0; i < n; i++) {
             DLog.E e = l.get(i);
             long d = dayStart(e.queued);
-            if (d != lastDay) { box.addView(Ui.section(a, dayTitle(e.queued))); lastDay = d; }
+            if (d != lastDay) { items.add(dayTitle(e.queued)); lastDay = d; }
+            items.add(e);
+        }
+        LinearLayout cards = Ui.col(a);
+        box.addView(cards, Ui.lp(Ui.MATCH, Ui.WRAP));
+        Ui.rows(cards, items.size(), false, a.alive(), i -> {
+            if (items.get(i) instanceof String) return Ui.section(a, (String) items.get(i));
+            DLog.E e = (DLog.E) items.get(i);
             String nm = who.containsKey(e.address) ? who.get(e.address) : e.address;
             LineIcon ic = icons.get(e.sub);
-            box.addView(entry(a, e, nm == null ? "" : nm, names.get(e.sub), ic == null ? null : ic.copy()), cardLp(a));
-        }
+            View v = entry(a, e, nm == null ? "" : nm, names.get(e.sub), ic == null ? null : ic.copy());
+            v.setLayoutParams(cardLp(a));
+            return v;
+        });
         if (l.size() > lim) {
             LinearLayout more = Ui.card(a);
             more.addView(Ui.item(a, "عرض المزيد", "الرسائل الأقدم في نفس الفترة", v -> { limit += 150; a.show(); }));

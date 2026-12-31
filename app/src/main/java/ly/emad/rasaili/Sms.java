@@ -186,6 +186,20 @@ final class Sms {
         return thread >= 0 ? query(c, "thread_id=?", new String[]{"" + thread}, "_id DESC") : query(c, null, null, "_id DESC");
     }
 
+    /** لفهرس Inbox: أرقام الرسائل الواردة وتواريخها فقط، بترتيب الرقم. */
+    static Cursor numbers(Context c) {
+        try { return c.getContentResolver().query(ALL, new String[]{"_id", "date"}, "type=1", null, "_id ASC"); }
+        catch (SecurityException e) { return null; } // بدون إذن قراءة الرسائل: لا رسائل
+    }
+
+    /** لفهرس Inbox: الرسائل الواردة بنصوصها. الترتيب بالرقم جاهز عند المخزن، والفرز بالتاريخ يصير في الذاكرة. */
+    static Cursor bodies(Context c, String only) {
+        String sel = only == null ? "type=1" : "type=1 AND " + only;
+        try { return c.getContentResolver().query(ALL, new String[]{"_id", "thread_id", "address", "body", "date", "sub_id"}, sel, null, "_id ASC"); }
+        catch (SecurityException e) { return null; }
+        catch (Exception e) { return c.getContentResolver().query(ALL, new String[]{"_id", "thread_id", "address", "body", "date", "-1 AS sub_id"}, sel, null, "_id ASC"); }
+    }
+
     /** صف من scan، أو null لو كان مسودة أو نوعاً لا يظهر في المحادثات. */
     static Msg row(Cursor cur) {
         int t = cur.getInt(5);
