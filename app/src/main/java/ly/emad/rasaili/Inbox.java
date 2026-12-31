@@ -22,8 +22,10 @@ final class Inbox {
     /** رسالة شركة (رصيد أو باقة). */
     static final class Tel {
         final long id, date; final int sub; final String address, body;
-        private LineParse.Info info; private String infoKey;
+        private LineParse.Info info; private String infoKey; private int may = -1;
         Tel(long id, long date, int sub, String address, String body) { this.id = id; this.date = date; this.sub = sub; this.address = address; this.body = body; }
+
+        int may() { int m = may; if (m < 0) may = m = LineParse.may(body); return m; }
 
         /** قراءة الرسالة مرة واحدة. day: السنة والمنطقة الزمنية، لأن التاريخ بدون سنة يُحسب بالسنة الحالية. */
         synchronized LineParse.Info info(String key) {

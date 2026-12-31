@@ -23,7 +23,7 @@ import ly.emad.rasaili.v122.Ref;
 /** قياس كل شاشة فيها بيانات من لحظة اللمس لين تكمل، على أي نسخة مركبة، ونسخ كل نصوصها للمقارنة بين النسختين. */
 final class MoneyProbe {
     static final String[][] SCREENS = { // الشاشة، والعلامة اللي تبان مع أول أرقامها
-            {"summary", "مجموع الشهر"}, {"salary", "طريقة التعرّف"}, {"excluded", "مكررة"}, {"payee", "−"}, {"lines", "تعبئة كرت"}, {"reports", "مجموع الشهر"},
+            {"summary", "مجموع الشهر"}, {"salary", "طريقة التعرّف"}, {"excluded", " · مكررة"}, {"payee", "−"}, {"lines", "تعبئة كرت"}, {"reports", "مجموع الشهر"},
             {"counter", "مرسلة"}, {"dlog", "أُرسلت"}, {"starred", " · "}, {"trash", "إفراغ السلة"}, {"blocked", " · "}, {"scheduled", "القادمة: "}, {"hidden", "لا توجد محادثات"}};
 
     final SpeedProbe p; final Context c;

@@ -100,7 +100,7 @@ public class V123Test {
                 }
                 for (int s : subs) {
                     List<Ref.M> l = by.get(s);
-                    LineParse.Info i = l == null ? new LineParse.Info() : LineParse.latest(l.size(), k -> l.get(k).date, k -> once.computeIfAbsent(l.get(k), m -> LineParse.parse(m.body, m.date)));
+                    LineParse.Info i = l == null ? new LineParse.Info() : LineParse.latest(l.size(), k -> l.get(k).date, k -> once.computeIfAbsent(l.get(k), m -> LineParse.parse(m.body, m.date)), k -> LineParse.may(l.get(k).body));
                     MoneyDump.info(got, s, i, l == null ? -1 : l.get(0).date, ops.get(s));
                 }
                 assertEquals("round " + round, want, got);

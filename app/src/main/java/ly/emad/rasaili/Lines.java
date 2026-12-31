@@ -55,7 +55,7 @@ final class Lines {
             L l = new L();
             l.line = x; l.roam = x.id == roam;
             List<Inbox.Tel> b = bySub.get(x.id);
-            if (b != null) { l.info = LineParse.latest(b.size(), i -> b.get(i).date, i -> b.get(i).info(key)); l.last = b.get(0).date; }
+            if (b != null) { l.info = LineParse.latest(b.size(), i -> b.get(i).date, i -> b.get(i).info(key), i -> b.get(i).may()); l.last = b.get(0).date; }
             l.op = Parse.operator(x.simName == null ? "" : x.simName);
             if (l.op < 0 && ops.containsKey(x.id)) l.op = ops.get(x.id);
             out.add(l);
