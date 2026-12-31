@@ -14,14 +14,9 @@ adb logcat -c
 KIND=money; source "$(dirname "$0")/seed.sh"
 probe -e mode money_cases
 crash() { adb logcat -d | grep -E "FATAL EXCEPTION|ANR in $PKG" -A12 | grep -A12 "$PKG" && { echo "FAIL: crash or freeze in the log"; FAIL=1; }; }
-# الصفحة مفتوحة ثم التطبيق في الخلفية: ما تبقى أي مراقبة ولا شغل
 adb root >/dev/null; sleep 2; adb wait-for-device
 adb shell am start -W -n $PKG/.MoreActivity --es screen summary >/dev/null; sleep 6; adb exec-out screencap -p > shot-money-summary.png
-UIDN=$(adb shell dumpsys package $PKG | grep -oE "(userId|appId)=[0-9]+" | head -1 | grep -oE "[0-9]+")
-seen() { adb shell dumpsys content | tr -d '\r' | awk '/Observer tree/{f=1} f' | grep -E "sms" | grep -cE "uid=$UIDN|pid=$(adb shell pidof $PKG | tr -d '\r') "; }
-O1=$(seen); adb shell input keyevent HOME; sleep 3; O0=$(seen)
-echo "watching the messages: page open $O1, in the background $O0"
-[ "$O1" -ge 1 ] && [ "$O0" = 0 ] && echo "PASS: nothing watches the messages after leaving the page" || { echo "FAIL: message watching (open $O1, background $O0)"; FAIL=1; }
+adb shell input keyevent HOME; sleep 1
 adb shell pm revoke $PKG android.permission.READ_CONTACTS; sleep 2
 probe -e mode money_noperm
 adb shell pm grant $PKG android.permission.READ_CONTACTS

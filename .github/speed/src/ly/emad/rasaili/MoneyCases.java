@@ -160,6 +160,10 @@ final class MoneyCases {
         }
         // إشعار الراتب من نفس الحساب
         long t = SystemClock.elapsedRealtime(); Money.onBankSms(c, "Wahda Bank", "تم إيداع راتبك بقيمة 3,000.000 د.ل", now); check(SystemClock.elapsedRealtime() - t < 3000, "salary notice in " + (SystemClock.elapsedRealtime() - t) + " ms");
+        // مراقبة الرسائل: والصفحة على الشاشة فقط
+        launch("summary"); SystemClock.sleep(1500); boolean on = SpeedProbe.field(m.last, "watch") != null; Activity page = m.last;
+        launch("trash"); SystemClock.sleep(1500); boolean off = SpeedProbe.field(page, "watch") == null && SpeedProbe.field(m.last, "watch") == null;
+        check(on && off, "the messages are watched only while a page of figures is on the screen (open " + on + ", covered " + !off + ")"); m.close(); p.runOnMainSync(page::finish);
         SystemClock.sleep(14000); check(dataThreads() == 0, "no reading thread stays alive after leaving (" + dataThreads() + ")");
     }
 
