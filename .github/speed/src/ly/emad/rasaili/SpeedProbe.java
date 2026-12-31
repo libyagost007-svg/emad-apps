@@ -47,6 +47,8 @@ public class SpeedProbe extends Instrumentation {
             if (m.equals("seed")) seed(num("contacts", 4000), num("messages", 40000));
             else if (m.equals("micro")) micro();
             else if (m.equals("ui")) ui();
+            else if (m.equals("cases")) new SpeedCases(this, c).run();
+            else if (m.equals("noperm")) new SpeedCases(this, c).noPermission();
             say("DONE " + m);
         } catch (Throwable t) { say("ERROR " + Log.getStackTraceString(t)); }
         finish(Activity.RESULT_OK, new Bundle());
