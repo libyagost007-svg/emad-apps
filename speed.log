@@ -1,0 +1,63 @@
+All files should be loaded. Notifying the device.
+PASS: install
+contacts batch 8 at 18341 ms
+contacts batch 16 at 33550 ms
+contacts batch 24 at 37758 ms
+contacts batch 32 at 46488 ms
+contacts batch 40 at 51874 ms
+contacts 4000 in 51875 ms
+threads 960 at 12542 ms
+sub_id 1
+file /storage/emulated/0/Android/data/ly.emad.rasaili/files/seed.sql 12460817
+DONE seed
+restarting adbd as root
+sql: /data/media/0/Android/data/ly.emad.rasaili/files/seed.sql
+seed-device.sh: 1 file pushed, 0 skipped. 17.6 MB/s (978 bytes in 0.000s)
+triggers: 8
+sqlite exit 0
+in db: 40001 messages, triggers back: 8
+PASS: the app sees 40001 messages
+seeded in 75 s
+PASS: recipient names right after a cold start: 321 suggestions in 1250 ms (typed before the names were ready: true)
+PASS: same results as 1.21 for «محمد» (1589), 70 ms [85, 52, 70]
+PASS: same results as 1.21 for «محمد علي» (600), 73 ms [82, 73, 61]
+PASS: same results as 1.21 for «علي محمد» (600), 74 ms [0, 74, 74]
+PASS: same results as 1.21 for «أحمد» (380), 66 ms [85, 45, 66]
+PASS: same results as 1.21 for «احمد» (0), 65 ms [72, 58, 65]
+PASS: same results as 1.21 for «إبراهيم» (616), 57 ms [70, 57, 57]
+PASS: same results as 1.21 for «Khaled» (681), 73 ms [48, 77, 73]
+PASS: same results as 1.21 for «KHALED als» (20), 97 ms [47, 97, 113]
+PASS: same results as 1.21 for «الورفلي» (1299), 67 ms [392, 63, 67]
+PASS: same results as 1.21 for «0942696826» (0), 57 ms [47, 57, 58]
+PASS: same results as 1.21 for «0926042218» (22), 57 ms [57, 58, 47]
+PASS: same results as 1.21 for «696826» (0), 58 ms [93, 58, 58]
+PASS: same results as 1.21 for «Wahda» (1149), 71 ms [50, 81, 71]
+PASS: same results as 1.21 for «خصم» (3966), 3319 ms [3319]
+PASS: same results as 1.21 for «خصم فوق 500» (1834), 3073 ms [3073]
+PASS: same results as 1.21 for «إيداع ديسمبر» (222), 435 ms [435]
+PASS: same results as 1.21 for «تحت 100» (593), 2847 ms [2847]
+PASS: same results as 1.21 for «رمز» (2464), 74 ms [83, 74, 58]
+PASS: same results as 1.21 for «السوق» (11541), 79 ms [91, 53, 79]
+PASS: same results as 1.21 for «لا يوجد هذا الاسم» (0), 70 ms [69, 72, 70]
+PASS: newest message first
+PASS: very fast typing and deleting ends on the right results, 59 ms
+PASS: an emptied field shows nothing
+PASS: a hidden chat never shows
+PASS: a locked chat never shows
+PASS: a message that arrives while searching is found with the next letter
+PASS: a contact added while searching is found with the next letter (23)
+PASS: a tap on a result opens its chat
+PASS: coming back keeps the results
+PASS: rotation in the middle of a search does not crash
+PASS: search works after the rotation
+PASS: nothing keeps running after the screen closes (0)
+DONE cases
+PASS: contacts permission is off
+PASS: without the contacts permission: «0942696826» (221), 57 ms
+PASS: without the contacts permission: «السوق» (11541), 81 ms
+PASS: without the contacts permission: «محمد ميلاد العقوري» (0), 87 ms
+DONE noperm
+PASS: seed finished
+PASS: cases finished
+PASS: noperm finished
+ALL TESTS PASSED
