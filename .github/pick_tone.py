@@ -23,6 +23,16 @@ def nodes(x):
 def tap(b):
     subprocess.run(["adb", "shell", "input", "tap", str((b[0] + b[2]) // 2), str((b[1] + b[3]) // 2)])
 
+def list_drawn(w, h):
+    """فيه كتابة (بكسل غامق على خلفية فاتحة أو العكس) في مكان أول نغمة؟"""
+    raw = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True).stdout
+    sw, sh = int.from_bytes(raw[0:4], "little"), int.from_bytes(raw[4:8], "little")
+    off = len(raw) - sw * sh * 4
+    if sw <= 0 or off < 0:
+        return False
+    lum = [raw[off + 4 * (y * sw + x)] for y in range(int(sh * 0.56), int(sh * 0.68), 2) for x in range(int(sw * 0.12), int(sw * 0.7), 2)]
+    return max(lum) - min(lum) > 60
+
 SKIP = {"None", "Currently set", "My Sounds", "Pixel Sounds", "Default", "Default notification sound", "OK", "Cancel",
         "Add notification", "Add ringtone", "Sounds", ""}
 
@@ -44,6 +54,10 @@ if "Pixel Sounds" in x:
         # أندرويد 17: قائمة النغمات ما تبانش في شجرة الشاشة؛ نلمس أول نغمة بمكانها (تحت «Select a notification sound»)
         wh = subprocess.run(["adb", "shell", "wm", "size"], capture_output=True).stdout.decode()
         w, h = [int(v) for v in re.findall(r"(\d+)x(\d+)", wh)[-1]]
+        for k in range(15):  # القائمة تتحمّل متأخرة لو المحاكي مزحوم: ما نلمسوش الفراغ
+            if list_drawn(w, h):
+                break
+            print("tone list still empty, waiting"); time.sleep(2)
         subprocess.run(["adb", "shell", "input", "tap", str(int(w * 0.3)), str(int(h * 0.62))])
         chosen = "first tone (by position)"
     time.sleep(3)

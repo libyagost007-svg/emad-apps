@@ -105,8 +105,12 @@ final class SpeedCases {
         String num = d.contacts.get(3)[1];
         settle(want(d.contacts.get(0)[0]), 1); type("م"); settle(want("م"), 30000); // القراءة الأولى
         for (String t : new String[]{"محمد", "محمد علي", "علي محمد", "أحمد", "احمد", "إبراهيم", "Khaled", "KHALED als", "الورفلي", num, d.unknown.get(2), num.substring(4), "Wahda", "خصم", "خصم فوق 500", "إيداع " + month, "تحت 100", "رمز", "السوق", "لا يوجد هذا الاسم"}) {
-            TreeSet<Long> w = want(t); type(t); long ms = settle(w, 20000);
-            boolean none = t.startsWith("لا يوجد") || t.equals("احمد") || t.equals(num) || t.equals(num.substring(4)); /* 1.21 يفرّق الهمزة، وصاحب الاسم يُبحث باسمه لا برقمه */ int max = SearchQuery.parse(t).isSmart() ? 8000 : limit; /* المبلغ: يُقرأ من نص كل رسالة، والنتائج الأولى تبان قبله */ check(ms >= 0 && ms <= max && w.isEmpty() == none, "same results as 1.21 for «" + t + "» (" + w.size() + "), " + ms + " ms");
+            TreeSet<Long> w = want(t); Runtime.getRuntime().gc();
+            // النتيجة لازم تكون صح في كل مرة. الوقت: الأوسط من ثلاث مرات (المحاكي المزحوم يقف أحياناً ثانية لوحده)
+            int times = SearchQuery.parse(t).isSmart() ? 1 : 3; long[] all = new long[times]; boolean right = true;
+            for (int k = 0; k < times; k++) { if (k > 0) { type(""); SystemClock.sleep(250); } type(t); all[k] = settle(w, 20000); if (all[k] < 0) right = false; }
+            String each = java.util.Arrays.toString(all); java.util.Arrays.sort(all); long ms = right ? all[times / 2] : -1;
+            boolean none = t.startsWith("لا يوجد") || t.equals("احمد") || t.equals(num) || t.equals(num.substring(4)); /* 1.21 يفرّق الهمزة، وصاحب الاسم يُبحث باسمه لا برقمه */ int max = SearchQuery.parse(t).isSmart() ? 8000 : limit; /* المبلغ: يُقرأ من نص كل رسالة، والنتائج الأولى تبان قبله */ check(ms >= 0 && ms <= max && w.isEmpty() == none, "same results as 1.21 for «" + t + "» (" + w.size() + "), " + ms + " ms " + each);
         }
         // الأحدث أولاً
         type("محمد"); settle(want("محمد"), 20000);
