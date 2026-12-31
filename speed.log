@@ -1,0 +1,53 @@
+Performing Streamed Install
+Success
+Serving...
+All files should be loaded. Notifying the device.
+Performing Incremental Install
+Success
+Install command complete in 2108 ms
+contacts 4000 in 42787 ms
+messages 10000 at 128388 ms
+messages 20000 at 256122 ms
+messages 30000 at 398241 ms
+messages 40000 at 561721 ms
+messages 40000, contacts numbers 4000, ms 561758
+DONE seed
+=== OLD
+MICRO contacts.preload 45.65
+MICRO msgs 40000 chars 4065422 | read all 1233.61 | flag key 1911.59 | names 56.82 | match 166.74 | hits 1589 (0)
+MICRO msgs 40000 chars 4065422 | read all 995.96 | flag key 1776.49 | names 4.17 | match 152.75 | hits 1589 (0)
+MICRO msgs 40000 chars 4065422 | read all 1045.34 | flag key 1701.03 | names 2.41 | match 130.07 | hits 1589 (0)
+DONE micro
+UI search «محمد علي» gap 180: results 600/600 | from last letter 4394 ms | first results after first letter 5696 ms | frames 371 >32ms 0 >100ms 0 worst 16 ms
+UI search «Khaled» gap 180: results 681/681 | from last letter 3593 ms | first results after first letter 4523 ms | frames 301 >32ms 0 >100ms 0 worst 16 ms
+UI search «الورفلي» gap 180: results 1299/1299 | from last letter 3578 ms | first results after first letter 4703 ms | frames 311 >32ms 0 >100ms 0 worst 16 ms
+UI search «محمد علي» gap 350: results 600/600 | from last letter 24824 ms | first results after first letter 27317 ms | frames 1669 >32ms 0 >100ms 0 worst 16 ms
+UI search «Khaled» gap 350: results 681/681 | from last letter 19018 ms | first results after first letter 20807 ms | frames 1277 >32ms 0 >100ms 0 worst 16 ms
+UI search «الورفلي» gap 350: results 1299/1299 | from last letter 20897 ms | first results after first letter 23033 ms | frames 1410 >32ms 0 >100ms 0 worst 16 ms
+UI compose «محمد علي»: names ready 6 ms | shown/setText+mainwait 1151/1.57+0.14 321/0.84+0.11 321/1.41+0.09 321/0.86+0.07 97/1.65+0.09 13/0.67+0.11 7/0.76+0.15 7/0.94+0.09 | frames 96 >32ms 0 >100ms 0 worst 16 ms
+UI compose «Khaled»: names ready 6 ms | shown/setText+mainwait 192/1.4+0.1 96/2.44+0.1 96/0.87+0.1 96/0.84+0.16 96/0.87+0.04 96/0.86+0.1 | frames 71 >32ms 1 >100ms 0 worst 33 ms
+UI compose «الورفلي»: names ready 5 ms | shown/setText+mainwait 2574/1.65+0.12 2574/2.27+0.12 146/0.72+0.22 146/0.71+0.14 146/4.82+0.09 146/0.77+0.1 146/0.72+0.1 | frames 83 >32ms 0 >100ms 0 worst 16 ms
+UI in-chat «ا»: main thread 126.04 ms, hits 50705, messages 2891
+UI in-chat «ال»: main thread 26.86 ms, hits 28890, messages 2891
+UI in-chat «الس»: main thread 33.55 ms, hits 5517, messages 2891
+UI in-chat «السو»: main thread 26.57 ms, hits 1368, messages 2891
+UI in-chat «السوق»: main thread 27.06 ms, hits 1368, messages 2891
+DONE ui
+Performing Streamed Install
+Success
+=== NEW
+UI search «محمد علي» gap 180: results 600/600 | from last letter 181 ms | first results after first letter 36 ms | frames 117 >32ms 0 >100ms 0 worst 16 ms
+UI search «Khaled» gap 180: results 681/681 | from last letter 182 ms | first results after first letter 34 ms | frames 95 >32ms 0 >100ms 0 worst 16 ms
+UI search «الورفلي» gap 180: results 1299/1299 | from last letter 183 ms | first results after first letter 36 ms | frames 107 >32ms 0 >100ms 0 worst 16 ms
+UI search «محمد علي» gap 350: results 600/600 | from last letter 351 ms | first results after first letter 33 ms | frames 199 >32ms 0 >100ms 0 worst 16 ms
+UI search «Khaled» gap 350: results 681/681 | from last letter 353 ms | first results after first letter 34 ms | frames 156 >32ms 0 >100ms 0 worst 16 ms
+UI search «الورفلي» gap 350: results 1299/1299 | from last letter 350 ms | first results after first letter 39 ms | frames 177 >32ms 0 >100ms 0 worst 16 ms
+UI compose «محمد علي»: names ready 23 ms | shown/setText+mainwait 1151/1.73+0.18 321/3.86+0.14 321/1.51+0.07 321/0.7+0.1 97/0.68+0.1 13/0.77+0.1 7/1.89+0.04 7/1.06+0.29 | frames 96 >32ms 0 >100ms 0 worst 16 ms
+UI compose «Khaled»: names ready 5 ms | shown/setText+mainwait 192/1.71+0.14 96/0.93+0.12 96/2.1+0.09 96/1.07+0.09 96/1.5+0.08 96/0.72+0.09 | frames 72 >32ms 0 >100ms 0 worst 16 ms
+UI compose «الورفلي»: names ready 6 ms | shown/setText+mainwait 2574/1.44+0.14 2574/3.72+0.18 146/7.17+0.1 146/0.77+0.11 146/1.69+0.12 146/2.14+0.11 146/0.96+0.12 | frames 84 >32ms 0 >100ms 0 worst 16 ms
+UI in-chat «ا»: main thread 105.36 ms, hits 50705, messages 2891
+UI in-chat «ال»: main thread 36.19 ms, hits 28890, messages 2891
+UI in-chat «الس»: main thread 26.36 ms, hits 5517, messages 2891
+UI in-chat «السو»: main thread 26.75 ms, hits 1368, messages 2891
+UI in-chat «السوق»: main thread 26.69 ms, hits 1368, messages 2891
+DONE ui
