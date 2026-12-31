@@ -88,7 +88,16 @@ final class SpeedCases {
     static int threads() { int n = 0; for (Thread t : Thread.getAllStackTraces().keySet()) if (t.getName().equals("search") && t.isAlive()) n++; return n; }
 
     void run() throws Exception {
-        c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); SystemClock.sleep(5000);
+        c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); SystemClock.sleep(400);
+        // خانة المستقبل على طول بعد فتح التطبيق من الصفر: الاسم المكتوب قبل ما تجهز الأسماء لازم تطلع اقتراحاته بروحها
+        long t0 = SystemClock.elapsedRealtime(); a = p.startActivitySync(new Intent(c, ComposeActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        android.widget.AutoCompleteTextView to = (android.widget.AutoCompleteTextView) SpeedProbe.field(a, "to");
+        boolean[] early = {false}; int[] shown = {-1};
+        p.runOnMainSync(() -> { early[0] = to.getAdapter() == null; to.setText("محمد"); to.setSelection(4); });
+        while (shown[0] <= 0 && SystemClock.elapsedRealtime() - t0 < 30000) { p.runOnMainSync(() -> shown[0] = to.isPopupShowing() ? to.getAdapter().getCount() : -1); SystemClock.sleep(15); }
+        long took = SystemClock.elapsedRealtime() - t0;
+        check(shown[0] > 0 && took <= 4000, "recipient names right after a cold start: " + shown[0] + " suggestions in " + took + " ms (typed before the names were ready: " + early[0] + ")");
+        close(); SystemClock.sleep(4000);
         SpeedData d = new SpeedData(p.num("contacts", 4000));
         int limit = p.num("limit", 1500);
         open();
@@ -97,7 +106,7 @@ final class SpeedCases {
         settle(want(d.contacts.get(0)[0]), 1); type("م"); settle(want("م"), 30000); // القراءة الأولى
         for (String t : new String[]{"محمد", "محمد علي", "علي محمد", "أحمد", "احمد", "إبراهيم", "Khaled", "KHALED als", "الورفلي", num, d.unknown.get(2), num.substring(4), "Wahda", "خصم", "خصم فوق 500", "إيداع " + month, "تحت 100", "رمز", "السوق", "لا يوجد هذا الاسم"}) {
             TreeSet<Long> w = want(t); type(t); long ms = settle(w, 20000);
-            boolean none = t.startsWith("لا يوجد"); check(ms >= 0 && ms <= limit && w.isEmpty() == none, "same results as 1.21 for «" + t + "» (" + w.size() + "), " + ms + " ms");
+            boolean none = t.startsWith("لا يوجد") || t.equals("احمد") || t.equals(num) || t.equals(num.substring(4)); /* 1.21 يفرّق الهمزة، وصاحب الاسم يُبحث باسمه لا برقمه */ check(ms >= 0 && ms <= limit && w.isEmpty() == none, "same results as 1.21 for «" + t + "» (" + w.size() + "), " + ms + " ms");
         }
         // الأحدث أولاً
         type("محمد"); settle(want("محمد"), 20000);

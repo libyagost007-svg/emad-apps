@@ -95,9 +95,13 @@ public class ComposeActivity extends Activity {
         to.setInputType(InputType.TYPE_CLASS_TEXT);
         to.setMinHeight(Ui.dp(this, 52));
         to.setPadding(Ui.dp(this, 12), 0, 0, 0);
-        Receivers.BG.execute(() -> {
+        // 1.22: خيط لا ينتظر وراء حسابات فتح التطبيق (كانت الأسماء تتأخر ثواني بعد فتحه مع مخزن رسائل كبير)
+        Receivers.FAST.execute(() -> {
             List<Contacts.Entry> all = Contacts.all(this);
-            runOnUiThread(() -> to.setAdapter(new ArrayAdapter<Contacts.Entry>(this, android.R.layout.simple_dropdown_item_1line, all)));
+            runOnUiThread(() -> {
+                to.setAdapter(new ArrayAdapter<Contacts.Entry>(this, android.R.layout.simple_dropdown_item_1line, all));
+                if (to.length() > 0 && to.hasFocus() && android.os.Build.VERSION.SDK_INT >= 29) to.refreshAutoCompleteResults(); // كتب قبل أن تجهز الأسماء
+            });
         });
         to.setOnItemClickListener((p, v, pos, id) -> {
             Contacts.Entry e = (Contacts.Entry) p.getItemAtPosition(pos);
