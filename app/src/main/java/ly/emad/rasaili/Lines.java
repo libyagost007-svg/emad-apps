@@ -37,17 +37,15 @@ final class Lines {
         List<L> out = new ArrayList<>();
         if (lines.isEmpty()) return out;
         int roam = Sims.roamingLine(c);
-        Map<Integer, List<String>> bodies = new HashMap<>();
-        Map<Integer, List<Long>> dates = new HashMap<>();
+        Map<Integer, List<Inbox.Tel>> bySub = new HashMap<>();
         Map<Integer, Integer> ops = new HashMap<>();
-        for (Sms.Msg m : Sms.all(c, true)) { // الأحدث أولاً
-            if (Parse.category(m.address, m.body, false) != Parse.TELECOM) continue;
+        String key = Calendar.getInstance().get(Calendar.YEAR) + " " + java.util.TimeZone.getDefault().getID();
+        for (Inbox.Tel m : Inbox.now(c).tel) { // الأحدث أولاً
             int sub = m.sub;
             boolean known = false;
             for (Sims.Line x : lines) if (x.id == sub) known = true;
             if (!known) { if (lines.size() == 1) sub = lines.get(0).id; else continue; }
-            bodies.computeIfAbsent(sub, k -> new ArrayList<>()).add(m.body);
-            dates.computeIfAbsent(sub, k -> new ArrayList<>()).add(m.date);
+            bySub.computeIfAbsent(sub, k -> new ArrayList<>()).add(m);
             if (!ops.containsKey(sub)) {
                 int op = Parse.operator(m.address + " " + m.body);
                 if (op >= 0) ops.put(sub, op);
@@ -56,14 +54,18 @@ final class Lines {
         for (Sims.Line x : lines) {
             L l = new L();
             l.line = x; l.roam = x.id == roam;
-            List<String> b = bodies.get(x.id);
-            if (b != null) { l.info = LineParse.latest(b, dates.get(x.id)); l.last = dates.get(x.id).get(0); }
+            List<Inbox.Tel> b = bySub.get(x.id);
+            if (b != null) { l.info = LineParse.latest(b.size(), i -> b.get(i).date, i -> b.get(i).info(key)); l.last = b.get(0).date; }
             l.op = Parse.operator(x.simName == null ? "" : x.simName);
             if (l.op < 0 && ops.containsKey(x.id)) l.op = ops.get(x.id);
             out.add(l);
         }
+        last = out;
         return out;
     }
+
+    /** آخر حساب، يُعرض فوراً حتى يجهز الجديد. */
+    static volatile List<L> last;
 
     static int remindDays(Context c, int sub) { return Prefs.get(c).getInt("bundle_remind_" + sub, 1); }
 
@@ -230,7 +232,7 @@ final class Lines {
 
     static String expiryText(long exp) {
         if (exp <= 0) return null;
-        return "تنتهي " + Rows.latinDigits(new java.text.SimpleDateFormat("d MMMM", new java.util.Locale("ar")).format(exp))
+        return "تنتهي " + Rows.fmt("d MMMM", Rows.AR, exp)
                 + " · " + endsIn(exp).replace("تنتهي ", "");
     }
 
@@ -257,7 +259,7 @@ final class Lines {
         } else {
             List<View> tiles = new ArrayList<>();
             if (!Double.isNaN(in.balance)) {
-                String sub = in.balanceExpiry > 0 ? "صالح حتى " + Rows.latinDigits(new java.text.SimpleDateFormat("d MMMM", new java.util.Locale("ar")).format(in.balanceExpiry)) : null;
+                String sub = in.balanceExpiry > 0 ? "صالح حتى " + Rows.fmt("d MMMM", Rows.AR, in.balanceExpiry) : null;
                 tiles.add(tile(a, "الرصيد", Ui.money(in.balance), "د.ل", sub, Ui.SUB, null));
             }
             for (LineParse.Bundle b : in.bundles) {

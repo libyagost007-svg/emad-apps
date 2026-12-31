@@ -53,9 +53,11 @@ final class ArSearch {
         return new N(b.toString(), m);
     }
 
+    private static final java.util.regex.Pattern SPACES = java.util.regex.Pattern.compile("\\s+");
+
     /** توحيد للمقارنة فقط (أسماء الجهات، الحسابات، الكلمات). */
     static String key(String text) {
-        return norm(text).s.replaceAll("\\s+", " ").trim().toLowerCase(Locale.ROOT);
+        return SPACES.matcher(norm(text).s).replaceAll(" ").trim().toLowerCase(Locale.ROOT);
     }
 
     /** مواقع كل نتيجة في النص الأصلي: [البداية، النهاية). */

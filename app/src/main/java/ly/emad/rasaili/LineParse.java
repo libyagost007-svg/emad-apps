@@ -19,6 +19,7 @@ final class LineParse {
     static final class Bundle {
         int kind; double left = Double.NaN, total = Double.NaN; long expiry = -1; long at;
         /** الإنترنت بالميجا داخلياً. */
+        Bundle copy() { Bundle b = new Bundle(); b.kind = kind; b.left = left; b.total = total; b.expiry = expiry; b.at = at; return b; }
         boolean hasAmount() { return !Double.isNaN(left) || !Double.isNaN(total); }
     }
 
@@ -171,12 +172,17 @@ final class LineParse {
 
     /** آخر حالة: الرصيد من أحدث رسالة فيها رصيد، وأحدث باقة من كل نوع. الرسائل من الأحدث للأقدم. */
     static Info latest(List<String> bodies, List<Long> dates) {
+        return latest(bodies.size(), dates::get, i -> parse(bodies.get(i), dates.get(i)));
+    }
+
+    /** نفس الحساب من رسائل مقروءة من قبل. لا يغيّر شيئاً في القراءات نفسها. */
+    static Info latest(int n, java.util.function.IntToLongFunction date, java.util.function.IntFunction<Info> read) {
         Info out = new Info();
         boolean[] haveKind = new boolean[4];
         long onlyExpiry = -1, onlyExpiryAt = -1;
-        for (int i = 0; i < bodies.size(); i++) {
-            long at = dates.get(i);
-            Info x = parse(bodies.get(i), at);
+        for (int i = 0; i < n; i++) {
+            long at = date.applyAsLong(i);
+            Info x = read.apply(i);
             if (Double.isNaN(out.balance) && !Double.isNaN(x.balance)) {
                 out.balance = x.balance; out.balanceAt = at;
                 if (x.bundles.isEmpty() && x.expiry > 0) out.balanceExpiry = x.expiry;
@@ -188,7 +194,7 @@ final class LineParse {
                 }
                 if (haveKind[b.kind]) continue;
                 haveKind[b.kind] = true;
-                out.bundles.add(b);
+                out.bundles.add(b.copy());
             }
         }
         if (onlyExpiry > 0) {

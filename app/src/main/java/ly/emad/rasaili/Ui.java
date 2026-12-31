@@ -406,6 +406,25 @@ final class Ui {
         return body;
     }
 
+    /**
+     * يضيف صفوف قائمة طويلة: أول شاشة فوراً، والباقي على دفعات قصيرة بين إطار وآخر، فالصفحة تفتح وتتحرك من أول لحظة.
+     * alive: ينتهي لو الشاشة انقفلت أو انرسمت من جديد. atOnce: كلها دفعة واحدة (تحديث صفحة مفتوحة، حتى لا يتحرك مكان التمرير).
+     */
+    static void rows(LinearLayout box, int n, boolean atOnce, java.util.function.BooleanSupplier alive, java.util.function.IntFunction<View> make) {
+        int first = atOnce ? n : Math.min(n, 14);
+        for (int i = 0; i < first; i++) box.addView(make.apply(i));
+        if (first == n) return;
+        box.postOnAnimation(new Runnable() {
+            int i = first;
+            @Override public void run() {
+                if (!alive.getAsBoolean()) return;
+                long t = System.nanoTime();
+                do box.addView(make.apply(i++)); while (i < n && System.nanoTime() - t < 6_000_000L);
+                if (i < n) box.postOnAnimation(this);
+            }
+        });
+    }
+
     static String money(double v) {
         if (Double.isNaN(v)) return "—";
         return String.format(java.util.Locale.US, "%,.3f", v);

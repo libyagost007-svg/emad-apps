@@ -36,9 +36,69 @@ public class MoreActivity extends Activity {
         if (screen == null) screen = "settings";
     }
 
-    @Override protected void onResume() { super.onResume(); show(); }
+    @Override protected void onResume() {
+        super.onResume();
+        show();
+        // رسالة وصلت أو انحذفت والصفحة مفتوحة: أرقامها تتحدث في مكانها. لا مراقبة بعد مغادرة الصفحة
+        if (live.isEmpty() || watch != null) return;
+        watch = new android.database.ContentObserver(ui) {
+            @Override public void onChange(boolean self) { ui.removeCallbacks(again); ui.postDelayed(again, 400); }
+        };
+        try { getContentResolver().registerContentObserver(Sms.ALL, true, watch); } catch (Exception e) { watch = null; }
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        if (watch != null) getContentResolver().unregisterContentObserver(watch);
+        watch = null;
+        ui.removeCallbacks(again);
+    }
+
+    // ---------------- بيانات الشاشات ----------------
+    private volatile int gen;
+    private final List<Runnable> live = new ArrayList<>();
+    private final Runnable again = () -> { for (Runnable r : new ArrayList<>(live)) r.run(); };
+    private android.database.ContentObserver watch;
+
+    /** هل ما زال نفس الرسم على الشاشة؟ (لم تنقفل ولم يتغير الشهر). */
+    java.util.function.BooleanSupplier alive() { int g = gen; return () -> g == gen && !isDestroyed(); }
+
+    /** «جارٍ الحساب…» فقط لو طال الانتظار، حتى لا تومض مع كل فتح. */
+    void waiting(LinearLayout host) {
+        java.util.function.BooleanSupplier ok = alive();
+        ui.postDelayed(() -> {
+            if (!ok.getAsBoolean() || host.getChildCount() > 0) return;
+            TextView t = Ui.text(this, "جارٍ الحساب…", 14, Ui.SUB, false);
+            t.setPadding(Ui.dp(this, 28), Ui.dp(this, 6), Ui.dp(this, 28), Ui.dp(this, 6));
+            host.addView(t);
+        }, 120);
+    }
+
+    /** يقرأ خارج الواجهة ثم يعرض، ولا يعرض شيئاً لشاشة تركها المستخدم. */
+    <T> void data(java.util.concurrent.Callable<T> read, java.util.function.Consumer<T> show) {
+        java.util.function.BooleanSupplier ok = alive();
+        Receivers.DATA.execute(() -> {
+            if (!ok.getAsBoolean()) return;
+            T r;
+            try { r = read.call(); }
+            catch (Exception e) {
+                android.util.Log.w("Rasaili", "data screen " + screen, e);
+                ui.post(() -> { if (ok.getAsBoolean()) Ui.toast(this, "تعذّرت قراءة الرسائل، افتح الصفحة من جديد"); });
+                return;
+            }
+            ui.post(() -> { if (ok.getAsBoolean()) show.accept(r); });
+        });
+    }
+
+    /** مثل data، ويتعاود لو تغيّرت الرسائل والصفحة مفتوحة. */
+    <T> void live(java.util.concurrent.Callable<T> read, java.util.function.Consumer<T> show) {
+        live.add(() -> data(read, show));
+        data(read, show);
+    }
 
     void show() {
+        gen++;
+        live.clear();
         switch (screen) {
             case "scheduled": scheduled(); break;
             case "trash": trash(); break;
@@ -812,40 +872,48 @@ public class MoreActivity extends Activity {
     /** الرسائل المميزة بعلامة النجمة. */
     private void starred() {
         LinearLayout body = Ui.settingsScreen(this, "الرسائل المميزة");
-        LinearLayout c = Ui.card(this);
-        int n = 0;
-        try (Cursor cur = Db.get(this).getReadableDatabase().query("starred", null, null, null, null, null, "date DESC")) {
-            while (cur.moveToNext()) {
-                n++;
-                long msg = cur.getLong(0), thread = cur.getLong(1), date = cur.getLong(4);
-                String addr = cur.getString(2), text = cur.getString(3);
-                c.addView(Ui.item(this, Contacts.display(this, addr) + " · " + Rows.when(this, date), text,
-                        v -> startActivity(new Intent(this, ChatActivity.class).putExtra("thread", thread).putExtra("address", addr))));
+        data(() -> {
+            Contacts.preload(this);
+            List<String[]> l = new ArrayList<>();
+            try (Cursor cur = Db.get(this).getReadableDatabase().query("starred", null, null, null, null, null, "date DESC")) {
+                while (cur.moveToNext()) l.add(new String[]{cur.getString(1), cur.getString(2), cur.getString(3), Contacts.display(this, cur.getString(2)) + " · " + Rows.when(this, cur.getLong(4))});
             }
-        }
-        if (n == 0) { body.addView(empty("لا توجد رسائل مميزة.\nاضغط مطولاً على رسالة ← تمييز بنجمة")); return; }
-        body.addView(c);
+            return l;
+        }, l -> {
+            if (l.isEmpty()) { body.addView(empty("لا توجد رسائل مميزة.\nاضغط مطولاً على رسالة ← تمييز بنجمة")); return; }
+            LinearLayout c = Ui.card(this);
+            body.addView(c);
+            Ui.rows(c, l.size(), false, alive(), i -> {
+                String[] m = l.get(i);
+                return Ui.item(this, m[3], m[2],
+                        v -> startActivity(new Intent(this, ChatActivity.class).putExtra("thread", Long.parseLong(m[0])).putExtra("address", m[1])));
+            });
+        });
     }
 
     /** رسائل الأرقام المحظورة: تُحفظ هنا بدون إشعار. */
     private void blocked() {
         LinearLayout body = Ui.settingsScreen(this, "الرسائل المحظورة");
-        LinearLayout c = Ui.card(this);
-        int n = 0;
-        try (Cursor cur = Db.get(this).getReadableDatabase().query("blocked", null, null, null, null, null, "date DESC", "300")) {
-            while (cur.moveToNext()) {
-                n++;
-                long id = cur.getLong(0), date = cur.getLong(3);
-                String addr = cur.getString(1), text = cur.getString(2);
-                c.addView(Ui.item(this, addr + " · " + Rows.when(this, date), text, v -> Ui.choose(this, addr, new String[]{"حذف", "إلغاء الحظر"}, k -> {
-                    if (k == 1) { try { android.provider.BlockedNumberContract.unblock(this, addr); } catch (Exception ignored) { } }
-                    Db.get(this).getWritableDatabase().delete("blocked", "_id=" + id, null);
-                    show();
-                })));
+        data(() -> {
+            List<String[]> l = new ArrayList<>();
+            try (Cursor cur = Db.get(this).getReadableDatabase().query("blocked", null, null, null, null, null, "date DESC", "300")) {
+                while (cur.moveToNext()) l.add(new String[]{cur.getString(0), cur.getString(1), cur.getString(2), cur.getString(1) + " · " + Rows.when(this, cur.getLong(3))});
             }
-        }
-        if (n == 0) { body.addView(empty("لا توجد رسائل محظورة")); return; }
-        body.addView(c);
+            return l;
+        }, l -> {
+            if (l.isEmpty()) { body.addView(empty("لا توجد رسائل محظورة")); return; }
+            LinearLayout c = Ui.card(this);
+            body.addView(c);
+            Ui.rows(c, l.size(), false, alive(), i -> {
+                String[] m = l.get(i);
+                String addr = m[1];
+                return Ui.item(this, m[3], m[2], v -> Ui.choose(this, addr, new String[]{"حذف", "إلغاء الحظر"}, k -> {
+                    if (k == 1) { try { android.provider.BlockedNumberContract.unblock(this, addr); } catch (Exception ignored) { } }
+                    Db.get(this).getWritableDatabase().delete("blocked", "_id=" + m[0], null);
+                    show();
+                }));
+            });
+        });
     }
 
     private void pickBackupFile() {
@@ -908,20 +976,30 @@ public class MoreActivity extends Activity {
         LinearLayout c = Ui.card(this);
         c.addView(Ui.item(this, "+ رسالة مجدولة جديدة", "لشخص أو أكثر", v -> startActivity(new Intent(this, ComposeActivity.class).putExtra("bulk", true))));
         body.addView(c);
-        List<Db.Sched> l = Db.get(this).scheduled();
-        if (l.isEmpty()) { body.addView(empty("لا توجد رسائل مجدولة")); return; }
-        LinearLayout c2 = Ui.card(this);
-        for (Db.Sched s : l) {
-            List<String> names = new ArrayList<>();
-            for (String a : s.addresses.split(",")) names.add(Contacts.display(this, a.trim()));
-            String hij = s.repeat == Repeat.HIJRI ? " · " + HijriIcu.label(s.at) : "";
-            String sub = (s.repeat == Repeat.ONCE ? "" : "القادمة: ") + Money.whenTime(this, s.at) + hij
-                    + " · " + Repeat.SHORT[Math.max(0, Math.min(Repeat.SHORT.length - 1, s.repeat))] + "\n" + s.body;
-            c2.addView(Ui.item(this, String.join("، ", names), sub, v -> Ui.dialog(this, "حذف الرسالة المجدولة؟", null, "حذف", () -> {
-                Receivers.cancel(this, s.id); Db.get(this).deleteSched(s.id); show();
-            }, "إلغاء")));
-        }
-        body.addView(c2);
+        data(() -> {
+            Contacts.preload(this);
+            List<Db.Sched> l = Db.get(this).scheduled();
+            List<String[]> t = new ArrayList<>();
+            for (Db.Sched s : l) {
+                List<String> names = new ArrayList<>();
+                for (String a : s.addresses.split(",")) names.add(Contacts.display(this, a.trim()));
+                String hij = s.repeat == Repeat.HIJRI ? " · " + HijriIcu.label(s.at) : "";
+                t.add(new String[]{String.join("، ", names), (s.repeat == Repeat.ONCE ? "" : "القادمة: ") + Money.whenTime(this, s.at) + hij
+                        + " · " + Repeat.SHORT[Math.max(0, Math.min(Repeat.SHORT.length - 1, s.repeat))] + "\n" + s.body, String.valueOf(s.id)});
+            }
+            return t;
+        }, l -> {
+            if (l.isEmpty()) { body.addView(empty("لا توجد رسائل مجدولة")); return; }
+            LinearLayout c2 = Ui.card(this);
+            body.addView(c2);
+            Ui.rows(c2, l.size(), false, alive(), i -> {
+                String[] m = l.get(i);
+                long id = Long.parseLong(m[2]);
+                return Ui.item(this, m[0], m[1], v -> Ui.dialog(this, "حذف الرسالة المجدولة؟", null, "حذف", () -> {
+                    Receivers.cancel(this, id); Db.get(this).deleteSched(id); show();
+                }, "إلغاء"));
+            });
+        });
     }
 
     // ---------------- سلة المحذوفات ----------------
@@ -930,40 +1008,46 @@ public class MoreActivity extends Activity {
         TextView note = Ui.text(this, "تُحذف نهائياً بعد 30 يوماً. المس رسالة لإرجاعها.", 13, Ui.SUB, false);
         note.setPadding(Ui.dp(this, 28), 0, Ui.dp(this, 28), Ui.dp(this, 10));
         body.addView(note);
-        LinearLayout c = Ui.card(this);
-        int n = 0;
-        try (Cursor cur = Db.get(this).getReadableDatabase().query("trash", null, null, null, null, null, "deleted DESC", "300")) {
-            while (cur.moveToNext()) {
-                n++;
-                long id = cur.getLong(0); String addr = cur.getString(1), text = cur.getString(2);
-                long date = cur.getLong(3); int type = cur.getInt(4), sub = cur.getInt(5);
-                c.addView(Ui.item(this, Contacts.display(this, addr), text, v -> Ui.choose(this, "الرسالة", new String[]{"إرجاع", "حذف نهائي"}, k -> {
+        data(() -> {
+            Contacts.preload(this);
+            List<Object[]> l = new ArrayList<>();
+            try (Cursor cur = Db.get(this).getReadableDatabase().query("trash", null, null, null, null, null, "deleted DESC", "300")) {
+                while (cur.moveToNext()) l.add(new Object[]{cur.getLong(0), cur.getString(1), cur.getString(2), cur.getLong(3), cur.getInt(4), cur.getInt(5), Contacts.display(this, cur.getString(1))});
+            }
+            return l;
+        }, l -> {
+            if (l.isEmpty()) { body.addView(empty("السلة فارغة")); return; }
+            LinearLayout c = Ui.card(this);
+            body.addView(c);
+            Ui.rows(c, l.size(), false, alive(), i -> {
+                Object[] m = l.get(i);
+                return Ui.item(this, (String) m[6], (String) m[2], v -> Ui.choose(this, "الرسالة", new String[]{"إرجاع", "حذف نهائي"}, k -> {
                     if (k == 0) {
                         if (!Sms.isDefault(this)) { Ui.toast(this, "الإرجاع يحتاج أن يكون رسائلي التطبيق الافتراضي"); return; }
-                        Sms.restore(this, addr, text, date, type, sub);
+                        Sms.restore(this, (String) m[1], (String) m[2], (Long) m[3], (Integer) m[4], (Integer) m[5]);
                     }
-                    Db.get(this).getWritableDatabase().delete("trash", "_id=" + id, null);
+                    Db.get(this).getWritableDatabase().delete("trash", "_id=" + m[0], null);
                     show();
-                })));
-            }
-        }
-        if (n == 0) { body.addView(empty("السلة فارغة")); return; }
-        body.addView(c);
-        LinearLayout c2 = Ui.card(this);
-        c2.addView(Ui.item(this, "إفراغ السلة", null, v -> Ui.dialog(this, "إفراغ السلة؟", Ui.text(this, "لا يمكن التراجع عن هذا.", 15, Ui.SUB, false), "إفراغ", () -> {
-            Db.get(this).getWritableDatabase().delete("trash", null, null); show();
-        }, "إلغاء")));
-        body.addView(c2);
+                }));
+            });
+            LinearLayout c2 = Ui.card(this);
+            c2.addView(Ui.item(this, "إفراغ السلة", null, v -> Ui.dialog(this, "إفراغ السلة؟", Ui.text(this, "لا يمكن التراجع عن هذا.", 15, Ui.SUB, false), "إفراغ", () -> {
+                Db.get(this).getWritableDatabase().delete("trash", null, null); show();
+            }, "إلغاء")));
+            body.addView(c2);
+        });
     }
 
     // ---------------- المحادثات المخفية ----------------
     private void hidden() {
         LinearLayout body = Ui.settingsScreen(this, "المحادثات المخفية");
         LinearLayout c = Ui.card(this);
-        Receivers.BG.execute(() -> {
+        data(() -> {
             List<Sms.Thread> l = new ArrayList<>();
             for (Sms.Thread t : Sms.threads(this)) if (t.flags.hidden) l.add(t);
-            ui.post(() -> {
+            return l;
+        }, l -> {
+            {
                 if (l.isEmpty()) { body.addView(empty("لا توجد محادثات مخفية")); return; }
                 for (Sms.Thread t : l) {
                     View row = Rows.threadRow(this);
@@ -980,7 +1064,7 @@ public class MoreActivity extends Activity {
                 TextView hint = Ui.text(this, "اضغط مطولاً على محادثة لإظهارها.", 13, Ui.SUB, false);
                 hint.setPadding(Ui.dp(this, 28), 0, Ui.dp(this, 28), 0);
                 body.addView(hint);
-            });
+            }
         });
     }
 
@@ -1102,16 +1186,19 @@ public class MoreActivity extends Activity {
         LinearLayout body = Ui.settingsScreen(this, "رصيد الخطوط");
         LinearLayout host = Ui.col(this);
         body.addView(host);
-        Receivers.BG.execute(() -> {
-            List<Lines.L> l = Lines.compute(this);
-            ui.post(() -> {
+        java.util.function.Consumer<List<Lines.L>> fill = l -> {
+            {
+                host.removeAllViews();
                 if (l.isEmpty()) { host.addView(empty("لا توجد خطوط، أو لم يُمنح إذن الهاتف")); return; }
                 for (Lines.L x : l) host.addView(Lines.card(this, x, this::show));
                 TextView note = Ui.start(Ui.text(this, "تتحدّث تلقائياً من رسائل ليبيانا والمدار التي تصلك. وتجدها أعلى تبويب «الشركات».", 12.5f, Ui.SUB, false));
                 note.setPadding(Ui.dp(this, 28), Ui.dp(this, 2), Ui.dp(this, 28), Ui.dp(this, 12));
                 host.addView(note);
-            });
-        });
+            }
+        };
+        List<Lines.L> had = Lines.last;
+        if (had != null) fill.accept(had); else waiting(host);
+        live(() -> Lines.compute(this), fill);
     }
 
     // ---------------- التقارير والإحصائيات ----------------
@@ -1123,15 +1210,15 @@ public class MoreActivity extends Activity {
         body.addView(Money.monthNav(this, month));
         LinearLayout host = Ui.col(this);
         body.addView(host);
-        TextView wait = Ui.text(this, "جارٍ الحساب…", 14, Ui.SUB, false);
-        wait.setPadding(Ui.dp(this, 28), Ui.dp(this, 6), Ui.dp(this, 28), Ui.dp(this, 6));
-        host.addView(wait);
-        Receivers.BG.execute(() -> {
-            Stats.Summary s = Stats.load(this, Lines.monthStart(monthOffset), Lines.monthStart(monthOffset + 1));
-            int roam = Sims.roamingLine(this);
-            java.util.Map<Integer, String> nums = new java.util.HashMap<>();
-            for (Stats.Row r : s.lines) if (r.sub >= 0) nums.put(r.sub, Sims.number(this, r.sub));
-            ui.post(() -> {
+        waiting(host);
+        final long from = Lines.monthStart(monthOffset), to = Lines.monthStart(monthOffset + 1);
+        live(() -> {
+            Stats.Summary s = Stats.load(this, from, to);
+            s.roam = Sims.roamingLine(this);
+            for (Stats.Row r : s.lines) if (r.sub >= 0) s.nums.put(r.sub, Sims.number(this, r.sub));
+            return s;
+        }, s -> {
+            {
                 host.removeAllViews();
                 // المجموع
                 LinearLayout total = Ui.card(this);
@@ -1149,9 +1236,9 @@ public class MoreActivity extends Activity {
                 host.addView(Ui.section(this, "الخطوط"));
                 for (Stats.Row r : s.lines) {
                     String nm = r.name;
-                    String num = r.sub >= 0 ? nums.get(r.sub) : null;
+                    String num = r.sub >= 0 ? s.nums.get(r.sub) : null;
                     if (num != null && !num.isEmpty()) nm = nm + "  \u2066" + num + "\u2069";
-                    host.addView(counterCard(nm, r.sub, r.sub == roam, new int[]{r.sent, r.recv, r.failed}));
+                    host.addView(counterCard(nm, r.sub, r.sub == s.roam, new int[]{r.sent, r.recv, r.failed}));
                 }
                 // الفئات
                 host.addView(Ui.section(this, "الفئات"));
@@ -1182,7 +1269,7 @@ public class MoreActivity extends Activity {
                 TextView note = Ui.start(Ui.text(this, "فئة الرسالة هي فئة محادثتها، مثل التبويبات. الرسالة الموجودة في إحدى فئاتك تُحسب فيها وفي فئتها الأصلية.", 12.5f, Ui.SUB, false));
                 note.setPadding(Ui.dp(this, 28), Ui.dp(this, 2), Ui.dp(this, 28), Ui.dp(this, 16));
                 host.addView(note);
-            });
+            }
         });
     }
 
@@ -1222,11 +1309,14 @@ public class MoreActivity extends Activity {
         body.addView(Money.monthNav(this, month));
         LinearLayout host = Ui.col(this);
         body.addView(host);
-        Receivers.BG.execute(() -> {
-            List<Sims.Line> lines = Sims.lines(this);
-            java.util.Map<Integer, int[]> m = Lines.counts(this, Lines.monthStart(monthOffset), Lines.monthStart(monthOffset + 1));
-            int roam = Sims.roamingLine(this);
-            ui.post(() -> {
+        waiting(host);
+        final long from = Lines.monthStart(monthOffset), to = Lines.monthStart(monthOffset + 1);
+        live(() -> new Object[]{Sims.lines(this), Lines.counts(this, from, to), Sims.roamingLine(this)}, got -> {
+            @SuppressWarnings("unchecked") List<Sims.Line> lines = (List<Sims.Line>) got[0];
+            @SuppressWarnings("unchecked") java.util.Map<Integer, int[]> m = (java.util.Map<Integer, int[]>) got[1];
+            int roam = (Integer) got[2];
+            {
+                host.removeAllViews();
                 int[] unknown = m.get(-1);
                 for (Sims.Line l : lines) {
                     int[] v = m.get(l.id);
@@ -1239,7 +1329,7 @@ public class MoreActivity extends Activity {
                 TextView note = Ui.start(Ui.text(this, "المرسلة والواردة والفاشلة لكل خط في الشهر.", 12.5f, Ui.SUB, false));
                 note.setPadding(Ui.dp(this, 28), Ui.dp(this, 2), Ui.dp(this, 28), Ui.dp(this, 12));
                 host.addView(note);
-            });
+            }
         });
     }
 

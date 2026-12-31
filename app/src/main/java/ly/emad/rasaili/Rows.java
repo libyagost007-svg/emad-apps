@@ -130,14 +130,26 @@ final class Rows {
         h.badge.setText(t.unread > 99 ? "99+" : String.valueOf(t.unread));
     }
 
+    private static final ThreadLocal<java.util.HashMap<String, SimpleDateFormat>> FMT = ThreadLocal.withInitial(java.util.HashMap::new);
+    static final Locale AR = new Locale("ar");
+
+    /** نص التاريخ بأرقام لاتينية. القالب يُجهَّز مرة واحدة لكل خيط (تجهيزه لكل سطر كان يثقل القوائم الطويلة). */
+    static String fmt(String pattern, Locale l, long t) {
+        java.util.HashMap<String, SimpleDateFormat> m = FMT.get();
+        String k = l.getLanguage() + pattern;
+        SimpleDateFormat f = m.get(k);
+        if (f == null) { f = new SimpleDateFormat(pattern, l); m.put(k, f); }
+        f.setTimeZone(java.util.TimeZone.getDefault());
+        return latinDigits(f.format(new java.util.Date(t)));
+    }
+
     /** التاريخ بنفس أسلوب سامسونق: «2:21 ص» اليوم، «18 ديسمبر» هذا العام، وإلا التاريخ كاملاً. */
     static String when(Context c, long t) {
         Calendar now = Calendar.getInstance(), d = Calendar.getInstance();
         d.setTimeInMillis(t);
-        Locale ar = new Locale("ar");
         if (DateUtils.isToday(t)) return time(t);
-        if (now.get(Calendar.YEAR) == d.get(Calendar.YEAR)) return latinDigits(new SimpleDateFormat("dd MMMM", ar).format(d.getTime()));
-        return latinDigits(new SimpleDateFormat("dd/MM/yyyy", Locale.US).format(d.getTime()));
+        if (now.get(Calendar.YEAR) == d.get(Calendar.YEAR)) return fmt("dd MMMM", AR, t);
+        return fmt("dd/MM/yyyy", Locale.US, t);
     }
 
     static String time(long t) {
@@ -153,7 +165,7 @@ final class Rows {
         Calendar now = Calendar.getInstance(), d = Calendar.getInstance();
         d.setTimeInMillis(t);
         String f = now.get(Calendar.YEAR) == d.get(Calendar.YEAR) ? "EEEE d MMMM" : "EEEE d MMMM yyyy";
-        return latinDigits(new SimpleDateFormat(f, new Locale("ar")).format(d.getTime()));
+        return fmt(f, AR, t);
     }
 
     static String latinDigits(String s) { return Parse.norm(s); }
