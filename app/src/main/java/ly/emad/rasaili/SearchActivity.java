@@ -1,10 +1,14 @@
 package ly.emad.rasaili;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
+import android.database.ContentObserver;
+import android.database.Cursor;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.ContactsContract;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
@@ -18,16 +22,20 @@ import android.widget.ListView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** البحث: نص عادي، أو بحث ذكي بالمبلغ والتاريخ مثل «خصم فوق 100 ديسمبر». */
 public class SearchActivity extends Activity {
-    private final List<Sms.Msg> results = new ArrayList<>();
+    private final List<SearchEngine.Row> results = new ArrayList<>();
     private TextView summary;
     private EditText q;
     private long onlyThread = -1;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private int gen;
+    private SearchEngine engine;
+    private ContentObserver watch, names;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -59,7 +67,7 @@ public class SearchActivity extends Activity {
         list.setDivider(null);
         list.setAdapter(adapter);
         list.setOnItemClickListener((p, v, pos, id) -> {
-            Sms.Msg m = results.get(pos);
+            Sms.Msg m = results.get(pos).m;
             // النص العادي: المحادثة تفتح على الرسالة والكلمة ملوّنة داخلها
             SearchQuery sq = SearchQuery.parse(q.getText().toString());
             Intent ci = new Intent(this, ChatActivity.class).putExtra("thread", m.thread).putExtra("address", m.address).putExtra("focus", m.id);
@@ -72,9 +80,64 @@ public class SearchActivity extends Activity {
         q.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             public void onTextChanged(CharSequence s, int a, int b, int c) { }
-            public void afterTextChanged(Editable e) { ui.removeCallbacksAndMessages(null); ui.postDelayed(() -> run(e.toString()), 250); }
+            public void afterTextChanged(Editable e) { run(e.toString()); }
         });
         q.requestFocus();
+        engine = new SearchEngine(source(), r -> ui.post(() -> show(r)));
+        engine.start(); // القراءة تبدأ مع فتح الشاشة، قبل أول حرف
+        watch = new ContentObserver(ui) { @Override public void onChange(boolean self) { engine.changed(); } };
+        names = new ContentObserver(ui) { @Override public void onChange(boolean self) { Contacts.clear(); engine.changed(); } };
+        try { getContentResolver().registerContentObserver(Sms.ALL, true, watch); } catch (Exception ignored) { }
+        try { if (Contacts.can(this)) getContentResolver().registerContentObserver(ContactsContract.Contacts.CONTENT_URI, true, names); } catch (Exception ignored) { }
+    }
+
+    /** رجع من محادثة فتحها من النتائج: ممكن أخفاها أو حذف منها. */
+    @Override protected void onRestart() { super.onRestart(); engine.refresh(); }
+
+    @Override protected void onDestroy() {
+        super.onDestroy();
+        engine.close();
+        getContentResolver().unregisterContentObserver(watch);
+        getContentResolver().unregisterContentObserver(names);
+        ui.removeCallbacksAndMessages(null);
+    }
+
+    private SearchEngine.Source source() {
+        Context c = getApplicationContext();
+        long only = onlyThread;
+        return new SearchEngine.Source() {
+            private Cursor cur;
+            private long lastId;
+            private Map<String, Db.Flags> flags = new HashMap<>();
+            @Override public void open() {
+                Contacts.preload(c);
+                flags = Db.get(c).allFlags();
+                cur = Sms.scan(c, only);
+                lastId = Long.MAX_VALUE;
+            }
+            @Override public List<Sms.Msg> next() {
+                List<Sms.Msg> l = new ArrayList<>();
+                try {
+                    while (cur != null && l.size() < 1000 && cur.moveToNext()) {
+                        Sms.Msg m = Sms.row(cur);
+                        if (m == null || m.id >= lastId) continue; // مسودة، أو صف انزاح لأن رسالة وصلت وسط القراءة
+                        lastId = m.id;
+                        l.add(m);
+                    }
+                } catch (Exception e) { engine.changed(); } // المخزن انقطع وسط القراءة: نعيدها مع الحرف التالي
+                return l;
+            }
+            @Override public void close() { try { if (cur != null) cur.close(); } catch (Exception ignored) { } cur = null; }
+            @Override public SearchEngine.Who who(String address) {
+                SearchEngine.Who w = new SearchEngine.Who();
+                String n = Contacts.name(c, address);
+                w.known = n != null;
+                w.name = n != null ? n : address;
+                Db.Flags f = flags.get(Db.key(address));
+                w.skip = only < 0 && f != null && (f.hidden || f.locked);
+                return w;
+            }
+        };
     }
 
     private View examples() {
@@ -100,41 +163,29 @@ public class SearchActivity extends Activity {
     }
 
     private void run(String text) {
-        int my = ++gen;
-        if (text.trim().isEmpty()) { results.clear(); adapter.notifyDataSetChanged(); summary.setText(""); return; }
-        SearchQuery sq = SearchQuery.parse(text);
-        java.util.Map<String, Db.Flags> flags = Db.get(this).allFlags();
-        Receivers.BG.execute(() -> {
-            List<Sms.Msg> found = new ArrayList<>();
-            double sum = 0;
-            for (Sms.Msg m : onlyThread >= 0 ? Sms.messages(this, onlyThread) : Sms.all(this, false)) {
-                Db.Flags f = flags.get(Db.key(m.address));
-                if (f != null && (f.hidden || f.locked) && onlyThread < 0) continue;
-                if (sq.matches(m.body, Contacts.display(this, m.address), m.date)) {
-                    found.add(m);
-                    if (sq.isSmart()) { double a = Parse.amount(m.body); if (!Double.isNaN(a)) sum += a; }
-                }
-            }
-            final double total = sum;
-            ui.post(() -> {
-                if (my != gen) return;
-                results.clear(); results.addAll(found);
-                adapter.notifyDataSetChanged();
-                summary.setText(found.isEmpty() ? "لا توجد نتائج"
-                        : sq.isSmart() ? found.size() + " رسالة · المجموع " + Ui.money(total) + " د.ل" : found.size() + " نتيجة");
-            });
-        });
+        boolean empty = text.trim().isEmpty();
+        gen = engine.query(empty ? null : text);
+        if (empty) { results.clear(); adapter.notifyDataSetChanged(); summary.setText(""); }
+    }
+
+    private void show(SearchEngine.Result r) {
+        if (r.gen != gen) return; // نتيجة حرف قديم
+        results.clear(); results.addAll(r.rows);
+        adapter.notifyDataSetChanged();
+        summary.setText(r.rows.isEmpty() ? "لا توجد نتائج"
+                : r.smart ? r.rows.size() + " رسالة · المجموع " + Ui.money(r.sum) + " د.ل" : r.rows.size() + " نتيجة");
     }
 
     private final BaseAdapter adapter = new BaseAdapter() {
         @Override public int getCount() { return results.size(); }
         @Override public Object getItem(int i) { return results.get(i); }
-        @Override public long getItemId(int i) { return results.get(i).id; }
+        @Override public long getItemId(int i) { return results.get(i).m.id; }
         @Override public View getView(int i, View v, ViewGroup p) {
             if (v == null) v = Rows.threadRow(SearchActivity.this);
-            Sms.Msg m = results.get(i);
+            SearchEngine.Row row = results.get(i);
+            Sms.Msg m = row.m;
             Sms.Thread t = new Sms.Thread();
-            t.address = m.address; t.name = Contacts.display(SearchActivity.this, m.address); t.known = Contacts.name(SearchActivity.this, m.address) != null;
+            t.address = m.address; t.name = row.who.name; t.known = row.who.known;
             t.snippet = m.body; t.date = m.date; t.flags = new Db.Flags(); t.lastType = m.type;
             Rows.bind(SearchActivity.this, v, t);
             ((Rows.Holder) v.getTag()).date.setText(Rows.when(SearchActivity.this, m.date) + (android.text.format.DateUtils.isToday(m.date) ? "" : " " + Rows.time(m.date)));

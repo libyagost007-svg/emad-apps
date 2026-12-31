@@ -72,11 +72,16 @@ final class SearchQuery {
 
     /** هل تطابق رسالة بهذا النص وهذا التاريخ؟ */
     boolean matches(String body, String sender, long date) {
-        String t = Parse.norm(body);
-        if (!text.isEmpty()) {
-            String low = (t + " " + (sender == null ? "" : sender)).toLowerCase(Locale.ROOT);
-            for (String w : text.split(" ")) if (!low.contains(w)) return false;
-        }
+        String name = (sender == null ? "" : sender).toLowerCase(Locale.ROOT);
+        for (String w : words()) if (!name.contains(w) && !has(body, w)) return false;
+        return rest(body, date);
+    }
+
+    /** كلمات النص العادي (بدون أي كلمة إذا كان البحث بالمبلغ أو التاريخ فقط). */
+    String[] words() { return text.isEmpty() ? new String[0] : text.split(" "); }
+
+    /** الشهر والسنة والمبلغ ونوع الحركة. */
+    boolean rest(String body, long date) {
         if (month >= 0 || year >= 0) {
             Calendar c = Calendar.getInstance();
             c.setTimeInMillis(date);
@@ -84,6 +89,7 @@ final class SearchQuery {
             if (year >= 0 && c.get(Calendar.YEAR) != year) return false;
         }
         if (direction != 0 || !Double.isNaN(min) || !Double.isNaN(max)) {
+            String t = Parse.norm(body);
             double a = Parse.amount(t);
             if (Double.isNaN(a)) return false;
             if (direction != 0 && Parse.direction(t) != direction) return false;
@@ -91,5 +97,46 @@ final class SearchQuery {
             if (!Double.isNaN(max) && a >= max) return false;
         }
         return true;
+    }
+
+    /**
+     * نفس نتيجة Parse.norm(body).toLowerCase().contains(w) لكن بدون نسخ نص كل رسالة مع كل حرف.
+     * w موحّدة وصغيرة من parse.
+     */
+    static boolean has(String body, String w) {
+        if (body == null) return w.isEmpty();
+        int n = body.length(), k = w.length();
+        if (k == 0) return true;
+        char w0 = w.charAt(0);
+        for (int i = 0; i < n; i++) {
+            char c = body.charAt(i);
+            if (c == '\u0130' || c == '\u03A3') return Parse.norm(body).toLowerCase(Locale.ROOT).contains(w); // حروف يتغيّر طولها أو شكلها حسب مكانها
+            if (low(c) != w0) continue;
+            int j = i + 1, m = 1;
+            while (m < k && j < n) {
+                char d = body.charAt(j);
+                if (d == '\u0130' || d == '\u03A3') return Parse.norm(body).toLowerCase(Locale.ROOT).contains(w);
+                char e = low(d);
+                if (e != 0 || d == 0) { if (e != w.charAt(m)) break; m++; }
+                j++;
+            }
+            if (m == k) return true;
+        }
+        return false;
+    }
+
+    /** حرف واحد بعد Parse.norm والتصغير. 0 = حرف اتجاه يُحذف. */
+    private static char low(char c) {
+        if (c < 128) return c >= 'A' && c <= 'Z' ? (char) (c + 32) : c;
+        if (c >= '\u0600' && c <= '\u06FF') {
+            if (c >= '\u0660' && c <= '\u0669') return (char) ('0' + (c - '\u0660'));
+            if (c >= '\u06F0' && c <= '\u06F9') return (char) ('0' + (c - '\u06F0'));
+            if (c == '\u066B') return '.';
+            if (c == '\u066C') return ',';
+            if (c == '\u061C') return 0;
+            return c;
+        }
+        if (c == '\u200F' || c == '\u200E') return 0;
+        return Character.toLowerCase(c);
     }
 }
