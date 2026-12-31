@@ -4,7 +4,7 @@ set -e
 CLS="$1"; OUT="$2"; D=$(cd "$(dirname "$0")" && pwd)
 BT=$(ls -d "$ANDROID_HOME"/build-tools/3[4-6]* | sort -V | tail -1); PJ=$(ls -d "$ANDROID_HOME"/platforms/android-34 | tail -1)/android.jar
 T=$(mktemp -d); mkdir "$T/c" "$T/d"
-javac -encoding UTF-8 --release 11 -cp "$PJ:$CLS" -d "$T/c" "$D"/src/ly/emad/rasaili/*.java "$D"/src/ly/emad/rasaili/v122/*.java
+javac -encoding UTF-8 --release 11 -cp "$PJ:$CLS" -d "$T/c" "$D"/src/ly/emad/rasaili/*.java "$D"/pure/ly/emad/rasaili/*.java "$D"/pure/ly/emad/rasaili/v122/*.java
 "$BT/d8" --min-api 28 --lib "$PJ" --classpath "$CLS" --output "$T/d" $(find "$T/c" -name '*.class')
 "$BT/aapt2" link -o "$T/u.apk" -I "$PJ" --manifest "$D/AndroidManifest.xml"
 (cd "$T/d" && zip -q "$T/u.apk" classes.dex)

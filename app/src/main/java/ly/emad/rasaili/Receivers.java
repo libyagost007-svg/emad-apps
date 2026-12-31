@@ -30,7 +30,7 @@ public final class Receivers {
     /** شاشات الأرقام (الحسابات، الراتب، التقارير، الأرصدة): لا تنتظر خلف أي عمل آخر، والخيط ينتهي لو ما فيه شغل. */
     static final ExecutorService DATA = data();
     private static ExecutorService data() {
-        java.util.concurrent.ThreadPoolExecutor x = new java.util.concurrent.ThreadPoolExecutor(2, 2, 10, java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<>());
+        java.util.concurrent.ThreadPoolExecutor x = new java.util.concurrent.ThreadPoolExecutor(2, 2, 10, java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<>(), r -> new Thread(r, "data"));
         x.allowCoreThreadTimeOut(true);
         return x;
     }

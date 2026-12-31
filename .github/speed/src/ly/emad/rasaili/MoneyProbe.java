@@ -108,6 +108,7 @@ final class MoneyProbe {
         else if (mode.equals("money_cold")) cold();
         else if (mode.equals("money_dump")) dump();
         else if (mode.equals("money_cases")) new MoneyCases(this).run();
+        else if (mode.equals("money_boot")) new MoneyCases(this).afterReboot();
         else if (mode.equals("money_noperm")) new MoneyCases(this).noPermission();
     }
 

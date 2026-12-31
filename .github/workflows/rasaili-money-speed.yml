@@ -17,7 +17,7 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - name: Classes and the measuring tool
         run: |
-          chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+          chmod +x gradlew && ./gradlew --no-daemon testReleaseUnitTest assembleRelease
           bash .github/speed/build.sh "$(dirname "$(find app/build/intermediates/javac/release -path '*ly/emad/rasaili/Sms.class' | head -1)")/../../.." speed.apk
           cp app/build/outputs/apk/release/app-release.apk new.apk
           curl -fsSL -o old.apk https://github.com/libyagost007-svg/emad-apps/releases/download/rasaili-v1.22/Rasaili-1.22.apk
