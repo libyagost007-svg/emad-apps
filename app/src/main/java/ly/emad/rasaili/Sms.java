@@ -178,6 +178,20 @@ final class Sms {
         return l;
     }
 
+    /**
+     * لشاشة البحث: كل الرسائل بترتيب دخولها، الأحدث أولاً. الترتيب بالتاريخ كان يجبر المخزن على فرز كل الرسائل بنصوصها
+     * من جديد مع كل دفعة يعطيها؛ الترتيب برقم الرسالة جاهز عنده، والفرز بالتاريخ يصير على النتائج فقط.
+     */
+    static Cursor scan(Context c, long thread) {
+        return thread >= 0 ? query(c, "thread_id=?", new String[]{"" + thread}, "_id DESC") : query(c, null, null, "_id DESC");
+    }
+
+    /** صف من scan، أو null لو كان مسودة أو نوعاً لا يظهر في المحادثات. */
+    static Msg row(Cursor cur) {
+        int t = cur.getInt(5);
+        return t == INBOX || t == SENT || t == OUTBOX || t == FAILED || t == QUEUED ? msg(cur) : null;
+    }
+
     static long threadId(Context c, String address) {
         try { return Telephony.Threads.getOrCreateThreadId(c, address); } catch (Exception e) { return -1; }
     }

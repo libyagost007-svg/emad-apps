@@ -1,5 +1,6 @@
 #!/bin/bash
 # measure.sh <القديمة> <الجديدة> <أداة القياس>: نفس البيانات المخترعة، القياس على النسختين
+export PATH="$ANDROID_HOME/platform-tools:$PATH"
 PKG=ly.emad.rasaili
 probe() { timeout 1500 adb shell am instrument -w "$@" ly.emad.rasaili.speed/ly.emad.rasaili.SpeedProbe | grep -vE "^INSTRUMENTATION|^$"; }
 ready() {
