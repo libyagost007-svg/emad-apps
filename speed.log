@@ -1,0 +1,48 @@
+All files should be loaded. Notifying the device.
+PASS: install
+contacts batch 8 at 6019 ms
+contacts batch 16 at 10096 ms
+contacts batch 24 at 14946 ms
+contacts batch 32 at 18055 ms
+contacts batch 40 at 21303 ms
+contacts 4000 in 21304 ms
+threads 960 at 8020 ms
+sub_id 1
+file /storage/emulated/0/Android/data/ly.emad.rasaili/files/seed.sql 12460817
+DONE seed
+sql: /data/media/0/Android/data/ly.emad.rasaili/files/seed.sql
+seed-device.sh: 1 file pushed, 0 skipped. 14.5 MB/s (978 bytes in 0.000s)
+triggers: 6
+sqlite exit 0
+in db: 40001 messages, triggers back: 6
+PASS: the app sees 40001 messages
+seeded in 41 s
+PASS: recipient names right after a cold start: 321 suggestions in 1658 ms (typed before the names were ready: true)
+PASS: same results as 1.21 for «محمد» (1589), 175 ms [617, 160, 175]
+PASS: same results as 1.21 for «محمد علي» (600), 218 ms [218, 706, 112]
+PASS: same results as 1.21 for «علي محمد» (600), 74 ms [20, 100, 74]
+PASS: same results as 1.21 for «أحمد» (380), 144 ms [144, 494, 93]
+PASS: same results as 1.21 for «احمد» (0), 77 ms [77, 101, 75]
+PASS: same results as 1.21 for «إبراهيم» (616), 150 ms [126, 772, 150]
+PASS: same results as 1.21 for «Khaled» (681), 94 ms [139, 71, 94]
+PASS: same results as 1.21 for «KHALED als» (20), 207 ms [704, 207, 97]
+PASS: same results as 1.21 for «الورفلي» (1299), 732 ms [732, 1203, 136]
+PASS: same results as 1.21 for «0942696826» (0), 99 ms [126, 85, 99]
+PASS: same results as 1.21 for «0926042218» (22), 62 ms [411, 58, 62]
+PASS: same results as 1.21 for «696826» (0), 47 ms [47, 44, 50]
+PASS: same results as 1.21 for «Wahda» (1149), 78 ms [80, 72, 78]
+PASS: same results as 1.21 for «خصم» (3966), 2869 ms [2869]
+PASS: same results as 1.21 for «خصم فوق 500» (1834), 2825 ms [2825]
+PASS: same results as 1.21 for «إيداع ديسمبر» (222), 414 ms [414]
+PASS: same results as 1.21 for «تحت 100» (593), 2502 ms [2502]
+PASS: same results as 1.21 for «رمز» (2464), 74 ms [109, 52, 74]
+PASS: same results as 1.21 for «السوق» (11541), 69 ms [73, 49, 69]
+PASS: same results as 1.21 for «لا يوجد هذا الاسم» (0), 88 ms [88, 88, 83]
+PASS: newest message first
+PASS: very fast typing and deleting ends on the right results, 90 ms
+PASS: an emptied field shows nothing
+PASS: a hidden chat never shows
+PASS: a locked chat never shows
+PASS: a message that arrives while searching is found with the next letter
+PASS: a contact added while searching is found with the next letter (23)
+Thu Dec 31 21:57:03 UTC 2026
