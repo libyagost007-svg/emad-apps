@@ -1,0 +1,81 @@
+All files should be loaded. Notifying the device.
+PASS: install
+contacts batch 8 at 14526 ms
+contacts batch 16 at 22292 ms
+contacts batch 24 at 29638 ms
+contacts batch 32 at 32450 ms
+contacts batch 40 at 35239 ms
+contacts 4000 in 35240 ms
+threads 962 at 20262 ms
+sub_id 1
+file /storage/emulated/0/Android/data/ly.emad.rasaili/files/seed.sql 11827807 (money)
+DONE seed
+sql: /data/media/0/Android/data/ly.emad.rasaili/files/seed.sql
+seed-device.sh: 1 file pushed, 0 skipped. 11.2 MB/s (978 bytes in 0.000s)
+triggers: 6
+sqlite exit 0
+in db: 40001 messages, triggers back: 6
+PASS: the app sees 40001 messages
+seeded in 68 s
+PASS: first reading of the whole store: every total, balance, payee, salary and line balance as in 1.22
+PASS: page summary opens fast: first figures and whole page [174, 129, 72] / [533, 340, 401] ms, 592 texts
+PASS: page salary opens fast: first figures and whole page [42, 43, 67] / [42, 43, 67] ms, 17 texts
+PASS: page excluded opens fast: first figures and whole page [83, 67, 81] / [175, 136, 155] ms, 133 texts
+PASS: page payee opens fast: first figures and whole page [84, 86, 47] / [84, 86, 47] ms, 42 texts
+PASS: page lines opens fast: first figures and whole page [190, 48, 58] / [190, 48, 58] ms, 20 texts
+PASS: page reports opens fast: first figures and whole page [349, 1620, 320] / [349, 1620, 320] ms, 219 texts
+PASS: page counter opens fast: first figures and whole page [103, 64, 63] / [103, 64, 63] ms, 15 texts
+PASS: page dlog opens fast: first figures and whole page [166, 60, 97] / [681, 409, 407] ms, 1662 texts
+PASS: page starred opens fast: first figures and whole page [34, 53, 59] / [224, 224, 247] ms, 803 texts
+PASS: page trash opens fast: first figures and whole page [67, 45, 58] / [178, 178, 200] ms, 605 texts
+PASS: page blocked opens fast: first figures and whole page [82, 59, 66] / [248, 218, 219] ms, 603 texts
+PASS: page scheduled opens fast: first figures and whole page [40, 51, 67] / [81, 51, 99] ms, 125 texts
+PASS: page hidden opens fast: first figures and whole page [174, 168, 200] / [174, 168, 200] ms, 4 texts
+PASS: opening the pages writes no new file on the phone []
+PASS: summary shows this month's totals
+PASS: 1 month(s) back: right totals in 45 ms
+PASS: 2 month(s) back: right totals in 65 ms
+PASS: 3 month(s) back: right totals in 53 ms
+PASS: nine very quick presses end on the right month, 1 ms
+PASS: twelve quick presses forward come back to this month, 0 ms
+PASS: a bank message that arrives while the page is open shows on it, 0 ms
+PASS: the same message again within minutes is not counted twice
+PASS: after two new messages: every total, balance, payee, salary and line balance as in 1.22
+PASS: deleted messages leave the open page
+PASS: after deleting: every total, balance, payee, salary and line balance as in 1.22
+PASS: a message restored from the trash comes back to the totals
+PASS: after restoring: every total, balance, payee, salary and line balance as in 1.22
+PASS: the last message deleted and another arrives (number 40002 then 40002): every total, balance, payee, salary and line balance as in 1.22
+PASS: my accounts emptied: the page follows
+PASS: no own accounts: every total, balance, payee, salary and line balance as in 1.22
+PASS: my accounts put back: the page follows
+PASS: own accounts again: every total, balance, payee, salary and line balance as in 1.22
+PASS: other salary words and bank: every total, balance, payee, salary and line balance as in 1.22
+PASS: salary settings back: every total, balance, payee, salary and line balance as in 1.22
+PASS: contact names forgotten and read again: every total, balance, payee, salary and line balance as in 1.22
+PASS: another time zone: every total, balance, payee, salary and line balance as in 1.22
+PASS: time zone back: every total, balance, payee, salary and line balance as in 1.22
+PASS: messages arriving and leaving during the first reading, try 1: every total, balance, payee, salary and line balance as in 1.22
+PASS: messages arriving and leaving during the first reading, try 2: every total, balance, payee, salary and line balance as in 1.22
+PASS: messages arriving and leaving during the first reading, try 3: every total, balance, payee, salary and line balance as in 1.22
+PASS: leaving in the middle of loading, then opening again
+PASS: rotation in the middle of loading
+PASS: right totals after the rotation
+PASS: page trash shows every row (300 rows, 605 texts)
+PASS: page blocked shows every row (300 rows, 603 texts)
+PASS: page starred shows every row (400 rows, 803 texts)
+PASS: page scheduled shows every row (60 rows, 125 texts)
+PASS: reports of month 0: 298 sent, 1082 received, 5 failed, 31 days
+PASS: reports of month -1: 254 sent, 1075 received, 4 failed, 30 days
+PASS: reports of month -7: 271 sent, 1101 received, 6 failed, 31 days
+PASS: salary notice in 59 ms
+PASS: no reading thread stays alive after leaving (0)
+DONE money_cases
+watching the messages: page open 1, in the background 0
+PASS: nothing watches the messages after leaving the page
+PASS: contacts permission is off
+PASS: without the contacts permission: every total, balance, payee, salary and line balance as in 1.22
+PASS: summary without the contacts permission
+PASS: starred list without the contacts permission
+DONE money_noperm
+Thu Dec 31 22:57:48 UTC 2026
