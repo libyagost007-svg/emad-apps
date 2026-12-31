@@ -1,6 +1,6 @@
 # يتشغّل داخل measure.sh وsearchtest.sh: بيانات مخترعة، على المحاكي بس (يحتاج adb root)
 T0=$(date +%s)
-probe -e mode seed -e contacts "${CONTACTS:-4000}" -e messages "${MESSAGES:-40000}"
+probe -e mode seed -e contacts "${CONTACTS:-4000}" -e messages "${MESSAGES:-40000}" -e kind "${KIND:-search}"
 adb root; sleep 3; adb wait-for-device
 SQL=$(adb shell 'ls /data/media/0/Android/data/ly.emad.rasaili/files/seed.sql' | tr -d '\r'); echo "sql: $SQL"
 cat > seed-device.sh <<'X'

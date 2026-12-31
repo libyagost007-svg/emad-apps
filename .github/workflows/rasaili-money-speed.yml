@@ -1,0 +1,46 @@
+name: Rasaili money screens speed (measure only)
+on:
+  push: { branches: [rasaili-money-speed] }
+permissions: { contents: write }
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        img: ["34", "37.2"]
+        what: ${{ fromJSON(contains(github.event.head_commit.message, '[old]') && '["measure"]' || contains(github.event.head_commit.message, '[cases]') && '["cases"]' || '["cases","measure"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Classes and the measuring tool
+        run: |
+          chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+          bash .github/speed/build.sh "$(dirname "$(find app/build/intermediates/javac/release -path '*ly/emad/rasaili/Sms.class' | head -1)")/../../.." speed.apk
+          cp app/build/outputs/apk/release/app-release.apk new.apk
+          curl -fsSL -o old.apk https://github.com/libyagost007-svg/emad-apps/releases/download/rasaili-v1.22/Rasaili-1.22.apk
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/.ghcup /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk" /usr/local/share/chromium /usr/local/lib/node_modules || true
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Measure on Android ${{ matrix.img }}
+        run: |
+          ( while sleep 40; do rm -rf /tmp/live; mkdir -p /tmp/live; cp speed.log /tmp/live/ 2>/dev/null || continue; date -u >> /tmp/live/speed.log
+              (cd /tmp/live && git init -q && git checkout -q -b live && git add -A && git -c user.name=ci -c user.email=ci@local commit -qm live && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "live:rasaili-money-live-${{ matrix.what }}-${{ matrix.img }}") >/dev/null 2>&1; done ) &
+          LIVE=$!
+          bash .github/speed/emu.sh "${{ matrix.img }}"
+          if [ "${{ matrix.what }}" = cases ]; then bash .github/speed/moneytest.sh new.apk speed.apk 2>&1 | tee speed.log
+          else bash .github/speed/moneymeasure.sh old.apk "${{ contains(github.event.head_commit.message, '[old]') && '-' || 'new.apk' }}" speed.apk 2>&1 | tee speed.log; fi
+          kill $LIVE || true
+      - if: always()
+        run: |
+          adb logcat -d > logcat.txt || true
+          mkdir -p /tmp/ci && for f in speed.log logcat.txt shot-*.png emu.log dump*; do cp "$f" /tmp/ci/ 2>/dev/null || true; done
+          cd /tmp/ci && git init -q && git checkout -q -b "rasaili-money-ci-${{ matrix.what }}-${{ matrix.img }}"
+          git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "speed ${{ github.sha }}" || exit 0
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "rasaili-money-ci-${{ matrix.what }}-${{ matrix.img }}"
