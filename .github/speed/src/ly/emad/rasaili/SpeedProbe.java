@@ -84,6 +84,10 @@ public class SpeedProbe extends Instrumentation {
         say("threads " + tid.size() + " at " + (SystemClock.elapsedRealtime() - t0) + " ms");
         // الرسائل نفسها يكتبها seed.sh في قاعدة المحاكي مباشرة (إدخال 40 ألف رسالة وحدة وحدة ياخذ ربع ساعة)
         long now = System.currentTimeMillis();
+        // رقم الخط اللي يسجله أندرويد لرسالة عادية: صف برقم خط آخر يخفيه المخزن عن التطبيقات
+        Uri u1 = Sms.insertIncoming(c, from.get(0), "أول رسالة", now - (nm + 5) * 600000L, 0, -1, true); int sub = -1;
+        try (Cursor q = c.getContentResolver().query(u1, new String[]{"sub_id"}, null, null, null)) { if (q.moveToFirst()) sub = q.getInt(0); }
+        say("sub_id " + sub);
         java.io.File f = new java.io.File(c.getExternalFilesDir(null), "seed.sql");
         try (java.io.Writer w = new java.io.BufferedWriter(new java.io.OutputStreamWriter(new java.io.FileOutputStream(f), "UTF-8"))) {
             for (int i = 0; i < nm; i++) {
@@ -94,7 +98,7 @@ public class SpeedProbe extends Instrumentation {
                 else a = from.get((int) (Math.pow(r.nextDouble(), 2) * (from.size() - SpeedData.SVC.length)));
                 boolean in = !a.startsWith("0") || r.nextBoolean();
                 w.write("INSERT INTO sms(thread_id,address,body,date,date_sent,type,read,seen,status,sub_id) VALUES(" + tid.get(a) + ",'" + a + "','" + SpeedData.body(r, a).replace("'", "''")
-                        + "'," + (now - (nm - i) * 600000L) + ",0," + (in ? 1 : 2) + ",1,1,-1,-1);\n");
+                        + "'," + (now - (nm - i) * 600000L) + ",0," + (in ? 1 : 2) + ",1,1,-1," + sub + ");\n");
             }
         }
         say("file " + f + " " + f.length());
@@ -149,7 +153,13 @@ public class SpeedProbe extends Instrumentation {
 
     void ui() throws Exception {
         String[][] typed = {{"م", "مح", "محم", "محمد", "محمد ", "محمد ع", "محمد عل", "محمد علي"}, {"K", "Kh", "Kha", "Khal", "Khale", "Khaled"}, {"ا", "ال", "الو", "الور", "الورف", "الورفل", "الورفلي"}};
-        c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); SystemClock.sleep(6000);
+        c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); SystemClock.sleep(400);
+        // رسالة جديدة على طول بعد فتح التطبيق من الصفر: متى تجهز أسماء المستقبلين؟
+        long cold = SystemClock.elapsedRealtime(); Activity ca = startActivitySync(new Intent(c, ComposeActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        AutoCompleteTextView ct = (AutoCompleteTextView) field(ca, "to"); boolean[] rdy = {false};
+        while (!rdy[0] && SystemClock.elapsedRealtime() - cold < 60000) { runOnMainSync(() -> rdy[0] = ct.getAdapter() != null); SystemClock.sleep(10); }
+        say("UI compose right after a cold start: names ready " + (SystemClock.elapsedRealtime() - cold) + " ms");
+        runOnMainSync(ca::finish); SystemClock.sleep(6000);
         for (int gap : new int[]{180, 350}) for (String[] keys : typed) {
             int want = reference(keys[keys.length - 1]);
             Runtime.getRuntime().gc(); SystemClock.sleep(1500);
@@ -162,7 +172,7 @@ public class SpeedProbe extends Instrumentation {
             String[] seen = {""};
             for (String k : keys) {
                 runOnMainSync(() -> q.setText(k)); lastKey = SystemClock.elapsedRealtime();
-                long until = lastKey + gap;
+                long until = k == keys[keys.length - 1] ? 0 : lastKey + gap; // آخر حرف: نقيس من لحظته
                 while (SystemClock.elapsedRealtime() < until) {
                     if (first < 0) { runOnMainSync(() -> seen[0] = sum.getText().toString()); if (!seen[0].isEmpty()) first = SystemClock.elapsedRealtime() - start; }
                     SystemClock.sleep(8);
@@ -178,7 +188,8 @@ public class SpeedProbe extends Instrumentation {
                 SystemClock.sleep(8);
             }
             f.on = false;
-            say("UI search «" + last + "» gap " + gap + ": results " + got[0] + "/" + want + " | from last letter " + done + " ms | first results after first letter " + first + " ms | " + f);
+            Runtime rt = Runtime.getRuntime(); long mem = (rt.totalMemory() - rt.freeMemory()) >> 20;
+            say("UI search «" + last + "» gap " + gap + ": results " + got[0] + "/" + want + " | from last letter " + done + " ms | first results after first letter " + first + " ms | " + f + " | heap " + mem + " MB");
             runOnMainSync(a::finish); SystemClock.sleep(1500);
         }
         // خانة المستقبل في رسالة جديدة

@@ -17,5 +17,7 @@ echo "in db: $(sqlite3 $DB 'select count(*) from sms') messages, triggers back: 
 rm -f all.sql trg.sql drop.sql
 X
 adb push seed-device.sh /data/local/tmp/ >/dev/null; adb shell sh /data/local/tmp/seed-device.sh "$SQL"
-adb shell killall com.android.phone 2>/dev/null; sleep 6 # مزوّد الرسائل يعيد فتح القاعدة
-probe -e mode counts; echo "seeded in $(( $(date +%s) - T0 )) s"
+adb shell killall com.android.phone 2>/dev/null; # مزوّد الرسائل يعيد فتح القاعدة، والشريحة تاخذ ثواني لين تجهز
+SEEN=0; for i in 1 2 3 4 5 6 7 8; do sleep 4; SEEN=$(probe -e mode counts | grep -oE "^messages [0-9]+" | grep -oE "[0-9]+"); [ "${SEEN:-0}" -ge "${MESSAGES:-40000}" ] && break; done
+[ "${SEEN:-0}" -ge "${MESSAGES:-40000}" ] && echo "PASS: the app sees $SEEN messages" || echo "FAIL: the app sees only ${SEEN:-0} messages" | tee -a probe.txt
+echo "seeded in $(( $(date +%s) - T0 )) s"

@@ -97,7 +97,7 @@ final class SpeedCases {
         settle(want(d.contacts.get(0)[0]), 1); type("م"); settle(want("م"), 30000); // القراءة الأولى
         for (String t : new String[]{"محمد", "محمد علي", "علي محمد", "أحمد", "احمد", "إبراهيم", "Khaled", "KHALED als", "الورفلي", num, d.unknown.get(2), num.substring(4), "Wahda", "خصم", "خصم فوق 500", "إيداع " + month, "تحت 100", "رمز", "السوق", "لا يوجد هذا الاسم"}) {
             TreeSet<Long> w = want(t); type(t); long ms = settle(w, 20000);
-            check(ms >= 0 && ms <= limit, "same results as 1.21 for «" + t + "» (" + w.size() + "), " + ms + " ms");
+            boolean none = t.startsWith("لا يوجد"); check(ms >= 0 && ms <= limit && w.isEmpty() == none, "same results as 1.21 for «" + t + "» (" + w.size() + "), " + ms + " ms");
         }
         // الأحدث أولاً
         type("محمد"); settle(want("محمد"), 20000);
