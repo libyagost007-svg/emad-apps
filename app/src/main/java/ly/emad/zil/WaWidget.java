@@ -186,6 +186,7 @@ final class WaWidget {
     /** فُتح ظِل: نطلب من واتساب رسم أداته من جديد، فلو فاتنا تحديث يصل الآن. */
     void fresh(boolean full) {
         if (!on(c)) return;
+        if (Looper.myLooper() != Looper.getMainLooper()) { ui.post(() -> fresh(full)); return; }
         start();
         for (Slot s : slots.values()) s.poke(full);
     }

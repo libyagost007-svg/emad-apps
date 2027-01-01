@@ -1,16 +1,16 @@
 # lab/widget.sh : muted groups from the WhatsApp widget, with an invented stand-in. Also: no WhatsApp, reboot, WhatsApp updated, app updated, signed out, WhatsApp removed
 set -u; A=ly.emad.zil; W=com.whatsapp; F=0; export PATH="$ANDROID_HOME/platform-tools:$PATH"; DB=/data/data/$A/databases/zil.db
 ok() { if [ "$2" = 0 ]; then echo "PASS widget.$1"; else echo "FAIL widget.$1"; F=1; fi; }
-t() { timeout 1500 adb shell am instrument -w -r -e class $A.$1 $A.test/androidx.test.runner.AndroidJUnitRunner > dev/inst-$1.txt 2>&1 || echo "TIME UP" >> dev/inst-$1.txt; python3 .github/tools/inst-summary.py dev/inst-$1.txt || F=1; }
+t() { timeout $2 adb shell am instrument -w -r -e class $A.$1 $A.test/androidx.test.runner.AndroidJUnitRunner > dev/inst-$1.txt 2>&1 || { echo "TIME UP in $(grep 'test=' dev/inst-$1.txt | tail -1)" | tee -a dev/inst-$1.txt; adb root > /dev/null; sleep 3; adb shell "debuggerd -j \$(pidof $A)" > dev/stuck-$1.txt 2>&1; grep -B2 -A45 -E '"main"|Instr:|pool-' dev/stuck-$1.txt | head -150; adb exec-out screencap -p > dev/stuck-$1.png; }; python3 .github/tools/inst-summary.py dev/inst-$1.txt || F=1; }
 say() { adb shell "am broadcast -f 0x10000020 -a stub.CMD -n $W/.Cmd --es op add --es g 'غرفة بعد التشغيل' --es s '~ أحمد' --es t '$1' --es h '$(adb shell date '+%H:%M' | tr -d '\r')'" | grep -o "result=.*"; }
 saved() { for i in $(seq 1 ${2:-45}); do adb shell "sqlite3 $DB \"select count(*) from msg where text='$1'\"" | tr -d '\r' | grep -qx 1 && { echo "  saved after $i s"; return 0; }; sleep 1; done; adb shell "sqlite3 $DB \"select conv,text,w from msg order by _id desc limit 5\""; adb logcat -d | grep -E " Zil |AppWidget" | tail -20; return 1; }
 up() { adb wait-for-device; for i in $(seq 1 120); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done; adb root > /dev/null; sleep 5; adb wait-for-device; adb shell settings put global hide_error_dialogs 1; adb shell wm dismiss-keyguard; sleep 12; }
 adb install -r -g a/app-debug.apk; adb install -r -g a/app-debug-androidTest.apk
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
 for i in $(seq 1 25); do l=$(adb shell cat /proc/loadavg | cut -d. -f1); [ "${l:-9}" -lt 4 ] && break; sleep 4; done
-t NoWhatsAppTest
+t NoWhatsAppTest 180
 adb install -r a/wastub-debug.apk; sleep 2
-t WidgetTest
+t WidgetTest 1000
 timeout 90 adb pull /sdcard/Android/data/$A/files dev/ | tail -1
 adb logcat -d | grep ZILTEST | sed 's/.*ZILTEST *: //' | tail -80
 adb logcat -d -b crash | grep -A4 "Process: $A" | head -20

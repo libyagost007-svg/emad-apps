@@ -76,6 +76,9 @@ jobs:
           - { part: update34, cls: update, api: 34 }
           - { part: update36, cls: update, api: 36 }
           - { part: update37, cls: update, api: 37.2 }
+          - { part: first34, cls: update11, api: 34 }
+          - { part: first36, cls: update11, api: 36 }
+          - { part: first37, cls: update11, api: 37.2 }
           - { part: widget34, cls: widget, api: 34 }
           - { part: widget36, cls: widget, api: 36 }
           - { part: widget37, cls: widget, api: 37.2 }
@@ -102,8 +105,7 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"; mkdir -p dev; echo 1 > dev/code; (adb logcat -v threadtime > dev/logcat.txt &)
           case ${{ matrix.cls }} in
-            update) for v in 1.1 1.2; do gh release download zil-v$v -p '*.apk' -D old; done
-              { bash lab/update.sh old/Zil-1.2.apk a/app-release.apk; R=$?; adb uninstall ly.emad.zil; echo "--- over 1.1"; bash lab/update.sh old/Zil-1.1.apk a/app-release.apk || R=1; echo $R > dev/code; } 2>&1 | tee dev/summary.txt;;
+            update|update11) V=1.2; [ ${{ matrix.cls }} = update ] || V=1.1; gh release download zil-v$V -p '*.apk' -D old; bash lab/update.sh old/Zil-$V.apk a/app-release.apk 2>&1 | tee dev/summary.txt; echo ${PIPESTATUS[0]} > dev/code;;
             widget) bash lab/widget.sh 2>&1 | tee dev/summary.txt; echo ${PIPESTATUS[0]} > dev/code;;
             battery) gh release download zil-v1.2 -p '*.apk' -D old; python3 .github/tools/battery-check.py measure old/Zil-1.2.apk battery-before.json 180; python3 .github/tools/battery-check.py measure a/app-release.apk battery.json 180; cp battery* dev/; python3 .github/tools/battery-check.py compare battery-before.json battery.json 2>&1 | tee dev/summary.txt; echo ${PIPESTATUS[0]} > dev/code;;
             *) bash lab/dev.sh ${{ matrix.cls }};;
