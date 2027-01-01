@@ -110,7 +110,7 @@ public class GroupsScreen extends Activity {
             title = "مفعّلة";
             text = s == null || s.total < 0 ? "ينتظر ظِل أداة واتساب." : s.total == 0 ? WaWidget.reason(WaWidget.EMPTY)
                     : s.head > s.total ? "يعرض واتساب في أداته " + s.total + " رسالة من " + s.head + " غير مقروءة، وقد حفظ ظِل ما عرضه."
-                    : "حفظ ظِل كل ما في الأداة: " + s.total + " رسالة غير مقروءة.";
+                    : "حفظ ظِل كل ما في الأداة. الرسائل غير المقروءة: " + s.total + ".";
         }
         c.addView(Ui.text(this, title, 17, Ui.bold, bad ? Ui.AMBER : on ? Ui.MINT : Ui.GOLD_HI));
         TextView t = Ui.text(this, text, 14, Ui.reg, bad ? 0xFFF1E6CE : Ui.SOFT);
@@ -132,8 +132,9 @@ public class GroupsScreen extends Activity {
         if (WaWidget.NO_GRANT.equals(w.code(Listener.WA)) || w.missing() != null)
             add(Ui.button(this, WaWidget.NO_GRANT.equals(w.code(Listener.WA)) ? "تفعيل من جديد" : "تفعيل واتساب أعمال أيضًا", Ui.GOLD, Ui.INK, 0), v -> enable());
         else if (!listener) add(Ui.button(this, "تفعيل الوصول إلى الإشعارات", Ui.GOLD, Ui.INK, 0), v -> Prefs.openListener(this));
-        if (why != null) add(Ui.button(this, "نسخ تقرير المشكلة", Ui.GOLD, Ui.INK, 0), v -> copyReport());
-        if (why != null && WaWidget.providers(this, Listener.WA).size() > 1)
+        boolean gone = WaWidget.NO_GRANT.equals(w.code(Listener.WA)) || WaWidget.NO_APP.equals(w.code(Listener.WA));
+        if (why != null) add(Ui.button(this, "نسخ تقرير المشكلة", gone ? Ui.FIELD : Ui.GOLD, gone ? Ui.TEXT : Ui.INK, gone ? Ui.LINE : 0), v -> copyReport());
+        if (why != null && !gone && WaWidget.providers(this, Listener.WA).size() > 1)
             add(Ui.button(this, "تجربة أداة أخرى من واتساب", Ui.FIELD, Ui.TEXT, Ui.LINE), v -> { w.pickNext(Listener.WA); ask(Listener.WA); });
         LinearLayout row = Ui.row(this);
         TextView off = Ui.button(this, "إيقاف", Ui.FIELD, Ui.RED, Ui.LINE), now = Ui.button(this, "تحديث الآن", Ui.FIELD, Ui.MINT, Ui.LINE);

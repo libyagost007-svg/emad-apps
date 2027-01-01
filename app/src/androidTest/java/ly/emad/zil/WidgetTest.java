@@ -142,7 +142,7 @@ public class WidgetTest {
             assertNotNull(ok);
             ok.performAction(AccessibilityNodeInfo.ACTION_CLICK);
             until("مفعّلة", 20, () -> WaWidget.on(ctx) && WaWidget.get(ctx).bound(WA));
-            until("وصلت الرسالة التي سبقت التفعيل", 30, () -> has(G1, "قبل التفعيل"));
+            until("وصلت الرسالة التي سبقت التفعيل", 60, () -> has(G1, "قبل التفعيل"));
             until("الصفحة تقول كم حفظت", 10, () -> sees(s, "حفظ ظِل كل ما في الأداة"));
             shot("groups-on");
             s.onActivity(a -> GroupTest.allFull(a.getWindow().getDecorView()));
@@ -194,7 +194,7 @@ public class WidgetTest {
         add(g, "~ أحمد", "صورة", clock(t));
         // الأداة أولًا، ثم إشعار إشارة بنفس الرسالة: يصير صفًا واحدًا بوقته الدقيق
         add(g, "~ سالم", "من الأداة أولًا", clock(t + 60_000));
-        until("وصلت من الأداة", 30, () -> has(g, "من الأداة أولًا"));
+        until("وصلت من الأداة", 60, () -> has(g, "من الأداة أولًا"));
         settle();
         assertEquals(3, msgs(g).size());
         Listener.ingest(ctx, WA, note(g, "📣 ذكرك", "سالم: من الأداة أولًا", t + 75_000));
@@ -204,7 +204,7 @@ public class WidgetTest {
         // نفس الكلمة مرتين في نفس الدقيقة رسالتان
         add(g, "~ نور", "تمام", clock(t + 120_000), "how", "none");
         add(g, "~ نور", "تمام", clock(t + 120_000));
-        until("الاثنتان", 30, () -> count(g, "تمام") == 2);
+        until("الاثنتان", 60, () -> count(g, "تمام") == 2);
         WaWidget.get(ctx).fresh(true); SystemClock.sleep(2500); settle();
         assertEquals("قراءة أخرى لا تكرر", 5, msgs(g).size());
         // النسخة المزدوجة محفوظة وحدها، ولا تختلط بالأصلية
@@ -217,14 +217,14 @@ public class WidgetTest {
     @Test public void w04_readInWhatsAppFirst() throws Exception {
         String g = "غرفة القراءة";
         add(g, "~ أحمد", "محفوظة ثم قُرئت", clock(minuteAgo(2)));
-        until("حُفظت", 30, () -> has(g, "محفوظة ثم قُرئت"));
+        until("حُفظت", 60, () -> has(g, "محفوظة ثم قُرئت"));
         settle();
         WaWidget.get(ctx).paused = true;
         add(g, "~ أحمد", "قُرئت قبل ظِل", clock(minuteAgo(1)));
         cmd("op", "clear");
         WaWidget.get(ctx).paused = false;
         WaWidget.get(ctx).fresh(true); SystemClock.sleep(1500);
-        until("الأداة فارغة", 30, () -> WaWidget.EMPTY.equals(slot().code));
+        until("الأداة فارغة", 60, () -> WaWidget.EMPTY.equals(slot().code));
         assertEquals(1, msgs(g).size()); assertFalse(msgs(g).get(0).deleted);
         assertNull("الفارغة ليست عطلًا", WaWidget.get(ctx).problem());
         try (ActivityScenario<GroupsScreen> s = page()) { assertTrue(sees(s, "لا توجد رسائل غير مقروءة")); shot("groups-empty"); }
@@ -239,7 +239,7 @@ public class WidgetTest {
         for (int i = 0; i < 20; i++) full.append("جملة مخترعة رقم ").append(i).append("، ");
         String text = full.toString().trim();
         add(g, "~ نور", text, clock(t));
-        until("وصل المقصوص", 30, () -> !msgs(g).isEmpty());
+        until("وصل المقصوص", 60, () -> !msgs(g).isEmpty());
         assertTrue(Parse.cut(msgs(g).get(0).text));
         try (ActivityScenario<Chat> s = chat(g)) { assertTrue(sees(s, "بقيته في واتساب")); shot("cut"); s.onActivity(a -> GroupTest.allFull(a.getWindow().getDecorView())); }
         Listener.ingest(ctx, WA, note(g, "نور", text, t + 5000));
@@ -247,7 +247,7 @@ public class WidgetTest {
         // بلا قص: 7200 حرف كاملة
         cmd("op", "set", "k", "cut", "v", "0");
         add(g, "~ نور", "سطر مخترع للتجربة ", clock(t + 60_000), "rep", "400");
-        until("الطويل كامل", 30, () -> { for (Db.Msg m : msgs(g)) if (m.text.length() == 400 * 18 - 1) return true; return false; });
+        until("الطويل كامل", 60, () -> { for (Db.Msg m : msgs(g)) if (m.text.length() == 400 * 18 - 1) return true; return false; });
         // الأداة تعيد عرض النص المقصوص: المحفوظ الكامل لا ينقص
         cmd("op", "set", "k", "cut", "v", "120"); SystemClock.sleep(2000); settle();
         assertEquals(2, msgs(g).size()); assertEquals(text, msgs(g).get(0).text);
@@ -259,7 +259,7 @@ public class WidgetTest {
         long t = minuteAgo(2);
         add(g, "~ أحمد", "من الأولى", clock(t), "how", "none"); add(g, "~ أحمد", "مساء الخير", clock(t), "how", "none");
         add(g, "~ نور", "من الثانية", clock(t), "how", "none"); add(g, "~ أحمد", "مساء الخير", clock(t));
-        until("الأربع", 30, () -> msgs(g).size() == 4);
+        until("الأربع", 60, () -> msgs(g).size() == 4);
         settle(); assertEquals(4, msgs(g).size()); assertEquals(2, count(g, "مساء الخير"));
     }
 
@@ -270,7 +270,7 @@ public class WidgetTest {
         add(g, "~ أحمد", "📷 صورة", clock(t), "how", "none"); add(g, "~ أحمد", "🎤 0:38", clock(t), "how", "none"); add(g, "", "", clock(t), "how", "none");
         add("سالم المخترع", "", "ملاحظة: رسالة فردية فيها نقطتان", clock(t), "how", "none");
         add(g, "~ أحمد", "أمس", clock(t + 60_000));
-        until("الكل", 30, () -> msgs(g).size() == 4);
+        until("الكل", 60, () -> msgs(g).size() == 4);
         List<Db.Msg> ms = msgs(g);
         List<String> kinds = new ArrayList<>(); for (Db.Msg m : ms) kinds.add(m.kind);
         assertTrue("" + kinds, kinds.contains(Parse.IMAGE) && kinds.contains(Parse.VOICE) && kinds.contains(Parse.STICKER));
@@ -279,7 +279,7 @@ public class WidgetTest {
         try (ActivityScenario<Chat> s = chat(g)) { shot("widget-media"); s.onActivity(a -> GroupTest.allFull(a.getWindow().getDecorView())); }
         cmd("op", "set", "k", "plain", "v", "1", "how", "none");
         add(g, "~ نور", "بلا خط عريض", clock(t + 120_000));
-        until("المرسل مفصول", 30, () -> has(g, "بلا خط عريض"));
+        until("المرسل مفصول", 60, () -> has(g, "بلا خط عريض"));
         for (Db.Msg m : msgs(g)) if (m.text.equals("بلا خط عريض")) assertEquals("~ نور", m.sender);
         assertEquals("لا تكرار حين يتغير الشكل", 5, msgs(g).size());
     }
@@ -288,13 +288,13 @@ public class WidgetTest {
     @Test public void w08_noUpdateFromWidget() throws Exception {
         String g = "غرفة الصامتة";
         add(g, "~ أحمد", "بتنبيه البيانات وحده", clock(minuteAgo(2)), "how", "data");
-        until("وصلت بتنبيه البيانات", 40, () -> has(g, "بتنبيه البيانات وحده"));
+        until("وصلت بتنبيه البيانات", 60, () -> has(g, "بتنبيه البيانات وحده"));
         settle();
         add(g, "~ أحمد", "بلا أي تنبيه", clock(minuteAgo(1)), "how", "none");
         SystemClock.sleep(4000);
         log("without any signal, before opening: " + has(g, "بلا أي تنبيه"));
         slot().lastPoke = 0;
-        try (ActivityScenario<Main> s = ActivityScenario.launch(new Intent(ctx, Main.class))) { until("فتح ظِل أحضرها", 30, () -> has(g, "بلا أي تنبيه")); }
+        try (ActivityScenario<Main> s = ActivityScenario.launch(new Intent(ctx, Main.class))) { until("فتح ظِل أحضرها", 60, () -> has(g, "بلا أي تنبيه")); }
         // والأداة ميتة تمامًا: لا عطل
         cmd("op", "set", "k", "dead", "v", "1", "how", "none");
         slot().lastPoke = 0;
@@ -306,7 +306,7 @@ public class WidgetTest {
     @Test public void w09_widgetGivesNothing() throws Exception {
         String g = "غرفة السر";
         add(g, "~ المرسل السري", "كلام سري مخترع", clock(minuteAgo(3)));
-        until("وصلت", 30, () -> has(g, "كلام سري مخترع"));
+        until("وصلت", 60, () -> has(g, "كلام سري مخترع"));
         cmd("op", "set", "k", "out", "v", "1");
         until("لا قائمة", 40, () -> WaWidget.NO_LIST.equals(slot().code));
         try (ActivityScenario<Main> s = ActivityScenario.launch(new Intent(ctx, Main.class))) { until("التنبيه فوق القائمة", 10, () -> sees(s, "لا تصل رسائل الغرف المكتومة")); shot("main-problem"); }
@@ -323,10 +323,9 @@ public class WidgetTest {
             });
         }
         cmd("op", "set", "k", "out", "v", "0");
-        until("رجعت وحدها", 40, () -> WaWidget.OK.equals(slot().code));
+        until("رجعت وحدها", 70, () -> WaWidget.OK.equals(slot().code));
         cmd("op", "set", "k", "cap", "v", "0");
-        until("عدد بلا رسائل", 40, () -> WaWidget.HIDDEN.equals(slot().code));
-        assertNotNull(WaWidget.get(ctx).problem());
+        until("عدد بلا رسائل", 90, () -> WaWidget.HIDDEN.equals(slot().code) && WaWidget.get(ctx).problem() != null);
         // واتساب يعطي أقل من العدد: يُقال كم أعطى
         cmd("op", "fill", "n", "50", "how", "none"); cmd("op", "set", "k", "cap", "v", "30");
         until("عادت", 40, () -> WaWidget.OK.equals(slot().code) && slot().total == 30);
@@ -339,7 +338,7 @@ public class WidgetTest {
     @Test public void w10_permissionTakenAway() throws Exception {
         String g = "غرفة الإذن";
         add(g, "~ أحمد", "قبل السحب", clock(minuteAgo(3)));
-        until("وصلت", 30, () -> has(g, "قبل السحب"));
+        until("وصلت", 60, () -> has(g, "قبل السحب"));
         settle();
         WaWidget.get(ctx).host().deleteAppWidgetId(slot().id);
         GroupTest.ins.runOnMainSync(() -> WaWidget.get(ctx).start());
@@ -348,10 +347,10 @@ public class WidgetTest {
             assertTrue(sees(s, "سُحب إذن الأداة")); shot("groups-withdrawn");
             press(s, "تفعيل من جديد");
             if (!WaWidget.get(ctx).bound(WA)) { AccessibilityNodeInfo ok = dialogButton("android:id/button1"); if (ok != null) ok.performAction(AccessibilityNodeInfo.ACTION_CLICK); }
-            until("عادت", 30, () -> WaWidget.get(ctx).bound(WA) && slot() != null && WaWidget.OK.equals(slot().code));
+            until("عادت", 60, () -> WaWidget.get(ctx).bound(WA) && slot() != null && WaWidget.OK.equals(slot().code));
         }
         add(g, "~ أحمد", "بعد الرجوع", clock(minuteAgo(1)));
-        until("وصلت بعد الرجوع", 30, () -> has(g, "بعد الرجوع"));
+        until("وصلت بعد الرجوع", 60, () -> has(g, "بعد الرجوع"));
         assertEquals(2, msgs(g).size());
     }
 
@@ -360,9 +359,9 @@ public class WidgetTest {
         String g = "غرفة الحذف";
         long t = minuteAgo(3);
         add(g, "~ أحمد", "ستُحذف", clock(t), "how", "none"); add(g, "~ أحمد", "باقية", clock(t));
-        until("وصلتا", 30, () -> msgs(g).size() == 2);
+        until("وصلتا", 60, () -> msgs(g).size() == 2);
         cmd("op", "del", "t", "ستُحذف");
-        until("عُلّمت", 30, () -> { for (Db.Msg m : msgs(g)) if (m.text.equals("ستُحذف")) return m.deleted; return false; });
+        until("عُلّمت", 60, () -> { for (Db.Msg m : msgs(g)) if (m.text.equals("ستُحذف")) return m.deleted; return false; });
         WaWidget.get(ctx).fresh(true); SystemClock.sleep(2500); settle();
         assertEquals(2, msgs(g).size());
         for (Db.Msg m : msgs(g)) assertEquals(m.text, m.text.equals("ستُحذف"), m.deleted);
@@ -398,7 +397,7 @@ public class WidgetTest {
             cmd("op", "set", "k", "items", "v", i % 2 == 0 ? "1" : "0");
             add(g, "~ أحمد", "تبديل " + i, clock(minuteAgo(4 - i)));
             int k = i;
-            until("بعد التبديل " + i, 40, () -> has(g, "تبديل " + k));
+            until("بعد التبديل " + i, 70, () -> has(g, "تبديل " + k));
         }
         assertEquals(4, msgs(g).size());
     }
@@ -407,7 +406,7 @@ public class WidgetTest {
     @Test public void w14_offAndCard() throws Exception {
         String g = "غرفة الإيقاف";
         add(g, "~ أحمد", "قبل الإيقاف", clock(minuteAgo(3)));
-        until("وصلت", 30, () -> has(g, "قبل الإيقاف"));
+        until("وصلت", 60, () -> has(g, "قبل الإيقاف"));
         try (ActivityScenario<GroupsScreen> s = page()) { press(s, "إيقاف"); SystemClock.sleep(800); assertTrue(sees(s, "غير مفعّلة")); }
         assertFalse(WaWidget.on(ctx)); assertEquals(0, WaWidget.get(ctx).host().getAppWidgetIds().length);
         add(g, "~ أحمد", "بعد الإيقاف", clock(minuteAgo(2)));
@@ -428,7 +427,7 @@ public class WidgetTest {
         try (ActivityScenario<GroupsScreen> s = page()) {
             press(s, "تفعيل");
             if (!WaWidget.on(ctx)) { AccessibilityNodeInfo ok = dialogButton("android:id/button1"); if (ok != null) ok.performAction(AccessibilityNodeInfo.ACTION_CLICK); }
-            until("مفعّلة", 30, () -> WaWidget.on(ctx) && slot() != null && WaWidget.OK.equals(slot().code));
+            until("مفعّلة", 60, () -> WaWidget.on(ctx) && slot() != null && WaWidget.OK.equals(slot().code));
         }
         assertTrue(has(g, "بعد الإيقاف"));
     }

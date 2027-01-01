@@ -199,7 +199,7 @@ final class WaWidget {
         V view;
         boolean reading, again, stale = true, full, closed;
         Adapter watched;
-        int updates, signals, salt, reads, rows, head, saved, unparsed, retried;
+        int updates, signals, salt, reads, rows, head, saved, unparsed, retried, nudges;
         long lastUpdate, lastRead, lastMs, lastPoke, idleDelay = 1500;
         /** −1: لم تكتمل قراءة بعد. */
         int total = -1;
@@ -222,6 +222,8 @@ final class WaWidget {
         void updated() {
             updates++; lastUpdate = System.currentTimeMillis();
             idleDelay = 1500;
+            // أندرويد 14 وما قبله: إذا بدّل واتساب نوع قائمته بقيت القائمة القديمة في الأداة، فنبنيها من جديد
+            if (Build.VERSION.SDK_INT < 35 && !reading && adapterName.contains("CollectionItems")) { adapterName = ""; unwatch(); view = null; }
             if (reading) again = true; else wake(1000);
         }
 
@@ -288,9 +290,11 @@ final class WaWidget {
                 int n = a == null ? -1 : a.getCount();
                 adapterName = a == null ? "" : a.getClass().getSimpleName();
                 head = header(view);
+                // المراقب قبل السؤال عن العدد: القائمة الفارغة اليوم قد تمتلئ بتنبيه البيانات وحده
+                if (a != null && watched != a) { unwatch(); a.registerDataSetObserver(obs); watched = a; }
                 if (n <= 0) {
                     // القائمة تُحمَّل في لحظات. الفارغة حقًا تبقى فارغة
-                    if (ms < (l == null ? 2500 : n < 0 || head != 0 ? 8000 : 3000)) { ui.postDelayed(() -> attempt(t0), 150); return; }
+                    if (ms < (l == null ? 2500 : n < 0 ? 8000 : head != 0 ? 4000 : 3000)) { ui.postDelayed(() -> attempt(t0), 150); return; }
                     tree = tree(view);
                     if (retried++ == 0 && l != null) { rebuild(); return; }
                     total = 0; rows = 0;
@@ -298,7 +302,6 @@ final class WaWidget {
                     done(nothing ? NO_VIEW : l == null ? NO_LIST : head > 0 ? HIDDEN : EMPTY, t0);
                     return;
                 }
-                if (watched != a) { unwatch(); a.registerDataSetObserver(obs); watched = a; }
                 batch(t0, l, a, new ArrayList<>(), 0, n, new int[2]);
             } catch (RuntimeException | LinkageError e) { broke(e, t0); }
         }
@@ -392,12 +395,16 @@ final class WaWidget {
             reading = false;
             reads++; lastMs = SystemClock.uptimeMillis() - t0; lastRead = SystemClock.elapsedRealtime();
             if (!OK.equals(code)) retried = 0;
+            // عدد بلا رسائل: قد يكون واتساب نائمًا في الخلفية فأرسل قائمة فارغة. نطلبها منه ثلاث مرات ثم نقول السبب
+            if (!HIDDEN.equals(code) && !NO_VIEW.equals(code)) nudges = 0;
+            else if (nudges < 3) { ui.postDelayed(() -> { if (!closed) { lastPoke = 0; poke(false); wake(3000); } }, new long[]{1500, 6000, 20_000}[nudges]); nudges++; }
             end(code);
             if (again) wake(1000);
         }
 
         private void end(String code) {
             boolean news = !code.equals(this.code);
+            if (news) Log.i("Zil", "widget " + code + " head=" + head + " list=" + total + " read=" + rows + " updates=" + updates + " nudges=" + nudges);
             this.code = code;
             prefs(c).edit().putString("wCode_" + pkg, code).putLong("wWhen_" + pkg, System.currentTimeMillis()).apply();
             if (news || saved != shown) { shown = saved; changed(); }
@@ -485,7 +492,7 @@ final class WaWidget {
         List<TextView> ts = new ArrayList<>();
         texts(v, ts, new StringBuilder());
         for (TextView t : ts) {
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d{1,6}").matcher(Extract.normalize(t.getText()));
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d{1,6}").matcher(Extract.normalize(t.getText()).replaceAll("(?<=\\d)[,٬.](?=\\d{3})", ""));
             if (m.find()) return Integer.parseInt(m.group());
         }
         return 0;
@@ -502,6 +509,8 @@ final class WaWidget {
             int id = prefs(c).getInt(ID + p, 0), other = prefs(c).getInt(ID + (p.equals(Listener.WA) ? Listener.WB : Listener.WA), 0);
             if (id == 0 && (!p.equals(Listener.WA) || (!installed(c, p) && other != 0))) continue;
             String k = code(p);
+            Slot s = slots.get(p);
+            if (s != null && (k.equals(HIDDEN) || k.equals(NO_VIEW)) && s.nudges < 3) continue; // ما زلنا نطلبها
             if (!k.isEmpty() && !k.equals(OK) && !k.equals(EMPTY)) return reason(k);
         }
         return null;
@@ -537,7 +546,7 @@ final class WaWidget {
             b.append("  id=").append(prefs(c).getInt(ID + p, 0)).append(" bound=").append(bound(p)).append(" code=").append(code(p)).append('\n');
             if (s == null) continue;
             b.append("  updates=").append(s.updates).append(" signals=").append(s.signals).append(" reads=").append(s.reads).append(" lastUpdate=").append(ago(s.lastUpdate)).append(" ms=").append(s.lastMs).append('\n');
-            b.append("  head=").append(s.head).append(" list=").append(s.total).append(" read=").append(s.rows).append(" unparsed=").append(s.unparsed).append(" saved=").append(s.saved).append(" adapter=").append(s.adapterName).append('\n');
+            b.append("  head=").append(s.head).append(" list=").append(s.total).append(" read=").append(s.rows).append(" unparsed=").append(s.unparsed).append(" saved=").append(s.saved).append(" nudges=").append(s.nudges).append(" adapter=").append(s.adapterName).append('\n');
             b.append("  view ").append(s.tree).append('\n').append("  row ").append(s.shape).append('\n');
         }
         return b.toString().trim();

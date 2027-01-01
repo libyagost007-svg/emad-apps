@@ -191,8 +191,10 @@ public class Main extends Activity {
         top.setBackgroundColor(Ui.BAR);
         top.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 12));
 
-        if (!Prefs.listenerOn(this) || !Saver.allowed()) top.addView(setupBanner());
-        else if (WaWidget.get(this).problem() != null) top.addView(widgetBanner(WaWidget.get(this).problem()));
+        // بطاقة واحدة فقط: الأهم أولًا
+        String why = WaWidget.get(this).problem();
+        if (Prefs.listenerOn(this) && why != null) top.addView(widgetBanner(why));
+        else if (!Prefs.listenerOn(this) || !Saver.allowed()) top.addView(setupBanner());
 
         EditText q = new EditText(this);
         q.setHint("ابحث باسم أو كلمة أو رقم");
