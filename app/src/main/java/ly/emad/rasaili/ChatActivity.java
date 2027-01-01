@@ -552,7 +552,7 @@ public class ChatActivity extends Activity {
         LinearLayout bar = Ui.row(this);
         bar.addView(new Icons(this, Icons.CHECK, Ui.SENT), new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22)));
         LinearLayout tx = Ui.col(this);
-        tx.setOnClickListener(v -> hideCopyBar()); // لمسة عليه ترجّع عدد النتائج على طول
+        tx.setOnClickListener(v -> copyOptions()); // الرقم نفسه يفتح الخيارات: هدف أكبر، وما تغطيه معاينة النسخ اللي يطلعها النظام في الزاوية
         tx.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 6), 0);
         copyValue = Ui.text(this, "", 17, Ui.TEXT, true);
         copyValue.setSingleLine(true);
@@ -570,7 +570,7 @@ public class ChatActivity extends Activity {
         more.setBackground(Ui.round(Ui.dark ? 0xFF1E2A45 : 0xFFE9EFFD, Ui.dp(this, 20)));
         more.setContentDescription("خيارات الرقم المنسوخ");
         Ui.ripple(more, true);
-        more.setOnClickListener(v -> { Find.Item it = copied; Sms.Msg m = copiedMsg; hideCopyBar(); if (it != null) itemSheet(it, m); });
+        more.setOnClickListener(v -> copyOptions());
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(Ui.WRAP, Ui.dp(this, 40));
         mp.setMarginEnd(Ui.dp(this, 10));
         bar.addView(more, mp);
@@ -605,6 +605,8 @@ public class ChatActivity extends Activity {
         t.setText(s);
         return t.getPaint().measureText(s) <= room;
     }
+
+    private void copyOptions() { Find.Item it = copied; Sms.Msg m = copiedMsg; hideCopyBar(); if (it != null) itemSheet(it, m); }
 
     private void hideCopyBar() {
         ui.removeCallbacks(hideCopied);

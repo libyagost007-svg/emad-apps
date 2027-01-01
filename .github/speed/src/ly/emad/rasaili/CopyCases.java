@@ -273,6 +273,13 @@ final class CopyCases {
         check(now < 2, "finding the numbers of one message takes " + Math.round(now * 1000) / 1000.0 + " ms (1.23: " + Math.round(old * 1000) / 1000.0 + ")");
     }
 
+    /** نافذة معاينة النسخ متاع أندرويد: وين تاخذ اللمس على الشاشة (للعلم بس). */
+    void cover() throws Exception {
+        try (java.util.Scanner s = new java.util.Scanner(new java.io.FileInputStream(p.getUiAutomation().executeShellCommand("dumpsys input").getFileDescriptor()))) {
+            while (s.hasNextLine()) { String l = s.nextLine(); if (l.contains("lipboard") && l.contains("ouchableRegion")) { p.say("system copy preview: " + l.trim().replaceAll("^(.{0,60}).*?((?:frame|touchableRegion)=.*?)(?:, ownerPid.*)?$", "$1 $2")); return; } if (l.contains("lipboardOverlay")) p.say("system copy preview: " + l.trim()); }
+        }
+    }
+
     void shots() throws Exception {
         open("قيد"); tap(SENT_NEAR, "7654321"); check("7654321".equals(clip(null)) && bar() != null, "copy works in this look (" + p.str("name", "") + ")");
         TextView v = (TextView) f("copyValue"), m = (TextView) f("copyLabel"); boolean[] cut = {false};
@@ -280,10 +287,10 @@ final class CopyCases {
         check(!cut[0], "the copied number shows whole (" + p.str("name", "") + ", " + Math.round(list.getWidth() / c.getResources().getDisplayMetrics().density) + " dp)"); shot(p.str("name", "look"));
         tap(RECV_LONG, "081019876543210"); p.runOnMainSync(() -> cut[0] = v.getLayout().getEllipsisCount(0) > 0 || m.getLayout().getEllipsisCount(0) > 0);
         check("081019876543210".equals(clip(null)) && !cut[0], "a 15-digit number shows whole (" + p.str("name", "") + ", text " + Math.round(v.getTextSize() / c.getResources().getDisplayMetrics().scaledDensity) + " sp)"); shot(p.str("name", "look") + "-long");
-        if (android.os.Build.VERSION.SDK_INT <= 34) { // معاينة النسخ متاع جوجل تغطي الزاوية في محاكي 17 ولا تنطفي
-            tap(RECV_LONG, "081019876543210"); options(); check(see("نسخ رقم حساب", 3000) != null, "«خيارات» opens in this look (" + p.str("name", "") + ")"); press("إغلاق"); tap(RECV_LONG, "081019876543210");
-        }
+        cover(); tap(RECV_LONG, "081019876543210");
         View up = (View) f("navUp"); RectF r = new RectF(); int[] xy = new int[2]; p.runOnMainSync(() -> { m.getLocationOnScreen(xy); r.set(xy[0], xy[1], xy[0] + m.getWidth(), xy[1] + m.getHeight()); }); touch(r.centerX(), r.centerY(), 60);
-        check(bar() == null && up.isShown(), "a touch on the copied line brings the count and the arrows back (" + p.str("name", "") + ")"); close();
+        check(see("نسخ رقم حساب", 3000) != null, "a touch on the copied number opens its options (" + p.str("name", "") + ")"); press("إغلاق");
+        check(bar() == null && up.isShown(), "then the count and the arrows are back (" + p.str("name", "") + ")");
+        tap(RECV_LONG, "081019876543210"); View more = (View) f("copyMore"); p.runOnMainSync(more::performClick); check(see("نسخ رقم حساب", 3000) != null, "«خيارات» opens them too (" + p.str("name", "") + ")"); press("إغلاق"); close();
     }
 }
