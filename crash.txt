@@ -1,0 +1,47 @@
+01-01 17:11:35.079  1037  1037 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 17:13:33.298  6164  6164 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 17:13:33.302  6164  6164 I AndroidRuntime: Using default boot image
+01-01 17:13:33.302  6164  6164 I AndroidRuntime: Leaving lock profiling enabled
+01-01 17:13:33.424  6164  6164 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+01-01 17:13:37.199  6164  6164 I AndroidRuntime: VM exiting with result code 0.
+01-01 17:13:39.530  6326  6326 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 17:13:39.533  6326  6326 I AndroidRuntime: Using default boot image
+01-01 17:13:39.533  6326  6326 I AndroidRuntime: Leaving lock profiling enabled
+01-01 17:13:39.600  6326  6326 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+01-01 17:14:05.509  6341  6362 I ZILTEST : 825 rows saved after 5481 ms, read took 3069
+01-01 17:16:29.886  6341  6362 I ZILTEST : without any signal, before opening: false
+01-01 17:16:59.136  6341  6341 I ZILTEST : REPORT
+01-01 17:16:59.136  6341  6341 I ZILTEST : تقرير أداة واتساب في ظِل
+01-01 17:16:59.136  6341  6341 I ZILTEST : ظِل 1.3 | Android 14 (34) | Google sdk_gphone64_x86_64
+01-01 17:16:59.136  6341  6341 I ZILTEST : on=true listener=true/true
+01-01 17:16:59.136  6341  6341 I ZILTEST : com.whatsapp stub
+01-01 17:16:59.136  6341  6341 I ZILTEST :   widget .Unread 656x289 r3
+01-01 17:16:59.136  6341  6341 I ZILTEST :   widget .Cam 105x105 r0
+01-01 17:16:59.136  6341  6341 I ZILTEST :   id=3 bound=true code=no_list
+01-01 17:16:59.136  6341  6341 I ZILTEST :   updates=32 signals=37 reads=28 lastUpdate=9s ms=2561
+01-01 17:16:59.136  6341  6341 I ZILTEST :   head=0 list=0 read=0 unparsed=0 saved=845 nudges=0 adapter=
+01-01 17:16:59.136  6341  6341 I ZILTEST :   view V(FrameLayout(TextView#only:11))
+01-01 17:16:59.136  6341  6341 I ZILTEST :   row RemoteViewsFrameLayout(LinearLayout#row(LinearLayout(TextView#name:9 TextView#time:6 time=9:99 م c1) TextView#text:30 b0-16 c14 ImageView#icon!))
+01-01 17:16:59.136  6341  6341 I ZILTEST : com.whatsapp.w4b: not installed
+01-01 17:17:48.013  6341  6362 I ZILTEST : REPORT
+01-01 17:17:48.013  6341  6362 I ZILTEST : تقرير أداة واتساب في ظِل
+01-01 17:17:48.013  6341  6362 I ZILTEST : ظِل 1.3 | Android 14 (34) | Google sdk_gphone64_x86_64
+01-01 17:17:48.013  6341  6362 I ZILTEST : on=true listener=true/true
+01-01 17:17:48.013  6341  6362 I ZILTEST : com.whatsapp stub
+01-01 17:17:48.013  6341  6362 I ZILTEST :   widget .Unread 656x289 r3
+01-01 17:17:48.013  6341  6362 I ZILTEST :   widget .Cam 105x105 r0
+01-01 17:17:48.013  6341  6362 I ZILTEST :   id=3 bound=true code=ok
+01-01 17:17:48.013  6341  6362 I ZILTEST :   updates=37 signals=43 reads=33 lastUpdate=5s ms=795
+01-01 17:17:48.013  6341  6362 I ZILTEST :   head=50 list=30 read=20 unparsed=0 saved=845 nudges=0 adapter=RemoteViewsAdapter
+01-01 17:17:48.013  6341  6362 I ZILTEST :   view V(LinearLayout(TextView:6 TextView#head:19 ListView#list[30]))
+01-01 17:17:48.013  6341  6362 I ZILTEST :   row RemoteViewsFrameLayout(LinearLayout#row(LinearLayout(TextView#name:20 TextView#time:7 time=99:99 م c2) TextView#text:28 b0-10 c8 ImageView#icon!))
+01-01 17:17:48.013  6341  6362 I ZILTEST : com.whatsapp.w4b: not installed
+01-01 17:20:06.663  6341  6362 I ZILTEST : screen off: 30 messages in 60 s, 4 reads, cpu 1715 ms (with the test itself)
+01-01 17:21:31.664  6341  6362 I ZILTEST : screen off, nothing new for 60 s: 0 reads, cpu 0 ms
+01-01 17:22:17.373  6326  6326 I AndroidRuntime: VM exiting with result code 0.
+01-01 17:22:36.089   862   862 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 17:24:31.741  4835  4835 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+01-01 17:24:31.745  4835  4835 I AndroidRuntime: Using default boot image
+01-01 17:24:31.745  4835  4835 I AndroidRuntime: Leaving lock profiling enabled
+01-01 17:24:31.822  4835  4835 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-01 17:24:32.903  4835  4835 D AndroidRuntime: Shutting down VM

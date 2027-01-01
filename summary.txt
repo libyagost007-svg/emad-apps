@@ -1,0 +1,84 @@
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+PASS NoWhatsAppTest.saysWhy
+DEVICE 1 tests, 1 passed, 0 failed, 0 skipped
+Performing Streamed Install
+Success
+PASS WidgetTest.w01_refusedThenAllowed
+PASS WidgetTest.w02_allUnreadSavedOnce
+PASS WidgetTest.w03_notificationAndWidgetNoDuplicates
+PASS WidgetTest.w04_readInWhatsAppFirst
+PASS WidgetTest.w05_cutText
+PASS WidgetTest.w06_twoGroupsSameName
+PASS WidgetTest.w07_mediaAndForms
+PASS WidgetTest.w08_noUpdateFromWidget
+PASS WidgetTest.w09_widgetGivesNothing
+PASS WidgetTest.w10_permissionTakenAway
+PASS WidgetTest.w11_deletedBySender
+PASS WidgetTest.w12_screenOffIsCheap
+PASS WidgetTest.w13_listKindChanges
+PASS WidgetTest.w14_offAndCard
+DEVICE 14 tests, 14 passed, 0 failed, 0 skipped
+/sdcard/Android/data/ly.emad.zil/files/: 13 files pulled, 0 skipped. 12.7 MB/s (2044060 bytes in 0.153s)
+825 rows saved after 5481 ms, read took 3069
+without any signal, before opening: false
+REPORT
+تقرير أداة واتساب في ظِل
+ظِل 1.3 | Android 14 (34) | Google sdk_gphone64_x86_64
+on=true listener=true/true
+com.whatsapp stub
+  widget .Unread 656x289 r3
+  widget .Cam 105x105 r0
+  id=3 bound=true code=no_list
+  updates=32 signals=37 reads=28 lastUpdate=9s ms=2561
+  head=0 list=0 read=0 unparsed=0 saved=845 nudges=0 adapter=
+  view V(FrameLayout(TextView#only:11))
+  row RemoteViewsFrameLayout(LinearLayout#row(LinearLayout(TextView#name:9 TextView#time:6 time=9:99 م c1) TextView#text:30 b0-16 c14 ImageView#icon!))
+com.whatsapp.w4b: not installed
+REPORT
+تقرير أداة واتساب في ظِل
+ظِل 1.3 | Android 14 (34) | Google sdk_gphone64_x86_64
+on=true listener=true/true
+com.whatsapp stub
+  widget .Unread 656x289 r3
+  widget .Cam 105x105 r0
+  id=3 bound=true code=ok
+  updates=37 signals=43 reads=33 lastUpdate=5s ms=795
+  head=50 list=30 read=20 unparsed=0 saved=845 nudges=0 adapter=RemoteViewsAdapter
+  view V(LinearLayout(TextView:6 TextView#head:19 ListView#list[30]))
+  row RemoteViewsFrameLayout(LinearLayout#row(LinearLayout(TextView#name:20 TextView#time:7 time=99:99 م c2) TextView#text:28 b0-10 c8 ImageView#icon!))
+com.whatsapp.w4b: not installed
+screen off: 30 messages in 60 s, 4 reads, cpu 1715 ms (with the test itself)
+screen off, nothing new for 60 s: 0 reads, cpu 0 ms
+result=1, data="3|0|1"
+  saved after 3 s
+HOW afterRebootWithoutOpeningTheApp: live
+PASS widget.afterRebootWithoutOpeningTheApp
+Performing Streamed Install
+Success
+result=1, data="4|0|1"
+  saved after 3 s
+HOW afterWhatsAppUpdate: live
+PASS widget.afterWhatsAppUpdate
+Performing Streamed Install
+Success
+result=1, data="5|0|1"
+  saved after 3 s
+HOW afterAppUpdate: live
+PASS widget.afterAppUpdate
+Success
+result=1, data="1|0|1"
+  saved after 3 s
+HOW afterSigningInAgain: live
+PASS widget.afterSigningInAgain
+result=1, data="2|0|1"
+  saved after 3 s
+HOW afterLongQuiet: live
+PASS widget.afterLongQuiet
+PASS widget.nothingRepeatedOrLost
+Success
+/sdcard/b.xml: 1 file pulled, 0 skipped. 27.0 MB/s (29805 bytes in 0.001s)
+PASS widget.whatsAppRemovedIsSaid
+PASS widget.noCrash
