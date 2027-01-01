@@ -1,0 +1,12 @@
+PASS SwipeTest.s01_swipeWalksThroughAllTabsBothWays
+PASS SwipeTest.s05_pageFollowsFingerPeekShowsAndRefreshWaits
+PASS SwipeTest.s07_chatFiltersRowDoesNotSwitch
+PASS SwipeTest.s02_edgesStayPutAndBounceBack
+PASS SwipeTest.s04_mostlyVerticalDragDoesNotSwitch
+PASS SwipeTest.s11_tapsStillWork
+PASS SwipeTest.s08_mediaKindChipsDoNotSwitch
+PASS SwipeTest.s10_voiceStopsWhenLeavingMedia
+PASS SwipeTest.s03_shortSlowDragSnapsBack
+PASS SwipeTest.s09_keyboardClosesOnSwitch
+PASS SwipeTest.s06_tapWhileSettlingGoesToTappedTab
+DEVICE 11 tests, 11 passed, 0 failed, 0 skipped
