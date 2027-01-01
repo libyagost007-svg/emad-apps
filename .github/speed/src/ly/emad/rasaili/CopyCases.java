@@ -128,10 +128,11 @@ final class CopyCases {
         return r;
     }
 
+    private long took; private int bad;
     void touch(float x, float y, long hold) {
         long t = SystemClock.uptimeMillis();
         MotionEvent d = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0); d.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-        p.getUiAutomation().injectInputEvent(d, true); SystemClock.sleep(hold); long u = SystemClock.uptimeMillis();
+        p.getUiAutomation().injectInputEvent(d, true); SystemClock.sleep(hold); long u = t + hold; /* مدة الصبع نفسها، مش مدة توصيل المحاكي المزحوم للّمسة */ took = SystemClock.uptimeMillis() - t;
         MotionEvent e = MotionEvent.obtain(t, u, MotionEvent.ACTION_UP, x, y, 0); e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
         p.getUiAutomation().injectInputEvent(e, true); SystemClock.sleep(450);
     }
@@ -157,7 +158,9 @@ final class CopyCases {
 
     void copies(String what, String body, String part, String want, String label) throws Exception {
         wipe(); tap(body, part); String got = clip(null), b = bar();
-        check(want.equals(got) && ("تم نسخ " + label + "=" + want).equals(b), what + ": one touch copies «" + want + "» (clipboard " + got + ", shown " + b + ")");
+        boolean ok = want.equals(got) && ("تم نسخ " + label + "=" + want).equals(b);
+        if (!ok) { p.say("touch took " + took + " ms, window focus " + a.hasWindowFocus() + ", searching " + f("searching") + ", list " + list.getHeight()); shot("fail-" + ++bad); }
+        check(ok, what + ": one touch copies «" + want + "» (clipboard " + got + ", shown " + b + ")");
     }
 
     // ---------------- قراءة النوافذ (ورقة الخيارات، القائمة) ----------------
@@ -178,6 +181,13 @@ final class CopyCases {
     }
 
     void press(String s) { AccessibilityNodeInfo n = see(s, 3000); if (n == null) { check(false, "button missing: " + s); return; } n.refresh(); /* الزر ممكن تزحزح من بعد آخر قراءة */ Rect r = new Rect(); n.getBoundsInScreen(r); touch(r.centerX(), r.centerY(), 60); SystemClock.sleep(300); }
+
+    /** «خيارات» بسرعة من مكانها على الشاشة (قراءة النوافذ على محاكي مزحوم ممكن تاخذ أكثر من الخمس ثواني). */
+    void options() throws Exception {
+        View v = (View) f("copyMore"); int[] xy = new int[2]; boolean[] on = {false};
+        p.runOnMainSync(() -> { on[0] = v.isShown(); v.getLocationOnScreen(xy); xy[0] += v.getWidth() / 2; xy[1] += v.getHeight() / 2; });
+        check(on[0], "«خيارات» is there to touch"); touch(xy[0], xy[1], 60); SystemClock.sleep(300);
+    }
 
     void back() { p.getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); SystemClock.sleep(700); }
 
@@ -231,7 +241,7 @@ final class CopyCases {
         // الهاتف: نسخ، وبعدها «خيارات» فيها اتصال
         copies("phone number", PHONE, "0925556677", "0925556677", "رقم هاتف"); shot("2-phone");
         TextView cv = (TextView) f("copyValue"); int[] cut = {0}; p.runOnMainSync(() -> cut[0] = cv.getLayout().getEllipsisCount(0)); check(cut[0] == 0, "a phone number shows whole at the bottom (screen " + Math.round(list.getWidth() / dp) + " dp)");
-        press("خيارات الرقم المنسوخ"); check(see("اتصال 0925556677", 3000) != null && see("مشاركة", 500) != null && see("حفظ 0925556677", 500) != null, "options of a phone number: call, message, save, share"); shot("3-options"); press("إغلاق");
+        options(); check(see("اتصال 0925556677", 3000) != null && see("مشاركة", 500) != null && see("حفظ 0925556677", 500) != null, "options of a phone number: call, message, save, share"); shot("3-options"); press("إغلاق");
         check(bar() == null && count.isShown(), "the results count is back after the options");
         // تختفي بروحها، ومع الأسهم، ومع الكتابة
         tap(SENT_ALONE, "7654322"); boolean shown = bar() != null; SystemClock.sleep(5300); check(shown && bar() == null && count.isShown(), "the copied line leaves by itself after 5 seconds");
@@ -271,7 +281,7 @@ final class CopyCases {
         tap(RECV_LONG, "081019876543210"); p.runOnMainSync(() -> cut[0] = v.getLayout().getEllipsisCount(0) > 0 || m.getLayout().getEllipsisCount(0) > 0);
         check("081019876543210".equals(clip(null)) && !cut[0], "a 15-digit number shows whole (" + p.str("name", "") + ", text " + Math.round(v.getTextSize() / c.getResources().getDisplayMetrics().scaledDensity) + " sp)"); shot(p.str("name", "look") + "-long");
         if (android.os.Build.VERSION.SDK_INT <= 34) { // معاينة النسخ متاع جوجل تغطي الزاوية في محاكي 17 ولا تنطفي
-            press("خيارات الرقم المنسوخ"); check(see("نسخ رقم حساب", 3000) != null, "«خيارات» opens in this look (" + p.str("name", "") + ")"); press("إغلاق"); tap(RECV_LONG, "081019876543210");
+            tap(RECV_LONG, "081019876543210"); options(); check(see("نسخ رقم حساب", 3000) != null, "«خيارات» opens in this look (" + p.str("name", "") + ")"); press("إغلاق"); tap(RECV_LONG, "081019876543210");
         }
         View up = (View) f("navUp"); RectF r = new RectF(); int[] xy = new int[2]; p.runOnMainSync(() -> { m.getLocationOnScreen(xy); r.set(xy[0], xy[1], xy[0] + m.getWidth(), xy[1] + m.getHeight()); }); touch(r.centerX(), r.centerY(), 60);
         check(bar() == null && up.isShown(), "a touch on the copied line brings the count and the arrows back (" + p.str("name", "") + ")"); close();
