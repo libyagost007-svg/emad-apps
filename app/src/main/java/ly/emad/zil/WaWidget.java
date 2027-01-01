@@ -47,7 +47,9 @@ final class WaWidget {
     static final String[] PKGS = {Listener.WA, Listener.WB};
     static final String OK = "ok", NO_APP = "no_app", NO_WIDGET = "no_widget", NO_GRANT = "no_grant", NO_VIEW = "no_view",
             NO_LIST = "no_list", EMPTY = "empty", HIDDEN = "hidden", UNREAD_ROWS = "rows", FAILED = "failed";
-    private static final String ON = "wOn", ID = "wId_", FULL = "wFull_", PICK = "wPick_";
+    private static final String ON = "wOn", ID = "wId_", FULL = "wFull_", PICK = "wPick_", SEEN = "wSeen_";
+    /** من أندرويد 15 يرسل النظام القائمة جاهزة مع الأداة، وقبله تُطلب صفًا صفًا من خدمة واتساب. */
+    static final boolean READY = Build.VERSION.SDK_INT >= 35;
     static final int BATCH = 10, AT_LEAST = 20;
 
     private static WaWidget one;
@@ -147,7 +149,7 @@ final class WaWidget {
     }
     void accept(String pkg, int id) {
         drop(pkg);
-        prefs(c).edit().putBoolean(ON, true).putInt(ID + pkg, id).putBoolean(FULL + pkg, false).apply();
+        prefs(c).edit().putBoolean(ON, true).putInt(ID + pkg, id).putBoolean(FULL + pkg, false).putBoolean(SEEN + pkg, false).apply();
         start();
     }
     private void drop(String pkg) {
@@ -197,7 +199,7 @@ final class WaWidget {
     final class Slot {
         final String pkg; final int id;
         V view;
-        boolean reading, again, stale = true, full, closed;
+        boolean reading, again, stale = true, full, closed, built, checked;
         Adapter watched;
         int updates, signals, salt, reads, rows, head, saved, unparsed, retried, nudges;
         long lastUpdate, lastRead, lastMs, lastPoke, idleDelay = 1500;
@@ -223,7 +225,8 @@ final class WaWidget {
             updates++; lastUpdate = System.currentTimeMillis();
             idleDelay = 1500;
             // أندرويد 14 وما قبله: إذا بدّل واتساب نوع قائمته بقيت القائمة القديمة في الأداة، فنبنيها من جديد
-            if (Build.VERSION.SDK_INT < 35 && !reading && adapterName.contains("CollectionItems")) { adapterName = ""; unwatch(); view = null; }
+            checked = false;
+            if (!READY && !reading && adapterName.contains("CollectionItems")) { adapterName = ""; unwatch(); view = null; }
             if (reading) again = true; else wake(1000);
         }
 
@@ -247,7 +250,7 @@ final class WaWidget {
             unwatch();
             try {
                 V v = (V) host().createView(c, id, p);
-                v.slot = this; view = v;
+                v.slot = this; view = v; built = true;
             } catch (RuntimeException e) { Log.w("Zil", "widget view", e); end(FAILED); return; }
             wake(300);
         }
@@ -261,7 +264,7 @@ final class WaWidget {
             try {
                 mgr.updateAppWidgetOptions(id, options(salt = 1 - salt));
                 AdapterView<?> l = list(view);
-                if (l != null && l.getId() != View.NO_ID && !adapterName.contains("Items")) mgr.notifyAppWidgetViewDataChanged(id, l.getId());
+                if (!READY && l != null && l.getId() != View.NO_ID && !adapterName.contains("Items")) mgr.notifyAppWidgetViewDataChanged(id, l.getId());
             } catch (RuntimeException e) { Log.w("Zil", "widget poke", e); }
             if (all) wake(1200);
         }
@@ -292,6 +295,12 @@ final class WaWidget {
                 head = header(view);
                 // المراقب قبل السؤال عن العدد: القائمة الفارغة اليوم قد تمتلئ بتنبيه البيانات وحده
                 if (a != null && watched != a) { unwatch(); a.registerDataSetObserver(obs); watched = a; }
+                if (!READY && a != null && !adapterName.contains("CollectionItems") && l.getId() != View.NO_ID) {
+                    // القائمة المبنية للتو قد تحمل صفوفًا محفوظة من قبل: نطلبها من واتساب من جديد
+                    if (built) { built = false; mgr.notifyAppWidgetViewDataChanged(id, l.getId()); ui.postDelayed(() -> attempt(t0), 500); return; }
+                    // العدد فوق لا يطابق القائمة: بقيت على حال قديم. مرة واحدة لكل تحديث
+                    if (!checked && n > 0 && head != n) { checked = true; rebuild(); return; }
+                }
                 if (n <= 0) {
                     // القائمة تُحمَّل في لحظات. الفارغة حقًا تبقى فارغة
                     if (ms < (l == null ? 2500 : n < 0 ? 8000 : head != 0 ? 4000 : 3000)) { ui.postDelayed(() -> attempt(t0), 150); return; }
@@ -378,7 +387,7 @@ final class WaWidget {
                     for (Row r : out) ws.add(r.db(c, pkg, now, h24, out));
                     added = Db.get(c).ingestWidget(pkg, ws, old);
                     for (Db.W w : ws) if (!Parse.TEXT.equals(Parse.kindOf(w.text))) { if (added > 0) Saver.scanSoon(c, 4000); break; }
-                    if (whole) prefs(c).edit().putBoolean(FULL + pkg, true).apply();
+                    prefs(c).edit().putBoolean(SEEN + pkg, true).putBoolean(FULL + pkg, whole || prefs(c).getBoolean(FULL + pkg, false)).apply();
                 } catch (RuntimeException | LinkageError e) { Log.w("Zil", "widget save", e); added = Integer.MIN_VALUE; }
                 int got = added;
                 ui.post(() -> {
@@ -397,7 +406,7 @@ final class WaWidget {
             if (!OK.equals(code)) retried = 0;
             // عدد بلا رسائل: قد يكون واتساب نائمًا في الخلفية فأرسل قائمة فارغة. نطلبها منه ثلاث مرات ثم نقول السبب
             if (!HIDDEN.equals(code) && !NO_VIEW.equals(code)) nudges = 0;
-            else if (nudges < 3) { ui.postDelayed(() -> { if (!closed) { lastPoke = 0; poke(false); wake(3000); } }, new long[]{1500, 6000, 20_000}[nudges]); nudges++; }
+            else if (nudges < 3) { ui.postDelayed(() -> { if (!closed) { lastPoke = 0; poke(false); wake(3000); } }, new long[]{1500, 10_000, 40_000}[nudges]); nudges++; }
             end(code);
             if (again) wake(1000);
         }
@@ -511,6 +520,8 @@ final class WaWidget {
             String k = code(p);
             Slot s = slots.get(p);
             if (s != null && (k.equals(HIDDEN) || k.equals(NO_VIEW)) && s.nudges < 3) continue; // ما زلنا نطلبها
+            // أندرويد 17 يترك العدد القديم فوق قائمة فرغت. من عملت عنده الأداة من قبل لا يُقلَق بهذا
+            if (k.equals(HIDDEN) && prefs(c).getBoolean(SEEN + p, false)) continue;
             if (!k.isEmpty() && !k.equals(OK) && !k.equals(EMPTY)) return reason(k);
         }
         return null;

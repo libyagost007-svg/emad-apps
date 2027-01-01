@@ -108,8 +108,8 @@ public class GroupsScreen extends Activity {
         else {
             WaWidget.Slot s = w.slots.get(Listener.WA);
             title = "مفعّلة";
-            text = s == null || s.total < 0 ? "ينتظر ظِل أداة واتساب." : s.total == 0 ? WaWidget.reason(WaWidget.EMPTY)
-                    : s.head > s.total ? "يعرض واتساب في أداته " + s.total + " رسالة من " + s.head + " غير مقروءة، وقد حفظ ظِل ما عرضه."
+            text = s == null || s.total < 0 ? "ينتظر ظِل أداة واتساب." : s.total == 0 ? WaWidget.reason(s.head > 0 ? WaWidget.HIDDEN : WaWidget.EMPTY)
+                    : s.head > s.total ? "حفظ ظِل كل ما في الأداة، وعدده " + s.total + ". والعدد الذي يذكره واتساب " + s.head + "."
                     : "حفظ ظِل كل ما في الأداة. الرسائل غير المقروءة: " + s.total + ".";
         }
         c.addView(Ui.text(this, title, 17, Ui.bold, bad ? Ui.AMBER : on ? Ui.MINT : Ui.GOLD_HI));
@@ -121,6 +121,7 @@ public class GroupsScreen extends Activity {
         // الشرح
         fact("كيف تعمل؟", "يقرأ ظِل أداة الرسائل غير المقروءة التي يقدّمها واتساب للشاشة الرئيسية. لا تُفتح المحادثة، فلا يعلم أحد أنك قرأت.");
         if (!on) fact("المطلوب منك", "موافقة واحدة في نافذة من النظام تسأل عن إنشاء الأداة. اضغط فيها «إنشاء». ولا تظهر أداة على شاشتك الرئيسية.");
+        fact("متى تصل؟", "فور وصولها ما دام ظِل نشطًا. وإن جمّده الهاتف في الخلفية فمع أول إشعار من أي تطبيق، أو عند فتح ظِل.");
         fact("ما الذي لا يصل؟", "ما قرأته في واتساب قبل أن يراه ظِل، وما ترسله أنت. ومن الصور والصوتيات يصل نوعها، لا الملف نفسه."
                 + (Db.get(this).hasDual() ? " ورسائل النسخة المزدوجة من واتساب." : ""));
 

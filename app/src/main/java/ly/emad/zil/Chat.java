@@ -333,6 +333,7 @@ public class Chat extends Activity {
         Db.Media f = Db.get(this).nearest(pkg.replace(":dual", ""), Parse.VOICE, m.ts);
         TextView play = Ui.text(this, "▶", 16, Ui.bold, Ui.INK);
         play.setGravity(Gravity.CENTER);
+        play.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         play.setBackground(Ui.round(this, f == null ? Ui.LINE : Ui.GREEN, 0, 20));
         play.setContentDescription("تشغيل");
         r.addView(play, Ui.lp(Ui.dp(this, 40), Ui.dp(this, 40)));

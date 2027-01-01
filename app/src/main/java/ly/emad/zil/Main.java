@@ -315,6 +315,7 @@ public class Main extends Activity {
         if (Parse.isPhoneTitle(name)) s = "+";
         TextView a = Ui.text(this, s, sizeDp * 0.38f, Ui.bold, Ui.INK);
         a.setGravity(Gravity.CENTER);
+        a.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         a.setBackground(Ui.round(this, avatarColor(name), 0, sizeDp / 2f));
         a.setLayoutParams(Ui.lp(Ui.dp(this, sizeDp), Ui.dp(this, sizeDp)));
         return a;
@@ -333,7 +334,7 @@ public class Main extends Activity {
         r.addView(avatar(c.conv, 48));
 
         LinearLayout mid = Ui.col(this);
-        mid.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        mid.setPaddingRelative(Ui.dp(this, 12), 0, 0, 0);
         LinearLayout l1 = Ui.row(this);
         TextView name = Ui.text(this, display(c.conv), 16, Ui.bold, Ui.TEXT);
         name.setSingleLine(true);
@@ -353,6 +354,7 @@ public class Main extends Activity {
         if (c.unreplied() && c.count > 0) {
             TextView n = Ui.text(this, String.valueOf(c.count), 12, Ui.bold, Ui.INK);
             n.setGravity(Gravity.CENTER);
+            n.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
             n.setMinWidth(Ui.dp(this, 22));
             n.setPadding(Ui.dp(this, 6), Ui.dp(this, 3), Ui.dp(this, 6), Ui.dp(this, 3));
             n.setBackground(Ui.round(this, Ui.GREEN, 0, 11));
@@ -392,7 +394,7 @@ public class Main extends Activity {
         TextView f = Ui.text(this, Phones.flag(n.region), 26, Ui.reg, Ui.TEXT);
         r.addView(f);
         LinearLayout mid = Ui.col(this);
-        mid.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        mid.setPaddingRelative(Ui.dp(this, 12), 0, 0, 0);
         mid.addView(Ui.text(this, "\u200E" + n.number, 16, Ui.bold, Ui.TEXT));
         TextView s = Ui.text(this, (n.region == null || n.region.isEmpty() ? "دولة غير معروفة" : Phones.country(n.region))
                 + " · أول رسالة " + Ui.dateTime(n.firstTs), 13, Ui.reg, Ui.MUTED);
@@ -477,11 +479,12 @@ public class Main extends Activity {
             String icon = Parse.VOICE.equals(m.kind) ? "▶" : Parse.VIDEO.equals(m.kind) ? "▶" : "≡";
             TextView ic = Ui.text(this, icon, 20, Ui.bold, Ui.INK);
             ic.setGravity(Gravity.CENTER);
+            ic.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
             ic.setBackground(Ui.round(this, Parse.VOICE.equals(m.kind) ? Ui.GREEN : Ui.GOLD, 0, 22));
             r.addView(ic, Ui.lp(Ui.dp(this, 44), Ui.dp(this, 44)));
         }
         LinearLayout mid = Ui.col(this);
-        mid.setPadding(Ui.dp(this, 12), 0, 0, 0);
+        mid.setPaddingRelative(Ui.dp(this, 12), 0, 0, 0);
         mid.addView(Ui.text(this, Ui.dateTime(m.ts), 14, Ui.bold, Ui.TEXT));
         String sub = (m.pkg != null && m.pkg.startsWith(Listener.WB) ? "واتساب أعمال · " : "واتساب · ") + kb(m.size);
         if (Parse.DOC.equals(m.kind)) sub = f.getName() + " · " + kb(m.size);

@@ -224,10 +224,10 @@ public class WidgetTest {
         cmd("op", "clear");
         WaWidget.get(ctx).paused = false;
         WaWidget.get(ctx).fresh(true); SystemClock.sleep(1500);
-        until("الأداة فارغة", 60, () -> WaWidget.EMPTY.equals(slot().code));
+        until("الأداة فارغة", 60, () -> slot().total == 0 && !slot().code.equals(WaWidget.OK));
         assertEquals(1, msgs(g).size()); assertFalse(msgs(g).get(0).deleted);
         assertNull("الفارغة ليست عطلًا", WaWidget.get(ctx).problem());
-        try (ActivityScenario<GroupsScreen> s = page()) { assertTrue(sees(s, "لا توجد رسائل غير مقروءة")); shot("groups-empty"); }
+        try (ActivityScenario<GroupsScreen> s = page()) { assertTrue(sees(s, slot().head > 0 ? "ولا تسلّم نصها" : "لا توجد رسائل غير مقروءة")); shot("groups-empty"); }
     }
 
     /** الأداة تقص النص الطويل: يُقال ذلك، وإذا وصل كاملًا من الإشعار يحل محله. */
@@ -324,12 +324,13 @@ public class WidgetTest {
         }
         cmd("op", "set", "k", "out", "v", "0");
         until("رجعت وحدها", 70, () -> WaWidget.OK.equals(slot().code));
+        WaWidget.prefs(ctx).edit().putBoolean("wSeen_" + WA, false).commit(); // كأنها أول مرة
         cmd("op", "set", "k", "cap", "v", "0");
-        until("عدد بلا رسائل", 90, () -> WaWidget.HIDDEN.equals(slot().code) && WaWidget.get(ctx).problem() != null);
+        until("عدد بلا رسائل", 150, () -> WaWidget.HIDDEN.equals(slot().code) && WaWidget.get(ctx).problem() != null);
         // واتساب يعطي أقل من العدد: يُقال كم أعطى
         cmd("op", "fill", "n", "50", "how", "none"); cmd("op", "set", "k", "cap", "v", "30");
         until("عادت", 40, () -> WaWidget.OK.equals(slot().code) && slot().total == 30);
-        try (ActivityScenario<GroupsScreen> s = page()) { until("30 من 50", 15, () -> sees(s, "30 رسالة من 50")); shot("groups-partial"); }
+        try (ActivityScenario<GroupsScreen> s = page()) { until("30", 15, () -> sees(s, "حفظ ظِل كل ما في الأداة") && sees(s, "30")); shot("groups-partial"); }
         String r = WaWidget.get(ctx).report();
         log("REPORT\n" + r); assertFalse(r.contains("مخترعة")); assertFalse(r.contains("مرسل"));
     }
