@@ -552,6 +552,7 @@ public class ChatActivity extends Activity {
         LinearLayout bar = Ui.row(this);
         bar.addView(new Icons(this, Icons.CHECK, Ui.SENT), new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22)));
         LinearLayout tx = Ui.col(this);
+        tx.setOnClickListener(v -> hideCopyBar()); // لمسة عليه ترجّع عدد النتائج على طول
         tx.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 6), 0);
         copyValue = Ui.text(this, "", 17, Ui.TEXT, true);
         copyValue.setSingleLine(true);
@@ -582,9 +583,13 @@ public class ChatActivity extends Activity {
         copyItem(it, m);
         copied = it; copiedMsg = m;
         copyMore.measure(0, 0);
-        int room = navText.getWidth() - copyMore.getMeasuredWidth() - Ui.dp(this, 22 + 8 + 6 + 10 + 2);
-        fit(copyLabel, "تم نسخ " + it.label(), 12.5f, 10, room);
-        fit(copyValue, it.value, 17, 11, room);
+        // المساحة جنب السهمين. لو الرقم ما يبانش كامل بخط واضح (شاشة ضيقة، خط كبير، رقم طويل) ياخذ مكانهم هالثواني
+        int arrows = Ui.dp(this, 44 + 10 + 44), room = navBar.getWidth() - navBar.getPaddingLeft() - navBar.getPaddingRight() - arrows - copyMore.getMeasuredWidth() - Ui.dp(this, 22 + 8 + 6 + 10 + 3);
+        String label = "تم نسخ " + it.label();
+        boolean tight = !fit(copyLabel, label, 12.5f, 11, room) | !fit(copyValue, it.value, 17, 14, room);
+        if (tight) { fit(copyLabel, label, 12.5f, 10, room + arrows); fit(copyValue, it.value, 17, 11, room + arrows); }
+        navUp.setVisibility(tight ? View.GONE : View.VISIBLE);
+        navDown.setVisibility(tight ? View.GONE : View.VISIBLE);
         navText.setVisibility(View.INVISIBLE);
         copyBar.setVisibility(View.VISIBLE);
         ui.removeCallbacks(hideCopied);
@@ -592,12 +597,13 @@ public class ChatActivity extends Activity {
         adapter.notifyDataSetChanged();
     }
 
-    /** الرقم يبان كامل: يصغر الخط على قد المساحة (شاشة ضيقة، خط كبير، رقم طويل). */
-    private static void fit(TextView t, String s, float max, float min, int room) {
-        t.setTextSize(max);
-        float w = t.getPaint().measureText(s);
-        if (room > 0 && w > room) t.setTextSize(Math.max(min, max * room / w - 0.1f));
+    /** يصغر الخط لين يبان النص كامل في المساحة. يرجع false لو ما كفاتش حتى بأصغر خط. */
+    private static boolean fit(TextView t, String s, float max, float min, int room) {
+        float z = max;
+        t.setTextSize(z);
+        while (t.getPaint().measureText(s) > room && z > min) { z = Math.max(min, z - 0.5f); t.setTextSize(z); }
         t.setText(s);
+        return t.getPaint().measureText(s) <= room;
     }
 
     private void hideCopyBar() {
@@ -606,6 +612,8 @@ public class ChatActivity extends Activity {
         copied = null; copiedMsg = null;
         copyBar.setVisibility(View.GONE);
         navText.setVisibility(View.VISIBLE);
+        navUp.setVisibility(View.VISIBLE);
+        navDown.setVisibility(View.VISIBLE);
         adapter.notifyDataSetChanged();
     }
 
