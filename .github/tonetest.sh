@@ -13,7 +13,8 @@ adb install -r "$APK" | tail -1
 for k in notification_cooldown_enabled notification_cooldown_all; do adb shell settings put system $k 0 >/dev/null 2>&1; done
 adb shell settings list system | grep -i cooldown
 for p in READ_CONTACTS READ_PHONE_STATE READ_PHONE_NUMBERS POST_NOTIFICATIONS; do adb shell pm grant $PKG android.permission.$p; done
-adb shell cmd role add-role-holder android.app.role.SMS $PKG 0; sleep 3
+# محاكي 14 مرات يعلّق في هذا الأمر أول ما يشتغل (TimeoutException): نعاودوه
+for i in 1 2 3; do adb shell cmd role add-role-holder android.app.role.SMS $PKG 0; sleep 3; adb shell cmd role get-role-holders android.app.role.SMS | grep -q $PKG && break; sleep 10; done
 adb shell cmd role get-role-holders android.app.role.SMS | grep -q $PKG && pass "default SMS app" || fail "default SMS app"
 adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1 || true
 adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 4
