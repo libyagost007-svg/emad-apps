@@ -1,0 +1,110 @@
+PASS: previous release installed
+restarting adbd as root
+PASS: 1.23: star, favourite and settings written
+DONE copy_before
+PASS: update over the previous release
+PASS: update over 1.23 keeps messages, star, favourite and settings
+DONE copy_after
+PASS: search opens with its results: 4 من 4
+PASS: short number beside the search word, sent: one touch copies «7654321» (clipboard 7654321, shown تم نسخ الرقم=7654321)
+PASS: the bar doesn't move the messages (57/57)
+s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+PASS: number alone in a sent message: one touch copies «7654322» (clipboard 7654322, shown تم نسخ الرقم=7654322)
+PASS: long number, received: one touch copies «081019876543210» (clipboard 081019876543210, shown تم نسخ رقم حساب=081019876543210)
+PASS: date stuck to a word: one touch copies «1/1/2026» (clipboard 1/1/2026, shown تم نسخ التاريخ=1/1/2026)
+PASS: first of several numbers in a line: one touch copies «804» (clipboard 804, shown تم نسخ الرقم=804)
+PASS: second number: one touch copies «7654323» (clipboard 7654323, shown تم نسخ الرقم=7654323)
+PASS: third number: one touch copies «7654324» (clipboard 7654324, shown تم نسخ الرقم=7654324)
+PASS: time: one touch copies «9:30» (clipboard 9:30, shown تم نسخ الوقت=9:30)
+PASS: amount, without the currency: one touch copies «120.500» (clipboard 120.500, shown تم نسخ مبلغ=120.500)
+PASS: Arabic digits come out as 0-9: one touch copies «7654325» (clipboard 7654325, shown تم نسخ الرقم=7654325)
+PASS: one digit: one touch copies «5» (clipboard 5, shown تم نسخ الرقم=5)
+PASS: reference with letters: one touch copies «FT26365AB12» (clipboard FT26365AB12, shown تم نسخ الرقم المرجعي=FT26365AB12)
+PASS: number with a slash: one touch copies «118/2026» (clipboard 118/2026, shown تم نسخ الرقم=118/2026)
+PASS: dial code: one touch copies «*100#» (clipboard *100#, shown تم نسخ رمز الطلب=*100#)
+PASS: message that failed to send: one touch copies «7654326» (clipboard 7654326, shown تم نسخ الرقم=7654326)
+PASS: touching its number doesn't send it again
+PASS: code: one touch copies «482913» (clipboard 482913, shown تم نسخ الرقم=482913)
+PASS: a code is copied as sensitive, like its button
+PASS: card in a sent message: one touch copies «1234567890123456» (clipboard 1234567890123456, shown تم نسخ رقم الكرت=1234567890123456)
+PASS: a card is copied as sensitive
+PASS: a touch just under a small number still takes it
+PASS: a touch on plain words copies nothing
+PASS: a touch on a word in a message with a number copies nothing
+PASS: a long press still opens the message menu and copies nothing
+PASS: back closes the menu and the search stays
+PASS: a number inside a link stays part of the link (1)
+PASS: phone number: one touch copies «0925556677» (clipboard 0925556677, shown تم نسخ رقم هاتف=0925556677)
+PASS: a phone number shows whole at the bottom (screen 385 dp)
+PASS: «خيارات» is there to touch
+PASS: options of a phone number: call, message, save, share
+PASS: the results count is back after the options
+PASS: the copied line leaves by itself after 5 seconds
+PASS: an arrow moves to the next result and brings the count back (4 من 4 > 3 من 4)
+PASS: searching for a number: 2 من 2
+PASS: the number that is the search word: one touch copies «7654321» (clipboard 7654321, shown تم نسخ الرقم=7654321)
+PASS: part of a number searched, the whole number copied: one touch copies «7654323» (clipboard 7654323, shown تم نسخ الرقم=7654323)
+PASS: search open with nothing typed: one touch copies «7654322» (clipboard 7654322, shown تم نسخ الرقم=7654322)
+PASS: no results: one touch copies «7654322» (clipboard 7654322, shown تم نسخ الرقم=7654322)
+PASS: a message that arrives doesn't touch what was copied
+PASS: its number too: one touch copies «7654330» (clipboard 7654330, shown تم نسخ الرقم=7654330)
+PASS: leaving the search takes the copied line away
+PASS: ordinary view: a short number opens the copy window
+PASS: ordinary view: «نسخ» copies it
+PASS: ordinary view: the long number opens its window as before
+PASS: ordinary view: dates, tiny numbers, the code with its own button and failed messages stay plain
+PASS: finding the numbers of one message takes 0.08 ms (1.23: 0.036)
+DONE copy_cases
+Night mode: yes
+PASS: copy works in this look (dark)
+PASS: the copied number shows whole (dark, 385 dp)
+s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+PASS: a 15-digit number shows whole (dark, text 16 sp)
+system copy preview: 0: name='[Gesture Monitor] clipboard overlay', id=400, displ frame=[0,0][0,0], globalScale=1.000000, applicationInfo.name=[Gesture Monitor] clipboard overlay, applicationInfo.token=<null>, touchableRegion=[-3199,-6399][3200,6400]
+PASS: a touch on the copied number opens its options (dark)
+PASS: then the count and the arrows are back (dark)
+PASS: «خيارات» opens them too (dark)
+DONE copy_shots
+Night mode: no
+PASS: copy works in this look (bigfont)
+PASS: the copied number shows whole (bigfont, 385 dp)
+s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+PASS: a 15-digit number shows whole (bigfont, text 16 sp)
+system copy preview: 0: name='[Gesture Monitor] clipboard overlay', id=493, displ frame=[0,0][0,0], globalScale=1.000000, applicationInfo.name=[Gesture Monitor] clipboard overlay, applicationInfo.token=<null>, touchableRegion=[-3199,-6399][3200,6400]
+PASS: a touch on the copied number opens its options (bigfont)
+PASS: then the count and the arrows are back (bigfont)
+PASS: «خيارات» opens them too (bigfont)
+DONE copy_shots
+PASS: copy works in this look (narrow)
+PASS: the copied number shows whole (narrow, 278 dp)
+s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+PASS: a 15-digit number shows whole (narrow, text 17 sp)
+system copy preview: 0: name='[Gesture Monitor] clipboard overlay', id=588, displ frame=[0,0][0,0], globalScale=1.000000, applicationInfo.name=[Gesture Monitor] clipboard overlay, applicationInfo.token=<null>, touchableRegion=[-3199,-6399][3200,6400]
+PASS: a touch on the copied number opens its options (narrow)
+PASS: then the count and the arrows are back (narrow)
+PASS: «خيارات» opens them too (narrow)
+DONE copy_shots
+/sdcard/Android/data/ly.emad.rasaili/files/shot-copy-1-short.png: 1 file pulled, 0 skipped. 46.6 MB/s (46448 bytes in 0.001s)
+/sdcard/Android/data/ly.emad.rasaili/files/shot-copy-2-phone.png: 1 file pulled, 0 skipped. 16.4 MB/s (47030 bytes in 0.003s)
+/sdcard/Android/data/ly.emad.rasaili/files/shot-copy-3-options.png: 1 file pulled, 0 skipped. 14.1 MB/s (38946 bytes in 0.003s)
+/sdcard/Android/data/ly.emad.rasaili/files/shot-copy-4-number-search.png: 1 file pulled, 0 skipped. 3.7 MB/s (47132 bytes in 0.012s)
+/sdcard/Android/data/ly.emad.rasaili/files/shot-copy-5-ordinary.png: 1 file pulled, 0 skipped. 41.8 MB/s (39162 bytes in 0.001s)
+/sdcard/Android/data/ly.emad.rasaili/files/shot-copy-bigfont-long.png: 1 file pulled, 0 skipped. 52.9 MB/s (48810 bytes in 0.001s)
+/sdcard/Android/data/ly.emad.rasaili/files/shot-copy-bigfont.png: 1 file pulled, 0 skipped. 57.6 MB/s (47979 bytes in 0.001s)
+/sdcard/Android/data/ly.emad.rasaili/files/shot-copy-dark-long.png: 1 file pulled, 0 skipped. 61.9 MB/s (48697 bytes in 0.001s)
+/sdcard/Android/data/ly.emad.rasaili/files/shot-copy-dark.png: 1 file pulled, 0 skipped. 56.5 MB/s (49881 bytes in 0.001s)
+/sdcard/Android/data/ly.emad.rasaili/files/shot-copy-narrow-long.png: 1 file pulled, 0 skipped. 53.2 MB/s (46867 bytes in 0.001s)
+/sdcard/Android/data/ly.emad.rasaili/files/shot-copy-narrow.png: 1 file pulled, 0 skipped. 34.5 MB/s (44139 bytes in 0.001s)
+PASS: copy_before finished
+PASS: copy_after finished
+PASS: copy_cases finished
+PASS: copy_shots finished
+ALL TESTS PASSED
