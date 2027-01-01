@@ -1,0 +1,54 @@
+Success
+z.xml: 1 file pushed, 0 skipped. 2.3 MB/s (162 bytes in 0.000s)
+SELinux: Loaded file context from:
+		/system/etc/selinux/plat_file_contexts
+		/system_ext/etc/selinux/system_ext_file_contexts
+		/product/etc/selinux/product_file_contexts
+		/vendor/etc/selinux/vendor_file_contexts
+		/odm/etc/selinux/odm_file_contexts
+  Notification(channel=shell_cmd shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=0 color=0x00000000 vis=PRIVATE template=android.app.Notification$MessagingStyle)
+  Notification(channel=shell_cmd shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=0 color=0x00000000 vis=PRIVATE template=android.app.Notification$MessagingStyle)
+    NotificationRecord(0x0f710234: pkg=com.android.shell user=UserHandle{0} id=0 tag=0|com.android.shell|g:Aggregate_AlertingSection importance=3 key=0|com.android.shell|0|0|com.android.shell|g:Aggregate_AlertingSection|2000|0|com.android.shell|g:Aggregate_AlertingSection: Notification(channel=shell_cmd shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=LOCAL_ONLY|GROUP_SUMMARY|AUTOGROUP_SUMMARY color=0x00000000 groupKey=0|com.android.shell|g:Aggregate_AlertingSection vis=PRIVATE template=null))
+    NotificationRecord(0x03e8cf3b: pkg=com.android.shell user=UserHandle{0} id=2020 tag=t2 importance=3 key=0|com.android.shell|2020|t2|2000: Notification(channel=shell_cmd shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=0 color=0x00000000 vis=PRIVATE template=android.app.Notification$MessagingStyle))
+                android.title=String (‎‫غرفة مكتومة‬‎: ‎‫📣 ذكرك‬‎)
+                android.conversationTitle=String (غرفة مكتومة)
+                android.text=String (سالم المخترع: نص الإشارة القديم)
+                android.messages=Bundle[] (1)
+                android.isGroupConversation=Boolean (false)
+    NotificationRecord(0x01a1fa7c: pkg=com.android.shell user=UserHandle{0} id=2020 tag=t1 importance=3 key=0|com.android.shell|2020|t1|2000: Notification(channel=shell_cmd shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=0 color=0x00000000 vis=PRIVATE template=android.app.Notification$MessagingStyle))
+                android.title=String (‎‫غرفة قديمة‬‎: ‎‫نور‬‎)
+                android.conversationTitle=String (غرفة قديمة)
+                android.text=String (والثانية)
+                android.messages=Bundle[] (2)
+                android.isGroupConversation=Boolean (false)
+    NotificationRecord(0x05b4c94c: pkg=android user=UserHandle{-1} id=55 tag=null importance=2 key=-1|android|55|null|1000: Notification(channel=DEVELOPER shortcut=null contentView=null vibrate=null sound=null tick defaults=0 flags=ONGOING_EVENT|CAN_COLORIZE color=0x00000000 vis=PUBLIC template=null))
+                android.title=String (Serial console enabled)
+                android.text=String (Performance is impacted. To disable, check bootloader.)
+      AppSettings: ly.emad.zil (10237) importance=DEFAULT userSet=false
+      com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationListenerService:com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener:ly.emad.zil/ly.emad.zil.Listener (user: 0 isPrimary: true)
+      userId=0 value={com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationListenerService, com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener, ly.emad.zil/ly.emad.zil.Listener}
+      ComponentInfo{ly.emad.zil/ly.emad.zil.Listener}
+    Live notification listeners (10):
+      ComponentInfo{ly.emad.zil/ly.emad.zil.Listener} (user 0): android.service.notification.INotificationListener$Stub$Proxy@d3d1d14 (sc=12867a3)
+messages saved by the old version: 3
+غرفة قديمة|أحمد|رسالة محفوظة من قبل
+غرفة قديمة|نور|والثانية
+غرفة مكتومة|📣 ذكرك|سالم المخترع: نص الإشارة القديم
+PASS update.oldVersionSavedThem
+Success
+PASS update.installsOverTheOldOne
+    versionCode=4 minSdk=31 targetSdk=34
+    versionName=1.3
+غرفة قديمة|أحمد|رسالة محفوظة من قبل|0
+غرفة قديمة|نور|والثانية|0
+غرفة مكتومة|سالم المخترع|نص الإشارة القديم|1
+PASS update.allKeptNoneRepeated
+PASS update.oldMentionShowsRealSender
+PASS update.archiveUpgraded
+PASS update.settingsKept
+PASS update.permissionKept
+  Notification(channel=shell_cmd shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=0 color=0x00000000 vis=PRIVATE template=android.app.Notification$MessagingStyle)
+PASS update.newMessagesArriveAfterUpdate
+/sdcard/b.xml: 1 file pulled, 0 skipped. 5.9 MB/s (19303 bytes in 0.003s)
+PASS update.listShowsTheGroups
+PASS update.noCrash
