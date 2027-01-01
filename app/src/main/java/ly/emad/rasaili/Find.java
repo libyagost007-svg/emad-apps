@@ -61,7 +61,9 @@ final class Find {
         m = PHONE_P.matcher(text);
         while (m.find()) {
             String digits = Parse.norm(m.group(1)).replaceAll("[\\s-]", "");
-            add(out, taken, m.start(1), m.end(1), PHONE, phone(digits));
+            int s = m.start(1);
+            while (s < m.end(1) && (Character.isWhitespace(text.charAt(s)) || text.charAt(s) == '-')) s++; // الخط تحت الرقم بس، من غير المسافة اللي قبله
+            add(out, taken, s, m.end(1), PHONE, phone(digits));
         }
         m = RUN.matcher(text);
         while (m.find()) {

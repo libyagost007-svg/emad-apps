@@ -32,7 +32,7 @@ import java.util.List;
 /** 1.24: نسخ أي رقم وقت البحث داخل المحادثة، بلمسات حقيقية على الشاشة. كل الأرقام والأسماء هنا مخترعة. */
 final class CopyCases {
     static final String WHO = "0913334455", OTHER = "0921112233";
-    static final String SENT_NEAR = "صباح الخير قيد 7654321\n\nأكدلي هل نزل ولا مازال", SENT_ALONE = "7654322", RECV_LONG = "مخزن النخلة\n081019876543210\nمن 1/1/2026الي اليوم",
+    static final String SENT_NEAR = "السلام عليكم، قيد 7654321\n\nالطلبية الثانية مازال", SENT_ALONE = "7654322", RECV_LONG = "مخزن النخلة\n081019876543210\nالجرد من 1/1/2026حتى اليوم",
             MANY = "قيد 804 و 7654323 و 7654324، الساعة 9:30 والقيمة 120.500 د.ل", ARABIC = "رقم القيد ٧٦٥٤٣٢٥ للتأكيد", PHONE = "كلمني على 0925556677 بعد العصر",
             ONE = "صالة 5 فقط", PLAIN = "لا أرقام في هذه الرسالة", LINK = "الموقع https://example.com/item/7654329 للاطلاع", CODE = "رمز التحقق 482913", CARD = "رقم الكرت: 1234 5678 9012 3456",
             FAILED = "قيد 7654326", OTHER_KINDS = "مرجع FT26365AB12 وكتاب 118/2026 واطلب *100#";
@@ -223,13 +223,14 @@ final class CopyCases {
         check(spans(LINK) == 1, "a number inside a link stays part of the link (" + spans(LINK) + ")");
         // الهاتف: نسخ، وبعدها «خيارات» فيها اتصال
         copies("phone number", PHONE, "0925556677", "0925556677", "رقم هاتف"); shot("2-phone");
+        TextView cv = (TextView) f("copyValue"); int[] cut = {0}; p.runOnMainSync(() -> cut[0] = cv.getLayout().getEllipsisCount(0)); check(cut[0] == 0, "a phone number shows whole at the bottom (screen " + Math.round(list.getWidth() / dp) + " dp)");
         press("خيارات الرقم المنسوخ"); check(see("اتصال 0925556677", 3000) != null && see("مشاركة", 500) != null && see("حفظ 0925556677", 500) != null, "options of a phone number: call, message, save, share"); shot("3-options"); press("إغلاق");
         check(bar() == null && count.isShown(), "the results count is back after the options");
         // تختفي بروحها، ومع الأسهم، ومع الكتابة
         tap(SENT_ALONE, "7654322"); boolean shown = bar() != null; SystemClock.sleep(5300); check(shown && bar() == null && count.isShown(), "the copied line leaves by itself after 5 seconds");
         tap(SENT_ALONE, "7654322"); String before = "" + count.getText(); p.runOnMainSync(() -> { try { ((View) f("navUp")).performClick(); } catch (Exception e) { throw new RuntimeException(e); } }); SystemClock.sleep(500); check(bar() == null && !before.contentEquals(count.getText()), "an arrow moves to the next result and brings the count back (" + before + " > " + count.getText() + ")");
         // الرقم نفسه هو كلمة البحث، أو جزء منه
-        query("7654321"); check((count.getText() + "").endsWith("من 1"), "searching for a number: " + count.getText()); copies("the number that is the search word", SENT_NEAR, "7654321", "7654321", "الرقم"); shot("4-number-search");
+        query("7654321"); check((count.getText() + "").endsWith("من 2"), "searching for a number: " + count.getText()); copies("the number that is the search word", SENT_NEAR, "7654321", "7654321", "الرقم"); shot("4-number-search");
         query("654"); copies("part of a number searched, the whole number copied", MANY, "7654323", "7654323", "الرقم");
         query(""); copies("search open with nothing typed", SENT_ALONE, "7654322", "7654322", "الرقم");
         query("لايوجد"); copies("no results", SENT_ALONE, "7654322", "7654322", "الرقم");

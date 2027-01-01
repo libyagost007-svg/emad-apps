@@ -58,7 +58,7 @@ public class ChatActivity extends Activity {
     private int hit = -1; private String query = "";
     private final Runnable runSearch = this::doSearch;
     // 1.24: لمسة على أي رقم وقت البحث تنسخه، ومكان عدد النتائج لوطة يأكد ويفتح باقي خيارات الرقم
-    private LinearLayout copyBar, navText; private TextView copyValue, copyLabel; private Find.Item copied; private Sms.Msg copiedMsg;
+    private LinearLayout copyBar, navText; private TextView copyMore; private TextView copyValue, copyLabel; private Find.Item copied; private Sms.Msg copiedMsg;
     private final Runnable hideCopied = this::hideCopyBar;
     // فتح المحادثة على رسالة (تذكير أو ملخص)
     private long focusMsg = -1, flashMsg = -1; private String startQuery;
@@ -573,6 +573,7 @@ public class ChatActivity extends Activity {
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(Ui.WRAP, Ui.dp(this, 40));
         mp.setMarginEnd(Ui.dp(this, 10));
         bar.addView(more, mp);
+        copyMore = more;
         return bar;
     }
 
@@ -580,13 +581,23 @@ public class ChatActivity extends Activity {
     private void copyNow(Find.Item it, Sms.Msg m) {
         copyItem(it, m);
         copied = it; copiedMsg = m;
-        copyLabel.setText("تم نسخ " + it.label());
-        copyValue.setText(it.value);
+        copyMore.measure(0, 0);
+        int room = navText.getWidth() - copyMore.getMeasuredWidth() - Ui.dp(this, 22 + 8 + 6 + 10 + 2);
+        fit(copyLabel, "تم نسخ " + it.label(), 12.5f, 10, room);
+        fit(copyValue, it.value, 17, 11, room);
         navText.setVisibility(View.INVISIBLE);
         copyBar.setVisibility(View.VISIBLE);
         ui.removeCallbacks(hideCopied);
         ui.postDelayed(hideCopied, 5000);
         adapter.notifyDataSetChanged();
+    }
+
+    /** الرقم يبان كامل: يصغر الخط على قد المساحة (شاشة ضيقة، خط كبير، رقم طويل). */
+    private static void fit(TextView t, String s, float max, float min, int room) {
+        t.setTextSize(max);
+        float w = t.getPaint().measureText(s);
+        if (room > 0 && w > room) t.setTextSize(Math.max(min, max * room / w - 0.1f));
+        t.setText(s);
     }
 
     private void hideCopyBar() {
