@@ -1,0 +1,13 @@
+PASS DeviceTest.t01_ingestSkipsDuplicatesAndKeepsDeletedText
+PASS DeviceTest.t02_deletedWithSlightlyDifferentTime
+PASS DeviceTest.t03_unrepliedCounter
+PASS DeviceTest.t04_newNumberLoggedWithCountry
+PASS DeviceTest.t05_realNotificationListener_readsAndCatchesDelete
+PASS DeviceTest.t06_offlineOcrReadsNumbers
+PASS DeviceTest.t07_mediaSavedAndSurvivesDelete
+PASS DeviceTest.t08_screensOpen
+PASS DeviceTest.t09_usageTime
+PASS DeviceTest.t10_phonesForWhatsApp
+PASS DeviceTest.t11_aiRequestAndReply
+PASS DeviceTest.t12_fileProviderOnlyServesOwnFiles
+DEVICE 12 tests, 12 passed, 0 failed, 0 skipped
