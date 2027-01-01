@@ -1,0 +1,7 @@
+01-01 17:11:43.672  1108  1108 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-01 17:13:46.484  4829  4829 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 17:13:46.498  4829  4829 I AndroidRuntime: Using default boot image
+01-01 17:13:46.498  4829  4829 I AndroidRuntime: Leaving lock profiling enabled
+01-01 17:13:46.591  4829  4829 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+01-01 17:14:34.558  4841  4855 I ZILTEST : long text kept 1024
+01-01 17:14:41.923  4829  4829 I AndroidRuntime: VM exiting with result code 0.
