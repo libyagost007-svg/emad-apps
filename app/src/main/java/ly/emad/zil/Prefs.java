@@ -54,6 +54,8 @@ final class Prefs {
         }
     }
 
+    static void openGroups(Activity a) { a.startActivity(new Intent(a, GroupsScreen.class)); }
+
     /** يطلب من النظام يعيد ربط قارئ الإشعارات لو انفصل. */
     static void rebind(Context c) {
         try {

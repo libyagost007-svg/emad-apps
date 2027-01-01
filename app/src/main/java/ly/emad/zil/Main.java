@@ -144,6 +144,7 @@ public class Main extends Activity {
         Saver.scanSoon(this, 0);
         // الإذن مفعّل لكن النظام فصل القارئ (بعد تحديث أو إيقاف): نطلب ربطه من جديد
         if (Prefs.listenerOn(this) && !Listener.connected) Prefs.rebind(this);
+        WaWidget.get(this).fresh(false);
         show();
     }
 
@@ -191,6 +192,7 @@ public class Main extends Activity {
         top.setPadding(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 12));
 
         if (!Prefs.listenerOn(this) || !Saver.allowed()) top.addView(setupBanner());
+        else if (WaWidget.get(this).problem() != null) top.addView(widgetBanner(WaWidget.get(this).problem()));
 
         EditText q = new EditText(this);
         q.setHint("ابحث باسم أو كلمة أو رقم");
@@ -257,6 +259,22 @@ public class Main extends Activity {
         b.addView(go, Ui.lp(-2, -2));
         LinearLayout.LayoutParams p = Ui.margins(this, -1, -2, 0, 10, 0, 0);
         b.setLayoutParams(p);
+        return b;
+    }
+
+    /** أداة واتساب مفعّلة ولا تعطي شيئًا: يُقال هنا بوضوح، لا يُكتشف بعد أيام. */
+    View widgetBanner(String why) {
+        LinearLayout b = Ui.col(this);
+        b.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
+        b.setBackground(Ui.round(this, Ui.AMBER_BG, 0xFF8A6A2E, 16));
+        b.addView(Ui.text(this, "لا تصل رسائل الغرف المكتومة", 14, Ui.bold, Ui.AMBER));
+        TextView t = Ui.text(this, why, 13, Ui.reg, 0xFFF1E6CE);
+        t.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 10));
+        b.addView(t);
+        TextView go = Ui.button(this, "عرض السبب", Ui.GOLD, Ui.INK, 0);
+        go.setOnClickListener(v -> Prefs.openGroups(this));
+        b.addView(go, Ui.lp(-2, -2));
+        b.setLayoutParams(Ui.margins(this, -1, -2, 0, 10, 0, 0));
         return b;
     }
 

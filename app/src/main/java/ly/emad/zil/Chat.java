@@ -28,6 +28,8 @@ import java.util.List;
 public class Chat extends Activity {
     String pkg, conv;
     LinearLayout list, summaryBox, info;
+    TextView turnOn;
+    int limit = 400;
     String stamp = "";
     final Handler ui = new Handler(Looper.getMainLooper());
     /** رسالة جديدة والمحادثة مفتوحة: تظهر في مكانها دون خروج ودخول. */
@@ -92,6 +94,10 @@ public class Chat extends Activity {
         LinearLayout foot = Ui.col(this);
         foot.setBackgroundColor(Ui.BAR);
         foot.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 14));
+        turnOn = Ui.button(this, "تفعيل رسائل الغرف المكتومة", Ui.GOLD, Ui.INK, 0);
+        turnOn.setOnClickListener(v -> Prefs.openGroups(this));
+        turnOn.setVisibility(View.GONE);
+        foot.addView(turnOn, Ui.margins(this, -1, -2, 0, 0, 0, 8));
         LinearLayout bottom = Ui.row(this);
         TextView copyAll = Ui.button(this, "نسخ كل الأرقام", Ui.FIELD, Ui.TEXT, Ui.LINE);
         copyAll.setOnClickListener(v -> {
@@ -120,6 +126,7 @@ public class Chat extends Activity {
     @Override protected void onResume() {
         super.onResume();
         registerReceiver(changed, new IntentFilter(Main.CHANGED), RECEIVER_NOT_EXPORTED);
+        WaWidget.get(this).fresh(false);
         load();
     }
 
@@ -140,16 +147,27 @@ public class Chat extends Activity {
         allHits.clear();
         showSummary();
         Db db = Db.get(this);
-        List<Db.Msg> ms = db.messages(pkg, conv, 400);
+        List<Db.Msg> ms = db.messages(pkg, conv, limit);
         if (ms.isEmpty()) {
             TextView e = Ui.text(this, "لا توجد رسائل محفوظة.", 15, Ui.reg, Ui.MUTED);
             e.setGravity(Gravity.CENTER);
             list.addView(e);
         }
         showInfo(ms);
+        if (ms.size() >= limit) {
+            TextView older = Ui.chip(this, "عرض رسائل أقدم", 0, Ui.GOLD);
+            older.setOnClickListener(v -> {
+                int below = sc.getChildAt(0).getHeight() - sc.getScrollY();
+                limit += 400; load();
+                sc.post(() -> sc.scrollTo(0, Math.max(0, sc.getChildAt(0).getHeight() - below))); // يبقى حيث كان يقرأ
+            });
+            LinearLayout.LayoutParams p = Ui.margins(this, -2, -2, 0, 0, 0, 8);
+            p.gravity = Gravity.CENTER_HORIZONTAL;
+            list.addView(older, p);
+        }
         String lastDay = "";
         for (Db.Msg m : ms) {
-            String day = Ui.dateTime(m.ts).split(" ")[0]; // يوم الهاتف، لا يوم غرينتش
+            String day = m.w == RowTime.NONE ? "وقت غير معروف" : Ui.dateTime(m.ts).split(" ")[0]; // يوم الهاتف، لا يوم غرينتش
             if (!day.equals(lastDay)) {
                 lastDay = day;
                 TextView d = Ui.text(this, day, 12, Ui.med, Ui.DIM);
@@ -177,17 +195,23 @@ public class Chat extends Activity {
 
     void showInfo(List<Db.Msg> ms) {
         info.removeAllViews();
-        if (!mutedLikely(Db.get(this).isGroup(pkg, conv), ms)) return;
+        boolean muted = mutedLikely(Db.get(this).isGroup(pkg, conv), ms), on = WaWidget.on(this);
+        String why = WaWidget.get(this).problem();
+        turnOn.setText(on ? "عرض السبب" : "تفعيل رسائل الغرف المكتومة");
+        turnOn.setVisibility(muted && (!on || why != null) && !pkg.endsWith(":dual") ? View.VISIBLE : View.GONE);
+        if (!muted) return;
         LinearLayout c = Ui.col(this);
         c.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
         c.setBackground(Ui.round(this, Ui.AMBER_BG, 0xFF8A6A2E, 16));
         c.addView(Ui.text(this, "لا تصل كل رسائل هذه الغرفة", 14, Ui.bold, Ui.AMBER));
-        TextView t = Ui.text(this, MUTED, 13, Ui.reg, 0xFFF1E6CE);
+        TextView t = Ui.text(this, pkg.endsWith(":dual") ? MUTED + " ولا يتيح أندرويد أداة النسخة المزدوجة لتطبيق آخر." : !on ? MUTED : why != null ? why : WAITING, 13, Ui.reg, 0xFFF1E6CE);
         t.setPadding(0, Ui.dp(this, 6), 0, 0);
         c.addView(t);
         info.addView(c, Ui.margins(this, -1, -2, 12, 0, 12, 12));
     }
     static final String MUTED = "يبدو أن الغرفة مكتومة في واتساب، فلا يصل إشعارها إلا عند الإشارة إليك، ولذلك تظهر هنا رسائل الإشارة وحدها.";
+
+    static final String WAITING = "قراءة الغرف المكتومة مفعّلة، وتظهر هنا رسائل الغرفة غير المقروءة في واتساب. ما قرأته في واتساب قبل أن يراه ظِل لا يصل.";
 
     View bubble(Db.Msg m) {
         LinearLayout b = Ui.col(this);
@@ -234,12 +258,12 @@ public class Chat extends Activity {
                 b.addView(hitRow(this, h), Ui.margins(this, -1, -2, 0, 8, 0, 0));
             }
         }
-        if (m.text != null && m.text.length() >= LIMIT) {
+        if (m.text != null && (m.w == 0 ? m.text.length() >= LIMIT : m.text.length() > 40 && Parse.cut(m.text))) {
             TextView t = Ui.text(this, "نص طويل · بقيته في واتساب", 11, Ui.bold, Ui.AMBER);
             t.setPadding(0, Ui.dp(this, 6), 0, 0);
             add(b, t, in);
         }
-        TextView time = Ui.text(this, Ui.clock(m.ts), 11, Ui.reg, Ui.DIM);
+        TextView time = Ui.text(this, m.w >= RowTime.DAY ? "بلا ساعة" : Ui.clock(m.ts), 11, Ui.reg, Ui.DIM);
         time.setPadding(0, Ui.dp(this, 6), 0, 0);
         LinearLayout.LayoutParams tp = Ui.lp(-2, -2);
         tp.gravity = Gravity.END;

@@ -41,6 +41,7 @@ public class Listener extends NotificationListenerService {
             Log.w("Zil", "active", e);
         }
         Saver.scanSoon(this, 0);
+        WaWidget.get(this).start(); // لا يفعل شيئًا لو لم تُفعَّل قراءة الغرف المكتومة
     }
 
     @Override public void onListenerDisconnected() {

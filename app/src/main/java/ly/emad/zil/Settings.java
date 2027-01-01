@@ -20,7 +20,7 @@ import java.io.File;
 public class Settings extends Activity {
     /** الحالات التي لا يرسل فيها واتساب إشعارًا، فلا يرى ظِل الرسالة. */
     static final String WHY = "يعرض ظِل ما يصل في إشعارات واتساب، ولا يصل الإشعار في هذه الحالات:\n"
-            + "• المحادثة أو الغرفة مكتومة، إلا عند الإشارة إليك.\n"
+            + "• المحادثة أو الغرفة مكتومة، إلا عند الإشارة إليك. وتُقرأ رسائلها إذا فعّلت «رسائل الغرف المكتومة» أعلاه.\n"
             + "• المحادثة مؤرشفة.\n"
             + "• المحادثة مفتوحة أمامك في واتساب.\n"
             + "• إشعارات واتساب متوقفة في الهاتف.\n"
@@ -70,6 +70,9 @@ public class Settings extends Activity {
         perm("الوصول إلى كل الملفات", "تُحفظ نسخة من الصور والصوتيات والمستندات عند تنزيلها، فتبقى حتى لو حُذفت.",
                 Saver.allowed(), () -> Prefs.openFiles(this));
         perm("بيانات الاستخدام", "لحساب وقتك اليومي في واتساب.", Usage.allowed(this), () -> Prefs.openUsage(this));
+        boolean w = WaWidget.on(this);
+        perm("رسائل الغرف المكتومة", "تُقرأ من أداة واتساب داخل ظِل، والغرفة تبقى مكتومة.", w, () -> Prefs.openGroups(this));
+        if (w) l.getChildAt(l.getChildCount() - 1).setOnClickListener(v -> Prefs.openGroups(this));
         section("متى لا تظهر الرسالة هنا؟");
         LinearLayout no = card();
         TextView why = Ui.text(this, WHY, 13, Ui.reg, Ui.SOFT);

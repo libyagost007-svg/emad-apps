@@ -99,6 +99,36 @@ final class Parse {
     /** مفتاح المقارنة: نفس النص بلا علامات اتجاه ولا فراغ زائد. */
     static String key(CharSequence text) { return noMarks(text).replaceAll("\\s+", " "); }
 
+    /** الحروف والأرقام وحدها: الإشعار والأداة قد يختلفان في رمز أو نجمة تنسيق. */
+    static String letters(CharSequence text) {
+        StringBuilder b = new StringBuilder();
+        String t = plain(text);
+        for (int i = 0; i < t.length(); i++) if (Character.isLetterOrDigit(t.charAt(i))) b.append(t.charAt(i));
+        return b.toString();
+    }
+
+    /** نص مختصر: تقصه الأداة بنقاط في آخره. */
+    static boolean cut(CharSequence text) { String t = noMarks(text); return t.endsWith("…") || t.endsWith("..."); }
+
+    /** نفس الرسالة من طريقين: من الإشعار ومن الأداة. */
+    static boolean sameText(String a, String b) {
+        if (key(a).equals(key(b))) return true;
+        String x = letters(a), y = letters(b);
+        if (x.isEmpty() || y.isEmpty()) return false;
+        if (x.equals(y)) return true;
+        // أحدهما مقصوص: في الأداة بنقاط، وفي الإشعار عند 1024 حرفًا
+        if (x.length() >= 15 && (cut(a) || a.length() >= 1000) && y.startsWith(x)) return true;
+        if (y.length() >= 15 && (cut(b) || b.length() >= 1000) && x.startsWith(y)) return true;
+        // الصوتية: «🎤 رسالة صوتية (0:38)» هنا و«0:38» هناك
+        boolean va = VOICE.equals(kindOf(a)) || noMarks(a).matches("\\(?\\d{1,2}:\\d{2}\\)?"), vb = VOICE.equals(kindOf(b)) || noMarks(b).matches("\\(?\\d{1,2}:\\d{2}\\)?");
+        return va && vb && (duration(a).equals(duration(b)) || duration(a).isEmpty() || duration(b).isEmpty());
+    }
+
+    /** هل النص الجديد أكمل من المحفوظ؟ */
+    static boolean fuller(String now, String saved) {
+        return (cut(saved) || saved.length() >= 1000) && letters(now).length() > letters(saved).length();
+    }
+
     /** نفس المرسل قد يأتي «~ أحمد» مرة و«أحمد» مرة. */
     static String senderKey(CharSequence s) { return key(s).replaceAll("^~\\s*", "").toLowerCase(); }
 

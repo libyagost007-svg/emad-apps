@@ -24,7 +24,7 @@ adb shell am start -W -n $P/.Main > /dev/null; sleep 6
 q "select conv,sender,text,mention from msg order by _id" | tee dev/after.txt
 [ "$(q 'select count(*) from msg')" = 3 ]; ok "allKeptNoneRepeated" $?
 q "select sender||'='||text||'='||mention from msg where conv like '%مكتومة%'" | grep -q "^سالم المخترع=نص الإشارة القديم=1$"; ok "oldMentionShowsRealSender" $?
-q "pragma user_version" | grep -q 2; ok "archiveUpgraded" $?
+q "pragma user_version" | grep -q 3; ok "archiveUpgraded" $?
 adb shell cat $D/shared_prefs/zil.xml | grep -q 'accMin" value="11"'; ok "settingsKept" $?
 adb shell settings get secure enabled_notification_listeners | grep -q "$P"; ok "permissionKept" $?
 adb shell "su shell cmd notification post -S messaging --conversation 'غرفة قديمة' --message 'أحمد:رسالة محفوظة من قبل' --message 'خالد:وصلت بعد التحديث' t3 x" | tail -1; sleep 4

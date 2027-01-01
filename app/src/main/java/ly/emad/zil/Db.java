@@ -14,6 +14,8 @@ final class Db extends SQLiteOpenHelper {
 
     static final class Msg {
         long id, ts; String pkg, conv, sender, text, kind, dur; boolean me, deleted, unseen, mention;
+        /** دقة الوقت: 0 من الإشعار بالثانية، وما بعدها من الأداة: 1 بالدقيقة، 2 باليوم، 3 غير معروف. */
+        int w;
     }
 
     static final class Conv {
@@ -42,11 +44,11 @@ final class Db extends SQLiteOpenHelper {
     }
 
     private Db(Context c) { this(c, "zil.db"); }
-    Db(Context c, String name) { super(c, name, null, 2); }
+    Db(Context c, String name) { super(c, name, null, 3); }
 
     // بلا قيد «نفس المرسل ونفس الوقت»: وقت واتساب بالثانية، ورسالتان في ثانية واحدة كانت تضيع إحداهما
     private static final String MSG = "CREATE TABLE msg(_id INTEGER PRIMARY KEY, pkg TEXT, conv TEXT, sender TEXT, text TEXT, ts INTEGER,"
-            + " me INTEGER, deleted INTEGER DEFAULT 0, unseen INTEGER DEFAULT 0, kind TEXT, dur TEXT, mention INTEGER DEFAULT 0)";
+            + " me INTEGER, deleted INTEGER DEFAULT 0, unseen INTEGER DEFAULT 0, kind TEXT, dur TEXT, mention INTEGER DEFAULT 0, w INTEGER DEFAULT 0)";
 
     @Override public void onCreate(SQLiteDatabase d) {
         d.execSQL(MSG);
@@ -61,6 +63,8 @@ final class Db extends SQLiteOpenHelper {
 
     /** من 1.1: كل الرسائل المحفوظة تبقى، ويُصلح اسم المرسل في رسائل الإشارة، وتُجمع الغرفة التي توزعت على أكثر من اسم. */
     @Override public void onUpgrade(SQLiteDatabase d, int a, int b) {
+        // 1.2 → 1.3: دقة الوقت للرسائل التي تأتي من أداة واتساب
+        if (a == 2) d.execSQL("ALTER TABLE msg ADD COLUMN w INTEGER DEFAULT 0");
         if (a >= 2) return;
         d.execSQL("ALTER TABLE msg RENAME TO msg1");
         d.execSQL(MSG);
@@ -94,7 +98,7 @@ final class Db extends SQLiteOpenHelper {
     }
 
     /** صف محفوظ قريب في الوقت من رسائل الإشعار. */
-    private static final class Old { long id, ts; String who, key; boolean deleted, used; }
+    private static final class Old { long id, ts; String who, key, text; boolean deleted, used, mention; int w; }
 
     /**
      * يحفظ رسائل إشعار واحد. واتساب يعيد إرسال كل رسائل المحادثة في كل تحديث،
@@ -111,13 +115,9 @@ final class Db extends SQLiteOpenHelper {
             long lo = Long.MAX_VALUE, hi = 0;
             for (In m : items) { lo = Math.min(lo, m.ts); hi = Math.max(hi, m.ts); }
             List<Old> old = new ArrayList<>();
-            try (Cursor k = d.rawQuery("SELECT _id, ts, sender, text, deleted FROM msg WHERE pkg=? AND conv=? AND ts BETWEEN ? AND ? ORDER BY _id",
-                    new String[]{pkg, conv, String.valueOf(lo - 2000), String.valueOf(hi + 2000)})) {
-                while (k.moveToNext()) {
-                    Old o = new Old();
-                    o.id = k.getLong(0); o.ts = k.getLong(1); o.who = Parse.senderKey(k.getString(2)); o.key = Parse.key(k.getString(3)); o.deleted = k.getInt(4) == 1;
-                    old.add(o);
-                }
+            try (Cursor k = d.rawQuery(OLD + " AND (ts BETWEEN ? AND ? OR (w>0 AND ts BETWEEN ? AND ?)) ORDER BY _id",
+                    new String[]{pkg, conv, String.valueOf(lo - 2000), String.valueOf(hi + 2000), String.valueOf(lo - DAY), String.valueOf(hi + DAY)})) {
+                while (k.moveToNext()) old.add(old(k));
             }
             // أولًا الرسائل الموجودة بنصها: كل واحدة تحجز صفها المحفوظ، وما ليس له صف يُضاف
             for (In m : items) {
@@ -130,6 +130,17 @@ final class Db extends SQLiteOpenHelper {
                 for (Old o : old) if (!o.used && o.ts == m.ts && o.who.equals(who) && o.key.equals(key)) { hit = o; break; }
                 if (hit != null) { hit.used = true; continue; }
                 ContentValues v = new ContentValues();
+                // قرأتها الأداة قبل وصول الإشعار: نفس الصف يأخذ الوقت الدقيق، ولا يُضاف ثانٍ
+                for (Old o : old) if (!o.used && o.w > 0 && !m.me && sameTime(o, m.ts) && (o.who.equals(who) || who.equals(Parse.senderKey(conv))) && Parse.sameText(o.text, m.text)) { hit = o; break; }
+                if (hit != null) {
+                    hit.used = true;
+                    v.put("ts", m.ts); v.put("w", 0);
+                    if (m.mention) v.put("mention", 1);
+                    if (Parse.fuller(m.text, hit.text)) v.put("text", m.text);
+                    d.update("msg", v, "_id=?", new String[]{String.valueOf(hit.id)});
+                    changed = true;
+                    continue;
+                }
                 v.put("pkg", pkg); v.put("conv", conv); v.put("sender", sender); v.put("ts", m.ts);
                 v.put("me", m.me ? 1 : 0); v.put("text", m.text); v.put("mention", m.mention ? 1 : 0);
                 String kind = Parse.kindOf(m.text);
@@ -144,7 +155,7 @@ final class Db extends SQLiteOpenHelper {
                 Old best = null;
                 long cost = Long.MAX_VALUE;
                 for (Old o : old) {
-                    if (o.used || !o.who.equals(who) || Math.abs(o.ts - m.ts) > 2000) continue;
+                    if (o.used || !o.who.equals(who) || (o.w == 0 ? Math.abs(o.ts - m.ts) > 2000 : o.w > 1 || !sameTime(o, m.ts))) continue;
                     long x = Math.abs(o.ts - m.ts) * 2 + (o.deleted ? 0 : 1); // المعلَّمة من قبل أولى، فلا تُعلَّم غيرها
                     if (x < cost) { cost = x; best = o; }
                 }
@@ -174,6 +185,141 @@ final class Db extends SQLiteOpenHelper {
             d.endTransaction();
         }
         return added == 0 && changed ? -1 : added;
+    }
+
+    private static final long DAY = 86_400_000L;
+    private static final String OLD = "SELECT _id, ts, sender, text, deleted, w, mention FROM msg WHERE pkg=? AND conv=?";
+    private static Old old(Cursor k) {
+        Old o = new Old();
+        o.id = k.getLong(0); o.ts = k.getLong(1); o.who = Parse.senderKey(k.getString(2)); o.text = k.getString(3) == null ? "" : k.getString(3);
+        o.key = Parse.key(o.text); o.deleted = k.getInt(4) == 1; o.w = k.getInt(5); o.mention = k.getInt(6) == 1;
+        return o;
+    }
+    /** هل يقع وقت الإشعار داخل دقيقة (أو يوم) الصف الذي قرأته الأداة؟ */
+    private static boolean sameTime(Old o, long ts) {
+        return o.w == 1 ? o.ts / 60_000 == ts / 60_000 : o.w == 2 ? RowTime.dayStart(o.ts) == RowTime.dayStart(ts) : o.w == 3;
+    }
+
+    /** صف من أداة واتساب، بعد فهم وقته. */
+    static final class W {
+        String conv, sender, text; boolean group; RowTime time;
+        W(String conv, String sender, String text, boolean group, RowTime time) { this.conv = conv; this.sender = sender; this.text = text; this.group = group; this.time = time; }
+    }
+
+    /**
+     * يحفظ صفوف الأداة، الأحدث أولًا كما ترتبها. ما وصل بإشعار أو قُرئ من قبل لا يتكرر:
+     * كل صف في الأداة يحجز صفًا محفوظًا بنفس الغرفة والمرسل والنص والدقيقة، وما ليس له صف يُضاف.
+     * اختفاء صف من الأداة يعني أنه قُرئ في واتساب، فلا يُمس المحفوظ.
+     * stale: أول قراءة بعد تشغيل التطبيق، وقد تكون صفوفها مكتوبة بالأمس.
+     */
+    synchronized int ingestWidget(String pkg, List<W> newestFirst, boolean stale) {
+        java.util.LinkedHashMap<String, List<W>> by = new java.util.LinkedHashMap<>();
+        for (W r : newestFirst) by.computeIfAbsent(r.conv, x -> new ArrayList<>()).add(r);
+        SQLiteDatabase d = getWritableDatabase();
+        int added = 0;
+        boolean changed = false;
+        d.beginTransaction();
+        try {
+            for (java.util.Map.Entry<String, List<W>> e : by.entrySet()) {
+                String conv = e.getKey();
+                List<W> rows = e.getValue();
+                boolean group = false;
+                long lo = Long.MAX_VALUE, hi = 0, top = Long.MAX_VALUE;
+                for (W r : rows) {
+                    group |= r.group;
+                    // الأقدم في القائمة لا يكون أحدث ممن فوقه: «11:50 م» تحت «9:00 ص» هي الأمس
+                    r.time = r.time.notAfter(top);
+                    if (r.time.prec < RowTime.NONE) top = r.time.to;
+                    lo = Math.min(lo, r.time.from); hi = Math.max(hi, r.time.to);
+                }
+                List<Old> old = new ArrayList<>();
+                try (Cursor k = d.rawQuery(OLD + " AND ts BETWEEN ? AND ? ORDER BY ts, _id", new String[]{pkg, conv, String.valueOf(lo - 2 * DAY), String.valueOf(hi + DAY)})) {
+                    while (k.moveToNext()) old.add(old(k));
+                }
+                long prev = 0, last = 0;
+                for (int i = rows.size() - 1; i >= 0; i--) { // من الأقدم إلى الأحدث، فيثبت ترتيب الدقيقة الواحدة
+                    W r = rows.get(i);
+                    String sender = r.sender.isEmpty() ? conv : r.sender, who = Parse.senderKey(sender);
+                    boolean gone = Parse.isDeleted(r.text);
+                    Old hit = null;
+                    if (gone) {
+                        int open = 0;
+                        Old cand = null;
+                        for (Old o : old) if (!o.used && o.who.equals(who) && r.time.has(o.ts) && !shown(rows, o, conv)) {
+                            if (o.deleted) { hit = o; break; }
+                            open++; cand = o;
+                        }
+                        if (hit == null && open == 1) {
+                            hit = cand;
+                            ContentValues v = new ContentValues();
+                            v.put("deleted", 1);
+                            d.update("msg", v, "_id=?", new String[]{String.valueOf(hit.id)});
+                            hit.deleted = changed = true;
+                        }
+                    } else {
+                        for (int pass = 0; pass < 3 && hit == null; pass++) for (Old o : old) {
+                            if (o.used || (!o.who.equals(who) && !(o.mention && o.who.equals(Parse.senderKey(conv))))) continue;
+                            boolean when = pass == 0 ? r.time.has(o.ts) || o.w == 3
+                                    : pass == 1 ? r.text.length() >= 12 && r.time.prec < RowTime.NONE && o.ts >= r.time.from - 90_000 && o.ts <= r.time.to + 90_000
+                                    : stale && o.w > 0 && r.time.prec == RowTime.MINUTE && r.time.has(o.ts + DAY);
+                            if (when && Parse.sameText(r.text, o.text)) { hit = o; break; }
+                        }
+                    }
+                    if (hit != null) {
+                        hit.used = true;
+                        prev = Math.max(prev, hit.ts);
+                        ContentValues v = new ContentValues();
+                        if (!gone && Parse.fuller(r.text, hit.text)) v.put("text", r.text);
+                        if (!gone && hit.mention && !hit.who.equals(who)) v.put("sender", sender);
+                        if (v.size() > 0) { d.update("msg", v, "_id=?", new String[]{String.valueOf(hit.id)}); changed = true; }
+                        continue;
+                    }
+                    long ts = Math.min(r.time.to, Math.max(r.time.from, prev + 1));
+                    prev = ts; last = Math.max(last, ts);
+                    ContentValues v = new ContentValues();
+                    v.put("pkg", pkg); v.put("conv", conv); v.put("sender", sender); v.put("ts", ts); v.put("me", 0); v.put("w", r.time.prec);
+                    String kind = gone ? Parse.TEXT : Parse.kindOf(r.text);
+                    v.put("text", gone ? "" : r.text); v.put("kind", kind);
+                    if (gone) { v.put("deleted", 1); v.put("unseen", 1); }
+                    if (Parse.VOICE.equals(kind)) v.put("dur", Parse.duration(r.text));
+                    if (d.insert("msg", null, v) != -1) added++;
+                }
+                if (last > 0) {
+                    // لا تدخل «غير مردود عليها»: الغرفة المكتومة لا تنتظر ردًا، وإلا امتلأت بها القائمة
+                    d.execSQL("INSERT OR IGNORE INTO conv(pkg, conv, grp, lastTs) VALUES(?,?,?,?)", new Object[]{pkg, conv, group ? 1 : 0, last});
+                    d.execSQL("UPDATE conv SET grp=max(grp,?), lastTs=max(lastTs,?) WHERE pkg=? AND conv=?", new Object[]{group ? 1 : 0, last, pkg, conv});
+                    if (!group && Parse.isPhoneTitle(conv)) noteNumber(d, Parse.phoneFromTitle(conv), conv, last);
+                }
+            }
+            d.setTransactionSuccessful();
+        } finally {
+            d.endTransaction();
+        }
+        return added == 0 && changed ? -1 : added;
+    }
+
+    /** هل ما زال نص هذا الصف ظاهرًا في الأداة؟ عندها ليس هو الذي حُذف. */
+    private static boolean shown(List<W> rows, Old o, String conv) {
+        for (W r : rows) if (r.time.has(o.ts) && Parse.senderKey(r.sender.isEmpty() ? conv : r.sender).equals(o.who) && Parse.sameText(r.text, o.text)) return true;
+        return false;
+    }
+
+    /** كم صفًا من هذه الصفوف محفوظ من قبل؟ {المحفوظ، ومنه ما جاء من الأداة}. */
+    int[] known(String pkg, List<W> rows) {
+        int n = 0, w = 0;
+        for (W r : rows) {
+            try (Cursor k = getReadableDatabase().rawQuery(OLD + " AND (ts BETWEEN ? AND ? OR (w>0 AND ts BETWEEN ? AND ?) OR w=3)",
+                    new String[]{pkg, r.conv, String.valueOf(r.time.from), String.valueOf(r.time.to), String.valueOf(r.time.from - DAY), String.valueOf(r.time.to - DAY)})) {
+                while (k.moveToNext()) {
+                    Old o = old(k);
+                    if (!Parse.sameText(r.text, o.text) && !(o.deleted && Parse.isDeleted(r.text))) continue;
+                    n++;
+                    if (o.w > 0) w++;
+                    break;
+                }
+            }
+        }
+        return new int[]{n, w};
     }
 
     private static void noteNumber(SQLiteDatabase d, String number, String conv, long ts) {
@@ -230,14 +376,14 @@ final class Db extends SQLiteOpenHelper {
     List<Msg> messages(String pkg, String conv, int limit) {
         List<Msg> out = new ArrayList<>();
         try (Cursor k = getReadableDatabase().rawQuery(
-                "SELECT _id, ts, sender, text, kind, dur, me, deleted, unseen, mention FROM msg WHERE pkg=? AND conv=?"
+                "SELECT _id, ts, sender, text, kind, dur, me, deleted, unseen, mention, w FROM msg WHERE pkg=? AND conv=?"
                         + " ORDER BY ts DESC, _id DESC LIMIT " + limit, new String[]{pkg, conv})) {
             while (k.moveToNext()) {
                 Msg m = new Msg();
                 m.pkg = pkg; m.conv = conv;
                 m.id = k.getLong(0); m.ts = k.getLong(1); m.sender = k.getString(2); m.text = k.getString(3);
                 m.kind = k.getString(4); m.dur = k.getString(5); m.me = k.getInt(6) == 1;
-                m.deleted = k.getInt(7) == 1; m.unseen = k.getInt(8) == 1; m.mention = k.getInt(9) == 1;
+                m.deleted = k.getInt(7) == 1; m.unseen = k.getInt(8) == 1; m.mention = k.getInt(9) == 1; m.w = k.getInt(10);
                 out.add(0, m);
             }
         }
@@ -246,8 +392,8 @@ final class Db extends SQLiteOpenHelper {
 
     /** بصمة المحادثة: تتغير لو وصلت رسالة أو حُذفت، فلا تُعاد كتابة الشاشة بلا سبب. */
     String stamp(String pkg, String conv) {
-        try (Cursor k = getReadableDatabase().rawQuery("SELECT coalesce(max(_id),0), count(*), coalesce(sum(deleted),0) FROM msg WHERE pkg=? AND conv=?", new String[]{pkg, conv})) {
-            return k.moveToFirst() ? k.getLong(0) + "/" + k.getLong(1) + "/" + k.getLong(2) : "";
+        try (Cursor k = getReadableDatabase().rawQuery("SELECT coalesce(max(_id),0), count(*), coalesce(sum(deleted),0), coalesce(sum(w),0), coalesce(sum(length(text)),0) FROM msg WHERE pkg=? AND conv=?", new String[]{pkg, conv})) {
+            return k.moveToFirst() ? k.getLong(0) + "/" + k.getLong(1) + "/" + k.getLong(2) + "/" + k.getLong(3) + "/" + k.getLong(4) : "";
         }
     }
 
@@ -255,6 +401,11 @@ final class Db extends SQLiteOpenHelper {
         try (Cursor k = getReadableDatabase().rawQuery("SELECT grp FROM conv WHERE pkg=? AND conv=?", new String[]{pkg, conv})) {
             return k.moveToFirst() && k.getInt(0) == 1;
         }
+    }
+
+    /** هل تصل إشعارات من نسخة واتساب المزدوجة؟ */
+    boolean hasDual() {
+        try (Cursor k = getReadableDatabase().rawQuery("SELECT 1 FROM conv WHERE pkg LIKE '%:dual' LIMIT 1", null)) { return k.moveToFirst(); }
     }
 
     List<Num> numbers() {

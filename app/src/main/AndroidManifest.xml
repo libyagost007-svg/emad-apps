@@ -31,6 +31,7 @@
         </activity>
         <activity android:name=".Chat" android:exported="false"/>
         <activity android:name=".Settings" android:exported="false"/>
+        <activity android:name=".GroupsScreen" android:exported="false"/>
         <activity android:name=".OcrScreen" android:exported="true" android:label="@string/ocr_label">
             <intent-filter android:label="@string/ocr_label">
                 <action android:name="android.intent.action.SEND"/>

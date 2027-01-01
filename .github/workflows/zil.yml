@@ -29,7 +29,7 @@ jobs:
       - name: Logic tests, the release file, the test files
         run: |
           chmod +x gradlew lab/*.sh; mkdir -p a dev out
-          ./gradlew --no-daemon -q --continue testDebugUnitTest assembleRelease assembleDebug assembleDebugAndroidTest 2>&1 | tee dev/build.txt | head -150; C=${PIPESTATUS[0]}
+          ./gradlew --no-daemon -q --continue :app:testDebugUnitTest :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest :wastub:assembleDebug 2>&1 | tee dev/build.txt | head -150; C=${PIPESTATUS[0]}
           python3 - <<'PY' | tee dev/logic.txt
           import glob, xml.etree.ElementTree as ET
           t = f = 0
@@ -40,13 +40,13 @@ jobs:
           print(f"LOGIC {t} tests, {f} failures")
           PY
           bash lab/push.sh build dev; test $C = 0
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk a/; cp app/build/outputs/apk/release/app-release.apk a/
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk wastub/build/outputs/apk/debug/wastub-debug.apk a/; cp app/build/outputs/apk/release/app-release.apk a/
       - id: ver
         name: Version, permissions, installs over the previous release (same key, higher version)
         run: |
           V=$(grep -oP 'versionName "\K[^"]+' app/build.gradle); echo "v=$V" >> "$GITHUB_OUTPUT"; cp a/app-release.apk "out/Zil-$V.apk"
           AAPT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/aapt
-          gh release download zil-v1.1 -p '*.apk' -D old
+          gh release download zil-v1.2 -p '*.apk' -D old
           for f in old/*.apk "out/Zil-$V.apk"; do "$AAPT" dump badging "$f" | grep -E "^package:|uses-permission" | sed "s/versionCode.*//" | sort > "$f.txt"; done
           diff old/*.txt out/*.txt && echo "no new permission"
           python3 .github/tools/release-guard.py zil-v "out/Zil-$V.apk"
@@ -76,6 +76,9 @@ jobs:
           - { part: update34, cls: update, api: 34 }
           - { part: update36, cls: update, api: 36 }
           - { part: update37, cls: update, api: 37.2 }
+          - { part: widget34, cls: widget, api: 34 }
+          - { part: widget36, cls: widget, api: 36 }
+          - { part: widget37, cls: widget, api: 37.2 }
           - { part: battery, cls: battery, api: 34 }
     steps:
       - id: sel
@@ -99,8 +102,10 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"; mkdir -p dev; echo 1 > dev/code; (adb logcat -v threadtime > dev/logcat.txt &)
           case ${{ matrix.cls }} in
-            update) gh release download zil-v1.1 -p '*.apk' -D old; bash lab/update.sh old/Zil-1.1.apk a/app-release.apk 2>&1 | tee dev/summary.txt; echo ${PIPESTATUS[0]} > dev/code;;
-            battery) gh release download zil-v1.1 -p '*.apk' -D old; python3 .github/tools/battery-check.py measure old/Zil-1.1.apk battery-before.json 180; python3 .github/tools/battery-check.py measure a/app-release.apk battery.json 180; cp battery* dev/; python3 .github/tools/battery-check.py compare battery-before.json battery.json 2>&1 | tee dev/summary.txt; echo ${PIPESTATUS[0]} > dev/code;;
+            update) for v in 1.1 1.2; do gh release download zil-v$v -p '*.apk' -D old; done
+              { bash lab/update.sh old/Zil-1.2.apk a/app-release.apk; R=$?; adb uninstall ly.emad.zil; echo "--- over 1.1"; bash lab/update.sh old/Zil-1.1.apk a/app-release.apk || R=1; echo $R > dev/code; } 2>&1 | tee dev/summary.txt;;
+            widget) bash lab/widget.sh 2>&1 | tee dev/summary.txt; echo ${PIPESTATUS[0]} > dev/code;;
+            battery) gh release download zil-v1.2 -p '*.apk' -D old; python3 .github/tools/battery-check.py measure old/Zil-1.2.apk battery-before.json 180; python3 .github/tools/battery-check.py measure a/app-release.apk battery.json 180; cp battery* dev/; python3 .github/tools/battery-check.py compare battery-before.json battery.json 2>&1 | tee dev/summary.txt; echo ${PIPESTATUS[0]} > dev/code;;
             *) bash lab/dev.sh ${{ matrix.cls }};;
           esac
       - if: always() && steps.sel.outputs.run == 'true'
@@ -128,5 +133,5 @@ jobs:
       - name: Publish release
         run: |
           cp "phone/out/Zil-$V.apk" .
-          gh release create "zil-v$V" "Zil-$V.apk" battery.json --target zil --title "ظِل $V" --notes "رسائل الغرف كلها بنصها الكامل، والمرسل الحقيقي في رسائل الإشارة. اجتاز كل الاختبارات على أندرويد 14 و16 و17. بصمة مفتاح التوقيع SHA-256: $(cat phone/key-sha256.txt). ملف التثبيت: Zil-$V.apk" --latest=false
+          gh release create "zil-v$V" "Zil-$V.apk" battery.json --target zil --title "ظِل $V" --notes "رسائل الغرف المكتومة من أداة واتساب داخل ظِل، بموافقة واحدة وبلا فتح المحادثة. اجتاز كل الاختبارات على أندرويد 14 و16 و17. بصمة مفتاح التوقيع SHA-256: $(cat phone/key-sha256.txt). ملف التثبيت: Zil-$V.apk" --latest=false
           gh release view "zil-v$V" --json assets --jq '.assets[]|[.name,.size]|@tsv'
