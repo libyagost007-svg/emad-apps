@@ -1,0 +1,2 @@
+01-01 22:36:56.166  5813  5825 I Rasaili : line of incoming: intent=-1 slot=-1 last=-1 def=1 -> 1
+01-01 22:36:56.168  5813  5825 I Rasaili : incoming tone: kind=mms sub=1 channel=line_1_1 sound=content://ly.emad.rasaili.tones/tone_sub_1_1798842937261.ogg
