@@ -92,6 +92,13 @@ final class CopyCases {
         Intent i = new Intent(c, ChatActivity.class).putExtra("thread", Sms.threadId(c, WHO)).putExtra("address", WHO).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if (q != null) i.putExtra("q", q);
         a = p.startActivitySync(i); list = (ListView) f("list"); items = (List<?>) f("items"); SystemClock.sleep(2500);
+        // الكيبورد يطلع متأخر على محاكي مزحوم ويزحزح الرسائل: نستنوا القائمة تثبت، زي ما يستنى أي واحد قبل ما يلمس
+        int h = -1; long since = 0, t0 = SystemClock.elapsedRealtime();
+        while (SystemClock.elapsedRealtime() - t0 < 20000) {
+            if (list.getHeight() != h || !a.hasWindowFocus()) { h = list.getHeight(); since = SystemClock.elapsedRealtime(); }
+            if (SystemClock.elapsedRealtime() - since > 2000) break;
+            SystemClock.sleep(50);
+        }
     }
 
     void close() { p.runOnMainSync(a::finish); SystemClock.sleep(700); }
