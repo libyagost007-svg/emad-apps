@@ -22,8 +22,8 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"; (adb logcat -v threadtime > logcat.txt &)
           adb install -r wastub/build/outputs/apk/debug/wastub-debug.apk; adb install -r -g app/build/outputs/apk/debug/app-debug.apk; adb install -r -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-          timeout 1200 adb shell am instrument -w -r -e class ly.emad.zil.WidgetLab ly.emad.zil.test/androidx.test.runner.AndroidJUnitRunner > inst.txt 2>&1 || echo TIMEUP
-          grep "^LAB" inst.txt || true
+          timeout 1200 adb shell am instrument -w -r -e class ly.emad.zil.WidgetLab,ly.emad.zil.OldFaults ly.emad.zil.test/androidx.test.runner.AndroidJUnitRunner > inst.txt 2>&1 || echo TIMEUP
+          grep -E "ZILLAB" logcat.txt | sed "s/.*ZILLAB/LAB/" || true
           python3 .github/tools/inst-summary.py inst.txt; R=$?
           grep -E "FATAL|AndroidRuntime|RemoteViews|AppWidget" logcat.txt | tail -60 || true
           adb pull /sdcard/Android/data/ly.emad.zil/files files || true; exit $R

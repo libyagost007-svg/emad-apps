@@ -10,7 +10,7 @@ import java.util.*; import java.util.concurrent.*; import java.util.concurrent.a
 @RunWith(AndroidJUnit4.class) @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 public class WidgetLab {
     static Instrumentation ins; static Context ctx; static WaWidget w; static int id; static final String WA = "com.whatsapp";
-    static void log(String s) { Log.i("ZILLAB", s); Bundle b = new Bundle(); b.putString("stream", "\nLAB " + s + "\n"); ins.sendStatus(2, b); }
+    static void log(String s) { Log.i("ZILLAB", s); }
     @BeforeClass public static void up() { ins = InstrumentationRegistry.getInstrumentation(); ctx = ins.getTargetContext(); DeviceTest.ins = ins; DeviceTest.ctx = ctx; }
 
     static String cmd(String... kv) throws Exception {
@@ -37,11 +37,14 @@ public class WidgetLab {
         boolean direct = m.bindAppWidgetIdIfAllowed(id, ps.get(0).provider);
         log("bind without asking allowed: " + direct);
         if (!direct) {
-            ctx.startActivity(new Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, ps.get(0).provider).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            Intent ask = new Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, ps.get(0).provider);
+            android.app.Activity act = ins.startActivitySync(new Intent(ctx, Main.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            SystemClock.sleep(1000);
+            ins.runOnMainSync(() -> act.startActivityForResult(ask, 7));
             SystemClock.sleep(2500);
             DeviceTest.sh("screencap -p /sdcard/Android/data/ly.emad.zil/files/bind.png");
-            for (android.view.accessibility.AccessibilityNodeInfo n : all(ins.getUiAutomation().getRootInActiveWindow())) if (n.getText() != null) log("dialog: " + n.getText() + " [" + n.getViewIdResourceName() + "]");
-            List<android.view.accessibility.AccessibilityNodeInfo> ok = ins.getUiAutomation().getRootInActiveWindow().findAccessibilityNodeInfosByViewId("android:id/button1");
+            for (android.view.accessibility.AccessibilityNodeInfo n : all(root())) if (n.getText() != null) log("dialog: " + n.getText() + " [" + n.getViewIdResourceName() + "]");
+            List<android.view.accessibility.AccessibilityNodeInfo> ok = root().findAccessibilityNodeInfosByViewId("android:id/button1");
             assertFalse(ok.isEmpty());
             ok.get(0).performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
             SystemClock.sleep(2000);
@@ -53,6 +56,7 @@ public class WidgetLab {
     }
     static List<android.view.accessibility.AccessibilityNodeInfo> all(android.view.accessibility.AccessibilityNodeInfo n) { List<android.view.accessibility.AccessibilityNodeInfo> o = new ArrayList<>(); if (n == null) return o; o.add(n); for (int i = 0; i < n.getChildCount(); i++) o.addAll(all(n.getChild(i))); return o; }
 
+    static android.view.accessibility.AccessibilityNodeInfo root() { for (int i = 0; i < 40; i++) { android.view.accessibility.AccessibilityNodeInfo n = ins.getUiAutomation().getRootInActiveWindow(); if (n != null) return n; SystemClock.sleep(250); } throw new AssertionError("no window"); }
     void full(String mode) throws Exception {
         log(mode + " fill " + cmd("op", "fill", "n", "825"));
         SystemClock.sleep(3000);
