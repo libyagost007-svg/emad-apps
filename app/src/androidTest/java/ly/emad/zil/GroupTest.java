@@ -205,6 +205,7 @@ public class GroupTest {
             String s = t.getText().toString();
             assertTrue("مقصوص: " + s, t.getHeight() >= l.getHeight() + t.getCompoundPaddingTop() + t.getCompoundPaddingBottom());
             if (t.getMaxLines() != 1) assertEquals("كل الحروف: " + s, s.length(), l.getLineEnd(l.getLineCount() - 1));
+            for (int i = 0; i < l.getLineCount(); i++) assertEquals("مختصر بنقاط: " + s, 0, l.getEllipsisCount(i));
             View p = (View) t.getParent();
             assertTrue("خارج الفقاعة: " + s, t.getBottom() <= p.getHeight() && t.getLeft() >= 0 && t.getRight() <= p.getWidth());
             n++;

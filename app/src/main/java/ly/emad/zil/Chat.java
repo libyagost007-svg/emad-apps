@@ -267,19 +267,21 @@ public class Chat extends Activity {
 
     /** صف رقم مستخرج: نوعه، الرقم نظيف، نسخ، واتصال وواتساب للهاتف. */
     static View hitRow(Activity a, Extract.Hit h) {
-        LinearLayout r = Ui.row(a);
-        r.setPadding(Ui.dp(a, 10), Ui.dp(a, 6), Ui.dp(a, 6), Ui.dp(a, 6));
-        r.setBackground(Ui.round(a, 0xFF0A1E16, Ui.LINE, 12));
+        // الرقم كاملًا في سطر وحده، والأزرار تحته: في سطر واحد كان الرقم يُختصر إلى «09…0»
+        LinearLayout box = Ui.col(a);
+        box.setPadding(Ui.dp(a, 10), Ui.dp(a, 8), Ui.dp(a, 8), Ui.dp(a, 8));
+        box.setBackground(Ui.round(a, 0xFF0A1E16, Ui.LINE, 12));
+        LinearLayout top = Ui.row(a), r = Ui.row(a);
+        box.addView(top, Ui.lp(-1, -2));
+        box.addView(r, Ui.margins(a, -1, -2, 0, 8, 0, 0));
         int color = h.kind == Extract.Kind.ACCOUNT ? Ui.GOLD : h.kind == Extract.Kind.IBAN ? Ui.BLUE : Ui.MINT;
         TextView k = Ui.text(a, h.label(), 11, Ui.bold, color);
         k.setMinWidth(Ui.dp(a, 52));
-        r.addView(k);
+        top.addView(k);
         TextView v = Ui.text(a, "\u200E" + h.value, 15, Ui.bold, Ui.TEXT);
         v.setTextDirection(View.TEXT_DIRECTION_LTR);
-        v.setSingleLine(true);
-        v.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         v.setPadding(Ui.dp(a, 6), 0, Ui.dp(a, 6), 0);
-        r.addView(v, Ui.weight());
+        top.addView(v, Ui.weight());
         TextView copy = Ui.chip(a, "نسخ", color, Ui.INK);
         copy.setContentDescription("نسخ " + h.value);
         copy.setOnClickListener(x -> Ui.copy(a, h.label(), h.value));
@@ -298,7 +300,7 @@ public class Chat extends Activity {
             });
             r.addView(wa, Ui.margins(a, -2, -2, 6, 0, 0, 0));
         }
-        return r;
+        return box;
     }
 
     View voiceRow(Db.Msg m) {
