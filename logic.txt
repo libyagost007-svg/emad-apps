@@ -1,0 +1,26 @@
+PASS afterMidnight 
+PASS dates 
+PASS sameMessageTwoWays 
+PASS clockForms 
+PASS notATime 
+PASS olderRowsGoBackADay 
+PASS hiddenDirectionMarksInsideNumber 
+PASS ignoresTimesDatesAmountsYears 
+PASS spacedAccount 
+PASS accountStuckToWord 
+PASS accountRangeFromSettings 
+PASS parseMarkers 
+PASS iban 
+PASS mixed 
+PASS twoPhonesSideBySideStaySeparate 
+PASS internationalValueForWhatsApp 
+PASS spacedAndDashedPhone 
+PASS arabicIndicDigits 
+PASS internationalForms 
+PASS phoneStuckToArabicLetters 
+PASS realSenderComesFromTheText 
+PASS mentionLabelIsNotAName 
+PASS splitDoesNotEatTimesAndLinks 
+PASS sameTextSameSenderAreKnown 
+PASS groupNameIsOneWhateverTheCount 
+LOGIC 25 tests, 0 failures
