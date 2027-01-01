@@ -1,0 +1,11 @@
+PASS GroupTest.g01_manySendersAllSaved
+PASS GroupTest.g02_sameSecondSameSender
+PASS GroupTest.g03_mentionFromMutedGroup
+PASS GroupTest.g04_mediaAndNamelessTitle
+PASS GroupTest.g05_everyLineVisible
+PASS GroupTest.g06_arrivesWhileOpenWithoutJumping
+PASS GroupTest.g07_veryLongTextSaysSo
+PASS GroupTest.g08_oldArchiveKept
+PASS GroupTest.g09_listenerComesBack
+PASS GroupTest.g10_settingsSayWhatCannotArrive
+DEVICE 10 tests, 10 passed, 0 failed, 0 skipped
