@@ -14,7 +14,7 @@ t WidgetTest 1000
 timeout 90 adb pull /sdcard/Android/data/$A/files dev/ | tail -1
 adb logcat -d | grep ZILTEST | sed 's/.*ZILTEST *: //' | tail -80
 adb logcat -d -b crash | grep -A4 "Process: $A" | head -20
-adb reboot; sleep 8; up; (adb logcat -v threadtime >> dev/logcat.txt &)
+adb reboot; sleep 8; up; (adb logcat -v threadtime >> dev/logcat.txt 2>&1 &)
 say 'بعد إعادة التشغيل'; saved 'بعد إعادة التشغيل'; ok "afterRebootWithoutOpeningTheApp" $?
 adb install -r a/wastub-debug.apk; sleep 6; say 'بعد تحديث واتساب'; saved 'بعد تحديث واتساب'; ok "afterWhatsAppUpdate" $?
 adb install -r -g a/app-debug.apk; sleep 8; say 'بعد تحديث ظِل'; saved 'بعد تحديث ظِل'; ok "afterAppUpdate" $?
