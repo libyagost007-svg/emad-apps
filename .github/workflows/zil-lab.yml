@@ -1,0 +1,32 @@
+name: Zil widget lab (no release)
+on:
+  push: { branches: [zil-lab] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  lab:
+    name: تجربة · ${{ matrix.api }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { api: [34, 36, 37.2] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Build (throwaway key)
+        run: |
+          keytool -genkeypair -keystore app/app.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Test"
+          chmod +x gradlew; ./gradlew --no-daemon -q :app:assembleDebug :app:assembleDebugAndroidTest :wastub:assembleDebug 2>&1 | tail -60; test ${PIPESTATUS[0]} = 0
+      - run: bash lab/emu.sh ${{ matrix.api }}
+      - name: Lab
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"; (adb logcat -v threadtime > logcat.txt &)
+          adb install -r wastub/build/outputs/apk/debug/wastub-debug.apk; adb install -r -g app/build/outputs/apk/debug/app-debug.apk; adb install -r -g app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          timeout 1200 adb shell am instrument -w -r -e class ly.emad.zil.WidgetLab ly.emad.zil.test/androidx.test.runner.AndroidJUnitRunner > inst.txt 2>&1 || echo TIMEUP
+          grep "^LAB" inst.txt || true
+          python3 .github/tools/inst-summary.py inst.txt; R=$?
+          grep -E "FATAL|AndroidRuntime|RemoteViews|AppWidget" logcat.txt | tail -60 || true
+          adb pull /sdcard/Android/data/ly.emad.zil/files files || true; exit $R
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "lab-${{ matrix.api }}", path: "files\nlogcat.txt\ninst.txt", retention-days: 3 }

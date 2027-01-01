@@ -1,0 +1,9 @@
+// بديل اختبار فارغ لواتساب: أداة شاشة رئيسية برسائل مخترعة. للمحاكي فقط، لا يُنشر أبدًا
+plugins { id "com.android.application" }
+android {
+    namespace "com.whatsapp"
+    compileSdk 34
+    defaultConfig { applicationId "com.whatsapp"; minSdk 31; targetSdk 34; versionCode 1; versionName "stub" }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false; abortOnError false }
+}
