@@ -177,7 +177,7 @@ final class CopyCases {
         return null;
     }
 
-    void press(String s) { AccessibilityNodeInfo n = see(s, 3000); if (n == null) { check(false, "button missing: " + s); return; } Rect r = new Rect(); n.getBoundsInScreen(r); touch(r.centerX(), r.centerY(), 60); SystemClock.sleep(300); }
+    void press(String s) { AccessibilityNodeInfo n = see(s, 3000); if (n == null) { check(false, "button missing: " + s); return; } n.refresh(); /* الزر ممكن تزحزح من بعد آخر قراءة */ Rect r = new Rect(); n.getBoundsInScreen(r); touch(r.centerX(), r.centerY(), 60); SystemClock.sleep(300); }
 
     void back() { p.getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); SystemClock.sleep(700); }
 
@@ -270,6 +270,9 @@ final class CopyCases {
         check(!cut[0], "the copied number shows whole (" + p.str("name", "") + ", " + Math.round(list.getWidth() / c.getResources().getDisplayMetrics().density) + " dp)"); shot(p.str("name", "look"));
         tap(RECV_LONG, "081019876543210"); p.runOnMainSync(() -> cut[0] = v.getLayout().getEllipsisCount(0) > 0 || m.getLayout().getEllipsisCount(0) > 0);
         check("081019876543210".equals(clip(null)) && !cut[0], "a 15-digit number shows whole (" + p.str("name", "") + ", text " + Math.round(v.getTextSize() / c.getResources().getDisplayMetrics().scaledDensity) + " sp)"); shot(p.str("name", "look") + "-long");
+        if (android.os.Build.VERSION.SDK_INT <= 34) { // معاينة النسخ متاع جوجل تغطي الزاوية في محاكي 17 ولا تنطفي
+            press("خيارات الرقم المنسوخ"); check(see("نسخ رقم حساب", 3000) != null, "«خيارات» opens in this look (" + p.str("name", "") + ")"); press("إغلاق"); tap(RECV_LONG, "081019876543210");
+        }
         View up = (View) f("navUp"); RectF r = new RectF(); int[] xy = new int[2]; p.runOnMainSync(() -> { m.getLocationOnScreen(xy); r.set(xy[0], xy[1], xy[0] + m.getWidth(), xy[1] + m.getHeight()); }); touch(r.centerX(), r.centerY(), 60);
         check(bar() == null && up.isShown(), "a touch on the copied line brings the count and the arrows back (" + p.str("name", "") + ")"); close();
     }
