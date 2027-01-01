@@ -300,13 +300,13 @@ final class WaWidget {
                 }
                 if (watched != a) { unwatch(); a.registerDataSetObserver(obs); watched = a; }
                 batch(t0, l, a, new ArrayList<>(), 0, n, new int[2]);
-            } catch (RuntimeException e) { broke(e, t0); }
+            } catch (RuntimeException | LinkageError e) { broke(e, t0); }
         }
 
         /** الأداة بقيت على حال قديم: تُبنى من جديد مرة واحدة، ثم يُقال السبب. */
         private void rebuild() { reading = false; unwatch(); view = null; open(); }
 
-        private void broke(RuntimeException e, long t0) {
+        private void broke(Throwable e, long t0) {
             Log.w("Zil", "widget read", e);
             if (retried++ == 0) { rebuild(); return; }
             shape = e.getClass().getSimpleName();
@@ -340,14 +340,19 @@ final class WaWidget {
                 if (out.isEmpty()) { finish(t0, out, false); return; } // شكل لا نعرفه: لا نكمل مئات الصفوف
                 long now = System.currentTimeMillis();
                 boolean h24 = DateFormat.is24HourFormat(c);
+                List<Row> seen = new ArrayList<>(out); // نسخة: خيط الواجهة يكمل على الأصل
                 db.execute(() -> {
-                    List<Db.W> ws = new ArrayList<>();
-                    for (Row r : rs) ws.add(r.db(c, pkg, now, h24, out));
-                    int[] k = full ? new int[2] : Db.get(c).known(pkg, ws);
+                    int[] k = new int[2];
+                    try {
+                        List<Db.W> ws = new ArrayList<>();
+                        if (!full) for (Row r : rs) ws.add(r.db(c, pkg, now, h24, seen));
+                        if (!full) k = Db.get(c).known(pkg, ws);
+                    } catch (RuntimeException | LinkageError e) { Log.w("Zil", "widget known", e); }
+                    int[] kn = k;
                     ui.post(() -> {
                         if (closed) { reading = false; return; }
-                        known[0] = k[0] == rs.size() && !rs.isEmpty() ? known[0] + 1 : 0;
-                        known[1] += k[1];
+                        known[0] = kn[0] == rs.size() && !rs.isEmpty() ? known[0] + 1 : 0;
+                        known[1] += kn[1];
                         // عند أول دفعة كلها محفوظة من قبل نقف: ما تحتها قُرئ في مرة سابقة
                         boolean stop = !full && to >= AT_LEAST && known[0] > 0 && known[1] > 0;
                         int left = Math.min(n, a.getCount());
@@ -355,7 +360,7 @@ final class WaWidget {
                         finish(t0, out, to >= left);
                     });
                 });
-            } catch (RuntimeException e) { broke(e, t0); }
+            } catch (RuntimeException | LinkageError e) { broke(e, t0); }
         }
 
         private void finish(long t0, List<Row> out, boolean whole) {
@@ -371,7 +376,7 @@ final class WaWidget {
                     added = Db.get(c).ingestWidget(pkg, ws, old);
                     for (Db.W w : ws) if (!Parse.TEXT.equals(Parse.kindOf(w.text))) { if (added > 0) Saver.scanSoon(c, 4000); break; }
                     if (whole) prefs(c).edit().putBoolean(FULL + pkg, true).apply();
-                } catch (RuntimeException e) { Log.w("Zil", "widget save", e); added = Integer.MIN_VALUE; }
+                } catch (RuntimeException | LinkageError e) { Log.w("Zil", "widget save", e); added = Integer.MIN_VALUE; }
                 int got = added;
                 ui.post(() -> {
                     if (whole) full = false;

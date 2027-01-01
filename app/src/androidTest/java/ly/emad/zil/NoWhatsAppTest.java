@@ -12,7 +12,7 @@ import org.junit.runner.RunWith;
 public class NoWhatsAppTest {
     @Test public void saysWhy() {
         GroupTest.up();
-        Context c = GroupTest.ctx;
+        Context c = WidgetTest.ctx = GroupTest.ctx;
         assertFalse(WaWidget.installed(c, "com.whatsapp"));
         try (ActivityScenario<GroupsScreen> s = WidgetTest.page()) {
             WidgetTest.press(s, "تفعيل");

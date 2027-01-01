@@ -22,8 +22,8 @@ final class RowTime {
         return new RowTime(prec, from - days * D, to - days * D);
     }
 
-    private static final Pattern CLOCK = Pattern.compile("(\\d{1,2})[:.](\\d{2})\\s*([^\\d:]{0,8})"),
-            CLOCK2 = Pattern.compile("([^\\d:.]{1,8}?)\\s*(\\d{1,2})[:.](\\d{2})"),
+    private static final Pattern CLOCK = Pattern.compile("(\\d{1,2})[.:](\\d{2})\\s*([^\\d]{0,8})"),
+            CLOCK2 = Pattern.compile("([^\\d]{1,8}?)\\s*(\\d{1,2})[.:](\\d{2})"),
             DATE = Pattern.compile("(\\d{1,4})\\s*[/.\\-]\\s*(\\d{1,2})(?:\\s*[/.\\-]\\s*(\\d{1,4}))?");
     private static final String[][] WEEK = {{"الاحد", "الأحد", "sunday"}, {"الاثنين", "الإثنين", "monday"}, {"الثلاثاء", "tuesday"},
             {"الاربعاء", "الأربعاء", "wednesday"}, {"الخميس", "thursday"}, {"الجمعة", "friday"}, {"السبت", "saturday"}};
