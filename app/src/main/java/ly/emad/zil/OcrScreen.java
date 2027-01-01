@@ -77,8 +77,8 @@ public class OcrScreen extends Activity {
         LinearLayout seg = Ui.row(this);
         seg.setPadding(Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4), Ui.dp(this, 4));
         seg.setBackground(Ui.round(this, Ui.FIELD, Ui.LINE, 14));
-        offBtn = Ui.button(this, "بدون إنترنت · سريع", Ui.GREEN, Ui.INK, 0);
-        aiBtn = Ui.button(this, "ذكاء اصطناعي · أدق للعربي", 0, Ui.SOFT, 0);
+        offBtn = Ui.button(this, "دون إنترنت · سريع", Ui.GREEN, Ui.INK, 0);
+        aiBtn = Ui.button(this, "ذكاء اصطناعي · أدق للعربية", 0, Ui.SOFT, 0);
         offBtn.setTextSize(13); aiBtn.setTextSize(13);
         offBtn.setOnClickListener(v -> { showAi = false; render(); });
         aiBtn.setOnClickListener(v -> {
@@ -122,7 +122,7 @@ public class OcrScreen extends Activity {
         bottom.addView(g, Ui.lp(Ui.dp(this, 8), 1));
         TextView copy = Ui.button(this, "نسخ النص كامل", Ui.GOLD, Ui.INK, 0);
         copy.setOnClickListener(v -> {
-            if (lastText.isEmpty()) Ui.toast(this, "ما فيش نص لسه");
+            if (lastText.isEmpty()) Ui.toast(this, "لا يوجد نص بعد");
             else Ui.copy(this, "نص", lastText);
         });
         bottom.addView(copy, Ui.weight());
@@ -152,7 +152,7 @@ public class OcrScreen extends Activity {
     void pick() {
         Intent p = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
         try { startActivityForResult(Intent.createChooser(p, "اختر صورة"), PICK); }
-        catch (RuntimeException e) { Ui.toast(this, "ما فيش معرض صور"); }
+        catch (RuntimeException e) { Ui.toast(this, "لا يوجد معرض صور"); }
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
@@ -173,7 +173,7 @@ public class OcrScreen extends Activity {
             }
             open(f.getAbsolutePath());
         } catch (Exception e) {
-            Ui.toast(this, "ما قدرناش نفتح الصورة");
+            Ui.toast(this, "تعذّر فتح الصورة");
         }
     }
 
@@ -181,7 +181,7 @@ public class OcrScreen extends Activity {
         path = p;
         offlineText = ""; aiText = "";
         showAi = false;
-        status.setText("جاري القراءة بدون إنترنت…");
+        status.setText("جارٍ القراءة دون إنترنت…");
         new Thread(() -> {
             String out, err = null;
             try {
@@ -190,7 +190,7 @@ public class OcrScreen extends Activity {
                 out = Ocr.offline(bmp);
             } catch (Exception e) {
                 out = "";
-                err = "ما قدرناش نقرا الصورة";
+                err = "تعذّرت قراءة الصورة";
             }
             final String o = out, er = err;
             runOnUiThread(() -> {
@@ -206,12 +206,12 @@ public class OcrScreen extends Activity {
     void runAi() {
         if (bmp == null) return;
         if (!Ai.ready(this)) {
-            Ui.toast(this, "حط مفتاح Gemini من الإعدادات حتى نقرا العربي.");
+            Ui.toast(this, "أضف مفتاح Gemini من الإعدادات لقراءة العربية.");
             startActivity(new Intent(this, Settings.class));
             return;
         }
         showAi = true;
-        status.setText("جاري القراءة بالذكاء الاصطناعي…");
+        status.setText("جارٍ القراءة بالذكاء الاصطناعي…");
         render();
         Bitmap b = bmp;
         new Thread(() -> {
@@ -234,9 +234,9 @@ public class OcrScreen extends Activity {
         aiBtn.setTextColor(showAi ? Ui.INK : Ui.SOFT);
         String text = showAi && !aiText.isEmpty() ? aiText : offlineText;
         lastText = text == null ? "" : text;
-        fullText.setText(lastText.isEmpty() ? "ما لقيناش نص." : lastText);
+        fullText.setText(lastText.isEmpty() ? "لم يُعثر على نص." : lastText);
         if (!(showAi && aiText.isEmpty())) {
-            status.setText(showAi ? "قراءة بالذكاء الاصطناعي" : "قراءة بدون إنترنت" + (Ai.ready(this) ? "" : " · العربي يحتاج مفتاح Gemini"));
+            status.setText(showAi ? "قراءة بالذكاء الاصطناعي" : "قراءة دون إنترنت" + (Ai.ready(this) ? "" : " · تتطلب العربية مفتاح Gemini"));
         }
         // الأرقام من القراءتين معاً، بدون تكرار
         Map<String, Extract.Hit> all = new LinkedHashMap<>();
@@ -244,7 +244,7 @@ public class OcrScreen extends Activity {
         for (Extract.Hit h : Extract.find(aiText)) all.put(h.value, h);
         hitsBox.removeAllViews();
         List<Extract.Hit> hs = new ArrayList<>(all.values());
-        if (hs.isEmpty()) hitsBox.addView(Ui.text(this, "ما فيش أرقام هواتف أو حسابات.", 13, Ui.reg, Ui.MUTED));
+        if (hs.isEmpty()) hitsBox.addView(Ui.text(this, "لا توجد أرقام هواتف أو حسابات.", 13, Ui.reg, Ui.MUTED));
         for (Extract.Hit h : hs) hitsBox.addView(Chat.hitRow(this, h), Ui.margins(this, -1, -2, 0, 6, 0, 0));
     }
 }

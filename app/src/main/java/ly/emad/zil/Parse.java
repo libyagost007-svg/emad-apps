@@ -72,13 +72,58 @@ final class Parse {
         return m.find() ? m.group(1) : "";
     }
 
-    /** «قروب الفرع (3 رسائل)» → «قروب الفرع». */
+    /** يزيل علامات الاتجاه الخفية فقط (لا يمس وصلات الرموز التعبيرية). */
+    static String noMarks(CharSequence in) {
+        if (in == null) return "";
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < in.length(); i++) {
+            char c = in.charAt(i);
+            if (c == '\u200E' || c == '\u200F' || c == '\u061C' || c == '\uFEFF'
+                    || (c >= '\u202A' && c <= '\u202E') || (c >= '\u2066' && c <= '\u2069')) continue;
+            b.append(c);
+        }
+        return b.toString().trim();
+    }
+
+    private static final Pattern COUNT = Pattern.compile("\\s*[(（]\\s*(?:(?:[\\d٠-٩]+\\+?\\s*(?:رسائل|رسالة|رسالةً|new messages?|messages?)"
+            + "|رسالتان|رسالتين|رسالة واحدة|رسالة)(?:\\s+(?:جديدة|جديدتان|جديدتين|غير مقروءة))?)\\s*[)）]\\s*$");
+
+    /** «غرفة الفرع (3 رسائل)» → «غرفة الفرع»، حتى لا تتوزع رسائل الغرفة على محادثات كثيرة. */
     static String cleanTitle(CharSequence title) {
-        if (title == null) return "";
-        String t = title.toString().trim();
-        t = t.replaceAll("\\s*[(（]\\s*[\\d٠-٩]+\\s*(رسائل|رسالة|messages?|new messages?)\\s*[)）]\\s*$", "");
+        String t = noMarks(title);
+        t = COUNT.matcher(t).replaceAll("");
         t = t.replaceAll("\\s*[:：]\\s*$", "");
         return t.trim();
+    }
+
+    /** مفتاح المقارنة: نفس النص بلا علامات اتجاه ولا فراغ زائد. */
+    static String key(CharSequence text) { return noMarks(text).replaceAll("\\s+", " "); }
+
+    /** نفس المرسل قد يأتي «~ أحمد» مرة و«أحمد» مرة. */
+    static String senderKey(CharSequence s) { return key(s).replaceAll("^~\\s*", "").toLowerCase(); }
+
+    private static final String[] MENTION = {"ذكرك", "ذكرتك", "تم ذكرك", "أشار إليك", "أشارت إليك", "تمت الإشارة إليك",
+            "رد عليك", "ردت عليك", "mentioned you", "you were mentioned", "replied to you"};
+
+    /** الغرفة المكتومة: واتساب يضع «📣 ذكرك» مكان اسم المرسل، والاسم الحقيقي في أول النص. */
+    static boolean isMentionLabel(CharSequence sender) {
+        String t = plain(sender);
+        boolean horn = t.startsWith("📣") || t.startsWith("📢");
+        t = t.replaceAll("^[^\\p{L}\\p{N}]+", "");
+        for (String m : MENTION) if (t.equals(plain(m)) || (horn && t.contains(plain(m)))) return true;
+        return false;
+    }
+
+    /** «أحمد: النص» → {أحمد، النص}. أو null لو لم يبدأ النص باسم. */
+    static String[] splitNamed(String text) {
+        if (text == null) return null;
+        int i = text.indexOf(':');
+        if (i < 1 || i > 60 || i + 1 >= text.length()) return null;
+        String who = noMarks(text.substring(0, i)), body = text.substring(i + 1).trim();
+        if (who.isEmpty() || who.indexOf('\n') >= 0 || body.isEmpty() || body.startsWith("//")) return null;
+        // «الساعة 4:30» ليست اسمًا، أما رقم هاتف غير محفوظ فنعم
+        if (!isPhoneTitle(who) && who.matches(".*[\\d٠-٩]$") && body.matches("(?s)^[\\d٠-٩].*")) return null;
+        return new String[]{who, body};
     }
 
     /** عنوان المحادثة رقم هاتف (رقم غير محفوظ في جهات الاتصال). */

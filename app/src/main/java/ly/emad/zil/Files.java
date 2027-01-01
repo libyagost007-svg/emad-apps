@@ -28,9 +28,9 @@ public class Files extends ContentProvider {
         try {
             Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(uri(f), mime(f.getName()))
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            a.startActivity(Intent.createChooser(i, "فتح بـ"));
+            a.startActivity(Intent.createChooser(i, "فتح باستخدام"));
         } catch (RuntimeException e) {
-            Ui.toast(a, "ما فيش تطبيق يفتح الملف هذا");
+            Ui.toast(a, "لا يوجد تطبيق يفتح هذا الملف");
         }
     }
 

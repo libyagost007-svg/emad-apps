@@ -51,7 +51,7 @@ final class Ocr {
         o = new BitmapFactory.Options();
         o.inSampleSize = sample;
         Bitmap b = BitmapFactory.decodeFile(path, o);
-        if (b == null) throw new IOException("ما قدرناش نفتح الصورة");
+        if (b == null) throw new IOException("تعذّر فتح الصورة");
         int deg = 0;
         try {
             int r = new ExifInterface(path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);

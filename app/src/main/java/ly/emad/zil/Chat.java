@@ -1,10 +1,15 @@
 package ly.emad.zil;
 
 import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.BackgroundColorSpan;
@@ -22,7 +27,14 @@ import java.util.List;
 /** داخل المحادثة: الرسائل مقروءة عندك فقط، الأرقام كأزرار نسخ، الصوتيات لنص، والملخص. */
 public class Chat extends Activity {
     String pkg, conv;
-    LinearLayout list, summaryBox;
+    LinearLayout list, summaryBox, info;
+    String stamp = "";
+    final Handler ui = new Handler(Looper.getMainLooper());
+    /** رسالة جديدة والمحادثة مفتوحة: تظهر في مكانها دون خروج ودخول. */
+    private final BroadcastReceiver changed = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { ui.removeCallbacks(refresh); ui.postDelayed(refresh, 300); }
+    };
+    private final Runnable refresh = () -> { if (!Db.get(this).stamp(pkg, conv).equals(stamp)) load(); };
     ScrollView sc;
     MediaPlayer player;
     final List<Extract.Hit> allHits = new ArrayList<>();
@@ -56,15 +68,16 @@ public class Chat extends Activity {
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.addView(name);
-        TextView sub = Ui.text(this, "مقروءة عندك فقط · المرسل ما يعرفش", 12, Ui.med, Ui.MINT);
+        TextView sub = Ui.text(this, "مقروءة لديك فقط · لا يُبلَّغ المرسل", 12, Ui.med, Ui.MINT);
         sub.setPadding(0, Ui.dp(this, 4), 0, 0);
         t.addView(sub);
         head.addView(t, Ui.weight());
-        TextView open = Ui.button(this, "فتح في واتساب", Ui.GREEN, Ui.INK, 0);
-        open.setTextSize(13);
-        open.setOnClickListener(v -> openWhatsApp());
-        head.addView(open);
         root.addView(head);
+
+        // المعلومة ثابتة فوق، والأزرار كلها تحت عند الإبهام
+        info = Ui.col(this);
+        info.setBackgroundColor(Ui.BAR);
+        root.addView(info, Ui.lp(-1, -2));
 
         sc = new ScrollView(this);
         LinearLayout body = Ui.col(this);
@@ -76,24 +89,29 @@ public class Chat extends Activity {
         sc.addView(body);
         root.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1f));
 
+        LinearLayout foot = Ui.col(this);
+        foot.setBackgroundColor(Ui.BAR);
+        foot.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 14));
         LinearLayout bottom = Ui.row(this);
-        bottom.setBackgroundColor(Ui.BAR);
-        bottom.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 14));
         TextView copyAll = Ui.button(this, "نسخ كل الأرقام", Ui.FIELD, Ui.TEXT, Ui.LINE);
         copyAll.setOnClickListener(v -> {
-            if (allHits.isEmpty()) Ui.toast(this, "ما فيش أرقام في المحادثة.");
+            if (allHits.isEmpty()) Ui.toast(this, "لا توجد أرقام في المحادثة.");
             else Ui.copy(this, "أرقام", Extract.joinAll(allHits));
         });
         bottom.addView(copyAll, Ui.weight());
         bottom.addView(gap());
         TextView done = Ui.button(this, "تم الرد", Ui.FIELD, Ui.MINT, Ui.LINE);
-        done.setOnClickListener(v -> { Db.get(this).markHandled(pkg, conv); Ui.toast(this, "انشالت من «غير مردود عليها»"); });
+        done.setOnClickListener(v -> { Db.get(this).markHandled(pkg, conv); Ui.toast(this, "أُزيلت من «غير مردود عليها»"); });
         bottom.addView(done, Ui.weight());
         bottom.addView(gap());
         TextView sum = Ui.button(this, "ملخص", Ui.GOLD, Ui.INK, 0);
         sum.setOnClickListener(v -> summarize(sum));
         bottom.addView(sum, Ui.weight());
-        root.addView(bottom);
+        foot.addView(bottom);
+        TextView open = Ui.button(this, "فتح في واتساب", Ui.GREEN, Ui.INK, 0);
+        open.setOnClickListener(v -> openWhatsApp());
+        foot.addView(open, Ui.margins(this, -1, -2, 0, 8, 0, 0));
+        root.addView(foot);
         setContentView(root);
     }
 
@@ -101,31 +119,40 @@ public class Chat extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        registerReceiver(changed, new IntentFilter(Main.CHANGED), RECEIVER_NOT_EXPORTED);
         load();
     }
 
     @Override protected void onPause() {
         super.onPause();
+        try { unregisterReceiver(changed); } catch (RuntimeException ignored) { }
+        ui.removeCallbacks(refresh);
         if (player != null) { player.release(); player = null; }
     }
 
     void load() {
+        // من يقرأ رسالة قديمة لا تقفز به الشاشة إلى الأسفل
+        final boolean first = stamp.isEmpty();
+        final int y = sc.getScrollY();
+        final boolean atEnd = first || sc.getChildAt(0).getHeight() - sc.getHeight() - y < Ui.dp(this, 80);
+        stamp = Db.get(this).stamp(pkg, conv);
         list.removeAllViews();
         allHits.clear();
         showSummary();
         Db db = Db.get(this);
         List<Db.Msg> ms = db.messages(pkg, conv, 400);
         if (ms.isEmpty()) {
-            TextView e = Ui.text(this, "ما فيش رسائل محفوظة.", 15, Ui.reg, Ui.MUTED);
+            TextView e = Ui.text(this, "لا توجد رسائل محفوظة.", 15, Ui.reg, Ui.MUTED);
             e.setGravity(Gravity.CENTER);
             list.addView(e);
         }
-        long lastDay = -1;
+        showInfo(ms);
+        String lastDay = "";
         for (Db.Msg m : ms) {
-            long day = m.ts / 86_400_000L;
-            if (day != lastDay) {
+            String day = Ui.dateTime(m.ts).split(" ")[0]; // يوم الهاتف، لا يوم غرينتش
+            if (!day.equals(lastDay)) {
                 lastDay = day;
-                TextView d = Ui.text(this, Ui.dateTime(m.ts).split(" ")[0], 12, Ui.med, Ui.DIM);
+                TextView d = Ui.text(this, day, 12, Ui.med, Ui.DIM);
                 d.setGravity(Gravity.CENTER);
                 d.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
                 d.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 6));
@@ -133,46 +160,84 @@ public class Chat extends Activity {
             }
             list.addView(bubble(m));
         }
-        sc.post(() -> sc.fullScroll(View.FOCUS_DOWN));
+        sc.post(() -> { if (atEnd) sc.fullScroll(View.FOCUS_DOWN); else sc.scrollTo(0, y); });
     }
+
+    /** آخر ما وصل من الغرفة إشارات فقط: هذا شكل الغرفة المكتومة في واتساب. */
+    static boolean mutedLikely(boolean group, List<Db.Msg> ms) {
+        if (!group || ms.isEmpty()) return false;
+        int n = 0;
+        for (int i = ms.size() - 1; i >= 0 && n < 3; i--) {
+            if (ms.get(i).me) continue;
+            if (!ms.get(i).mention) return false;
+            n++;
+        }
+        return n > 0;
+    }
+
+    void showInfo(List<Db.Msg> ms) {
+        info.removeAllViews();
+        if (!mutedLikely(Db.get(this).isGroup(pkg, conv), ms)) return;
+        LinearLayout c = Ui.col(this);
+        c.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
+        c.setBackground(Ui.round(this, Ui.AMBER_BG, 0xFF8A6A2E, 16));
+        c.addView(Ui.text(this, "لا تصل كل رسائل هذه الغرفة", 14, Ui.bold, Ui.AMBER));
+        TextView t = Ui.text(this, MUTED, 13, Ui.reg, 0xFFF1E6CE);
+        t.setPadding(0, Ui.dp(this, 6), 0, 0);
+        c.addView(t);
+        info.addView(c, Ui.margins(this, -1, -2, 12, 0, 12, 12));
+    }
+    static final String MUTED = "يبدو أن الغرفة مكتومة في واتساب، فلا يصل إشعارها إلا عند الإشارة إليك، ولذلك تظهر هنا رسائل الإشارة وحدها.";
 
     View bubble(Db.Msg m) {
         LinearLayout b = Ui.col(this);
         b.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 8));
         int fill = m.deleted ? Ui.AMBER_BG : m.me ? 0xFF1B3A2C : Ui.CARD2;
         b.setBackground(Ui.round(this, fill, m.deleted ? 0xFF8A6A2E : 0, 18));
-        LinearLayout.LayoutParams p = Ui.margins(this, -2, -2, 0, 4, 0, 4);
+        List<Extract.Hit> hits = Parse.TEXT.equals(m.kind) && m.text != null ? Extract.find(m.text) : new ArrayList<>();
+        int maxW = getResources().getDisplayMetrics().widthPixels * 82 / 100;
+        // العرض يتبع النص نفسه. كل ابن بعرض «الأب» داخل أب يتبع أبناءه كان يُقاس عريضًا ثم يُضيَّق بارتفاعه القديم، فتُقص أسطره
+        boolean wide = !hits.isEmpty() || Parse.VOICE.equals(m.kind);
+        LinearLayout.LayoutParams p = Ui.margins(this, wide ? maxW : -2, -2, 0, 4, 0, 4);
         p.gravity = m.me ? Gravity.END : Gravity.START;
         b.setLayoutParams(p);
         b.setMinimumWidth(Ui.dp(this, 140));
-        int maxW = getResources().getDisplayMetrics().widthPixels * 82 / 100;
+        int in = maxW - b.getPaddingLeft() - b.getPaddingRight();
 
         if (m.deleted) {
-            b.addView(Ui.text(this, m.unseen ? "حذفها المرسل قبل ما يوصلنا نصها" : "حذفها المرسل · محفوظة عندك", 11, Ui.bold, Ui.AMBER));
+            add(b, Ui.text(this, m.unseen ? "حذفها المرسل قبل وصول نصها" : "حذفها المرسل · محفوظة لديك", 11, Ui.bold, Ui.AMBER), in);
+        }
+        if (m.mention) {
+            TextView t = Ui.text(this, "أشار إليك", 11, Ui.bold, Ui.GOLD);
+            t.setPadding(0, 0, 0, Ui.dp(this, 4));
+            add(b, t, in);
         }
         boolean group = !m.me && m.sender != null && !m.sender.isEmpty() && !m.sender.equals(conv);
         if (group) {
             TextView s = Ui.text(this, Main.display(m.sender), 12, Ui.bold, Main.avatarColor(m.sender));
             s.setPadding(0, Ui.dp(this, m.deleted ? 4 : 0), 0, Ui.dp(this, 4));
-            b.addView(s);
+            add(b, s, in);
         }
 
         if (Parse.VOICE.equals(m.kind)) {
             b.addView(voiceRow(m));
         } else if (!Parse.TEXT.equals(m.kind)) {
-            b.addView(mediaRow(m));
+            add(b, mediaRow(m, in), in);
         }
         if (Parse.TEXT.equals(m.kind) && m.text != null && !m.text.isEmpty()) {
-            List<Extract.Hit> hits = Extract.find(m.text);
             TextView tv = Ui.text(this, highlight(m.text, hits), 15, Ui.reg, m.deleted ? 0xFFF1E6CE : Ui.TEXT);
             tv.setTextIsSelectable(true);
-            tv.setMaxWidth(maxW);
             tv.setPadding(0, Ui.dp(this, 2), 0, 0);
-            b.addView(tv);
+            add(b, tv, in);
             for (Extract.Hit h : hits) {
                 allHits.add(h);
                 b.addView(hitRow(this, h), Ui.margins(this, -1, -2, 0, 8, 0, 0));
             }
+        }
+        if (m.text != null && m.text.length() >= LIMIT) {
+            TextView t = Ui.text(this, "نص طويل · بقيته في واتساب", 11, Ui.bold, Ui.AMBER);
+            t.setPadding(0, Ui.dp(this, 6), 0, 0);
+            add(b, t, in);
         }
         TextView time = Ui.text(this, Ui.clock(m.ts), 11, Ui.reg, Ui.DIM);
         time.setPadding(0, Ui.dp(this, 6), 0, 0);
@@ -180,6 +245,14 @@ public class Chat extends Activity {
         tp.gravity = Gravity.END;
         b.addView(time, tp);
         return b;
+    }
+
+    /** أندرويد يقص نص الإشعار عند هذا الطول. */
+    static final int LIMIT = 1024;
+
+    private static void add(LinearLayout b, View v, int maxW) {
+        if (v instanceof TextView) ((TextView) v).setMaxWidth(maxW);
+        b.addView(v, Ui.lp(-2, -2));
     }
 
     static CharSequence highlight(String text, List<Extract.Hit> hits) {
@@ -215,13 +288,13 @@ public class Chat extends Activity {
             TextView call = Ui.chip(a, "اتصال", 0, Ui.MINT);
             call.setOnClickListener(x -> {
                 try { a.startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + h.value))); }
-                catch (RuntimeException e) { Ui.toast(a, "ما فيش تطبيق اتصال"); }
+                catch (RuntimeException e) { Ui.toast(a, "لا يوجد تطبيق اتصال"); }
             });
             r.addView(call, Ui.margins(a, -2, -2, 6, 0, 0, 0));
             TextView wa = Ui.chip(a, "واتساب", 0, Ui.MINT);
             wa.setOnClickListener(x -> {
                 try { a.startActivity(WhatsAppFinder.chatIntent(h.international().substring(1))); }
-                catch (RuntimeException e) { Ui.toast(a, "واتساب مش مثبّت"); }
+                catch (RuntimeException e) { Ui.toast(a, "واتساب غير مثبّت"); }
             });
             r.addView(wa, Ui.margins(a, -2, -2, 6, 0, 0, 0));
         }
@@ -242,7 +315,7 @@ public class Chat extends Activity {
         r.addView(d, Ui.weight());
         box.addView(r);
         if (f == null) {
-            TextView no = Ui.text(this, Saver.allowed() ? "الملف لسه ما تنزلش في واتساب" : "فعّل «الوصول لكل الملفات» حتى نحفظ الصوتيات", 12, Ui.reg, Ui.DIM);
+            TextView no = Ui.text(this, Saver.allowed() ? "لم يُنزَّل الملف في واتساب بعد" : "فعّل «الوصول إلى كل الملفات» لحفظ الصوتيات", 12, Ui.reg, Ui.DIM);
             no.setPadding(0, Ui.dp(this, 6), 0, 0);
             box.addView(no);
             return box;
@@ -261,7 +334,7 @@ public class Chat extends Activity {
             box.addView(t, Ui.margins(this, -1, -2, 0, 8, 0, 0));
             for (Extract.Hit h : hits) { allHits.add(h); box.addView(hitRow(this, h), Ui.margins(this, -1, -2, 0, 6, 0, 0)); }
         } else {
-            TextView tr = Ui.chip(this, "حوّل لنص", Ui.GOLD, Ui.INK);
+            TextView tr = Ui.chip(this, "تحويل إلى نص", Ui.GOLD, Ui.INK);
             tr.setOnClickListener(v -> Main.transcribe(this, f.path, tr, this::load));
             LinearLayout.LayoutParams p = Ui.margins(this, -2, -2, 0, 8, 0, 0);
             box.addView(tr, p);
@@ -269,12 +342,12 @@ public class Chat extends Activity {
         return box;
     }
 
-    View mediaRow(Db.Msg m) {
+    View mediaRow(Db.Msg m, int maxW) {
         LinearLayout r = Ui.col(this);
         String label = Parse.IMAGE.equals(m.kind) ? "صورة" : Parse.VIDEO.equals(m.kind) ? "فيديو"
                 : Parse.DOC.equals(m.kind) ? "مستند" : "ملصق";
         TextView t = Ui.text(this, m.text == null ? label : m.text, 15, Ui.reg, Ui.TEXT);
-        r.addView(t);
+        add(r, t, maxW);
         if (Parse.STICKER.equals(m.kind)) return r;
         Db.Media f = Db.get(this).nearest(pkg.replace(":dual", ""), m.kind, m.ts);
         if (f == null) return r;
@@ -300,7 +373,7 @@ public class Chat extends Activity {
             player.prepare();
             player.start();
         } catch (Exception e) {
-            Ui.toast(this, "ما قدرناش نشغّل الملف");
+            Ui.toast(this, "تعذّر تشغيل الملف");
             if (player != null) { player.release(); player = null; }
         }
     }
@@ -325,7 +398,7 @@ public class Chat extends Activity {
 
     void summarize(TextView btn) {
         if (!Ai.ready(this)) {
-            Ui.toast(this, "حط مفتاح Gemini من الإعدادات حتى نلخّص المحادثات.");
+            Ui.toast(this, "أضف مفتاح Gemini من الإعدادات لتلخيص المحادثات.");
             startActivity(new Intent(this, Settings.class));
             return;
         }
@@ -341,7 +414,7 @@ public class Chat extends Activity {
                     .append(m.deleted ? "(محذوفة) " : "").append(txt).append('\n');
         }
         btn.setEnabled(false);
-        btn.setText("جاري…");
+        btn.setText("جارٍ…");
         new Thread(() -> {
             String out = null, err = null;
             try { out = Ai.text(this, sb.toString()); }
@@ -367,9 +440,9 @@ public class Chat extends Activity {
             }
             Intent i = getPackageManager().getLaunchIntentForPackage(p);
             if (i != null) startActivity(i);
-            else Ui.toast(this, "واتساب مش مثبّت");
+            else Ui.toast(this, "واتساب غير مثبّت");
         } catch (RuntimeException e) {
-            Ui.toast(this, "ما قدرناش نفتح واتساب");
+            Ui.toast(this, "تعذّر فتح واتساب");
         }
     }
 }

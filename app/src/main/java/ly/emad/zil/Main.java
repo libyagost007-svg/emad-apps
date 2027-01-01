@@ -142,6 +142,8 @@ public class Main extends Activity {
         Prefs.apply(this);
         registerReceiver(changed, new IntentFilter(CHANGED), RECEIVER_NOT_EXPORTED);
         Saver.scanSoon(this, 0);
+        // الإذن مفعّل لكن النظام فصل القارئ (بعد تحديث أو إيقاف): نطلب ربطه من جديد
+        if (Prefs.listenerOn(this) && !Listener.connected) Prefs.rebind(this);
         show();
     }
 
@@ -162,7 +164,7 @@ public class Main extends Activity {
         pendingShow = false;
         pager.reset();
         boolean listener = Prefs.listenerOn(this);
-        subtitle.setText(listener ? "القراءة المخفية شغّالة" : "القراءة المخفية طافية: فعّل الإذن");
+        subtitle.setText(listener ? "القراءة المخفية مفعّلة" : "القراءة المخفية متوقفة: فعّل الإذن");
         subtitle.setTextColor(listener ? Ui.GOLD : Ui.RED);
         placeIndicator(tab);
         if (shownTab == TAB_MEDIA && tab != TAB_MEDIA) stopPlayer(); // طلعت من الوسائط: الصوتية توقف
@@ -244,9 +246,9 @@ public class Main extends Activity {
         LinearLayout b = Ui.col(this);
         b.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
         b.setBackground(Ui.round(this, Ui.AMBER_BG, 0xFF8A6A2E, 16));
-        b.addView(Ui.text(this, "باقي خطوة", 14, Ui.bold, Ui.AMBER));
-        String need = !Prefs.listenerOn(this) ? "فعّل «الوصول للإشعارات» حتى نقرا رسائل واتساب."
-                : "فعّل «الوصول لكل الملفات» حتى نحفظ الصور والصوتيات قبل ما تنحذف.";
+        b.addView(Ui.text(this, "بقيت خطوة واحدة", 14, Ui.bold, Ui.AMBER));
+        String need = !Prefs.listenerOn(this) ? "فعّل «الوصول إلى الإشعارات» لعرض رسائل واتساب هنا."
+                : "فعّل «الوصول إلى كل الملفات» لحفظ الصور والصوتيات قبل حذفها.";
         TextView t = Ui.text(this, need, 13, Ui.reg, 0xFFF1E6CE);
         t.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 10));
         b.addView(t);
@@ -262,15 +264,15 @@ public class Main extends Activity {
         Db db = Db.get(this);
         if ("numbers".equals(filter)) {
             List<Db.Num> nums = db.numbers();
-            if (nums.isEmpty()) list.addView(empty("أي رقم مش محفوظ عندك يراسلك على واتساب يطلع هنا بدولته ووقت أول رسالة."));
+            if (nums.isEmpty()) list.addView(empty("يظهر هنا كل رقم غير محفوظ لديك يراسلك على واتساب، مع دولته ووقت أول رسالة."));
             for (Db.Num n : nums) list.addView(numberRow(n));
             return;
         }
         List<Db.Conv> cs = db.convs(filter, search);
         if (cs.isEmpty()) {
             list.addView(empty(search.isEmpty()
-                    ? (Prefs.listenerOn(this) ? "أول ما توصلك رسالة واتساب تطلع هنا." : "فعّل الوصول للإشعارات من الإعدادات.")
-                    : "ما فيش نتائج."));
+                    ? (Prefs.listenerOn(this) ? "ستظهر رسائل واتساب هنا عند وصولها." : "فعّل الوصول إلى الإشعارات من الإعدادات.")
+                    : "لا توجد نتائج."));
         }
         for (Db.Conv c : cs) list.addView(convRow(c));
     }
@@ -402,7 +404,7 @@ public class Main extends Activity {
         LinearLayout top = Ui.col(this);
         top.setBackgroundColor(Ui.BAR);
         top.setPadding(Ui.dp(this, 16), Ui.dp(this, 6), Ui.dp(this, 16), Ui.dp(this, 12));
-        TextView pick = Ui.button(this, "استخرج النص من صورة من المعرض", Ui.GOLD, Ui.INK, 0);
+        TextView pick = Ui.button(this, "استخراج النص من صورة في المعرض", Ui.GOLD, Ui.INK, 0);
         pick.setOnClickListener(v -> startActivity(new Intent(this, OcrScreen.class).putExtra("pick", true)));
         top.addView(pick, Ui.lp(-1, -2));
         LinearLayout chips = Ui.row(this);
@@ -424,11 +426,11 @@ public class Main extends Activity {
         box.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         if (!Saver.allowed()) {
-            list.addView(empty("فعّل «الوصول لكل الملفات» من الإعدادات حتى نحفظ نسخة من كل صورة وصوتية توصلك، وتبقى عندك حتى لو المرسل حذفها."));
+            list.addView(empty("فعّل «الوصول إلى كل الملفات» من الإعدادات لحفظ نسخة من كل صورة ورسالة صوتية تصلك، فتبقى لديك حتى لو حذفها المرسل."));
             return box;
         }
         List<Db.Media> ms = Db.get(this).media(mediaKind, 300);
-        if (ms.isEmpty()) list.addView(empty("ما فيش ملفات محفوظة لسه. تنحفظ تلقائياً أول ما واتساب ينزّلها."));
+        if (ms.isEmpty()) list.addView(empty("لا توجد ملفات محفوظة بعد. تُحفظ تلقائيًا عند تنزيلها في واتساب."));
         for (Db.Media m : ms) list.addView(mediaRow(m));
         return box;
     }
@@ -479,7 +481,7 @@ public class Main extends Activity {
         } else if (Parse.VOICE.equals(m.kind)) {
             r.setOnClickListener(v -> play(m.path));
             if (m.transcript == null || m.transcript.isEmpty()) {
-                TextView tr = Ui.button(this, "حوّل لنص", Ui.GOLD, Ui.INK, 0);
+                TextView tr = Ui.button(this, "تحويل إلى نص", Ui.GOLD, Ui.INK, 0);
                 tr.setOnClickListener(v -> transcribe(this, m.path, tr, this::show));
                 r.addView(tr);
             }
@@ -503,9 +505,9 @@ public class Main extends Activity {
             player.setOnCompletionListener(mp -> stopPlayer());
             player.prepare();
             player.start();
-            Ui.toast(this, "يشتغل الآن… اضغط مرة ثانية للإيقاف");
+            Ui.toast(this, "جارٍ التشغيل… اضغط مرة أخرى للإيقاف");
         } catch (Exception e) {
-            Ui.toast(this, "ما قدرناش نشغّل الملف");
+            Ui.toast(this, "تعذّر تشغيل الملف");
             stopPlayer();
         }
     }
@@ -520,12 +522,12 @@ public class Main extends Activity {
     /** تحويل صوتية لنص عبر Gemini، والنتيجة تنحفظ مع الملف. */
     static void transcribe(Activity a, String path, TextView btn, Runnable done) {
         if (!Ai.ready(a)) {
-            Ui.toast(a, "حط مفتاح Gemini من الإعدادات حتى نحوّل الصوتيات لنص.");
+            Ui.toast(a, "أضف مفتاح Gemini من الإعدادات لتحويل الصوتيات إلى نص.");
             a.startActivity(new Intent(a, Settings.class));
             return;
         }
         btn.setEnabled(false);
-        btn.setText("جاري التحويل…");
+        btn.setText("جارٍ التحويل…");
         new Thread(() -> {
             String out, err = null;
             try {
@@ -534,14 +536,14 @@ public class Main extends Activity {
                 Db.get(a).setTranscript(path, out);
             } catch (Exception e) {
                 out = null;
-                err = e instanceof Ai.AiException ? e.getMessage() : "ما قدرناش نقرا الملف.";
+                err = e instanceof Ai.AiException ? e.getMessage() : "تعذّرت قراءة الملف.";
             }
             final String error = err;
             a.runOnUiThread(() -> {
                 if (error != null) {
                     Ui.toast(a, error);
                     btn.setEnabled(true);
-                    btn.setText("حوّل لنص");
+                    btn.setText("تحويل إلى نص");
                 } else done.run();
             });
         }).start();
@@ -566,15 +568,15 @@ public class Main extends Activity {
         LinearLayout kpis = Ui.row(this);
         kpis.addView(kpi(String.valueOf(db.count("me=0 AND ts>=?", String.valueOf(today))), "رسائل وصلت اليوم"), Ui.weight());
         kpis.addView(space(8));
-        kpis.addView(kpi(String.valueOf(db.unrepliedCount()), "محادثات تستنى ردك"), Ui.weight());
+        kpis.addView(kpi(String.valueOf(db.unrepliedCount()), "محادثات تنتظر ردك"), Ui.weight());
         kpis.addView(space(8));
-        kpis.addView(kpi(String.valueOf(db.count("deleted=1 AND ts>=?", String.valueOf(today - 6 * 86_400_000L))), "محذوفة هالأسبوع"), Ui.weight());
+        kpis.addView(kpi(String.valueOf(db.count("deleted=1 AND ts>=?", String.valueOf(today - 6 * 86_400_000L))), "محذوفة هذا الأسبوع"), Ui.weight());
         l.addView(kpis);
 
         // الوقت في واتساب
         LinearLayout usage = card("وقتك في واتساب");
         if (!Usage.allowed(this)) {
-            TextView t = Ui.text(this, "فعّل «الوصول لبيانات الاستخدام» حتى نحسب كم تقعد في واتساب كل يوم.", 14, Ui.reg, Ui.SOFT);
+            TextView t = Ui.text(this, "فعّل «الوصول إلى بيانات الاستخدام» لحساب وقتك اليومي في واتساب.", 14, Ui.reg, Ui.SOFT);
             usage.addView(t);
             TextView go = Ui.button(this, "تفعيل", Ui.GOLD, Ui.INK, 0);
             go.setOnClickListener(v -> Prefs.openUsage(this));
@@ -584,7 +586,7 @@ public class Main extends Activity {
             TextView big = Ui.text(this, Ui.minutes(Math.max(0, wk[6])), 30, Ui.bold, Ui.GOLD_HI);
             usage.addView(big);
             long sum = 0; for (long x : wk) sum += Math.max(0, x);
-            TextView s = Ui.text(this, "اليوم · المعدّل اليومي هالأسبوع " + Ui.minutes(sum / 7), 13, Ui.reg, Ui.MUTED);
+            TextView s = Ui.text(this, "اليوم · المعدّل اليومي هذا الأسبوع " + Ui.minutes(sum / 7), 13, Ui.reg, Ui.MUTED);
             s.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 10));
             usage.addView(s);
             float[] v = new float[7];
@@ -593,16 +595,16 @@ public class Main extends Activity {
         }
         l.addView(usage);
 
-        LinearLayout perDay = card("الرسائل الواردة آخر 7 أيام");
+        LinearLayout perDay = card("الرسائل الواردة في آخر 7 أيام");
         int[] pd = db.perDay(today);
         float[] fv = new float[7];
         for (int i = 0; i < 7; i++) fv[i] = pd[i];
         perDay.addView(new Bars(this, fv, dayLabels(today), Ui.GREEN, ""), Ui.lp(-1, Ui.dp(this, 150)));
         l.addView(perDay);
 
-        LinearLayout tops = card("أكثر من راسلك هالأسبوع");
+        LinearLayout tops = card("الأكثر مراسلةً لك هذا الأسبوع");
         List<String[]> top = db.top(today - 6 * 86_400_000L, 5);
-        if (top.isEmpty()) tops.addView(Ui.text(this, "ما فيش بيانات لسه.", 14, Ui.reg, Ui.MUTED));
+        if (top.isEmpty()) tops.addView(Ui.text(this, "لا توجد بيانات بعد.", 14, Ui.reg, Ui.MUTED));
         int max = top.isEmpty() ? 1 : Integer.parseInt(top.get(0)[1]);
         for (String[] t : top) tops.addView(topRow(t[0], Integer.parseInt(t[1]), max));
         l.addView(tops);
@@ -614,7 +616,7 @@ public class Main extends Activity {
         int peak = 0;
         for (int i = 0; i < 24; i++) { hv[i] = ph[i]; hl[i] = i % 6 == 0 ? String.valueOf(i) : ""; if (ph[i] > ph[peak]) peak = i; }
         if (ph[peak] > 0) {
-            TextView p = Ui.text(this, "أكثر ساعة يوصلك فيها: " + peak + ":00 – " + (peak + 1) + ":00", 14, Ui.med, Ui.SOFT);
+            TextView p = Ui.text(this, "أكثر ساعة تصلك فيها الرسائل: " + peak + ":00 – " + (peak + 1) + ":00", 14, Ui.med, Ui.SOFT);
             p.setPadding(0, 0, 0, Ui.dp(this, 8));
             hours.addView(p);
         }
@@ -686,8 +688,8 @@ public class Main extends Activity {
         LinearLayout l = Ui.col(this);
         l.setPadding(Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 16), Ui.dp(this, 20));
         sc.addView(l);
-        l.addView(Ui.text(this, "راسل أي رقم بدون ما تحفظه", 20, Ui.bold, Ui.TEXT));
-        TextView hint = Ui.text(this, "اضغط على الخانة ويتلصق الرقم المنسوخ لحاله. الرقم الليبي ما يحتاجش +218.", 14, Ui.reg, Ui.MUTED);
+        l.addView(Ui.text(this, "راسل أي رقم دون حفظه", 20, Ui.bold, Ui.TEXT));
+        TextView hint = Ui.text(this, "اضغط على الخانة ليُلصق الرقم المنسوخ تلقائيًا. الرقم الليبي لا يحتاج إلى ‎+218.", 14, Ui.reg, Ui.MUTED);
         hint.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 14));
         l.addView(hint);
 
@@ -726,7 +728,7 @@ public class Main extends Activity {
 
         LinearLayout btns = Ui.col(this);
         List<WhatsAppFinder.Copy> copies = WhatsAppFinder.find(this);
-        if (copies.isEmpty()) btns.addView(empty("واتساب مش مثبّت في التلفون."));
+        if (copies.isEmpty()) btns.addView(empty("واتساب غير مثبّت على الهاتف."));
         for (WhatsAppFinder.Copy cp : copies) {
             String label = cp.isClone() ? "النسخة المزدوجة (" + cp.label + ")"
                     : Listener.WB.equals(cp.packageName) ? "واتساب أعمال" : cp.label;
@@ -736,7 +738,7 @@ public class Main extends Activity {
             b.setTextSize(16);
             b.setOnClickListener(v -> {
                 String d = Phones.forWhatsApp(num.getText().toString());
-                if (d == null) { Ui.toast(this, "اكتب رقم صحيح أول."); return; }
+                if (d == null) { Ui.toast(this, "اكتب رقمًا صحيحًا أولًا."); return; }
                 try {
                     if (cp.isClone()) {
                         Ui.copy(this, "رقم", "+" + d);
@@ -746,7 +748,7 @@ public class Main extends Activity {
                         startActivity(WhatsAppFinder.chatIntent(d).setPackage(cp.packageName));
                     }
                 } catch (RuntimeException e) {
-                    Ui.toast(this, "ما قدرناش نفتح " + label);
+                    Ui.toast(this, "تعذّر فتح " + label);
                 }
             });
             btns.addView(b, Ui.margins(this, -1, -2, 0, 10, 0, 0));

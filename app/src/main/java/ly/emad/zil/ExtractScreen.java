@@ -70,7 +70,7 @@ public class ExtractScreen extends Activity {
         box.removeAllViews();
         List<Extract.Hit> hits = Extract.find(text);
         if (hits.isEmpty()) {
-            TextView e = Ui.text(this, text.length() == 0 ? "الحافظة فاضية. انسخ نص فيه رقم وجرّب." : "ما لقيناش رقم هاتف أو حساب في النص.", 15, Ui.reg, Ui.MUTED);
+            TextView e = Ui.text(this, text.length() == 0 ? "الحافظة فارغة. انسخ نصًا فيه رقم ثم جرّب." : "لم يُعثر على رقم هاتف أو حساب في النص.", 15, Ui.reg, Ui.MUTED);
             e.setGravity(Gravity.CENTER);
             box.addView(e);
             return;

@@ -18,6 +18,15 @@ import java.io.File;
 
 /** الأذونات، مفتاح الذكاء الاصطناعي، وطول رقم الحساب. */
 public class Settings extends Activity {
+    /** الحالات التي لا يرسل فيها واتساب إشعارًا، فلا يرى ظِل الرسالة. */
+    static final String WHY = "يعرض ظِل ما يصل في إشعارات واتساب، ولا يصل الإشعار في هذه الحالات:\n"
+            + "• المحادثة أو الغرفة مكتومة، إلا عند الإشارة إليك.\n"
+            + "• المحادثة مؤرشفة.\n"
+            + "• المحادثة مفتوحة أمامك في واتساب.\n"
+            + "• إشعارات واتساب متوقفة في الهاتف.\n"
+            + "• الرسالة أقدم من تثبيت ظِل.\n"
+            + "ولحفظ الصور والصوتيات، أبقِ التنزيل التلقائي مفعّلًا في واتساب.";
+
     LinearLayout l;
 
     @Override protected void onCreate(Bundle b) {
@@ -56,25 +65,27 @@ public class Settings extends Activity {
         SharedPreferences p = Prefs.of(this);
 
         section("الأذونات");
-        perm("الوصول للإشعارات", "أساس القراءة المخفية: نقرا رسائل واتساب من الإشعار والمرسل ما يعرفش.",
+        perm("الوصول إلى الإشعارات", "أساس القراءة المخفية: تُقرأ رسائل واتساب من الإشعار دون إبلاغ المرسل.",
                 Prefs.listenerOn(this), () -> Prefs.openListener(this));
-        perm("الوصول لكل الملفات", "نحفظ نسخة من الصور والصوتيات والمستندات أول ما تتنزل، فتبقى حتى لو انحذفت.",
+        perm("الوصول إلى كل الملفات", "تُحفظ نسخة من الصور والصوتيات والمستندات عند تنزيلها، فتبقى حتى لو حُذفت.",
                 Saver.allowed(), () -> Prefs.openFiles(this));
-        perm("بيانات الاستخدام", "نحسب كم تقعد في واتساب كل يوم.", Usage.allowed(this), () -> Prefs.openUsage(this));
-        TextView note = Ui.text(this, "مهم: خلي التنزيل التلقائي للصور والصوت شغّال في واتساب (الإعدادات ← التخزين والبيانات)، "
-                + "والمحادثات المكتومة ما يوصلش إشعارها، فما نقدروش نقراها.", 13, Ui.reg, Ui.MUTED);
-        note.setPadding(Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4), 0);
-        l.addView(note);
+        perm("بيانات الاستخدام", "لحساب وقتك اليومي في واتساب.", Usage.allowed(this), () -> Prefs.openUsage(this));
+        section("متى لا تظهر الرسالة هنا؟");
+        LinearLayout no = card();
+        TextView why = Ui.text(this, WHY, 13, Ui.reg, Ui.SOFT);
+        why.setLineSpacing(0, 1.35f);
+        no.addView(why);
+        l.addView(no);
 
         section("الذكاء الاصطناعي (Gemini)");
         LinearLayout ai = card();
-        TextView ex = Ui.text(this, "للعربي في الصور، تحويل الصوتيات لنص، والملخصات. خذ مفتاح مجاني من Google AI Studio "
-                + "والصقه هنا. يحتاج إنترنت، وممكن يحتاج VPN في ليبيا لو الخدمة رفضت.", 13, Ui.reg, Ui.SOFT);
+        TextView ex = Ui.text(this, "للنص العربي في الصور، وتحويل الصوتيات إلى نص، والملخصات. احصل على مفتاح مجاني من Google AI Studio "
+                + "والصقه هنا. يتطلب اتصالًا بالإنترنت، وقد لا تتوفر الخدمة في بعض البلدان.", 13, Ui.reg, Ui.SOFT);
         ai.addView(ex);
-        TextView link = Ui.chip(this, "افتح صفحة المفتاح", 0, Ui.GOLD);
+        TextView link = Ui.chip(this, "فتح صفحة المفتاح", 0, Ui.GOLD);
         link.setOnClickListener(v -> {
             try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey"))); }
-            catch (RuntimeException e) { Ui.toast(this, "ما فيش متصفح"); }
+            catch (RuntimeException e) { Ui.toast(this, "لا يوجد متصفح"); }
         });
         ai.addView(link, Ui.margins(this, -2, -2, 0, 10, 0, 0));
         EditText key = field(p.getString("geminiKey", ""), "مفتاح Gemini (AIza…)");
@@ -85,15 +96,15 @@ public class Settings extends Activity {
         TextView test = Ui.button(this, "تجربة", Ui.FIELD, Ui.TEXT, Ui.LINE);
         save.setOnClickListener(v -> {
             p.edit().putString("geminiKey", key.getText().toString().trim()).apply();
-            Ui.toast(this, key.getText().length() == 0 ? "انمسح المفتاح" : "انحفظ المفتاح");
+            Ui.toast(this, key.getText().length() == 0 ? "مُسح المفتاح" : "حُفظ المفتاح");
         });
         test.setOnClickListener(v -> {
             p.edit().putString("geminiKey", key.getText().toString().trim()).apply();
             test.setEnabled(false);
-            test.setText("جاري…");
+            test.setText("جارٍ…");
             new Thread(() -> {
                 String msg;
-                try { Ai.text(this, "رد بكلمة واحدة فقط: تمام"); msg = "المفتاح شغّال"; }
+                try { Ai.text(this, "رد بكلمة واحدة فقط: تمام"); msg = "المفتاح يعمل"; }
                 catch (Ai.AiException e) { msg = e.getMessage(); }
                 final String m = msg;
                 runOnUiThread(() -> { test.setEnabled(true); test.setText("تجربة"); Ui.toast(this, m); });
@@ -104,12 +115,12 @@ public class Settings extends Activity {
         kr.addView(g, Ui.lp(Ui.dp(this, 8), 1));
         kr.addView(test, Ui.weight());
         ai.addView(kr, Ui.margins(this, -1, -2, 0, 10, 0, 0));
-        ai.addView(toggle("اقرا العربي في الصور تلقائياً", "aiAuto", true), Ui.margins(this, -1, -2, 0, 10, 0, 0));
+        ai.addView(toggle("قراءة العربية في الصور تلقائيًا", "aiAuto", true), Ui.margins(this, -1, -2, 0, 10, 0, 0));
         l.addView(ai);
 
         section("رقم الحساب");
         LinearLayout acc = card();
-        acc.addView(Ui.text(this, "أي رقم مش هاتف وطوله بين الحدّين يعتبر رقم حساب. الآيبان (LY…) يتعرف لحاله.", 13, Ui.reg, Ui.SOFT));
+        acc.addView(Ui.text(this, "كل رقم ليس هاتفًا وطوله بين الحدّين يُعدّ رقم حساب. ويُتعرَّف على الآيبان (LY…) تلقائيًا.", 13, Ui.reg, Ui.SOFT));
         LinearLayout ar = Ui.row(this);
         EditText min = field(String.valueOf(p.getInt("accMin", 10)), "من");
         EditText max = field(String.valueOf(p.getInt("accMax", 20)), "إلى");
@@ -126,9 +137,9 @@ public class Settings extends Activity {
                 if (a < 6 || z > 34 || a > z) throw new NumberFormatException();
                 p.edit().putInt("accMin", a).putInt("accMax", z).apply();
                 Prefs.apply(this);
-                Ui.toast(this, "انحفظ: من " + a + " إلى " + z + " خانة");
+                Ui.toast(this, "حُفظ: من " + a + " إلى " + z + " خانة");
             } catch (NumberFormatException e) {
-                Ui.toast(this, "الأرقام لازم تكون بين 6 و 34، والأولى أصغر.");
+                Ui.toast(this, "يجب أن تكون القيمتان بين 6 و34، والأولى أصغر.");
             }
         });
         ar.addView(sv);
@@ -137,19 +148,19 @@ public class Settings extends Activity {
 
         section("حفظ الوسائط");
         LinearLayout md = card();
-        md.addView(toggle("احفظ الفيديوهات (حتى 50 م.ب)", "saveVideo", true));
+        md.addView(toggle("حفظ مقاطع الفيديو (حتى 50 م.ب)", "saveVideo", true));
         long bytes = Db.get(this).mediaBytes();
-        TextView used = Ui.text(this, "المساحة المستعملة: " + Main.kb(bytes), 13, Ui.reg, Ui.MUTED);
+        TextView used = Ui.text(this, "المساحة المستخدمة: " + Main.kb(bytes), 13, Ui.reg, Ui.MUTED);
         used.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
         md.addView(used);
-        TextView clear = Ui.button(this, "مسح الوسائط المحفوظة الأقدم من 30 يوم", Ui.FIELD, Ui.RED, Ui.LINE);
+        TextView clear = Ui.button(this, "مسح الوسائط المحفوظة الأقدم من 30 يومًا", Ui.FIELD, Ui.RED, Ui.LINE);
         clear.setOnClickListener(v -> {
             int n = 0;
             long cut = System.currentTimeMillis() - 30L * 86_400_000L;
             for (Db.Media m : Db.get(this).media(null, 100000)) {
                 if (m.ts < cut) { new File(m.path).delete(); Db.get(this).deleteMedia(m.path); n++; }
             }
-            Ui.toast(this, "انمسح " + n + " ملف");
+            Ui.toast(this, "عدد الملفات الممسوحة: " + n);
             build();
         });
         md.addView(clear, Ui.lp(-1, -2));
@@ -157,8 +168,8 @@ public class Settings extends Activity {
 
         section("استخراج الأرقام من أي تطبيق");
         LinearLayout ex2 = card();
-        ex2.addView(Ui.text(this, "حدّد أي نص في أي تطبيق، ومن القائمة اختار «استخراج الرقم». أو ضيف زر «رقم من الحافظة» "
-                + "للإعدادات السريعة (اسحب الشريط لتحت ← القلم ← اسحبه).", 13, Ui.reg, Ui.SOFT));
+        ex2.addView(Ui.text(this, "حدّد أي نص في أي تطبيق، ثم اختر «استخراج الرقم» من القائمة. أو أضف زر «رقم من الحافظة» "
+                + "إلى الإعدادات السريعة (اسحب الشريط إلى الأسفل ← القلم ← اسحب الزر).", 13, Ui.reg, Ui.SOFT));
         l.addView(ex2);
 
         TextView ver = Ui.text(this, "ظِل " + version() + " · تطوير م. عماد بكار", 12, Ui.reg, Ui.DIM);

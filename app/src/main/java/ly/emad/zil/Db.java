@@ -13,7 +13,7 @@ import java.util.List;
 final class Db extends SQLiteOpenHelper {
 
     static final class Msg {
-        long id, ts; String pkg, conv, sender, text, kind, dur; boolean me, deleted, unseen;
+        long id, ts; String pkg, conv, sender, text, kind, dur; boolean me, deleted, unseen, mention;
     }
 
     static final class Conv {
@@ -29,8 +29,9 @@ final class Db extends SQLiteOpenHelper {
     }
 
     static final class In {
-        final String sender, text; final long ts; final boolean me;
-        In(String sender, String text, long ts, boolean me) { this.sender = sender; this.text = text; this.ts = ts; this.me = me; }
+        final String sender, text; final long ts; final boolean me, mention;
+        In(String sender, String text, long ts, boolean me) { this(sender, text, ts, me, false); }
+        In(String sender, String text, long ts, boolean me, boolean mention) { this.sender = sender; this.text = text; this.ts = ts; this.me = me; this.mention = mention; }
     }
 
     private static Db one;
@@ -40,12 +41,15 @@ final class Db extends SQLiteOpenHelper {
         return one;
     }
 
-    private Db(Context c) { super(c, "zil.db", null, 1); }
+    private Db(Context c) { this(c, "zil.db"); }
+    Db(Context c, String name) { super(c, name, null, 2); }
+
+    // بلا قيد «نفس المرسل ونفس الوقت»: وقت واتساب بالثانية، ورسالتان في ثانية واحدة كانت تضيع إحداهما
+    private static final String MSG = "CREATE TABLE msg(_id INTEGER PRIMARY KEY, pkg TEXT, conv TEXT, sender TEXT, text TEXT, ts INTEGER,"
+            + " me INTEGER, deleted INTEGER DEFAULT 0, unseen INTEGER DEFAULT 0, kind TEXT, dur TEXT, mention INTEGER DEFAULT 0)";
 
     @Override public void onCreate(SQLiteDatabase d) {
-        d.execSQL("CREATE TABLE msg(_id INTEGER PRIMARY KEY, pkg TEXT, conv TEXT, sender TEXT, text TEXT, ts INTEGER,"
-                + " me INTEGER, deleted INTEGER DEFAULT 0, unseen INTEGER DEFAULT 0, kind TEXT, dur TEXT,"
-                + " UNIQUE(pkg, conv, sender, ts))");
+        d.execSQL(MSG);
         d.execSQL("CREATE INDEX msg_conv ON msg(pkg, conv, ts)");
         d.execSQL("CREATE TABLE conv(pkg TEXT, conv TEXT, grp INTEGER, lastTs INTEGER, lastInTs INTEGER DEFAULT 0,"
                 + " lastMeTs INTEGER DEFAULT 0, handledTs INTEGER DEFAULT 0, PRIMARY KEY(pkg, conv))");
@@ -55,58 +59,113 @@ final class Db extends SQLiteOpenHelper {
         d.execSQL("CREATE TABLE summary(pkg TEXT, conv TEXT, text TEXT, ts INTEGER, PRIMARY KEY(pkg, conv))");
     }
 
-    @Override public void onUpgrade(SQLiteDatabase d, int a, int b) { }
+    /** من 1.1: كل الرسائل المحفوظة تبقى، ويُصلح اسم المرسل في رسائل الإشارة، وتُجمع الغرفة التي توزعت على أكثر من اسم. */
+    @Override public void onUpgrade(SQLiteDatabase d, int a, int b) {
+        if (a >= 2) return;
+        d.execSQL("ALTER TABLE msg RENAME TO msg1");
+        d.execSQL(MSG);
+        d.execSQL("INSERT INTO msg(_id, pkg, conv, sender, text, ts, me, deleted, unseen, kind, dur)"
+                + " SELECT _id, pkg, conv, sender, text, ts, me, deleted, unseen, kind, dur FROM msg1");
+        d.execSQL("DROP TABLE msg1");
+        d.execSQL("CREATE INDEX IF NOT EXISTS msg_conv ON msg(pkg, conv, ts)");
+        try (Cursor k = d.rawQuery("SELECT m._id, m.conv, m.sender, m.text FROM msg m JOIN conv c ON c.pkg=m.pkg AND c.conv=m.conv"
+                + " WHERE m.me=0 AND (m.sender LIKE '%ذكر%' OR m.sender LIKE '%mention%' OR m.sender LIKE '📣%' OR m.sender LIKE '📢%')", null)) {
+            while (k.moveToNext()) {
+                if (!Parse.isMentionLabel(k.getString(2))) continue;
+                String[] s = Parse.splitNamed(k.getString(3));
+                d.execSQL("UPDATE msg SET sender=?, text=?, mention=1 WHERE _id=?",
+                        new Object[]{s == null ? k.getString(1) : s[0], s == null ? k.getString(3) : s[1], k.getLong(0)});
+            }
+        }
+        try (Cursor k = d.rawQuery("SELECT pkg, conv, grp, lastTs, lastInTs, lastMeTs, handledTs FROM conv", null)) {
+            while (k.moveToNext()) {
+                String pkg = k.getString(0), old = k.getString(1), clean = Parse.cleanTitle(old);
+                if (clean.isEmpty() || clean.equals(old)) continue;
+                d.execSQL("UPDATE msg SET conv=? WHERE pkg=? AND conv=?", new Object[]{clean, pkg, old});
+                d.execSQL("UPDATE msg SET sender=? WHERE pkg=? AND conv=? AND sender=?", new Object[]{clean, pkg, clean, old});
+                d.execSQL("INSERT OR IGNORE INTO conv(pkg, conv, grp, lastTs) VALUES(?,?,?,?)", new Object[]{pkg, clean, k.getInt(2), k.getLong(3)});
+                d.execSQL("UPDATE conv SET grp=max(grp,?), lastTs=max(lastTs,?), lastInTs=max(lastInTs,?), lastMeTs=max(lastMeTs,?), handledTs=max(handledTs,?)"
+                        + " WHERE pkg=? AND conv=?", new Object[]{k.getInt(2), k.getLong(3), k.getLong(4), k.getLong(5), k.getLong(6), pkg, clean});
+                d.execSQL("DELETE FROM conv WHERE pkg=? AND conv=?", new Object[]{pkg, old});
+                d.execSQL("UPDATE OR REPLACE summary SET conv=? WHERE pkg=? AND conv=?", new Object[]{clean, pkg, old});
+                d.execSQL("UPDATE nums SET conv=? WHERE conv=?", new Object[]{clean, old});
+            }
+        }
+    }
+
+    /** صف محفوظ قريب في الوقت من رسائل الإشعار. */
+    private static final class Old { long id, ts; String who, key; boolean deleted, used; }
 
     /**
      * يحفظ رسائل إشعار واحد. واتساب يعيد إرسال كل رسائل المحادثة في كل تحديث،
      * فالتكرار يُتجاهل. الرسالة اللي تتحول لـ«تم حذف هذه الرسالة» تبقى بنصها الأصلي وتنعلم محذوفة.
-     * يرجع عدد الرسائل الجديدة.
+     * يرجع عدد الرسائل الجديدة، أو -1 لو لم يتغير إلا أن رسالة حُذفت.
      */
     synchronized int ingest(String pkg, String conv, boolean group, List<In> items) {
         SQLiteDatabase d = getWritableDatabase();
         int added = 0;
+        boolean changed = false;
         long lastIn = 0, lastMe = 0, last = 0;
         d.beginTransaction();
         try {
+            long lo = Long.MAX_VALUE, hi = 0;
+            for (In m : items) { lo = Math.min(lo, m.ts); hi = Math.max(hi, m.ts); }
+            List<Old> old = new ArrayList<>();
+            try (Cursor k = d.rawQuery("SELECT _id, ts, sender, text, deleted FROM msg WHERE pkg=? AND conv=? AND ts BETWEEN ? AND ? ORDER BY _id",
+                    new String[]{pkg, conv, String.valueOf(lo - 2000), String.valueOf(hi + 2000)})) {
+                while (k.moveToNext()) {
+                    Old o = new Old();
+                    o.id = k.getLong(0); o.ts = k.getLong(1); o.who = Parse.senderKey(k.getString(2)); o.key = Parse.key(k.getString(3)); o.deleted = k.getInt(4) == 1;
+                    old.add(o);
+                }
+            }
+            // أولًا الرسائل الموجودة بنصها: كل واحدة تحجز صفها المحفوظ، وما ليس له صف يُضاف
             for (In m : items) {
                 if (m.text == null || Parse.isSummary(m.text)) continue;
-                String sender = m.me ? "" : (m.sender == null ? conv : m.sender);
-                boolean del = Parse.isDeleted(m.text);
-                if (del) {
-                    ContentValues v = new ContentValues();
-                    v.put("deleted", 1);
-                    int n = 0;
-                    // نفس الرسالة بنفس الوقت، أو أقرب رسالة لنفس المرسل خلال ثانيتين
-                    try (Cursor k = d.rawQuery("SELECT _id FROM msg WHERE pkg=? AND conv=? AND sender=?"
-                            + " AND ts BETWEEN ? AND ? ORDER BY abs(ts - ?) LIMIT 1",
-                            new String[]{pkg, conv, sender, String.valueOf(m.ts - 2000),
-                                    String.valueOf(m.ts + 2000), String.valueOf(m.ts)})) {
-                        if (k.moveToFirst()) n = d.update("msg", v, "_id=?", new String[]{String.valueOf(k.getLong(0))});
-                    }
-                    if (n == 0) {
-                        // ما شفناش الأصل (وصل والتلفون طافي مثلاً): نسجلها محذوفة بدون نص
-                        v.put("pkg", pkg); v.put("conv", conv); v.put("sender", sender); v.put("ts", m.ts);
-                        v.put("me", m.me ? 1 : 0); v.put("text", ""); v.put("unseen", 1); v.put("kind", Parse.TEXT);
-                        if (d.insertWithOnConflict("msg", null, v, SQLiteDatabase.CONFLICT_IGNORE) != -1) added++;
-                    }
-                } else {
-                    ContentValues v = new ContentValues();
-                    v.put("pkg", pkg); v.put("conv", conv); v.put("sender", sender); v.put("ts", m.ts);
-                    v.put("me", m.me ? 1 : 0); v.put("text", m.text);
-                    String kind = Parse.kindOf(m.text);
-                    v.put("kind", kind);
-                    if (Parse.VOICE.equals(kind)) v.put("dur", Parse.duration(m.text));
-                    if (d.insertWithOnConflict("msg", null, v, SQLiteDatabase.CONFLICT_IGNORE) != -1) added++;
-                }
                 last = Math.max(last, m.ts);
                 if (m.me) lastMe = Math.max(lastMe, m.ts); else lastIn = Math.max(lastIn, m.ts);
+                if (Parse.isDeleted(m.text)) continue;
+                String sender = m.me ? "" : (m.sender == null ? conv : m.sender), who = Parse.senderKey(sender), key = Parse.key(m.text);
+                Old hit = null;
+                for (Old o : old) if (!o.used && o.ts == m.ts && o.who.equals(who) && o.key.equals(key)) { hit = o; break; }
+                if (hit != null) { hit.used = true; continue; }
+                ContentValues v = new ContentValues();
+                v.put("pkg", pkg); v.put("conv", conv); v.put("sender", sender); v.put("ts", m.ts);
+                v.put("me", m.me ? 1 : 0); v.put("text", m.text); v.put("mention", m.mention ? 1 : 0);
+                String kind = Parse.kindOf(m.text);
+                v.put("kind", kind);
+                if (Parse.VOICE.equals(kind)) v.put("dur", Parse.duration(m.text));
+                if (d.insert("msg", null, v) != -1) added++;
+            }
+            // ثم المحذوفة: الأقرب وقتًا لنفس المرسل من الصفوف التي اختفى نصها من الإشعار
+            for (In m : items) {
+                if (m.text == null || !Parse.isDeleted(m.text)) continue;
+                String sender = m.me ? "" : (m.sender == null ? conv : m.sender), who = Parse.senderKey(sender);
+                Old best = null;
+                long cost = Long.MAX_VALUE;
+                for (Old o : old) {
+                    if (o.used || !o.who.equals(who) || Math.abs(o.ts - m.ts) > 2000) continue;
+                    long x = Math.abs(o.ts - m.ts) * 2 + (o.deleted ? 0 : 1); // المعلَّمة من قبل أولى، فلا تُعلَّم غيرها
+                    if (x < cost) { cost = x; best = o; }
+                }
+                ContentValues v = new ContentValues();
+                v.put("deleted", 1);
+                if (best != null) {
+                    best.used = true;
+                    if (!best.deleted) { d.update("msg", v, "_id=?", new String[]{String.valueOf(best.id)}); changed = true; }
+                    continue;
+                }
+                // لم نر الأصل (وصل والهاتف مغلق مثلًا): تُسجَّل محذوفة بلا نص
+                v.put("pkg", pkg); v.put("conv", conv); v.put("sender", sender); v.put("ts", m.ts);
+                v.put("me", m.me ? 1 : 0); v.put("text", ""); v.put("unseen", 1); v.put("kind", Parse.TEXT);
+                if (d.insert("msg", null, v) != -1) added++;
             }
             if (last > 0) {
                 ContentValues c = new ContentValues();
                 c.put("pkg", pkg); c.put("conv", conv); c.put("grp", group ? 1 : 0);
                 c.put("lastTs", last);
                 d.insertWithOnConflict("conv", null, c, SQLiteDatabase.CONFLICT_IGNORE);
-                d.execSQL("UPDATE conv SET grp=?, lastTs=max(lastTs, ?), lastInTs=max(lastInTs, ?), lastMeTs=max(lastMeTs, ?)"
+                d.execSQL("UPDATE conv SET grp=max(grp, ?), lastTs=max(lastTs, ?), lastInTs=max(lastInTs, ?), lastMeTs=max(lastMeTs, ?)"
                         + " WHERE pkg=? AND conv=?", new Object[]{group ? 1 : 0, last, lastIn, lastMe, pkg, conv});
                 if (!group && Parse.isPhoneTitle(conv)) noteNumber(d, Parse.phoneFromTitle(conv), conv, last);
             }
@@ -114,7 +173,7 @@ final class Db extends SQLiteOpenHelper {
         } finally {
             d.endTransaction();
         }
-        return added;
+        return added == 0 && changed ? -1 : added;
     }
 
     private static void noteNumber(SQLiteDatabase d, String number, String conv, long ts) {
@@ -132,8 +191,8 @@ final class Db extends SQLiteOpenHelper {
     /** filter: all | unreplied | deleted */
     List<Conv> convs(String filter, String search) {
         String q = "SELECT c.pkg, c.conv, c.grp, c.lastTs, c.lastInTs, c.lastMeTs, c.handledTs,"
-                + " (SELECT text FROM msg m WHERE m.pkg=c.pkg AND m.conv=c.conv ORDER BY ts DESC LIMIT 1),"
-                + " (SELECT sender FROM msg m WHERE m.pkg=c.pkg AND m.conv=c.conv ORDER BY ts DESC LIMIT 1),"
+                + " (SELECT text FROM msg m WHERE m.pkg=c.pkg AND m.conv=c.conv ORDER BY ts DESC, _id DESC LIMIT 1),"
+                + " (SELECT sender FROM msg m WHERE m.pkg=c.pkg AND m.conv=c.conv ORDER BY ts DESC, _id DESC LIMIT 1),"
                 + " (SELECT count(*) FROM msg m WHERE m.pkg=c.pkg AND m.conv=c.conv AND m.deleted=1),"
                 + " (SELECT count(*) FROM msg m WHERE m.pkg=c.pkg AND m.conv=c.conv AND m.me=0 AND m.ts > max(c.lastMeTs, c.handledTs))"
                 + " FROM conv c";
@@ -171,18 +230,31 @@ final class Db extends SQLiteOpenHelper {
     List<Msg> messages(String pkg, String conv, int limit) {
         List<Msg> out = new ArrayList<>();
         try (Cursor k = getReadableDatabase().rawQuery(
-                "SELECT _id, ts, sender, text, kind, dur, me, deleted, unseen FROM msg WHERE pkg=? AND conv=?"
-                        + " ORDER BY ts DESC LIMIT " + limit, new String[]{pkg, conv})) {
+                "SELECT _id, ts, sender, text, kind, dur, me, deleted, unseen, mention FROM msg WHERE pkg=? AND conv=?"
+                        + " ORDER BY ts DESC, _id DESC LIMIT " + limit, new String[]{pkg, conv})) {
             while (k.moveToNext()) {
                 Msg m = new Msg();
                 m.pkg = pkg; m.conv = conv;
                 m.id = k.getLong(0); m.ts = k.getLong(1); m.sender = k.getString(2); m.text = k.getString(3);
                 m.kind = k.getString(4); m.dur = k.getString(5); m.me = k.getInt(6) == 1;
-                m.deleted = k.getInt(7) == 1; m.unseen = k.getInt(8) == 1;
+                m.deleted = k.getInt(7) == 1; m.unseen = k.getInt(8) == 1; m.mention = k.getInt(9) == 1;
                 out.add(0, m);
             }
         }
         return out;
+    }
+
+    /** بصمة المحادثة: تتغير لو وصلت رسالة أو حُذفت، فلا تُعاد كتابة الشاشة بلا سبب. */
+    String stamp(String pkg, String conv) {
+        try (Cursor k = getReadableDatabase().rawQuery("SELECT coalesce(max(_id),0), count(*), coalesce(sum(deleted),0) FROM msg WHERE pkg=? AND conv=?", new String[]{pkg, conv})) {
+            return k.moveToFirst() ? k.getLong(0) + "/" + k.getLong(1) + "/" + k.getLong(2) : "";
+        }
+    }
+
+    boolean isGroup(String pkg, String conv) {
+        try (Cursor k = getReadableDatabase().rawQuery("SELECT grp FROM conv WHERE pkg=? AND conv=?", new String[]{pkg, conv})) {
+            return k.moveToFirst() && k.getInt(0) == 1;
+        }
     }
 
     List<Num> numbers() {

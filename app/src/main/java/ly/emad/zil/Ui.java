@@ -51,7 +51,7 @@ final class Ui {
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
     static TextView text(Context c, CharSequence s, float sp, Typeface tf, int color) {
-        TextView t = new TextView(c);
+        TextView t = new Txt(c);
         t.setText(s);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         t.setTypeface(tf);

@@ -76,18 +76,18 @@ final class Ai {
                 if (code == 400 && e.optString("message").toLowerCase().contains("api key"))
                     throw new AiException("مفتاح Gemini غير صحيح. راجعه من الإعدادات.");
                 if (code == 403 || "PERMISSION_DENIED".equals(status))
-                    throw new AiException("المفتاح مرفوض أو الخدمة غير متاحة في بلدك بدون VPN.");
-                if (code == 429) throw new AiException("وصلت حد الاستخدام المجاني. جرّب بعد شوية.");
+                    throw new AiException("رُفض المفتاح أو الخدمة غير متاحة في بلدك.");
+                if (code == 429) throw new AiException("بلغت حد الاستخدام المجاني. حاول لاحقًا.");
                 throw new AiException("خطأ من Gemini: " + e.optString("message"));
             }
             JSONArray cands = o.optJSONArray("candidates");
-            if (cands == null || cands.length() == 0) throw new AiException("ما رجعش رد. جرّب مرة ثانية.");
+            if (cands == null || cands.length() == 0) throw new AiException("لم يصل رد. حاول مرة أخرى.");
             JSONObject content = cands.getJSONObject(0).optJSONObject("content");
             JSONArray parts = content == null ? null : content.optJSONArray("parts");
             StringBuilder out = new StringBuilder();
             if (parts != null) for (int i = 0; i < parts.length(); i++) out.append(parts.getJSONObject(i).optString("text"));
             String t = out.toString().trim();
-            if (t.isEmpty()) throw new AiException("الرد فاضي. ممكن الملف ما فيهوش كلام.");
+            if (t.isEmpty()) throw new AiException("الرد فارغ. ربما لا يحتوي الملف على كلام.");
             return t;
         } catch (JSONException e) {
             throw new AiException("رد غير مفهوم من الخادم (" + code + ").");
@@ -96,7 +96,7 @@ final class Ai {
 
     private static String call(Context c, String body) throws AiException {
         String key = key(c);
-        if (key.isEmpty()) throw new AiException("حط مفتاح Gemini من الإعدادات أول.");
+        if (key.isEmpty()) throw new AiException("أضف مفتاح Gemini من الإعدادات أولًا.");
         HttpURLConnection h = null;
         try {
             URL u = new URL("https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent");
@@ -112,7 +112,7 @@ final class Ai {
             InputStream in = code >= 400 ? h.getErrorStream() : h.getInputStream();
             return parse(code, in == null ? "{}" : read(in));
         } catch (IOException e) {
-            throw new AiException("ما فيش اتصال بالإنترنت، أو الخادم ما ردش.");
+            throw new AiException("لا يوجد اتصال بالإنترنت، أو لم يستجب الخادم.");
         } finally {
             if (h != null) h.disconnect();
         }

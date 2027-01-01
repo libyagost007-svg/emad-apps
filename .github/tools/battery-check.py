@@ -163,7 +163,8 @@ MIN_PERIOD_S = 900   # ما فيش تكرار ثابت أقصر من ربع سا
 
 def compare(prefix, out):
     new = json.load(open(out))
-    tag, old = previous(prefix)
+    # ملف قياس بدل البادئة: النسخة السابقة انقاست هنا على نفس المحاكي (ما كانش معاها قياس منشور)
+    tag, old = ("the previous release, measured beside it", json.load(open(prefix))) if prefix.endswith(".json") else previous(prefix)
     report(out)
     bad = []
     for k, cap in CEILING.items():

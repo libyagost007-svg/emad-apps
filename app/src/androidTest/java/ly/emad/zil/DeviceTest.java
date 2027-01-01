@@ -251,7 +251,7 @@ public class DeviceTest {
             assertTrue("زر نسخ الرقم ظاهر في المحادثة", found.get());
         }
         try (ActivityScenario<Settings> s = ActivityScenario.launch(new Intent(ctx, Settings.class))) {
-            s.onActivity(a -> assertTrue(hasText(a.getWindow().getDecorView(), "الوصول للإشعارات")));
+            s.onActivity(a -> assertTrue(hasText(a.getWindow().getDecorView(), "الوصول إلى الإشعارات")));
         }
         try (ActivityScenario<ExtractScreen> s = ActivityScenario.launch(new Intent(ctx, ExtractScreen.class)
                 .putExtra("text", "الآيبانLY38002001000123456789012 والرقم ٠٩١٢٣٤٥٦٧٨"))) {
