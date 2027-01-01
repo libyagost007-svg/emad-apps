@@ -21,6 +21,7 @@ import android.text.TextWatcher;
 import android.text.style.BackgroundColorSpan;
 import android.text.style.ClickableSpan;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.URLSpan;
 import android.text.util.Linkify;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
@@ -56,6 +57,9 @@ public class ChatActivity extends Activity {
     private final List<long[]> hits = new ArrayList<>(); // {رقم الرسالة، البداية، النهاية}
     private int hit = -1; private String query = "";
     private final Runnable runSearch = this::doSearch;
+    // 1.24: لمسة على أي رقم وقت البحث تنسخه، ومكان عدد النتائج لوطة يأكد ويفتح باقي خيارات الرقم
+    private LinearLayout copyBar, navText; private TextView copyValue, copyLabel; private Find.Item copied; private Sms.Msg copiedMsg;
+    private final Runnable hideCopied = this::hideCopyBar;
     // فتح المحادثة على رسالة (تذكير أو ملخص)
     private long focusMsg = -1, flashMsg = -1; private String startQuery;
     private long downAt, linkTapAt; private boolean fullLoaded;
@@ -114,7 +118,7 @@ public class ChatActivity extends Activity {
         load(true);
     }
 
-    @Override protected void onDestroy() { super.onDestroy(); try { unregisterReceiver(refresh); } catch (Exception ignored) { } }
+    @Override protected void onDestroy() { super.onDestroy(); ui.removeCallbacks(hideCopied); try { unregisterReceiver(refresh); } catch (Exception ignored) { } }
 
     @Override protected void onResume() {
         super.onResume();
@@ -517,7 +521,13 @@ public class ChatActivity extends Activity {
         tx.addView(navCount);
         navSub = Ui.text(this, "", 12.5f, Ui.SUB, false);
         tx.addView(navSub);
-        bar.addView(tx, Ui.lpw(1));
+        navText = tx;
+        FrameLayout slot = new FrameLayout(this);
+        slot.addView(tx, new FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.CENTER_VERTICAL));
+        copyBar = buildCopyBar();
+        copyBar.setVisibility(View.GONE);
+        slot.addView(copyBar, new FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP, Gravity.CENTER_VERTICAL));
+        bar.addView(slot, Ui.lpw(1));
         navUp = navButton(Icons.UP, "النتيجة السابقة", v -> { if (hit > 0) { hit--; afterHitChange(); } });
         navDown = navButton(Icons.DOWN, "النتيجة التالية", v -> { if (hit < hits.size() - 1) { hit++; afterHitChange(); } });
         bar.addView(navUp);
@@ -537,6 +547,64 @@ public class ChatActivity extends Activity {
         return b;
     }
 
+    /** «تم نسخ الرقم» مكان «2 من 2»: ما تغطي أي رسالة وما تحرك القائمة. معاها «خيارات» (اتصال، مشاركة…). */
+    private LinearLayout buildCopyBar() {
+        LinearLayout bar = Ui.row(this);
+        bar.addView(new Icons(this, Icons.CHECK, Ui.SENT), new LinearLayout.LayoutParams(Ui.dp(this, 22), Ui.dp(this, 22)));
+        LinearLayout tx = Ui.col(this);
+        tx.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 6), 0);
+        copyValue = Ui.text(this, "", 17, Ui.TEXT, true);
+        copyValue.setSingleLine(true);
+        copyValue.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        copyValue.setTextDirection(View.TEXT_DIRECTION_LTR);
+        copyValue.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        tx.addView(copyValue, Ui.lp(Ui.MATCH, Ui.WRAP));
+        copyLabel = Ui.oneLine(Ui.text(this, "", 12.5f, Ui.SUB, false));
+        tx.addView(copyLabel, Ui.lp(Ui.MATCH, Ui.WRAP));
+        tx.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        bar.addView(tx, Ui.lpw(1));
+        TextView more = Ui.text(this, "خيارات", 14.5f, Ui.TOGGLE_ON, true);
+        more.setGravity(Gravity.CENTER);
+        more.setPadding(Ui.dp(this, 13), 0, Ui.dp(this, 13), 0);
+        more.setBackground(Ui.round(Ui.dark ? 0xFF1E2A45 : 0xFFE9EFFD, Ui.dp(this, 20)));
+        more.setContentDescription("خيارات الرقم المنسوخ");
+        Ui.ripple(more, true);
+        more.setOnClickListener(v -> { Find.Item it = copied; Sms.Msg m = copiedMsg; hideCopyBar(); if (it != null) itemSheet(it, m); });
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(Ui.WRAP, Ui.dp(this, 40));
+        mp.setMarginEnd(Ui.dp(this, 10));
+        bar.addView(more, mp);
+        return bar;
+    }
+
+    /** وقت البحث: لمسة وحدة تنسخ الرقم. */
+    private void copyNow(Find.Item it, Sms.Msg m) {
+        copyItem(it, m);
+        copied = it; copiedMsg = m;
+        copyLabel.setText("تم نسخ " + it.label());
+        copyValue.setText(it.value);
+        navText.setVisibility(View.INVISIBLE);
+        copyBar.setVisibility(View.VISIBLE);
+        ui.removeCallbacks(hideCopied);
+        ui.postDelayed(hideCopied, 5000);
+        adapter.notifyDataSetChanged();
+    }
+
+    private void hideCopyBar() {
+        ui.removeCallbacks(hideCopied);
+        if (copied == null) return;
+        copied = null; copiedMsg = null;
+        copyBar.setVisibility(View.GONE);
+        navText.setVisibility(View.VISIBLE);
+        adapter.notifyDataSetChanged();
+    }
+
+    /** رمز التحقق ورقم الكرت ينتسخوا «حساسين» زي أزرارهم، وباقي الأرقام عادي. */
+    private void copyItem(Find.Item it, Sms.Msg m) {
+        String code = Parse.otp(m.body);
+        if (it.type == Find.CARD || code != null && code.equals(it.value.replaceAll("\\D", ""))) Notify.copySecret(this, it.label(), it.value);
+        else Notify.copy(this, it.label(), it.value);
+    }
+
     void enterSearch(String q) {
         flushPending();
         searching = true;
@@ -553,6 +621,7 @@ public class ChatActivity extends Activity {
 
     private void exitSearch() {
         searching = false;
+        hideCopyBar();
         hits.clear(); hit = -1; query = "";
         hideKeyboard();
         searchBar.setVisibility(View.GONE);
@@ -600,6 +669,7 @@ public class ChatActivity extends Activity {
     }
 
     private void afterHitChange() {
+        hideCopyBar();
         if (hits.isEmpty()) {
             navCount.setText(query.isEmpty() ? "اكتب كلمة" : "لا توجد نتائج");
             navSub.setText(query.isEmpty() ? "تتلوّن في المحادثة نفسها" : "«" + query + "» غير موجودة في المحادثة");
@@ -849,12 +919,19 @@ public class ChatActivity extends Activity {
         if (m == pending) return sp;
         Linkify.addLinks(sp, Linkify.WEB_URLS);
         int color = in ? Ui.LINK : 0xFFFFFFFF;
-        for (Find.Item it : Find.items(shown)) {
+        URLSpan[] links = sp.getSpans(0, sp.length(), URLSpan.class);
+        // رسالة ما انبعتتش: لمستها تعيد الإرسال، فأرقامها القصيرة تقعد نص عادي برا البحث
+        for (Find.Item it : !searching && m.type == Sms.FAILED ? Find.items(shown) : Find.all(shown, searching, in)) {
+            boolean link = false;
+            for (URLSpan l : links) if (it.start < sp.getSpanEnd(l) && it.end > sp.getSpanStart(l)) link = true;
+            if (link) continue; // الرابط يقعد رابط
             sp.setSpan(new ClickableSpan() {
-                @Override public void onClick(View w) { itemSheet(it, m); }
+                @Override public void onClick(View w) { if (searching) copyNow(it, m); else itemSheet(it, m); }
                 @Override public void updateDrawState(TextPaint ds) { ds.setUnderlineText(true); ds.setColor(color); }
             }, it.start, it.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
+        if (searching && copied != null && copiedMsg != null && copiedMsg.id == m.id && copied.end <= sp.length()) // الرقم اللي انتسخ يبان مظلل
+            sp.setSpan(new BackgroundColorSpan(in ? (Ui.dark ? 0x668AB4F8 : 0x332F5FD0) : 0x55FFFFFF), copied.start, copied.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         if (searching && !query.isEmpty()) {
             // رقم النتيجة الحالية داخل هذه الرسالة (أول، ثاني…)
             int curK = -1, k0 = 0;
@@ -883,14 +960,32 @@ public class ChatActivity extends Activity {
                 int x = (int) e.getX() - t.getTotalPaddingLeft() + t.getScrollX();
                 int y = (int) e.getY() - t.getTotalPaddingTop() + t.getScrollY();
                 int line = l.getLineForVertical(y);
+                ClickableSpan[] cs = {};
                 if (x >= l.getLineLeft(line) && x <= l.getLineRight(line)) {
                     int off = l.getOffsetForHorizontal(line, x);
-                    ClickableSpan[] cs = ((Spanned) t.getText()).getSpans(off, off, ClickableSpan.class);
-                    if (cs.length > 0) { linkTapAt = SystemClock.uptimeMillis(); cs[0].onClick(t); }
+                    cs = ((Spanned) t.getText()).getSpans(off, off, ClickableSpan.class);
                 }
+                ClickableSpan c = cs.length > 0 ? cs[0] : searching ? near(t, l, x, y) : null;
+                if (c != null) { linkTapAt = SystemClock.uptimeMillis(); c.onClick(t); }
             }
         }
         return false;
+    }
+
+    /** الأرقام القصيرة صعب تنلمس بالضبط: أقرب رقم على بعد 10dp من الصبع. */
+    private ClickableSpan near(TextView t, Layout l, int x, int y) {
+        Spanned s = (Spanned) t.getText();
+        android.graphics.Path path = new android.graphics.Path(); android.graphics.RectF r = new android.graphics.RectF();
+        float best = Ui.dp(this, 10); ClickableSpan hitSpan = null;
+        for (ClickableSpan c : s.getSpans(0, s.length(), ClickableSpan.class)) {
+            int a = s.getSpanStart(c), b = s.getSpanEnd(c);
+            if (c instanceof URLSpan || l.getLineForOffset(a) != l.getLineForOffset(b)) continue;
+            l.getSelectionPath(a, b, path);
+            path.computeBounds(r, true);
+            float d = Math.max(Math.max(r.left - x, x - r.right), Math.max(r.top - y, y - r.bottom));
+            if (d <= best) { best = d; hitSpan = c; }
+        }
+        return hitSpan;
     }
 
     /** نافذة الرقم: نسخ ومشاركة، وللتلفون اتصال ورسالة وحفظ. */
@@ -941,7 +1036,7 @@ public class ChatActivity extends Activity {
             n.setPadding(0, Ui.dp(this, 8), 0, 0);
             box.addView(n);
         }
-        copy.setOnClickListener(x -> { d[0].dismiss(); Notify.copy(this, it.label(), it.value); Ui.toast(this, "تم نسخ " + it.label()); });
+        copy.setOnClickListener(x -> { d[0].dismiss(); copyItem(it, m); Ui.toast(this, "تم نسخ " + it.label()); });
         share.setOnClickListener(x -> {
             d[0].dismiss();
             startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, it.value), "مشاركة"));

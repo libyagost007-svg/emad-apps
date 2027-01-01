@@ -208,6 +208,45 @@ jobs:
           git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "money ${{ github.sha }}" || exit 0
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "rasaili-money-round-ci-${{ matrix.img }}"
 
+  # 1.24: نسخ أي رقم وقت البحث داخل المحادثة، بلمسات حقيقية، والتحديث فوق النسخة اللي قبله (أندرويد 14 و17)
+  copy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        img: ["34", "37.2"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Rasaili-APK }
+      - uses: actions/download-artifact@v4
+        with: { name: speed-tool }
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/.ghcup /opt/hostedtoolcache/CodeQL "$ANDROID_HOME/ndk" /usr/local/share/chromium /usr/local/lib/node_modules || true
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: The release he has now, to update over it
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          T=$(gh api "repos/${{ github.repository }}/releases?per_page=100" --paginate --jq '.[].tag_name' | grep '^rasaili-v' | grep -vx "rasaili-v${{ needs.build.outputs.v }}" | sort -V | tail -1); echo "$T"
+          mkdir old && gh release download "$T" -R "${{ github.repository }}" -p "Rasaili-*.apk" -D old
+      - name: Copy tests on Android ${{ matrix.img }}
+        run: |
+          bash .github/speed/emu.sh "${{ matrix.img }}"
+          bash .github/speed/copytest.sh Rasaili-*.apk speed-tool.apk 2>&1 | tee copy.log; grep -q "ALL TESTS PASSED" copy.log
+      - name: Save results to branch rasaili-copy-ci-${{ matrix.img }}
+        if: always()
+        run: |
+          mkdir -p /tmp/ci && cp shot-*.png copy.log emu.log /tmp/ci/ 2>/dev/null || true
+          cd /tmp/ci && git init -q && git checkout -q -b "rasaili-copy-ci-${{ matrix.img }}"
+          git add -A && git -c user.name=ci -c user.email=ci@local commit -qm "copy ${{ github.sha }}" || exit 0
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "rasaili-copy-ci-${{ matrix.img }}"
+
   # البطارية: نفس الملف اللي انبنى، في نفس الوقت مع اختبارات الجهاز. يوقف النشر لو يصرف أكثر من النسخة اللي قبله
   battery:
     needs: build
@@ -243,7 +282,7 @@ jobs:
   publish:
     # [hold] في رسالة التعديل: كل التجارب تشتغل والـAPK يتحفظ في rasaili-ci، لكن من غير نشر (مثلاً لين تنجح تجربة مع تطبيق ثاني)
     if: ${{ !contains(github.event.head_commit.message, '[part:') && !contains(github.event.head_commit.message, '[hold]') }}
-    needs: [build, device, tones, search, money, battery]
+    needs: [build, device, tones, search, money, copy, battery]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

@@ -50,6 +50,7 @@ public class SpeedProbe extends Instrumentation {
             else if (m.equals("ui")) ui();
             else if (m.equals("cases")) new SpeedCases(this, c).run();
             else if (m.startsWith("money")) new MoneyProbe(this, c).run(m);
+            else if (m.startsWith("copy")) new CopyCases(this, c).run(m);
             else if (m.equals("noperm")) new SpeedCases(this, c).noPermission();
             say("DONE " + m);
         } catch (Throwable t) { say("ERROR " + Log.getStackTraceString(t)); }
