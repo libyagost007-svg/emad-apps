@@ -610,6 +610,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                 : ly.emad.midad.keys.KeyRules.codeField(info.inputType, info.hintText, info.label, info.fieldName);
         codeLook = codeKind == ly.emad.midad.keys.KeyRules.NOT ? null
                 : ly.emad.midad.keys.KeyRules.look(info.inputType, info.imeOptions, info.hintText, info.label, info.fieldName);
+        codePkg = info.packageName;
         if (codeLook != null) { noLearn = true; teaches = false; }
         // what goes in these fields teaches nothing, whatever their type says
         if (keepKind != ly.emad.midad.keys.KeyRules.NONE && keepKind != ly.emad.midad.keys.KeyRules.MAYBE) { noLearn = true; teaches = false; }
@@ -635,7 +636,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private String codeLook;
     /** When the code was last in such a field (uptime), by app and look: not typed again by itself within a minute of that. */
     private static final java.util.HashMap<String, Long> codeLast = new java.util.HashMap<>();
-    private String codeInLook;
+    private String codeInLook, codePkg;
     private int boxKeys;
     private long boxHandAt;
     private String codeIn;                      // the field the code is being typed into, or was typed into last in this opening
@@ -674,7 +675,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (!had && codeLook != null && !codeTyper.busy() && autoCode() != null) { h.removeCallbacks(codeAuto); h.postDelayed(codeAuto, 120); }
     }
 
-    private String codeKey() { return info == null || codeLook == null ? null : info.packageName + " " + codeLook; }
+    private String codeKey() { return codePkg == null || codeLook == null ? null : codePkg + " " + codeLook; }
 
     private long sinceCode(String key) {
         Long t = codeLast.get(key); return t == null ? Long.MAX_VALUE : SystemClock.uptimeMillis() - t; }
@@ -754,7 +755,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private void codeLeft() {
         String look = codeLook, key = codeKey();
         if (look == null || keepApp == null || codeTyper.busy()) return;
-        boolean typed = key != null && key.equals(codeIn) && sinceCode(key) < ly.emad.midad.keys.CodeMark.AGAIN_MS * 5;
+        boolean typed = key != null && key.equals(codeIn) && sinceCode(key) < ly.emad.midad.keys.CodeMark.AGAIN_MS;
         if (key != null && key.equals(codeIn) && codeLast.containsKey(key)) codeLast.put(key, SystemClock.uptimeMillis());
         if (handKeys == 0) return;
         ly.emad.midad.keys.KeyVault v = ly.emad.midad.keys.KeyVault.now(ctx);
@@ -768,7 +769,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             // one of six boxes: what counts is how many he filled by hand after the saved code went in
             boxHandAt = SystemClock.uptimeMillis();
             k = boxKeys += handKeys;
-            typed = codeIn != null && codeIn.startsWith(info.packageName + " ") && sinceCode(codeIn) < ly.emad.midad.keys.CodeMark.AGAIN_MS * 5;
+            typed = codeIn != null && codeIn.startsWith(codePkg + " ") && sinceCode(codeIn) < ly.emad.midad.keys.CodeMark.AGAIN_MS;
             if (typed) at = codeInLook;
         }
         final int keys = k, in = handIn, most = handMost, l = len;
