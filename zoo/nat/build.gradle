@@ -1,0 +1,7 @@
+plugins { id "com.android.application" }
+android {
+    namespace "ly.emad.zoonat"
+    compileSdk 34
+    defaultConfig { applicationId "ly.emad.zoonat"; minSdk 31; targetSdk 34; versionCode 1; versionName "1" }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
