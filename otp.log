@@ -1,0 +1,46 @@
+PASS: install Midad-3.1.22.apk
+PASS: install Rasaili.apk
+PASS: install OtpHost.apk
+   device: 0dpi-finger-keysexposed-qwerty-navhidden-nonav-2209x1080-v34 | Android 14
+   sentence 1: 'مرحبا يا صديقيohg hgdbk'
+   state: panel keyboard | otp_field 3 | lang ar | page ar | shift 0 | lens 0 | touch_root 14 275 1898 1 | touch_bar 0 | touch_keys 14 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:933 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:453 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:105 Handler/ly.emad.midad.kb.Keyboard$$ExternalSyntheticLambda24:_0:101 | timing suggest:101/22 | otp_next - | otp_auto - | bar_box 0 1412 1080 1528 | cursor
+   state file age: 1798888245 1798888254 
+   top: topResumedActivity=ActivityRecord{d033a2b u0 ly.emad.otphost/.CodeActivity t9}
+   ime shown: True | active keyboard: com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME
+   window: Window #0 Window{6643e9b u0 ScreenDecorOverlayBottom}:
+   window: Window #1 Window{a961087 u0 ScreenDecorOverlay}:
+   window: Window #2 Window{1b123f9 u0 SecondaryHomeHandle0}:
+   window: Window #3 Window{6f5139e u0 EdgeBackGestureHandler0}:
+   window: Window #4 Window{117ab8 u0 NavigationBar0}:
+   window: Window #5 Window{7c7e514 u0 NotificationShade}:
+   window: Window #6 Window{e4dccb9 u0 StatusBar}:
+   window: Window #7 Window{8ec7007 u0 ShellDropTarget}:
+   window: Window #8 Window{cac534b u0 InputMethod}:
+   window: Window #9 Window{5ae0139 u0 ly.emad.otphost/ly.emad.otphost.CodeActivity}:
+   probe: keyboard finger-downs 14 → 14 after one tap on the keys
+   probe2: key م at (911, 1898) from keys.tsv (12 s old): finger-downs 14 → 14; screen (1080, 2400)
+   input: frame=[0,128][1080,2400], globalScale=1. touchableRegion=[0,1517][1080,2400], ownerPid=1534, ownerUid
+   input:  
+   touch: FocusedWindows:
+   touch: displayId=0, name='5ae0139 ly.emad.otphost/ly.emad.otphost.CodeActivity'
+   touch: FocusRequests:
+   ims: mCurClient=ClientState{ba2582e mUid=10194 mPid=4841 mSelfReportedDisplayId=0} mCurSeq=11
+   ims: mInputShown=true
+   ims: mDecorViewVisible=true mDecorViewWasVisible=true mWindowVisible=true mInShowWindow=false
+   ims: mInputStarted=true mInputViewStarted=true mCandidatesViewStarted=false
+   ims: mInputEditorInfo:
+   ims: mShowInputRequested=true mLastShowInputRequested=true mShowInputFlags=0x1
+   ims: mCandidatesVisibility=4 mFullscreenApplied=true mIsFullscreen=false mExtractViewHidden=false
+   ims: mIsInputViewShown=true mStatusIcon=0
+   ims: contentTopInsets=1389 visibleTopInsets=1389 touchableInsets=3 touchableRegion=SkRegion((0,1389,1080,2146))
+   cfg: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h842dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2209x1080-v34
+   cfg: abi: x86_64,arm64-v8a
+   cfg: show_ime_with_hard_keyboard=1
+   cfg: release=14
+   ilog: I/GoogleInputMethodService( 1534): GoogleInputMethodService.setKeyboardViewShown():3483 setKeyboardViewShown() : type = HEADER, shownType = SHOW_MANDATORY_WITH_ANIMATION
+   ilog: I/GoogleInputMethodService( 1534): GoogleInputMethodService.setKeyboardViewShown():3530 setKeyboardViewShown() : shouldShow = true
+   ilog: Segmentation fault
+   the active keyboard was 'com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME' at sentence 2; setting مِداد again
+FAIL: sentence-5 — 19 of 20 whole sentences arrived letter for letter, one letter every 0.10 s
+PASS: sentence-5 — 20 of 20 whole sentences arrived letter for letter, one letter every 0.08 s
+TESTS FAILED
