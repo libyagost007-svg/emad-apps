@@ -1,0 +1,79 @@
+Midad-3.1.22.apk Performing Streamed Install
+Success
+labout/bank.apk Performing Streamed Install
+Success
+labout/flutter.apk Performing Streamed Install
+Success
+labout/compose-new.apk Performing Streamed Install
+Success
+PASS سطر الترحيب كامل غير مقصوص
+NOTE welcome line box (84, 357, 996, 466) ink 370 450
+PASS «المحفوظات» أول الإعدادات فوق «السمات»
+PASS قبل الحفظ لا يظهر شيء
+PASS الصفحة في الإعدادات
+PASS تُفتح بعد القفل
+NOTE secure screen capture: refused by the phone
+PASS صورة الشاشة سوداء
+PASS اختيار التطبيق
+PASS صفحة التطبيق
+PASS التحذير مرة واحدة قبل أول كلمة مرور
+PASS رجع إلى صفحة التطبيق
+PASS كلمة المرور لا تظهر في الصفحة
+PASS الرقمان في الشريط والثابت أولًا
+PASS الرقم كامل في الخانة
+PASS انكتب رقمًا رقمًا
+PASS رقم آخر يحل محله
+PASS كلمة المرور باسمها فقط
+PASS كلمة المرور كاملة في الخانة
+PASS لا حرف واحد وحده يظهر في الخانة
+PASS لا يُضغط زر الدخول
+PASS كلمة المرور ليست في السجل ولا في ملفات مِداد
+PASS يظهر في label/0
+PASS يظهر في digits/1
+PASS يظهر في user/0
+PASS يظهر في hints/1
+PASS يظهر في web/0
+PASS يظهر في web/1
+PASS صفحة الويب أخذتها كاملة
+PASS يظهر في no/0
+PASS يظهر في secure/1
+PASS لا يظهر شيء في otp
+PASS لا يظهر شيء في card
+PASS لا يظهر شيء في mail
+PASS لا يظهر شيء في search
+PASS خانة 9 أرقام بلا الصفر
+PASS الرقم القديم يتبدل بلمسة
+رسائلي amed Install
+Success
+PASS رمز التحقق أولًا ومحفوظاته بعده
+PASS وبقية الأرقام بسحبة
+PASS واللمسة تكتب الرقم لا الرمز
+PASS ما بقي لا يُكتب في خانة أخرى
+NOTE half way: 091 | 
+PASS بلا حركة ينكتب دفعة واحدة
+PASS تطبيق لم يختره: لا شيء
+PASS Flutter/off: الأرقام
+PASS Flutter/off: الرقم كامل
+PASS Flutter/off: كلمة المرور
+PASS Flutter/off: كلمة المرور كاملة
+PASS Flutter/plain: الأرقام
+PASS Flutter/plain: الرقم كامل
+PASS Flutter/plain: كلمة المرور
+PASS Flutter/plain: كلمة المرور كاملة
+PASS Flutter/hints: الأرقام
+PASS Flutter/hints: الرقم كامل
+PASS Flutter/hints: كلمة المرور
+PASS Flutter/hints: كلمة المرور كاملة
+NOTE compose 1 0 0 [('0910000001', 873, 1470), ('0920000002', 490, 1470)]
+PASS Compose: الرقم كامل
+PASS بعد إعادة تشغيل مِداد
+PASS مع خيار البصمة لا تُكتب قبلها
+PASS وتُكتب بعدها
+PASS انقطعت الخانة وعادت: تُكتب كاملة
+NOTE cut ['Ab', '', 'Ab', 'Ab7k', 'Ab7kiw', 'Ab7kiwi9', 'Ab7kiwi9Zq']
+PASS بلا قفل شاشة لا تظهر كلمة المرور
+PASS والأرقام تبقى
+PASS تطبيق يقلّده بتوقيع آخر: لا شيء
+PASS لا انهيار
+62 passed, 0 failed
+ALL TESTS PASSED
