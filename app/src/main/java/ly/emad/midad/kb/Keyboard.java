@@ -250,6 +250,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (pend != null) try { editor.commit(pend); } catch (Throwable ignored) { }
         if (Pending.takeClipboard()) openPanel("clipboard");
         otpNextBox();
+        yesAgain(info);
         // the fingerprint he chose to ask for was given: the password goes into the field he came back to
         // (taken only when it is used: Android can start the field twice on the way back, and the first start's yes was lost)
         if ((keepKind == ly.emad.midad.keys.KeyRules.PASS || codeLook != null) && ly.emad.midad.keys.KeyVault.hasGrant(info.packageName)) {
@@ -257,11 +258,42 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             final String pkg = info.packageName;
             h.postDelayed(() -> {
                 String yes = seq == startSeq && !destroyed ? ly.emad.midad.keys.KeyVault.granted(pkg) : null;
-                if (yes != null) useKeep(new Suggester.Sug("•", Suggester.Sug.KEEP, yes, null, 1), true);
+                if (yes == null) return;
+                yesId = yes;
+                yesField = info.fieldId;
+                yesAt = SystemClock.uptimeMillis();
+                yesCut = 0;
+                useKeep(new Suggester.Sug("•", Suggester.Sug.KEEP, yes, null, 1), true);
+                if (!testCut && ly.emad.midad.core.TestMode.flag(ctx, "yes_cut")) { testCut = true; h.postDelayed(() -> { finish(); start(info); }, 60); }
             }, 250);
         }
         requestSuggestions();
         out.schedule();
+    }
+
+    /** 3.1.22: on the way back from the unlock sheet Android can close the field and open it again a moment after it opened (350 ms,
+     *  seen on a slow Android 16): the password stopped after its second letter. Cut like that in its first moments, it is
+     *  written again from its start when the same field comes back at once. */
+    private String yesId;
+    private int yesField;
+    private long yesAt, yesCut;
+    private boolean testCut;
+    static final long YES_MS = 1500;
+
+    private void yesAgain(EditorInfo info) {
+        String id = yesId;
+        long cut = yesCut;
+        if (cut == 0) return;                                  // not cut: nothing to write again
+        yesId = null;
+        yesCut = 0;
+        if (id != null && info != null && SystemClock.uptimeMillis() - cut < YES_MS && info.fieldId == yesField && info.inputType == keepType
+                && java.util.Objects.equals(info.packageName, keepPkg)) ly.emad.midad.keys.KeyVault.grant(id, info.packageName);
+    }
+
+    private void yesCutNow() {
+        if (yesId == null || !typer.busy()) return;
+        long now = SystemClock.uptimeMillis();
+        if (now - yesAt < YES_MS) yesCut = now; else yesId = null;
     }
 
     /** 3.1.15: the field he was in ends. An app that empties the field when the message is sent often opens the same field again
@@ -308,6 +340,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         }
         kv.cancelAll();
         // the clipboard locks again once he leaves the field (the unlock sheet opens it after this)
+        yesCutNow();
         typer.stop();
         codeLeft();
         codeTyper.away();
@@ -1061,7 +1094,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
      *  Seen on Android 17: the next box's start can come more than 220 ms after the focus moved, so the check of the box just
      *  filled read the new, empty box, took it for a box that kept nothing and dropped the rest of the code («5» in six
      *  boxes). Counting the field here makes that check stand aside, and the rest waits for the next box. */
-    public void inputMoved() { startSeq++; typer.stop(); codeTyper.away(); }
+    public void inputMoved() { startSeq++; yesCutNow(); typer.stop(); codeTyper.away(); }
 
     /** Test mode only: the field starts and the code carry, in order (for the six-box check). */
     private String otpTrace = "";

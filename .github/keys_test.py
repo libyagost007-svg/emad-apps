@@ -75,6 +75,24 @@ def app(pkg, extra="", cls=".Login"):
     time.sleep(1.2)
 
 
+def restart():
+    """مِداد stopped and started again. Android can put the emulator's own keyboard back a moment after the stop (seen on 14: the
+    rest of the run was then typed on Gboard), so مِداد is chosen until it stays chosen."""
+    me = "ly.emad.midad/.MidadIME"
+    sh("am force-stop ly.emad.midad")
+    time.sleep(1)
+    for _ in range(6):
+        sh("ime enable " + me)
+        sh("ime set " + me)
+        time.sleep(1.5)
+        if me in sh("settings get secure default_input_method"):
+            time.sleep(1.5)
+            if me in sh("settings get secure default_input_method"):
+                return True
+    print("NOTE مِداد is not the keyboard:", sh("settings get secure default_input_method"), flush=True)
+    return False
+
+
 def bank(mode):
     app(BANK, "--es mode " + mode)
 
@@ -298,8 +316,7 @@ def effects():
         tr = trail(2)
         check("%d لا حرف وحده في الخانة" % i, all(len(q) - len(r) != 1 for q, r in zip(tr, [""] + tr)), tr)
     # the choice stays after مِداد is stopped
-    sh("am force-stop ly.emad.midad")
-    sh("ime set ly.emad.midad/.MidadIME")
+    restart()
     fxpage()
     n = ui.find("desc:تأثير 6: الشرارة" if first else "desc:تأثير 12: الصاروخ")
     check("اختياره يبقى بعد إعادة التشغيل", bool(n and n.selected))
@@ -624,8 +641,7 @@ def code1():
     check("تأكيد بيده يعمل", press("تأكيد") and wait(lambda: said("pressed"), 4))
     nowait(True)
     # a cold start of the keyboard
-    sh("am force-stop ly.emad.midad")
-    sh("ime set ly.emad.midad/.MidadIME")
+    restart()
     check("بعد إعادة تشغيل لوحة المفاتيح", auto("one"), codes())
     nowait(False)
     # the code is refused and the boxes are emptied
@@ -745,7 +761,7 @@ def code_sms():
         if c:
             ui.tap_xy(int(c[1]), int(c[2]))
             check("ولمسته تكتب رمز الرسالة", wait(lambda: code() == "739164", 6), codes())
-            check("فلا يُكتب المحفوظ في خانة مشتركة", "other" in mark() and stays("sms"), (mark(), codes()))
+            check("فلا يُكتب المحفوظ في خانة مشتركة", bool(wait(lambda: "other" in mark(), 4)) and stays("sms"), (mark(), codes()))
         sh("pm uninstall ly.emad.rasaili")
     forget()
     # his switch, and the fingerprint choice
@@ -1086,8 +1102,7 @@ def main():
         check("Compose: الرقم كامل", bool(e) and N1 in e[0].raw, [n.raw for n in e])
 
     # 8. killed and started again; the phone's lock taken off; a look-alike app
-    sh("am force-stop ly.emad.midad")
-    sh("ime set ly.emad.midad/.MidadIME")
+    restart()
     bank("std")
     field(1)
     check("بعد إعادة تشغيل مِداد", bool(wait(lambda: chips("pass"), 8)), kb.state().raw)
@@ -1111,6 +1126,19 @@ def main():
         print("NOTE still at", ui.focus())
         pin()
     check("وتُكتب بعدها", wait(lambda: got(2) == P, 8), (trail(2), kb.state().raw))
+    # the field closes and opens again while the password is being written, as a slow phone does after the unlock sheet
+    sh("input keyevent 3")
+    sh("settings put global midad_yes_cut 1")
+    bank("std")
+    field(1)
+    pick("Hesabi")
+    time.sleep(1.5)
+    pin()
+    if not wait(lambda: got(2) != "" or "testbank" in (ui.focus() or ""), 6):
+        pin()
+    check("انقطعت الخانة وعادت: تُكتب كاملة", wait(lambda: got(2) == P, 8), trail(2))
+    print("NOTE cut", trail(2), flush=True)
+    sh("settings put global midad_yes_cut 0")
     sh("locksettings clear --old 1357")
     time.sleep(1.5)
     bank("std")
