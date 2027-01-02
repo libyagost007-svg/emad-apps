@@ -45,7 +45,7 @@ public class Ime extends InputMethodService {
         final boolean a = asked;
         final long t = SystemClock.uptimeMillis();
         h.removeCallbacksAndMessages(null);
-        Reader.ask(t, h);
+        Reader.ask(t, h, i.packageName);
         h.postDelayed(() -> { try { Log.i("PROBE", now.put("anchorAsked", a).put("anchor", anchor).toString()); } catch (Exception ignored) { } }, 900);
     }
 
