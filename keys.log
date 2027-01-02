@@ -1,0 +1,38 @@
+Midad-3.1.22.apk Performing Streamed Install
+Success
+codeout/codebank.apk Performing Streamed Install
+Success
+codeout/codeflutter.apk Performing Streamed Install
+Success
+codeout/codecompose.apk Performing Streamed Install
+Success
+PASS صفحة التطبيق
+PASS قبل الحفظ: المربعات تظهر فيها أرقام الهاتف (سبب العيب)
+PASS والخانة تقول «أرقام» فقط
+PASS رمز أقصر من 4 أرقام يُرفض
+PASS التحذير قبل حفظ الرمز
+PASS رجع إلى صفحة التطبيق
+PASS الرمز لا يظهر في الصفحة
+PASS أول مرة لا يُكتب وحده
+PASS واسم الرمز أول الشريط
+PASS بلمسة: الرمز كامل
+PASS رقمًا رقمًا
+PASS لا يُضغط تأكيد
+PASS عُرفت الخانة
+PASS قبل مرور دقيقة لا يُكتب مرة أخرى
+PASS واختفت أرقام الهاتف من الخانة
+PASS بعد الدقيقة يُكتب تلقائيًا بلا لمسة
+PASS مرة واحدة
+PASS وزر التأكيد لم يُضغط
+PASS الخانة تفقد التركيز وتعود: لا يُكتب من جديد
+PASS تأكيد بيده يعمل
+PASS بعد إعادة تشغيل لوحة المفاتيح
+PASS رمز مرفوض: لا يُكتب مرة أخرى وحده
+PASS ويبقى بلمسة
+PASS يكتب رمزًا آخر بيده
+PASS رمز تغيّر: تتوقف الكتابة التلقائية
+PASS والصفحة تقول السبب
+PASS بلمسة على الاسم تعود
+PASS لا انهيار
+28 passed, 0 failed
+ALL TESTS PASSED
