@@ -29,6 +29,8 @@ public final class CodeTyper {
     public CodeTyper(Host host) { this.host = host; }
 
     public boolean busy() { return id != null; }
+    /** The last code went into six one-digit boxes. */
+    public boolean wasBoxes() { return boxes; }
     private int size() { return code == null ? 0 : code.length(); }
 
     /** All digits are in the page (the last one may still be looked at). */

@@ -538,7 +538,9 @@ def forget():
 def teach(mode="one", pkg=CB):
     pay(mode, pkg)
     pick(NAME)
-    return bool(wait(lambda: code() == CODE, 7))
+    ok = bool(wait(lambda: code() == CODE, 7))
+    time.sleep(1)                     # a page killed at the very last digit looks like one that closed by itself
+    return ok
 
 
 def code_setup():
@@ -835,6 +837,12 @@ def code2():
     wait(ui.ime_shown, 6)
     time.sleep(3)
     print("NOTE Flutter amount got:", got(1), mark())
+    for _ in range(6):
+        kb.press("حذف", 0.15)
+    digits("50")
+    sh("input keyevent 3")
+    time.sleep(1.5)
+    check("Flutter: مبلغ بالشكل نفسه، بعد مسحه يبقى الرمز بلمسة", stays("one", CF) and "other" in mark(), (codes(), mark()))
     # without the phone's lock, and a look-alike with another signature
     sh("locksettings clear --old 1357")
     time.sleep(1.5)

@@ -731,6 +731,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         boolean self = codeByItself;
         codeByItself = false;
         if (value == null) { if (!self) say("تعذّر فتح الرمز. اكتبه من جديد في «المحفوظات»"); return; }
+        // the boxes are full and the cursor stands in the last one: a second tap would put the first digit there
+        if (!self && codeTyper.wasBoxes() && codeKey().equals(codeShown) && !appEditor.surelyEmpty()) { say("المربعات ممتلئة. امسحها ثم اضغط اسم الرمز"); return; }
         smartUndo = null;
         otpLeft = null;
         keepPkg = info.packageName;

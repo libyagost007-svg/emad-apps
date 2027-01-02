@@ -507,7 +507,7 @@ public class KeysActivity extends Activity {
     /** Said for each new code, before it is kept: what typing it by itself means for whoever holds the open phone. */
     private void warnCode(OnAuto go, Runnable no) {
         hideKeys();
-        LinearLayout b = sheetBody("قبل الحفظ", "هذا الرمز يوافق على الدفع. مع الكتابة التلقائية يُكتب في خانته لكل من يمسك هاتفك وهو مفتوح، ولا يبقى أمامه إلا زر التأكيد. ويمكنك إيقافها في أي وقت من صفحة الرمز.");
+        LinearLayout b = sheetBody("قبل الحفظ", "هذا الرمز يوافق على الدفع. مع الكتابة التلقائية يُكتب في خانته لكل من يمسك هاتفك وهو مفتوح، ولا يبقى أمامه إلا زر التأكيد. وإن كانت في التطبيق خانة مبلغ تشبه خانة الرمز تمامًا، فقد يُكتب فيها مرة ظاهرًا، فامسحه ولن يتكرر. ويمكنك إيقافها في أي وقت من صفحة الرمز.");
         b.addView(Ui.secondary(this, "احفظه واكتبه بلمسة فقط", x -> { sheet.setOnDismissListener(null); sheet.dismiss(); go.on(false); }), Ui.lpm(Ui.MATCH, Ui.WRAP, this, 0, 16, 0, 0));
         b.addView(Ui.primary(this, "احفظه واكتبه تلقائيًا", x -> { sheet.setOnDismissListener(null); sheet.dismiss(); go.on(true); }), Ui.lpm(Ui.MATCH, Ui.WRAP, this, 0, 10, 0, 0));
         openSheet(b);
