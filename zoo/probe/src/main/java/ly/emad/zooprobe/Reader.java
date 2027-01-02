@@ -27,6 +27,7 @@ public class Reader extends AccessibilityService {
         Rect f = null;
         boolean sens = false;
         try {
+            if (android.os.Build.VERSION.SDK_INT >= 33) clearCache();
             for (AccessibilityWindowInfo w : getWindows()) {
                 if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION || w.getRoot() == null) continue;
                 AccessibilityNodeInfo r = w.getRoot(), x = r.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);

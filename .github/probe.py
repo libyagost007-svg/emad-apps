@@ -38,7 +38,7 @@ def one(kit, i, reader):
             with open("probe-out/%s-%s.png" % (kit, i), "wb") as g: g.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
 os.makedirs("probe-out", exist_ok=True)
 t0 = time.time()
-for reader in (False, True):
+for reader in (True,):
     if reader:
         sh("settings put secure enabled_accessibility_services " + RD); sh("settings put secure accessibility_enabled 1"); time.sleep(3)
     for kit in APPS:

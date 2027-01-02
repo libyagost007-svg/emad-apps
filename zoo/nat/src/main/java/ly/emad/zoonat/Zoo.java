@@ -32,6 +32,7 @@ public class Zoo extends Activity {
         LinearLayout root = col();
         root.setPadding(dp(24), dp(110), dp(24), 0);
         setContentView(root);
+        if (!s("z").isEmpty() && android.os.Build.VERSION.SDK_INT >= 34) root.setAccessibilityDataSensitive(View.ACCESSIBILITY_DATA_SENSITIVE_YES);
         if (s("b").isEmpty()) { page(root); return; }
         root.addView(say(s("b"), 20));
         EditText a = new EditText(this); a.setInputType(InputType.TYPE_CLASS_NUMBER); a.setText("250"); root.addView(a, new LinearLayout.LayoutParams(-1, dp(56)));
