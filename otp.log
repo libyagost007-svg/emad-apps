@@ -1,0 +1,299 @@
+install Midad-3.1.22.apk: Performing Streamed Install
+Success
+PASS: install Midad-3.1.22.apk
+install Rasaili.apk: Performing Streamed Install
+Success
+PASS: install Rasaili.apk
+install OtpHost.apk: Performing Streamed Install
+Success
+PASS: install OtpHost.apk
+   comparison run: late_start
+   device: 0dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1080-v37 | Android 17
+PASS: رسائلي is the SMS app on the emulator
+FAIL: boxes 1: the code shows
+   state: panel keyboard | otp_field 2 | lang ar | page numpad | shift 0 | lens 0 | touch_root 0 - | touch_bar 0 | touch_keys 0 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:2678 ActivityThread$H/android.content.ClipboardManager$1$$ExternalSyntheticLambda0:_0:177 HandlerCaller$MyHandler/null:_40:114 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:108 | timing startInputView:77/1 | otp_next - | otp_auto - | bar_box 0 1412 1080 1528 | cursor 0 | sug_for  | press dark 90 | ke
+   state file age: 1798887276 1798887285 
+   top: topResumedActivity=ActivityRecord{133618030 u0 ly.emad.otphost/.CodeActivity t10}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   window: Window #0 Window{dc29d79 u0 ScreenDecorOverlayBottom}:
+   window: Window #1 Window{f2f9b86 u0 ScreenDecorOverlay}:
+   window: Window #2 Window{b826f61 u0 DisplayBackGestureHandler 0}:
+   window: Window #3 Window{f89da9c u0 Taskbar}:
+   window: Window #4 Window{8a933ff u0 NotificationShade}:
+   window: Window #5 Window{5622b09 u0 StatusBar}:
+   window: Window #6 Window{7d633dd u0 ShellDropTarget}:
+   window: Window #7 Window{da48885 u0 InputMethod}:
+   window: Window #8 Window{652420b u0 ly.emad.otphost/ly.emad.otphost.CodeActivity}:
+   window: Window #9 Window{e0090f7 u0 ly.emad.rasaili/ly.emad.rasaili.MainActivity}:
+   probe: keyboard finger-downs 0 → 1 after one tap on the keys
+   probe2: key 7 at (143, 1987) from keys.tsv (1 s old): finger-downs 1 → 2; screen (1080, 2400)
+   input:  
+   touch: FocusedWindows:
+   touch: displayId=0, name='652420b ly.emad.otphost/ly.emad.otphost.CodeActivity'
+   touch: FocusRequests:
+   touch: --
+   touch: TouchStatesByDisplay: <no displays touched>
+   touch: CursorStatesByDisplay: <no displays touched by cursor>
+   touch: Display: 0
+   touch: --
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_E, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_EMAIL'}], allowCaptureByFocusedWindow = true }
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_U, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALCULATOR'}], allowCaptureByFocusedWindow = t
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_B, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=RoleData{mRole='android.app.role.BROWSER'}], allowCaptureByFocusedWindow = true }
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_C, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALENDAR'}], allowCaptureByFocusedWindow = tru
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_P, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CONTACTS'}], allowCaptureByFocusedWindow = tru
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_M, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_MAPS'}], allowCaptureByFocusedWindow = true }
+   ims: mImeWindowVis=3
+   ims: mCurClient=ClientState{50ad527 mUid=10236 mPid=3902 mSelfReportedDisplayId=0}
+   ims: mInputShown=true
+   ims: mDecorViewVisible=true mDecorViewWasVisible=true mWindowVisible=true mInShowWindow=false
+   ims: mInputStarted=true mInputViewStarted=true mCandidatesViewStarted=false
+   ims: mInputEditorInfo:
+   ims: mShowInputRequested=true mLastShowInputRequested=true mShowInputFlags=0x1
+   ims: mCandidatesVisibility=4 mFullscreenApplied=true mIsFullscreen=false mExtractViewHidden=false
+   ims: mIsInputViewShown=true mStatusIcon=0
+   ims: contentTopInsets=1168 visibleTopInsets=1168 touchableInsets=3 touchableRegion=SkRegion((0,1168,1080,2146))
+   cfg: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h914dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1080-v37
+   cfg: abi: x86_64,arm64-v8a
+   cfg: show_ime_with_hard_keyboard=1
+   cfg: release=17
+   ilog: W/hbox:interactor( 1864): Missing inline cache for int ffsq.a(java.lang.Object)
+   ilog: D/AutofillSession(  624): triggerAugmentedAutofillLocked(): ly.emad.otphost/.CodeActivity not whitelisted
+   ilog: D/AutofillSession(  624): removeFromServiceLocked(1682552151): null
+   ilog: W/FillRequestEventLogger(  624): Shouldn't be logging AutofillFillRequestReported again for same event
+   ilog: W/FillResponseEventLogger(  624): Shouldn't be logging AutofillFillRequestReported again for same event
+   ilog: W/PresentationStatsEventLogger(  624): Empty dataset. Autofill ignoring log
+   ilog: D/AutofillSession(  624): clearPendingIntentLocked
+   ilog: D/AutofillInlineSuggestionsRequestSession(  624): onInlineSuggestionsResponseLocked called for:1073741827@1682552151
+   ilog: D/AutofillUI(  624): destroySaveUiUiThread(): already destroyed
+   ilog: D/AutofillInlineSuggestionsRequestSession(  624): maybeNotifyFillUiEventLoked(): hasSuggestionToShow=false, mPreviousHasNonPinSuggestionShow=false
+   ilog: D/AutofillInlineSuggestionsRequestSession(  624): Send inline response: 0
+   ilog: D/AutofillUI(  624): hideSaveUiUiThread(): mSaveUi=null, callback=Session: [id=1682552151, component=ComponentInfo{ly.emad.otphost/ly.emad.otphost.CodeActivity}, state=STATE_ACTIVE], mSaveUiCallback=null
+   ilog: D/AutofillManagerServiceImpl(  624): removeSessionLocked(): removing session 1682552151
+   ilog: V/InlineSuggestionRenderService( 4206): handleDestroySuggestionViews called for 0:1682552151
+   ilog: I/adbd    ( 2991): adbd service requested 'shell,v2,raw:logcat -d -t 2000 -v brief | grep -iE 'inline|autofill|InputMethodService|ImeTracker' | tail -15'
+   main: "main" prio=5 tid=1 Native
+   main: | group="main" sCount=1 ucsCount=0 flags=1 obj=0x7257cf78 self=0x722a534107b0
+   main: | sysTid=3432 nice=-10 cgrp=top-app sched=0/0 handle=0x722b677ac038
+   main: | state=S schedstat=( 137597119 1177982421 524 ) utm=8 stm=5 core=0 HZ=100
+   main: | stack=0x7ffe95428000-0x7ffe9542a000 stackSize=8188KB
+   main: | held mutexes=
+   main: native: #00 pc 0005dfea  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+10) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+   main: native: #01 pc 00017780  /system/lib64/libutils.so (android::Looper::pollOnce+352) (BuildId: b7a1c04525d0c043cfcd4ee3f13e4762)
+   main: native: #02 pc 00207056  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce +38) (BuildId: e2564b9361f25203d4d8bb218bfef57e)
+   main: at android.os.MessageQueue.nativePollOnce(Native method)
+   main: at android.os.MessageQueue.nextLegacy(MessageQueue.java:871)
+   main: at android.os.MessageQueue.next(MessageQueue.java:773)
+   main: at android.os.Looper.loopOnce(Looper.java:232)
+   main: at android.os.Looper.loop(Looper.java:397)
+   main: at android.app.ActivityThread.main(ActivityThread.java:9523)
+   main: at java.lang.reflect.Method.invoke(Native method)
+   main: at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+   main: at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:939)
+   main: DumpLatencyMs: 0.298036
+   main: 
+   main: "ReferenceQueueDaemon" daemon prio=5 tid=4 Waiting
+   main: | group="system" sCount=1 ucsCount=0 flags=1 obj=0x2000290 self=0x722a53412380
+   main: | sysTid=3437 nice=4 cgrp=top-app sched=0/0 handle=0x7228625f10c0
+   main: | state=S schedstat=( 34257053 316040856 36 ) utm=3 stm=0 core=0 HZ=100
+   main: | stack=0x7228624ee000-0x7228624f0000 stackSize=1036KB
+   main: | held mutexes=
+   main: at java.lang.Object.wait(Native method)
+   main: - waiting on <0x049564c3> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+FAIL: boxes 2: the code shows
+   state: panel keyboard | otp_field 2 | lang ar | page numpad | shift 0 | lens 0 | touch_root 2 143 1987 1 | touch_bar 0 | touch_keys 2 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:2678 ActivityThread$H/android.content.ClipboardManager$1$$ExternalSyntheticLambda0:_0:177 HandlerCaller$MyHandler/null:_40:114 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:108 | timing suggest:42/10 startInputView:77/4 | otp_next - | otp_auto - | bar_box 0 1412 1080 1528 | cursor 0 | sug_fo
+   state file age: 1798887302 1798887319 
+   top: topResumedActivity=ActivityRecord{254772574 u0 ly.emad.otphost/.CodeActivity t11}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   window: Window #0 Window{dc29d79 u0 ScreenDecorOverlayBottom}:
+   window: Window #1 Window{f2f9b86 u0 ScreenDecorOverlay}:
+   window: Window #2 Window{b826f61 u0 DisplayBackGestureHandler 0}:
+   window: Window #3 Window{f89da9c u0 Taskbar}:
+   window: Window #4 Window{8a933ff u0 NotificationShade}:
+   window: Window #5 Window{5622b09 u0 StatusBar}:
+   window: Window #6 Window{7d633dd u0 ShellDropTarget}:
+   window: Window #7 Window{da48885 u0 InputMethod}:
+   window: Window #8 Window{82c470d u0 ly.emad.otphost/ly.emad.otphost.CodeActivity}:
+   window: Window #9 Window{e0090f7 u0 ly.emad.rasaili/ly.emad.rasaili.MainActivity}:
+   probe: keyboard finger-downs 2 → 3 after one tap on the keys
+   probe2: key 7 at (143, 1987) from keys.tsv (1 s old): finger-downs 3 → 4; screen (1080, 2400)
+   input:  
+   touch: FocusedWindows:
+   touch: displayId=0, name='82c470d ly.emad.otphost/ly.emad.otphost.CodeActivity'
+   touch: FocusRequests:
+   touch: --
+   touch: TouchStatesByDisplay: <no displays touched>
+   touch: CursorStatesByDisplay: <no displays touched by cursor>
+   touch: Display: 0
+   touch: --
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_E, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_EMAIL'}], allowCaptureByFocusedWindow = true }
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_U, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALCULATOR'}], allowCaptureByFocusedWindow = t
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_B, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=RoleData{mRole='android.app.role.BROWSER'}], allowCaptureByFocusedWindow = true }
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_C, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALENDAR'}], allowCaptureByFocusedWindow = tru
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_P, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CONTACTS'}], allowCaptureByFocusedWindow = tru
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_M, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_MAPS'}], allowCaptureByFocusedWindow = true }
+   ims: mImeWindowVis=3
+   ims: mCurClient=ClientState{f384197 mUid=10236 mPid=5241 mSelfReportedDisplayId=0}
+   ims: mInputShown=true
+   ims: mDecorViewVisible=true mDecorViewWasVisible=true mWindowVisible=true mInShowWindow=false
+   ims: mInputStarted=true mInputViewStarted=true mCandidatesViewStarted=false
+   ims: mInputEditorInfo:
+   ims: mShowInputRequested=true mLastShowInputRequested=true mShowInputFlags=0x1
+   ims: mCandidatesVisibility=4 mFullscreenApplied=true mIsFullscreen=false mExtractViewHidden=false
+   ims: mIsInputViewShown=true mStatusIcon=0
+   ims: contentTopInsets=1168 visibleTopInsets=1168 touchableInsets=3 touchableRegion=SkRegion((0,1168,1080,2146))
+   cfg: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h914dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1080-v37
+   cfg: abi: x86_64,arm64-v8a
+   cfg: show_ime_with_hard_keyboard=1
+   cfg: release=17
+   ilog: I/AutofillFlagChangeInten( 1526): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/AutofillFlagChangeInten( 1526): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/ImeTracker(  624): ly.emad.otphost:73051ccb: onRequestShow at ORIGIN_SERVER reason ATTACH_NEW_INPUT fromUser false userId 0 displayId 0
+   ilog: I/AutofillFlagChangeInten( 1526): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/AutofillFlagChangeInten( 1526): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/AutofillFlagChangeInten( 1526): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/ImeTracker(  624): ly.emad.otphost:c5d1e7ff: onRequestShow at ORIGIN_SERVER reason ATTACH_NEW_INPUT fromUser false userId 0 displayId 0
+   ilog: I/ImeTracker(  624): ly.emad.otphost:73051ccb: onCancelled at PHASE_SERVER_ABORT_SHOW_IME_POST_LAYOUT
+   ilog: I/AutofillFlagChangeInten( 1526): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/AutofillFlagChangeInten( 1526): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/AutofillFlagChangeInten( 1526): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/AutofillFlagChangeInten( 1526): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/AutofillFlagChangeInten( 1526): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/AutofillFlagChangeInten( 1526): onHandleIntent() [CONTEXT service_id=177 ]
+   ilog: I/adbd    ( 2991): adbd service requested 'shell,v2,raw:logcat -d -t 2000 -v brief | grep -iE 'inline|autofill|InputMethodService|ImeTracker' | tail -15'
+   main: "main" prio=5 tid=1 Native
+   main: | group="main" sCount=1 ucsCount=0 flags=1 obj=0x7257cf78 self=0x722a534107b0
+   main: | sysTid=3432 nice=-10 cgrp=top-app sched=0/0 handle=0x722b677ac038
+   main: | state=S schedstat=( 187033728 1679856550 825 ) utm=11 stm=7 core=0 HZ=100
+   main: | stack=0x7ffe95428000-0x7ffe9542a000 stackSize=8188KB
+   main: | held mutexes=
+   main: native: #00 pc 0005dfea  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+10) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+   main: native: #01 pc 00017780  /system/lib64/libutils.so (android::Looper::pollOnce+352) (BuildId: b7a1c04525d0c043cfcd4ee3f13e4762)
+   main: native: #02 pc 00207056  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce +38) (BuildId: e2564b9361f25203d4d8bb218bfef57e)
+   main: at android.os.MessageQueue.nativePollOnce(Native method)
+   main: at android.os.MessageQueue.nextLegacy(MessageQueue.java:871)
+   main: at android.os.MessageQueue.next(MessageQueue.java:773)
+   main: at android.os.Looper.loopOnce(Looper.java:232)
+   main: at android.os.Looper.loop(Looper.java:397)
+   main: at android.app.ActivityThread.main(ActivityThread.java:9523)
+   main: at java.lang.reflect.Method.invoke(Native method)
+   main: at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+   main: at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:939)
+   main: DumpLatencyMs: 0.220651
+   main: 
+   main: "ReferenceQueueDaemon" daemon prio=5 tid=4 Waiting
+   main: | group="system" sCount=1 ucsCount=0 flags=1 obj=0x2000290 self=0x722a53412380
+   main: | sysTid=3437 nice=4 cgrp=top-app sched=0/0 handle=0x7228625f10c0
+   main: | state=S schedstat=( 34914201 325583404 41 ) utm=3 stm=0 core=0 HZ=100
+   main: | stack=0x7228624ee000-0x7228624f0000 stackSize=1036KB
+   main: | held mutexes=
+   main: at java.lang.Object.wait(Native method)
+   main: - waiting on <0x049564c3> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+FAIL: boxes 3: the code shows
+   state: panel keyboard | otp_field 2 | lang ar | page numpad | shift 0 | lens 0 | touch_root 4 143 1987 1 | touch_bar 0 | touch_keys 4 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:2678 ActivityThread$H/android.content.ClipboardManager$1$$ExternalSyntheticLambda0:_0:177 HandlerCaller$MyHandler/null:_40:114 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:108 | timing suggest:57/18 startInputView:77/7 | otp_next - | otp_auto - | bar_box 0 1412 1080 1528 | cursor 0 | sug_fo
+   state file age: 1798887337 1798887355 
+   top: topResumedActivity=ActivityRecord{25535775 u0 ly.emad.otphost/.CodeActivity t12}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   window: Window #0 Window{dc29d79 u0 ScreenDecorOverlayBottom}:
+   window: Window #1 Window{f2f9b86 u0 ScreenDecorOverlay}:
+   window: Window #2 Window{b826f61 u0 DisplayBackGestureHandler 0}:
+   window: Window #3 Window{f89da9c u0 Taskbar}:
+   window: Window #4 Window{8a933ff u0 NotificationShade}:
+   window: Window #5 Window{5622b09 u0 StatusBar}:
+   window: Window #6 Window{7d633dd u0 ShellDropTarget}:
+   window: Window #7 Window{da48885 u0 InputMethod}:
+   window: Window #8 Window{c5d718d u0 ly.emad.otphost/ly.emad.otphost.CodeActivity}:
+   window: Window #9 Window{e0090f7 u0 ly.emad.rasaili/ly.emad.rasaili.MainActivity}:
+   probe: keyboard finger-downs 4 → 5 after one tap on the keys
+   probe2: key 7 at (143, 1987) from keys.tsv (0 s old): finger-downs 5 → 6; screen (1080, 2400)
+   input:  
+   touch: FocusedWindows:
+   touch: displayId=0, name='c5d718d ly.emad.otphost/ly.emad.otphost.CodeActivity'
+   touch: FocusRequests:
+   touch: --
+   touch: TouchStatesByDisplay: <no displays touched>
+   touch: CursorStatesByDisplay: <no displays touched by cursor>
+   touch: Display: 0
+   touch: --
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_E, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_EMAIL'}], allowCaptureByFocusedWindow = true }
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_U, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALCULATOR'}], allowCaptureByFocusedWindow = t
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_B, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=RoleData{mRole='android.app.role.BROWSER'}], allowCaptureByFocusedWindow = true }
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_C, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CALENDAR'}], allowCaptureByFocusedWindow = tru
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_P, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_CONTACTS'}], allowCaptureByFocusedWindow = tru
+   touch: InputGestureData { trigger = KeyTrigger{mKeycode=KEYCODE_M, mModifierState=65536}, action = Action[keyGestureType=51, appLaunchData=CategoryData{mCategory='android.intent.category.APP_MAPS'}], allowCaptureByFocusedWindow = true }
+   ims: mImeWindowVis=3
+   ims: mCurClient=ClientState{93b508c mUid=10236 mPid=5992 mSelfReportedDisplayId=0}
+   ims: mInputShown=true
+   ims: mDecorViewVisible=true mDecorViewWasVisible=true mWindowVisible=true mInShowWindow=false
+   ims: mInputStarted=true mInputViewStarted=true mCandidatesViewStarted=false
+   ims: mInputEditorInfo:
+   ims: mShowInputRequested=true mLastShowInputRequested=true mShowInputFlags=0x1
+   ims: mCandidatesVisibility=4 mFullscreenApplied=true mIsFullscreen=false mExtractViewHidden=false
+   ims: mIsInputViewShown=true mStatusIcon=0
+   ims: contentTopInsets=1168 visibleTopInsets=1168 touchableInsets=3 touchableRegion=SkRegion((0,1168,1080,2146))
+   cfg: config: mcc310-mnc260-en-rUS-ldltr-sw411dp-w411dp-h914dp-normal-long-notround-nowidecg-lowdr-port-notnight-420dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1080-v37
+   cfg: abi: x86_64,arm64-v8a
+   cfg: show_ime_with_hard_keyboard=1
+   cfg: release=17
+   ilog: D/AutofillInlineSuggestionsRequestSession(  624): Send inline response: 0
+   ilog: D/AutofillManagerServiceImpl(  624): removeSessionLocked(): removing session 1634052896
+   ilog: V/InlineSuggestionRenderService( 4206): handleDestroySuggestionViews called for 0:1634052896
+   ilog: D/AutofillUI(  624): destroySaveUiUiThread(): already destroyed
+   ilog: I/ImeTracker( 5992): ly.emad.otphost:3a753ca4: onShown
+   ilog: I/ImeTracker(  624): system_server:b52deb5c: onRequestShow at ORIGIN_SERVER reason CONTROLS_CHANGED fromUser false displayId 0
+   ilog: I/ImeTracker( 5992): system_server:b52deb5c: onCancelled at PHASE_CLIENT_ON_CONTROLS_CHANGED
+   ilog: I/ImeTracker(  624): system_server:d063d2b2: onTimeout at PHASE_SERVER_GET_CONTROL_WITH_LEASH
+   ilog: I/ImeTracker(  624): system_server:ff220b0d: onRequestShow at ORIGIN_SERVER reason CONTROLS_CHANGED fromUser false displayId 0
+   ilog: I/ImeTracker( 5992): system_server:ff220b0d: onCancelled at PHASE_CLIENT_ON_CONTROLS_CHANGED
+   ilog: I/ImeTracker(  624): system_server:59e8791c: onRequestShow at ORIGIN_SERVER reason CONTROLS_CHANGED fromUser false displayId 0
+   ilog: I/ImeTracker(  624): ly.emad.otphost:ca9b4d96: onRequestShow at ORIGIN_SERVER reason ATTACH_NEW_INPUT fromUser false userId 0 displayId 0
+   ilog: I/ImeTracker(  624): ly.emad.otphost:38a9526c: onRequestShow at ORIGIN_SERVER reason ATTACH_NEW_INPUT fromUser false userId 0 displayId 0
+   ilog: I/ImeTracker(  624): ly.emad.otphost:ca9b4d96: onCancelled at PHASE_SERVER_ABORT_SHOW_IME_POST_LAYOUT
+   ilog: I/adbd    ( 2991): adbd service requested 'shell,v2,raw:logcat -d -t 2000 -v brief | grep -iE 'inline|autofill|InputMethodService|ImeTracker' | tail -15'
+   main: "main" prio=5 tid=1 Native
+   main: | group="main" sCount=1 ucsCount=0 flags=1 obj=0x7257cf78 self=0x722a534107b0
+   main: | sysTid=3432 nice=-10 cgrp=top-app sched=0/0 handle=0x722b677ac038
+   main: | state=S schedstat=( 220870902 1942790998 1077 ) utm=13 stm=8 core=1 HZ=100
+   main: | stack=0x7ffe95428000-0x7ffe9542a000 stackSize=8188KB
+   main: | held mutexes=
+   main: native: #00 pc 0005dfea  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+10) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+   main: native: #01 pc 00017780  /system/lib64/libutils.so (android::Looper::pollOnce+352) (BuildId: b7a1c04525d0c043cfcd4ee3f13e4762)
+   main: native: #02 pc 00207056  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce +38) (BuildId: e2564b9361f25203d4d8bb218bfef57e)
+   main: at android.os.MessageQueue.nativePollOnce(Native method)
+   main: at android.os.MessageQueue.nextLegacy(MessageQueue.java:871)
+   main: at android.os.MessageQueue.next(MessageQueue.java:773)
+   main: at android.os.Looper.loopOnce(Looper.java:232)
+   main: at android.os.Looper.loop(Looper.java:397)
+   main: at android.app.ActivityThread.main(ActivityThread.java:9523)
+   main: at java.lang.reflect.Method.invoke(Native method)
+   main: at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+   main: at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:939)
+   main: DumpLatencyMs: 0.154257
+   main: 
+   main: "ReferenceQueueDaemon" daemon prio=5 tid=4 Waiting
+   main: | group="system" sCount=1 ucsCount=0 flags=1 obj=0x2000290 self=0x722a53412380
+   main: | sysTid=3437 nice=4 cgrp=top-app sched=0/0 handle=0x7228625f10c0
+   main: | state=S schedstat=( 34914201 325583404 41 ) utm=3 stm=0 core=0 HZ=100
+   main: | stack=0x7228624ee000-0x7228624f0000 stackSize=1036KB
+   main: | held mutexes=
+   main: at java.lang.Object.wait(Native method)
+   main: - waiting on <0x049564c3> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+FAIL: boxes 4: the code shows
+   state: panel keyboard | otp_field 2 | lang ar | page numpad | shift 0 | lens 0 | touch_root 6 143 1987 1 | touch_bar 0 | touch_keys 6 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:2678 ActivityThread$H/android.content.ClipboardManager$1$$ExternalSyntheticLambda0:_0:177 HandlerCaller$MyHandler/null:_40:114 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:108 | timing suggest:57/24 startInputView:77/10 | otp_next - | otp_auto - | bar_box 0 1412 1080 1528 | cursor 0 | sug_f
+   state file age: 1798887367 1798887385 
+   top: topResumedActivity=ActivityRecord{151807421 u0 ly.emad.otphost/.CodeActivity t13}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+FAIL: boxes 5: the code shows
+   state: panel keyboard | otp_field 2 | lang ar | page numpad | shift 0 | lens 0 | touch_root 6 143 1987 1 | touch_bar 0 | touch_keys 6 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:2678 ActivityThread$H/android.content.ClipboardManager$1$$ExternalSyntheticLambda0:_0:177 HandlerCaller$MyHandler/null:_40:114 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:108 | timing suggest:57/26 startInputView:77/11 | otp_next - | otp_auto - | bar_box 0 1412 1080 1528 | cursor 0 | sug_f
+   state file age: 1798887392 1798887410 
+   top: topResumedActivity=ActivityRecord{5112483 u0 ly.emad.otphost/.CodeActivity t14}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+FAIL: boxes 6: the code shows
+   state: panel keyboard | otp_field 2 | lang ar | page numpad | shift 0 | lens 0 | touch_root 6 143 1987 1 | touch_bar 0 | touch_keys 6 | insets 1168 1080 2146 root 2146 | show 1 kb 2 hkh 1 | slow Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:2678 ActivityThread$H/android.content.ClipboardManager$1$$ExternalSyntheticLambda0:_0:177 HandlerCaller$MyHandler/null:_40:114 Choreographer$FrameHandler/android.view.Choreographer$FrameDisplayEventReceiver:_0:109 | timing suggest:57/28 startInputView:77/12 | otp_next - | otp_auto - | bar_box 0 1412 1080 1528 | cursor 0 | sug_f
+   state file age: 1798887417 1798887436 
+   top: topResumedActivity=ActivityRecord{109830555 u0 ly.emad.otphost/.CodeActivity t15}
+   ime shown: True | active keyboard: ly.emad.midad/.MidadIME
+   log: --------- beginning of main
+   log: W/InputDispatcher(  624): channel '[Gesture Monitor] clipboard overlay' ~ Consumer closed input channel or an error occurred.  events=0x9
+   log: E/InputDispatcher(  624): channel '[Gesture Monitor] clipboard overlay' ~ Channel is unrecoverably broken and will be disposed!
+
+6 failed
