@@ -242,7 +242,7 @@ jobs:
     timeout-minutes: 50
     strategy:
       fail-fast: false
-      matrix: { api: ["34", "36", "37.2"], part: "${{ fromJSON(contains(github.event.head_commit.message, '[code]') && '[\"code1\",\"code2\"]' || '[\"base\",\"fx1\",\"fx2\",\"code1\",\"code2\"]') }}" }
+      matrix: { api: ["34", "36", "37.2"], part: "${{ fromJSON(contains(github.event.head_commit.message, '[code]') && '[\"code1\",\"code2\",\"code3\"]' || '[\"base\",\"fx1\",\"fx2\",\"code1\",\"code2\",\"code3\"]') }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """3.1.18 «المحفوظات» على المحاكي: يحفظ رقمين وكلمة مرور مخترعة، يختار «مصرف المثال»، ويجرّب الشريط والكتابة بالتأثير.
-   keys_test.py Midad.apk <lab dir> [base|fx1|fx2|code1|code2]      النجاح = سطر «ALL TESTS PASSED». كل الأرقام والأسماء مخترعة."""
+   keys_test.py Midad.apk <lab dir> [base|fx1|fx2|code1|code2|code3]      النجاح = سطر «ALL TESTS PASSED». كل الأرقام والأسماء مخترعة."""
 import os
 import re
 import subprocess
@@ -645,6 +645,15 @@ def code1():
     ui.tap("desc:حسنًا")
     sh("input keyevent 3")
     check("بلمسة على الاسم تعود", teach() and auto("one"), (codes(), mark()))
+
+
+def code3():
+    """Pages that send themselves, fields that look the same, his switches, and a code from an SMS."""
+    code_setup()
+    code_save()
+    sh("input keyevent 3")
+    nowait(True)
+    teach()
     # a page that sends itself at the sixth digit
     auto("self")
     time.sleep(2)
@@ -842,7 +851,7 @@ def code2():
 def main():
     setup()
     if PART.startswith("code"):
-        (code1 if PART == "code1" else code2)()
+        {"code1": code1, "code2": code2, "code3": code3}[PART]()
         return finish()
     # 0. his picture of 27 Dec: the dots under the last ي of the welcome line were cut. The line's own ink must end inside its box
     sh("am start -W -n ly.emad.midad/.app.MainActivity")
