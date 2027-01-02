@@ -1,0 +1,3241 @@
+[
+{
+"api": "34",
+"kit": "native",
+"page": "c1",
+"yes": 1,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,669 box 954x147@63,629"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c2",
+"yes": 1,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 142,577 box 159x147@63,537"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c3",
+"yes": 1,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,669 box 954x147@63,629"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c4",
+"yes": 1,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c5",
+"yes": 1,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 142,577 box 159x147@63,537"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c6",
+"yes": 1,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,576 box 954x147@63,536"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c7",
+"yes": 1,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c8",
+"yes": 1,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,383 box 760x147@160,343"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c9",
+"yes": 1,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "a1",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "a2",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 8194,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "a3",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "a4",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,669 box 954x147@63,629"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "p1",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 3,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "p2",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "s1",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,669 box 954x147@63,629"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "s2",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 142,577 box 159x147@63,537"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "s3",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "n1",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "n2",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "r1",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "l1",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "x1",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "c1",
+"yes": 1,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 146,555 box 788x142@146,555"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "c2",
+"yes": 1,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 137,506 box 116x142@137,506"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "c3",
+"yes": 1,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 146,555 box 788x142@146,555"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "c4",
+"yes": 1,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 146,506 box 788x142@146,506"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "c5",
+"yes": 1,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 137,506 box 116x142@137,506"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "c6",
+"yes": 1,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 146,496 box 788x142@146,496"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "c7",
+"yes": 1,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 146,506 box 788x142@146,506"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "c8",
+"yes": 1,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 184,270 box 712x142@184,270"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "c9",
+"yes": 1,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 146,559 box 788x142@146,559"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "a1",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 215,547 box 735x147@173,495"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "a2",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 8194,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 215,547 box 735x147@173,495"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "a3",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 215,547 box 735x147@173,495"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "a4",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 215,596 box 735x147@173,544"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "p1",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 32771,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 215,547 box 735x147@173,495"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "p2",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 215,547 box 735x147@173,495"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "s1",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 146,555 box 788x142@146,555"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "s2",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 137,506 box 116x142@137,506"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "s3",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 146,506 box 788x142@146,506"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "n1",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 215,547 box 735x147@173,495"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "n2",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 215,547 box 735x147@173,495"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "r1",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 215,547 box 735x147@173,495"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "l1",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 146,506 box 788x142@146,506"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "x1",
+"yes": 0,
+"reader": false,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 146,506 box 788x142@146,506"
+},
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "c1",
+"yes": 1,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "c2",
+"yes": 1,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "c3",
+"yes": 1,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "c4",
+"yes": 1,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "c5",
+"yes": 1,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "c6",
+"yes": 1,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "c7",
+"yes": 1,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "c8",
+"yes": 1,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "c9",
+"yes": 1,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "a1",
+"yes": 0,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "a2",
+"yes": 0,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "a3",
+"yes": 0,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "a4",
+"yes": 0,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "p1",
+"yes": 0,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "p2",
+"yes": 0,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "s1",
+"yes": 0,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "s2",
+"yes": 0,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "s3",
+"yes": 0,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "n1",
+"yes": 0,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "n2",
+"yes": 0,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "r1",
+"yes": 0,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "l1",
+"yes": 0,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "x1",
+"yes": 0,
+"reader": false,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c1",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,669 box 954x147@63,629"
+},
+"read": {
+"read": 44,
+"field": "63 629 1017 776",
+"words": [
+{
+"s": "أدخل رمز العمليات",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "الرمز من 6 أرقام للمتابعة",
+"r": "63 537 1017 629",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 776 1017 902",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c2",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 142,577 box 159x147@63,537"
+},
+"read": {
+"read": 74,
+"field": "63 537 222 684",
+"words": [
+{
+"s": "أدخل رمز العمليات",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c3",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,669 box 954x147@63,629"
+},
+"read": {
+"read": 42,
+"field": "63 629 1017 776",
+"words": [
+{
+"s": "إتمام الدفع",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "أدخل رمز العمليات المكوّن من 6 أرقام",
+"r": "63 537 1017 629",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 776 1017 902",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c4",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 30,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "الرقم السري للعمليات",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c5",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 142,577 box 159x147@63,537"
+},
+"read": {
+"read": 65,
+"field": "63 537 222 684",
+"words": [
+{
+"s": "أدخل رمز المعاملات",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c6",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,576 box 954x147@63,536"
+},
+"read": {
+"read": 94,
+"field": "63 536 1017 683",
+"words": [
+{
+"s": "Enter transaction PIN",
+"r": "63 417 1017 536",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 683 1017 809",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c7",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 73,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "أدخل الرمز السري",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c8",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,383 box 760x147@160,343"
+},
+"read": {
+"read": 62,
+"field": "160 1156 920 1303",
+"words": [
+{
+"s": "أدخل رمز العمليات",
+"r": "160 1036 920 1156",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "160 1303 920 1429",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c9",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 63,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "a1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 56,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "كم تريد أن تدفع؟",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "a2",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 8194,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 37,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "المبلغ",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "a3",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 26,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "المبلغ",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "ستحتاج إلى رمز العمليات في الخطوة التالية",
+"r": "63 684 1017 776",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 776 1017 902",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "a4",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,669 box 954x147@63,629"
+},
+"read": {
+"read": 58,
+"field": "63 629 1017 776",
+"words": [
+{
+"s": "أدخل المبلغ",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "ستحتاج إلى رمز العمليات في الخطوة التالية",
+"r": "63 537 1017 629",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 776 1017 902",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "p1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 3,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 40,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "رقم الهاتف",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "p2",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 24,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "إلى أي رقم؟",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "s1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,669 box 954x147@63,629"
+},
+"read": {
+"read": 50,
+"field": "63 629 1017 776",
+"words": [
+{
+"s": "أدخل الرمز الذي وصلك",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "الرمز من 6 أرقام",
+"r": "63 537 1017 629",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 776 1017 902",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "s2",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 142,577 box 159x147@63,537"
+},
+"read": {
+"read": 62,
+"field": "63 537 222 684",
+"words": [
+{
+"s": "رمز التحقق",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "s3",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 38,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "أدخل رمز تأكيد العملية المرسل إلى هاتفك",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "n1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 53,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "رقم الحساب",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "n2",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 33,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "الرقم الوطني",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "r1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 58,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "رقم كرت الشحن",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "l1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 50,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "أدخل الرمز السري للدخول",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "x1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 60,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "أدخل رمز العمليات الجديد",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "c1",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 146,555 box 788x142@146,555"
+},
+"read": {
+"read": 1357,
+"field": "146 555 934 697",
+"words": []
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "c2",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 137,506 box 116x142@137,506"
+},
+"read": {
+"read": 90,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "أدخل رمز العمليات الجديد",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "c3",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 146,555 box 788x142@146,555"
+},
+"read": {
+"read": 1361,
+"field": "146 555 934 697",
+"words": []
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "c4",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 146,506 box 788x142@146,506"
+},
+"read": {
+"read": 1332,
+"field": "146 506 934 648",
+"words": []
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "c5",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 137,506 box 116x142@137,506"
+},
+"read": {
+"read": 1355,
+"field": "132 506 258 648",
+"words": []
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "c6",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 146,496 box 788x142@146,496"
+},
+"read": {
+"read": 125,
+"field": "146 496 934 638",
+"words": [
+{
+"s": "Enter transaction PIN",
+"r": "271 417 809 485",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "500 686 581 739",
+"b": false
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "c7",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 146,506 box 788x142@146,506"
+},
+"read": {
+"read": 1354,
+"field": "146 506 934 648",
+"words": []
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "c8",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 184,270 box 712x142@184,270"
+},
+"read": {
+"read": 181,
+"field": "184 1137 896 1279",
+"words": [
+{
+"s": "أدخل رمز العمليات",
+"r": "354 1048 726 1126",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "500 460 581 513",
+"b": false
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "c9",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 146,559 box 788x142@146,559"
+},
+"read": {
+"read": 1334,
+"field": "146 559 934 701",
+"words": []
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "a1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 215,547 box 735x147@173,495"
+},
+"read": {
+"read": 1338,
+"field": "173 495 908 642",
+"words": []
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "a2",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 8194,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 215,547 box 735x147@173,495"
+},
+"read": {
+"read": 1349,
+"field": "173 495 908 642",
+"words": []
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "a3",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 215,547 box 735x147@173,495"
+},
+"read": {
+"read": 1371,
+"field": "173 495 908 642",
+"words": []
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "a4",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 215,596 box 735x147@173,544"
+},
+"read": {
+"read": 1359,
+"field": "173 544 908 691",
+"words": []
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "p1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 32771,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 215,547 box 735x147@173,495"
+},
+"read": {
+"read": 153,
+"field": "173 495 908 642",
+"words": [
+{
+"s": "رقم الهاتف",
+"r": "433 417 647 495",
+"b": false
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "p2",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 215,547 box 735x147@173,495"
+},
+"read": {
+"read": 1350,
+"field": "173 495 908 642",
+"words": []
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "s1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 146,555 box 788x142@146,555"
+},
+"read": {
+"read": 1352,
+"field": "146 555 934 697",
+"words": []
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "s2",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 137,506 box 116x142@137,506"
+},
+"read": {
+"read": 1361,
+"field": "132 506 258 648",
+"words": []
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "s3",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 146,506 box 788x142@146,506"
+},
+"read": {
+"read": 143,
+"field": "146 506 934 648",
+"words": [
+{
+"s": "أدخل رمز تأكيد العملية المرسل إلى هاتفك",
+"r": "125 417 956 495",
+"b": false
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "n1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 215,547 box 735x147@173,495"
+},
+"read": {
+"read": 1359,
+"field": "173 495 908 642",
+"words": []
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "n2",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 215,547 box 735x147@173,495"
+},
+"read": {
+"read": 151,
+"field": "173 495 908 642",
+"words": [
+{
+"s": "الرقم الوطني",
+"r": "409 417 672 495",
+"b": false
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "r1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 215,547 box 735x147@173,495"
+},
+"read": {
+"read": 160,
+"field": "173 495 908 642",
+"words": [
+{
+"s": "رقم كرت الشحن",
+"r": "376 417 704 495",
+"b": false
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "l1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 146,506 box 788x142@146,506"
+},
+"read": {
+"read": 150,
+"field": "146 506 934 648",
+"words": [
+{
+"s": "أدخل الرمز السري للدخول",
+"r": "282 417 799 495",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "500 696 581 749",
+"b": false
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "compose",
+"page": "x1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoocomp",
+"type": 2,
+"ime": 33554438,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": -1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "[\"androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED\"]",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 146,506 box 788x142@146,506"
+},
+"read": {
+"read": 1358,
+"field": "146 506 934 648",
+"words": []
+}
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "c1",
+"yes": 1,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "c2",
+"yes": 1,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "c3",
+"yes": 1,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "c4",
+"yes": 1,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "c5",
+"yes": 1,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "c6",
+"yes": 1,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "c7",
+"yes": 1,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "c8",
+"yes": 1,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "c9",
+"yes": 1,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "a1",
+"yes": 0,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "a2",
+"yes": 0,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "a3",
+"yes": 0,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "a4",
+"yes": 0,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "p1",
+"yes": 0,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "p2",
+"yes": 0,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "s1",
+"yes": 0,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "s2",
+"yes": 0,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "s3",
+"yes": 0,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "n1",
+"yes": 0,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "n2",
+"yes": 0,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "r1",
+"yes": 0,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "l1",
+"yes": 0,
+"reader": true,
+"field": null,
+"read": null
+},
+{
+"api": "34",
+"kit": "flutter",
+"page": "x1",
+"yes": 0,
+"reader": true,
+"field": null,
+"read": null
+}
+]
