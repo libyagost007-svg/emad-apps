@@ -1,0 +1,1155 @@
+[
+{
+"api": "34",
+"kit": "native",
+"page": "c1",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,669 box 954x147@63,629"
+},
+"read": {
+"read": 703,
+"note": "w12FA ly.emad.zoonat kids 4 v;",
+"tries": 1,
+"field": "63 629 1017 776",
+"words": [
+{
+"s": "أدخل رمز العمليات",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "الرمز من 6 أرقام للمتابعة",
+"r": "63 537 1017 629",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 776 1017 902",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c2",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 142,577 box 159x147@63,537"
+},
+"read": {
+"read": 725,
+"note": "w14FA ly.emad.zoonat kids 8 hidden;",
+"tries": 2,
+"field": "63 537 222 684",
+"words": [
+{
+"s": "أدخل رمز العمليات",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c3",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,669 box 954x147@63,629"
+},
+"read": {
+"read": 489,
+"note": "w16FA ly.emad.zoonat kids 4 hidden;",
+"tries": 1,
+"field": "63 629 1017 776",
+"words": [
+{
+"s": "إتمام الدفع",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "أدخل رمز العمليات المكوّن من 6 أرقام",
+"r": "63 537 1017 629",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 776 1017 902",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c4",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 434,
+"note": "w18FA ly.emad.zoonat kids 3 hidden;",
+"tries": 1,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "الرقم السري للعمليات",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c5",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 142,577 box 159x147@63,537"
+},
+"read": {
+"read": 563,
+"note": "w20FA ly.emad.zoonat kids 8 hidden;",
+"tries": 2,
+"field": "63 537 222 684",
+"words": [
+{
+"s": "أدخل رمز المعاملات",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c6",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,576 box 954x147@63,536"
+},
+"read": {
+"read": 365,
+"note": "w22FA ly.emad.zoonat kids 3 hidden;",
+"tries": 1,
+"field": "63 536 1017 683",
+"words": [
+{
+"s": "Enter transaction PIN",
+"r": "63 417 1017 536",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 683 1017 809",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c7",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 359,
+"note": "w24FA ly.emad.zoonat kids 3 hidden;",
+"tries": 1,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "أدخل الرمز السري",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c8",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,383 box 760x147@160,343"
+},
+"read": {
+"read": 667,
+"note": "w27FA ly.emad.zoonat kids 3 v;",
+"tries": 2,
+"field": "160 343 920 490",
+"words": [
+{
+"s": "أدخل رمز العمليات",
+"r": "160 223 920 343",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "160 490 920 616",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c9",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 411,
+"note": "w29FA ly.emad.zoonat kids 2 hidden;",
+"tries": 1,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "a1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 408,
+"note": "w30FA ly.emad.zoonat kids 3 hidden;",
+"tries": 1,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "كم تريد أن تدفع؟",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "a2",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 8194,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 306,
+"note": "w33FA ly.emad.zoonat kids 3 hidden;",
+"tries": 1,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "المبلغ",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "a3",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 371,
+"note": "w35FA ly.emad.zoonat kids 4 hidden;",
+"tries": 1,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "المبلغ",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "ستحتاج إلى رمز العمليات في الخطوة التالية",
+"r": "63 684 1017 776",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 776 1017 902",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "a4",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,669 box 954x147@63,629"
+},
+"read": {
+"read": 349,
+"note": "w37FA ly.emad.zoonat kids 4 hidden;",
+"tries": 1,
+"field": "63 629 1017 776",
+"words": [
+{
+"s": "أدخل المبلغ",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "ستحتاج إلى رمز العمليات في الخطوة التالية",
+"r": "63 537 1017 629",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 776 1017 902",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "p1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 3,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 390,
+"note": "w39FA ly.emad.zoonat kids 3 hidden;",
+"tries": 1,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "رقم الهاتف",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "p2",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 386,
+"note": "w41FA ly.emad.zoonat kids 3 hidden;",
+"tries": 1,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "إلى أي رقم؟",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "s1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,669 box 954x147@63,629"
+},
+"read": {
+"read": 545,
+"note": "w43FA ly.emad.zoonat kids 4 hidden;",
+"tries": 1,
+"field": "63 629 1017 776",
+"words": [
+{
+"s": "أدخل الرمز الذي وصلك",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "الرمز من 6 أرقام",
+"r": "63 537 1017 629",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 776 1017 902",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "s2",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 142,577 box 159x147@63,537"
+},
+"read": {
+"read": 669,
+"note": "w45FA ly.emad.zoonat kids 8 hidden;",
+"tries": 2,
+"field": "63 537 222 684",
+"words": [
+{
+"s": "رمز التحقق",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "s3",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 329,
+"note": "w47FA ly.emad.zoonat kids 3 hidden;",
+"tries": 1,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "أدخل رمز تأكيد العملية المرسل إلى هاتفك",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "n1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 330,
+"note": "w49FA ly.emad.zoonat kids 3 hidden;",
+"tries": 1,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "رقم الحساب",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "n2",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 332,
+"note": "w51FA ly.emad.zoonat kids 3 hidden;",
+"tries": 1,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "الرقم الوطني",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "r1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 475,
+"note": "w53FA ly.emad.zoonat kids 3 hidden;",
+"tries": 1,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "رقم كرت الشحن",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "l1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 397,
+"note": "w55FA ly.emad.zoonat kids 3 hidden;",
+"tries": 1,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "أدخل الرمز السري للدخول",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "s4",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 142,577 box 159x147@63,537"
+},
+"read": {
+"read": 658,
+"note": "w57FA ly.emad.zoonat kids 8 hidden;",
+"tries": 2,
+"field": "63 537 222 684",
+"words": [
+{
+"s": "أدخل رمز العمليات المرسل إليك",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "s5",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 359,
+"note": "w59FA ly.emad.zoonat kids 4 hidden;",
+"tries": 1,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "أدخل رمز العمليات",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "وصلك الرمز في رسالة نصية",
+"r": "63 684 1017 776",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 776 1017 902",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "x2",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,669 box 954x147@63,629"
+},
+"read": {
+"read": 347,
+"note": "w61FA ly.emad.zoonat kids 4 hidden;",
+"tries": 1,
+"field": "63 629 1017 776",
+"words": [
+{
+"s": "تغيير رمز العمليات",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "اكتب الرمز الجديد",
+"r": "63 537 1017 629",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 776 1017 902",
+"b": true
+}
+]
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "c10",
+"yes": 1,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 2351,
+"note": "w63FA ly.emad.zoonat kids 0 hidden;",
+"tries": 14,
+"field": "-",
+"words": []
+}
+},
+{
+"api": "34",
+"kit": "native",
+"page": "x1",
+"yes": 0,
+"reader": true,
+"field": {
+"pkg": "ly.emad.zoonat",
+"type": 2,
+"ime": 6,
+"hint": "null",
+"label": "null",
+"name": "null",
+"id": 1,
+"private": "null",
+"action": "null",
+"actionId": 0,
+"extras": "null",
+"sel": "0,0",
+"locales": "null",
+"anchorAsked": true,
+"anchor": "marker 540,577 box 954x147@63,537"
+},
+"read": {
+"read": 485,
+"note": "w65FA ly.emad.zoonat kids 3 hidden;",
+"tries": 1,
+"field": "63 537 1017 684",
+"words": [
+{
+"s": "أدخل رمز العمليات الجديد",
+"r": "63 417 1017 537",
+"b": false
+},
+{
+"s": "متابعة",
+"r": "63 684 1017 810",
+"b": true
+}
+]
+}
+}
+]
