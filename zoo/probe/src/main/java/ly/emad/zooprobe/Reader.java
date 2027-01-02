@@ -14,21 +14,23 @@ import org.json.JSONObject;
 /** The costly route: the page's own words, read once when a number field opens. */
 public class Reader extends AccessibilityService {
     static Reader me;
-    @Override protected void onServiceConnected() { me = this; Log.i("PROBE", "reader on"); }
+    @Override protected void onServiceConnected() { me = this; if (android.os.Build.VERSION.SDK_INT >= 33) setCacheEnabled(false);
+        android.os.HandlerThread w = new android.os.HandlerThread("read"); w.start(); own = new Handler(w.getLooper()); Log.i("PROBE", "reader on"); }
     @Override public boolean onUnbind(android.content.Intent i) { me = null; return false; }
     @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
     @Override public void onInterrupt() { }
 
     /** Tries until the field and some words are there: 0, 60, 120 … ms after the field opened. */
-    static void ask(long t, Handler h, String pkg) { if (me != null) { me.pkg = pkg; me.was = null; me.look(t, h, 0); } }
+    static void ask(long t, Handler h, String pkg) { if (me != null) { Reader m = me; m.own.removeCallbacksAndMessages(null); m.own.post(() -> { m.pkg = pkg; m.was = null; m.look(t, m.own, 0); }); } }
     private String pkg, was;
+    private Handler own;
+    
 
     private void look(long t, Handler h, int n) {
         JSONArray words = new JSONArray();
         Rect f = null;
         boolean sens = false;
         try {
-            if (android.os.Build.VERSION.SDK_INT >= 33) clearCache();
             for (AccessibilityWindowInfo w : getWindows()) {
                 if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION || !w.isFocused() || w.getRoot() == null || !pkg.contentEquals(String.valueOf(w.getRoot().getPackageName()))) continue;
                 AccessibilityNodeInfo r = w.getRoot(), x = r.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
@@ -40,7 +42,7 @@ public class Reader extends AccessibilityService {
         String now = f == null || words.length() == 0 ? null : f.flattenToString() + words;
         if ((now == null || !now.equals(was)) && n < 14) { was = now; h.postDelayed(() -> look(t, h, n + 1), now == null ? 150 : 250); return; }
         if (now == null || !now.equals(was)) words = new JSONArray();
-        try { Log.i("PROBE", new JSONObject().put("read", SystemClock.uptimeMillis() - t).put("field", f == null ? "-" : f.flattenToString()).put("words", words).toString()); } catch (Exception ignored) { }
+        try { Log.i("PROBE", new JSONObject().put("read", SystemClock.uptimeMillis() - t).put("tries", n).put("field", f == null ? "-" : f.flattenToString()).put("words", words).toString()); } catch (Exception ignored) { }
     }
 
     private void walk(AccessibilityNodeInfo n, JSONArray out, int deep) throws Exception {

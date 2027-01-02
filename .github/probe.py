@@ -2,7 +2,9 @@ import base64, json, os, subprocess, sys, time
 sys.path.insert(0, "zoo")
 from pages import P
 API = os.environ["API"]
-def adb(*a, t=60): return subprocess.run(["adb", *a], capture_output=True, text=True, timeout=t).stdout
+def adb(*a, t=60):
+    try: return subprocess.run(["adb", *a], capture_output=True, text=True, timeout=t).stdout
+    except subprocess.TimeoutExpired: print("slow", a[-1][:60], flush=True); return ""
 def sh(c): return adb("shell", c)
 for f in os.listdir("zooout"): print(f, adb("install", "-r", "-g", "zooout/" + f, t=200).strip()[-30:], flush=True)
 IME = "ly.emad.zooprobe/.Ime"; RD = "ly.emad.zooprobe/ly.emad.zooprobe.Reader"
