@@ -1,0 +1,43 @@
+Midad-3.1.22.apk Performing Streamed Install
+Success
+codeout/codebank.apk Performing Streamed Install
+Success
+codeout/codeflutter.apk Performing Streamed Install
+Success
+codeout/codecompose.apk Performing Streamed Install
+Success
+PASS صفحة التطبيق
+PASS رمز أقصر من 4 أرقام يُرفض
+PASS التحذير قبل حفظ الرمز
+PASS رجع إلى صفحة التطبيق
+PASS الرمز لا يظهر في الصفحة
+NOTE closed after (ms): 1 0 auto 394 mark code self
+PASS صفحة ترسل وحدها: تتوقف الكتابة التلقائية بعدها
+PASS ولا تُكتب في المرة القادمة
+PASS والصفحة تقول السبب وتسأله
+PASS وبعد سماحه تعود (صفحة فيها زر تُغلق الخانة)
+PASS مبلغ بالشكل نفسه: لا يُكتب الرمز وحده
+PASS وبلمسة يُكتب كاملًا
+PASS ويعرف أن الشكل مشترك
+PASS فلا يُكتب في خانة المبلغ
+PASS ولا في الرمز وحده
+PASS والصفحة تشرح الخانة المشتركة
+NOTE code went into the same-looking amount: True
+PASS كُتب في مبلغ فمسحه: لا يتكرر
+PASS رقم الهاتف في خانة بالشكل نفسه
+PASS والرقم يصير أول الشريط فيها
+PASS خانة رمز التحقق: لا يظهر الرمز فيها
+PASS صفحة الدخول: رقم الهاتف كما كان
+PASS وخانة كلمة المرور لا يُكتب فيها وحده
+PASS وصل رمز رسالة: لا يُكتب رمزه المحفوظ وحده
+PASS ورمز الرسالة أول الشريط
+PASS ولمسته تكتب رمز الرسالة
+PASS فلا يُكتب المحفوظ في خانة مشتركة
+PASS مفتاحه موقوف: لا يُكتب وحده
+PASS وبلمسة يُكتب
+PASS وبعد تشغيله يعود
+PASS مع خيار البصمة لا يُكتب وحده
+PASS الرمز ليس في السجل ولا في ملفات مِداد
+PASS لا انهيار
+31 passed, 0 failed
+ALL TESTS PASSED
