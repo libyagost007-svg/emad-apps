@@ -675,7 +675,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (!had && codeLook != null && !codeTyper.busy() && autoCode() != null) { h.removeCallbacks(codeAuto); h.postDelayed(codeAuto, 120); }
     }
 
-    public void hidden() { codeTyper.stop(); endFx(); }
+    public void hidden() { codeTyper.stop(); endFx(); codeShown = null; }
+
+    /** The field that got its code since the keyboard came up: not again while it stays up, however long that is (boxes emptied
+     *  after a refused code). */
+    private String codeShown;
 
     private String codeKey() { return codePkg == null || codeLook == null ? null : codePkg + " " + codeLook; }
 
@@ -712,6 +716,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         ly.emad.midad.keys.KeyVault v = ly.emad.midad.keys.KeyVault.now(ctx);
         ly.emad.midad.keys.CodeMark m = v == null || v.ask ? null : v.mark(keepApp, codeLook);
         if (m == null || m.code == null || otp != null && otp.fresh(System.currentTimeMillis()) || secretCode != null) return null;
+        if (codeKey().equals(codeShown)) return null;
         if (SystemClock.uptimeMillis() - boxHandAt < 10_000 && boxHandAt > 0) return null;       // he is filling the boxes himself
         long since = ly.emad.midad.core.TestMode.flag(ctx, "code_no_wait") ? Long.MAX_VALUE : sinceCode(codeKey());   // (test mode only)
         for (ly.emad.midad.keys.KeyVault.Pass p : v.codes(keepApp)) if (m.auto(p.id, p.auto, since)) return p;
@@ -737,6 +742,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         codeSentAt = 0;
         handKeys = handIn = handMost = 0;
         codeLast.put(codeIn, SystemClock.uptimeMillis());
+        codeShown = codeIn;
         codeLine = (self ? "auto " : "tap ") + value.length();
         if (!self) {
             // his own tap says: this is the field. A look he shares with other fields stays one tap, and he is told once
@@ -758,7 +764,6 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         String look = codeLook, key = codeKey();
         if (look == null || keepApp == null || codeTyper.busy()) return;
         boolean typed = key != null && key.equals(codeIn) && sinceCode(key) < ly.emad.midad.keys.CodeMark.AGAIN_MS;
-        if (key != null && key.equals(codeIn) && codeLast.containsKey(key)) codeLast.put(key, SystemClock.uptimeMillis());
         if (handKeys == 0) return;
         ly.emad.midad.keys.KeyVault v = ly.emad.midad.keys.KeyVault.now(ctx);
         if (v == null) return;
