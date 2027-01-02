@@ -1,0 +1,85 @@
+Midad-3.1.22.apk Performing Streamed Install
+Success
+labout/bank.apk Performing Streamed Install
+Success
+labout/flutter.apk Performing Streamed Install
+Success
+labout/compose-new.apk Performing Streamed Install
+Success
+PASS سطر الترحيب كامل غير مقصوص
+NOTE welcome line box (84, 357, 996, 466) ink 370 450
+PASS «المحفوظات» أول الإعدادات فوق «السمات»
+PASS قبل الحفظ لا يظهر شيء
+PASS الصفحة في الإعدادات
+PASS تُفتح بعد القفل
+NOTE secure screen capture: black
+PASS صورة الشاشة سوداء
+PASS اختيار التطبيق
+PASS صفحة التطبيق
+PASS التحذير مرة واحدة قبل أول كلمة مرور
+PASS رجع إلى صفحة التطبيق
+PASS كلمة المرور لا تظهر في الصفحة
+PASS «تأثيرات الكتابة» تحت «المحفوظات» مباشرة
+PASS الاثنا عشر كلها في شاشة واحدة
+PASS والتوضيح تحتها بلا تمرير
+PASS اللمعة هي المختارة أولًا
+PASS مفتاح «إظهار التأثير دائمًا» مخفي والحركة شغالة
+PASS 7 توهّج الحواف: يُعرض في الصفحة
+PASS 7 ويكتب رقم التجربة
+PASS 7 توهّج الحواف: الرقم كامل
+PASS 7 يظهر فوق لوحة المفاتيح
+NOTE fx 7 frames (7, 33, 0, 'off') changed 1537 steps 10
+PASS 7 توهّج الحواف: كلمة المرور كاملة
+PASS 7 لا حرف وحده في الخانة
+PASS 8 قطرة الماء: يُعرض في الصفحة
+PASS 8 ويكتب رقم التجربة
+PASS 8 قطرة الماء: الرقم كامل
+PASS 8 يظهر فوق لوحة المفاتيح
+NOTE fx 8 frames (8, 37, 0, 'off') changed 2241 steps 10
+PASS 8 قطرة الماء: كلمة المرور كاملة
+PASS 8 لا حرف وحده في الخانة
+PASS 9 العدّاد: يُعرض في الصفحة
+PASS 9 ويكتب رقم التجربة
+PASS 9 العدّاد: الرقم كامل
+PASS 9 يظهر فوق لوحة المفاتيح
+NOTE fx 9 frames (9, 41, 0, 'off') changed 1113 steps 10
+PASS 9 العدّاد: كلمة المرور كاملة
+PASS 9 لا حرف وحده في الخانة
+PASS 10 الدائرة: يُعرض في الصفحة
+PASS 10 ويكتب رقم التجربة
+PASS 10 الدائرة: الرقم كامل
+PASS 10 يظهر فوق لوحة المفاتيح
+NOTE fx 10 frames (10, 39, 0, 'off') changed 10584 steps 10
+PASS 10 الدائرة: كلمة المرور كاملة
+PASS 10 لا حرف وحده في الخانة
+PASS 11 مطر الأرقام: يُعرض في الصفحة
+PASS 11 ويكتب رقم التجربة
+PASS 11 مطر الأرقام: الرقم كامل
+PASS 11 يظهر فوق لوحة المفاتيح
+NOTE fx 11 frames (11, 39, 0, 'off') changed 8428 steps 10
+PASS 11 مطر الأرقام: كلمة المرور كاملة
+PASS 11 لا حرف وحده في الخانة
+PASS 12 الصاروخ: يُعرض في الصفحة
+PASS 12 ويكتب رقم التجربة
+PASS 12 الصاروخ: الرقم كامل
+PASS 12 يظهر فوق لوحة المفاتيح
+NOTE fx 12 frames (12, 38, 0, 'off') changed 309 steps 10
+PASS 12 الصاروخ: كلمة المرور كاملة
+PASS 12 لا حرف وحده في الخانة
+PASS اختياره يبقى بعد إعادة التشغيل
+PASS 3 في الوضع الداكن
+PASS 7 في الوضع الداكن
+PASS 9 في الوضع الداكن
+PASS Flutter 1: كامل والتأثير يظهر
+PASS Flutter 1: كلمة المرور كاملة
+PASS Compose 1: كامل
+PASS Flutter 2: كامل والتأثير يظهر
+PASS Flutter 2: كلمة المرور كاملة
+PASS Compose 2: كامل
+PASS Flutter 7: كامل والتأثير يظهر
+PASS Flutter 7: كلمة المرور كاملة
+PASS Compose 7: كامل
+PASS كلمة المرور ليست في السجل ولا في الملفات
+PASS لا انهيار
+67 passed, 0 failed
+ALL TESTS PASSED
