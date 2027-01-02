@@ -781,7 +781,10 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private void codeGoneBy() {
         final ly.emad.midad.keys.KeyVault.App a = codeApp;
         final String look = codeInLook;
-        if (a == null || look == null || codeSentAt == 0 || SystemClock.uptimeMillis() - codeSentAt > SELF_MS) return;
+        if (a == null || look == null || codeSentAt == 0) return;
+        long after = SystemClock.uptimeMillis() - codeSentAt;
+        codeLine = codeLine.split(" ")[0] + " " + after;
+        if (after > SELF_MS) { codeSentAt = 0; return; }
         codeSentAt = 0;
         final int seq = startSeq;
         h.postDelayed(() -> {
@@ -794,8 +797,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         }, 900);
     }
 
-    /** Faster than he can lift his finger from the bar and press a confirm button. */
-    static final long SELF_MS = 700;
+    /** A page that closes at the sixth digit does it at once; his finger on a confirm button comes later. */
+    static final long SELF_MS = 350;
 
     /** Something that isn't his code went into this field: a code from an SMS, a saved number or password. */
     private void codeOther(boolean saved) {

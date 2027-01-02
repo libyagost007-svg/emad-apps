@@ -648,6 +648,7 @@ def code1():
     # a page that sends itself at the sixth digit
     auto("self")
     time.sleep(2)
+    print("NOTE closed after (ms):", kb.state().get("code"))
     check("صفحة ترسل وحدها: تتوقف الكتابة التلقائية بعدها", "self" in (mark() or []) or stays("self"), (codes(), mark()))
     check("ولا تُكتب في المرة القادمة", stays("self"), codes())
     t = place()
