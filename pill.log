@@ -1,0 +1,88 @@
+PASS install Midad-3.1.22.apk
+PASS install OtpHost.apk
+   keyboard was '', setting it again
+Android 17 | google app: ['versionName=17.52.22.sa.x86_64'] | chrome: ['versionName=149.0.7827.5']
+    google | Starting: Intent { act=android.search.action.GLOBAL_SEARCH } Status: ok LaunchState: WARM Activity: com.google.android.googlequicksearchbox/com.google.android.a
+REAL google | ime True | focus com.google.android.googlequicksearchbox/com.google.android.googlequicksearchbox.GoogleAppGlobalSearchImplicitGatewayInternal | field inputType=0x2a0001 imeOptions=0x10000003 privateImeOptions=null hintText=Search… label=null packageName=com.google.android.googlequicksearchbox fieldName=null | pill ('clip_chip', '5550 1234 5678')
+PASS خانة بحث قوقل الحقيقية: المنسوخ يطلع
+PASS خانة بحث قوقل الحقيقية: لمسة تكتبه ثم يختفي
+    launcher | 
+REAL launcher | ime False | focus com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity | field inputType=0x0 imeOptions=0x0 privateImeOptions=null hintText=null label=null packageName=com.google.android.apps.nexuslauncher fieldName=null | pill None
+    settings | Starting: Intent { act=android.settings.APP_SEARCH_SETTINGS } Status: ok LaunchState: WARM Activity: com.google.android.settings.intelligence/.modules.search.ac
+REAL settings | ime True | focus com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.search.SearchActivity | field inputType=0x300001 imeOptions=0x10000003 privateImeOptions=null hintText=Search label=null packageName=com.google.android.settings.intelligence fieldName=null | pill ('clip_chip', '5550 1234 5678')
+    chrome | Starting: Intent { cmp=com.android.chrome/com.google.android.apps.chrome.Main } Status: ok LaunchState: WARM Activity: com.android.chrome/org.chromium.chrome.br
+REAL chrome | ime True | focus com.android.chrome/com.google.android.apps.chrome.Main | field inputType=0x280011 imeOptions=0x12000002 privateImeOptions=restrictDirectWritingArea=true hintText=Search label=null packageName=com.android.chrome fieldName=null | pill ('clip_chip', '5550 1234 5678')
+    contacts | Starting: Intent { act=android.intent.action.INSERT typ=vnd.android.cursor.dir/contact } Status: ok LaunchState: COLD Activity: com.google.android.permissioncon
+REAL contacts | ime True | focus com.google.android.contacts/com.google.android.apps.contacts.editor.EditorActivity | field inputType=0x3 imeOptions=0x2000006 privateImeOptions=null hintText=null label=null packageName=com.google.android.contacts fieldName=null | pill ('clip_chip', '5550 1234 5678')
+PASS نص عادي: المنسوخ يطلع
+PASS نص يطلب عدم الاقتراح (مثل البحث): المنسوخ يطلع
+PASS بحث بنوع الترشيح: المنسوخ يطلع
+PASS نص متعدد الأسطر بلا اقتراحات: المنسوخ يطلع
+PASS إكمال تلقائي بلا اقتراحات: المنسوخ يطلع
+PASS بريد: المنسوخ يطلع
+PASS رابط بلا اقتراحات: المنسوخ يطلع
+PASS رقم: المنسوخ يطلع
+PASS رقم حساب: المنسوخ يطلع
+PASS رقم عشري: المنسوخ يطلع
+PASS هاتف: المنسوخ يطلع
+PASS كلمة مرور: لا يطلع شيء
+PASS كلمة مرور بلا اقتراحات: لا يطلع شيء
+PASS كلمة مرور ظاهرة: لا يطلع شيء
+PASS كلمة مرور ويب: لا يطلع شيء
+PASS رقم سري: لا يطلع شيء
+PASS نص يطلب كلمة المرور: لا يطلع شيء
+PASS نص بلا اقتراحات يطلب كلمة السر: لا يطلع شيء
+PASS رقم يطلب PIN: لا يطلع شيء
+PASS رقم يطلب الرقم السري: لا يطلع شيء
+PASS صفحة ويب search: فتحت لوحة المفاتيح
+PASS صفحة ويب search: المنسوخ يطلع
+PASS صفحة ويب tel: فتحت لوحة المفاتيح
+PASS صفحة ويب tel: المنسوخ يطلع
+PASS صفحة ويب number: فتحت لوحة المفاتيح
+PASS صفحة ويب number: المنسوخ يطلع
+PASS صفحة ويب password: فتحت لوحة المفاتيح
+PASS صفحة ويب password: لا يطلع شيء
+PASS بحث بلا اقتراحات: المنسوخ قبل لمسه
+PASS بحث بلا اقتراحات: لمسة واحدة تكتبه ('5550 1234 5678')
+PASS بحث بلا اقتراحات: بعد استعماله يختفي
+PASS بحث بلا اقتراحات: ولا يرجع لما تنفتح الخانة من جديد
+PASS بحث بلا اقتراحات: ولا في خانة عادية
+PASS رقم: المنسوخ قبل لمسه
+PASS رقم: لمسة واحدة تكتبه ('555012345678')
+PASS رقم: بعد استعماله يختفي
+PASS رقم: ولا يرجع لما تنفتح الخانة من جديد
+PASS رقم: ولا في خانة عادية
+PASS هاتف: المنسوخ قبل لمسه
+PASS هاتف: لمسة واحدة تكتبه ('5550 1234 5678')
+PASS هاتف: بعد استعماله يختفي
+PASS هاتف: ولا يرجع لما تنفتح الخانة من جديد
+PASS هاتف: ولا في خانة عادية
+PASS خانة البحث: آخر منسوخ فقط ومعه ×
+PASS × تسكّره ولا تكتب شيئا
+PASS بعد × لا يطلع هو ولا الأقدم منه في خانة رقم
+PASS زر النسخ في صفحة التجربة
+PASS نسخ جديد واللوحة مفتوحة: يطلع حالا
+PASS خانة بلا اقتراحات: لا كلمات مقترحة والمنسوخ باق
+PASS خانة عادية: الاقتراحات كما كانت ومعها المنسوخ
+PASS كلام بلا أرقام: لا يطلع في خانة رقم
+PASS ويطلع في خانة البحث
+PASS لقطة شاشة جديدة
+PASS خانة البحث: الأحدث لقطة الشاشة
+PASS خانة رقم: لا صورة ولا أقدم منها
+PASS كلمة المرور: لا صورة ولا نص
+PASS ستة مربعات: المربع الأول
+PASS ستة مربعات: المنسوخ يطلع
+PASS ستة مربعات: الرمز يتوزع عليها
+PASS خانة رمز: المنسوخ يطلع
+PASS رقم الحساب لا يفيض على الخانة التالية
+PASS قبل القفل يطلع
+PASS الحافظة مقفولة: لا يطلع في البحث
+PASS الحافظة مقفولة: لا يطلع في خانة رقم
+PASS بعد فك القفل وإعادة تشغيل اللوحة يطلع
+PASS المنسوخ في الشريط مطفي من الإعدادات: لا يطلع
+PASS الشاشة مقفولة ولوحة المفاتيح فوقها
+PASS فوق قفل الشاشة: لا يطلع في خانة البحث كما كان
+PASS فوق قفل الشاشة: ولا في خانة رقم
+PASS لا انهيار في مِداد
+74 passed, 0 failed
+ALL TESTS PASSED
