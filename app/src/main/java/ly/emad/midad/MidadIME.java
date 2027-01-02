@@ -201,6 +201,12 @@ public class MidadIME extends InputMethodService {
         super.onFinishInputView(finishing);
     }
 
+    /** 3.1.22: the keyboard went down: what is left of a code is never typed into whatever opens next. */
+    @Override public void onWindowHidden() {
+        super.onWindowHidden();
+        if (kb != null) kb.hidden();
+    }
+
     @Override public void onUpdateSelection(int os, int oe, int ns, int ne, int cs, int ce) {
         super.onUpdateSelection(os, oe, ns, ne, cs, ce);
         editor.onSelection(ns, ne);

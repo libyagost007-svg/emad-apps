@@ -16,7 +16,7 @@ public final class CodeTyper {
     }
 
     /** STEP between digits, LOOK after a digit that may have moved the focus, WAIT for a slow page's next box. */
-    public static final int STEP = 64, LOOK = 260, WAIT = 4000;
+    public static final int STEP = 64, LOOK = 260, WAIT = 2500;
     private static final int READ = 40;
 
     private final Host host;

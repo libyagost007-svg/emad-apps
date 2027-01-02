@@ -187,7 +187,11 @@ public class Pay extends Activity {
     }
 
     private void focus(View v) {
-        h.postDelayed(() -> { v.requestFocus(); getSystemService(InputMethodManager.class).showSoftInput(v, 0); }, 500);
+        h.postDelayed(() -> {
+            if (!hasWindowFocus()) { focus(v); return; }
+            v.requestFocus();
+            getSystemService(InputMethodManager.class).showSoftInput(v, 0);
+        }, 400);
     }
 
     private static final class After implements TextWatcher {

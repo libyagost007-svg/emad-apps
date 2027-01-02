@@ -450,7 +450,12 @@ def pay(mode, pkg=CB):
         time.sleep(2.5)
     else:
         app(pkg, "--es mode " + mode, ".Pay")
-    return bool(wait(ui.ime_shown, 12)) if mode not in ("amount", "phone", "login", "buy") else True
+    if mode in ("amount", "phone", "login", "buy"):
+        return True
+    if not wait(ui.ime_shown, 4):               # the page opened its keyboard too early for a busy emulator: he touches the first box
+        y = {CF: 202, CC: 244}.get(pkg, 284)
+        ui.tap_xy(ui.dp(72), ui.dp(y))
+    return bool(wait(ui.ime_shown, 8))
 
 
 def code():
@@ -559,13 +564,10 @@ def code_save(shots=False):
     ui.tap("desc:حفظ الرمز")
     time.sleep(0.5)
     check("رمز أقصر من 4 أرقام يُرفض", bool(ui.find("text:الرمز أرقام فقط، من 4 إلى 8")), ui.dump())
-    e = ui.find("desc:الرمز، من 4 إلى 8 أرقام")
-    if e:
-        ui.tap_xy(*e.center)
-        time.sleep(0.5)
-        for _ in range(4):
-            sh("input keyevent 67")
-        sh("input keyevent 4") if ui.ime_shown() else None
+    sh("input keyevent 4")
+    ui.wait("desc:إضافة رمز العمليات", 8)
+    ui.tap("desc:إضافة رمز العمليات")
+    time.sleep(0.8)
     typein("الرمز، من 4 إلى 8 أرقام", CODE)
     shot("k1-new") if shots else None
     ui.tap("desc:حفظ الرمز")

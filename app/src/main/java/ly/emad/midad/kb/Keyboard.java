@@ -675,6 +675,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (!had && codeLook != null && !codeTyper.busy() && autoCode() != null) { h.removeCallbacks(codeAuto); h.postDelayed(codeAuto, 120); }
     }
 
+    public void hidden() { codeTyper.stop(); endFx(); }
+
     private String codeKey() { return codePkg == null || codeLook == null ? null : codePkg + " " + codeLook; }
 
     private long sinceCode(String key) {
