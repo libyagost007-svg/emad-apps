@@ -25,6 +25,7 @@ public class Reader extends AccessibilityService {
     private String pkg, was;
     private Handler own;
     private StringBuilder note;
+    private boolean trust;
     
 
     private void look(long t, Handler h, int n) {
@@ -37,6 +38,8 @@ public class Reader extends AccessibilityService {
                 AccessibilityNodeInfo r = w.getRoot();
                 note.append("w").append(w.getId()).append(w.isFocused() ? "F" : "").append(w.isActive() ? "A" : "").append(r == null ? " null;" : " " + r.getPackageName() + " kids " + r.getChildCount() + (r.isVisibleToUser() ? " v;" : " hidden;"));
                 if (r == null || !pkg.contentEquals(String.valueOf(r.getPackageName()))) continue;
+                // the phone can call a whole page in front hidden just after it opens: then its flag says nothing, and the place on the screen decides
+                trust = r.isVisibleToUser();
                 AccessibilityNodeInfo x = r.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
                 if (x != null && x.isEditable() && f == null) { f = new Rect(); x.getBoundsInScreen(f); }
                 walk(r, words, 0);
@@ -53,8 +56,8 @@ public class Reader extends AccessibilityService {
         if (n == null) { note.append("nullchild@").append(deep).append(';'); return; }
         if (deep > 40) return;
         CharSequence s = n.getText() != null ? n.getText() : n.getContentDescription();
-        if (s != null && s.length() > 0 && !n.isEditable() && !n.isVisibleToUser()) note.append("hidden ").append(s).append(';');
-        if (s != null && s.length() > 0 && !n.isEditable() && n.isVisibleToUser()) {
+        if (s != null && s.length() > 0 && !n.isEditable() && trust && !n.isVisibleToUser()) note.append("hidden ").append(s).append(';');
+        if (s != null && s.length() > 0 && !n.isEditable() && (n.isVisibleToUser() || !trust)) {
             Rect r = new Rect(); n.getBoundsInScreen(r);
             out.put(new JSONObject().put("s", s.toString()).put("r", r.flattenToString()).put("b", n.isClickable()));
         }
