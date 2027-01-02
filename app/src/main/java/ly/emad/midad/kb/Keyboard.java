@@ -808,7 +808,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     }
 
     /** A page that closes at the sixth digit does it at once; his finger on a confirm button comes later. */
-    static final long SELF_MS = 350;
+    static final long SELF_MS = 600;
 
     /** Something that isn't his code went into this field: a code from an SMS, a saved number or password. */
     private void codeOther(boolean saved) {
