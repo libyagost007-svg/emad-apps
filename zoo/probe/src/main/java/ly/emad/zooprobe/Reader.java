@@ -24,30 +24,36 @@ public class Reader extends AccessibilityService {
     static void ask(long t, Handler h, String pkg) { if (me != null) { Reader m = me; m.own.removeCallbacksAndMessages(null); m.own.post(() -> { m.pkg = pkg; m.was = null; m.look(t, m.own, 0); }); } }
     private String pkg, was;
     private Handler own;
+    private StringBuilder note;
     
 
     private void look(long t, Handler h, int n) {
         JSONArray words = new JSONArray();
         Rect f = null;
-        boolean sens = false;
+        note = new StringBuilder();
         try {
             for (AccessibilityWindowInfo w : getWindows()) {
-                if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION || !w.isFocused() || w.getRoot() == null || !pkg.contentEquals(String.valueOf(w.getRoot().getPackageName()))) continue;
-                AccessibilityNodeInfo r = w.getRoot(), x = r.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+                if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+                AccessibilityNodeInfo r = w.getRoot();
+                note.append("w").append(w.getId()).append(w.isFocused() ? "F" : "").append(w.isActive() ? "A" : "").append(r == null ? " null;" : " " + r.getPackageName() + " kids " + r.getChildCount() + (r.isVisibleToUser() ? " v;" : " hidden;"));
+                if (r == null || !pkg.contentEquals(String.valueOf(r.getPackageName()))) continue;
+                AccessibilityNodeInfo x = r.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
                 if (x != null && x.isEditable() && f == null) { f = new Rect(); x.getBoundsInScreen(f); }
                 walk(r, words, 0);
             }
-        } catch (Throwable e) { Log.i("PROBE", "reader error " + e); }
+        } catch (Throwable e) { note.append("error ").append(e); }
         // the same page read twice, 250 ms apart: one read can catch a page that is still being drawn
         String now = f == null || words.length() == 0 ? null : f.flattenToString() + words;
         if ((now == null || !now.equals(was)) && n < 14) { was = now; h.postDelayed(() -> look(t, h, n + 1), now == null ? 150 : 250); return; }
         if (now == null || !now.equals(was)) words = new JSONArray();
-        try { Log.i("PROBE", new JSONObject().put("read", SystemClock.uptimeMillis() - t).put("tries", n).put("field", f == null ? "-" : f.flattenToString()).put("words", words).toString()); } catch (Exception ignored) { }
+        try { Log.i("PROBE", new JSONObject().put("read", SystemClock.uptimeMillis() - t).put("note", note.toString()).put("tries", n).put("field", f == null ? "-" : f.flattenToString()).put("words", words).toString()); } catch (Exception ignored) { }
     }
 
     private void walk(AccessibilityNodeInfo n, JSONArray out, int deep) throws Exception {
-        if (n == null || deep > 40) return;
+        if (n == null) { note.append("nullchild@").append(deep).append(';'); return; }
+        if (deep > 40) return;
         CharSequence s = n.getText() != null ? n.getText() : n.getContentDescription();
+        if (s != null && s.length() > 0 && !n.isEditable() && !n.isVisibleToUser()) note.append("hidden ").append(s).append(';');
         if (s != null && s.length() > 0 && !n.isEditable() && n.isVisibleToUser()) {
             Rect r = new Rect(); n.getBoundsInScreen(r);
             out.put(new JSONObject().put("s", s.toString()).put("r", r.flattenToString()).put("b", n.isClickable()));

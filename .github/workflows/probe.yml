@@ -1,7 +1,7 @@
 # Study only: what a field tells a keyboard, on invented pages. Nothing here is built into an app or released.
 name: probe
 on: { push: { branches: [midad-probe] } }
-permissions: { contents: write }
+permissions: { contents: write, actions: read }
 jobs:
   pages:
     runs-on: ubuntu-latest
@@ -10,29 +10,26 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - run: |
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
           ROOT=$PWD; mkdir zooout; chmod +x gradlew
-          ( git clone -q --depth 1 -b stable https://github.com/flutter/flutter.git /tmp/flutter; export PATH="/tmp/flutter/bin:$PATH"; cd /tmp
-            flutter --disable-analytics >/dev/null 2>&1 || true
-            flutter create --platforms android --org ly.emad --project-name zooflutter zooflutter >/dev/null
-            cp "$ROOT/zoo/flutter/main.dart" zooflutter/lib/main.dart; rm -rf zooflutter/test; cd zooflutter; flutter build apk --debug --target-platform android-x64
-            cp build/app/outputs/flutter-apk/app-debug.apk "$ROOT/zooout/flutter.apk" ) > /tmp/fl.log 2>&1 &
+          gh run download 53298233280 -n zooout -D old; cp old/flutter.apk zooout/
           ./gradlew --no-daemon -q -p zoo :probe:assembleDebug :nat:assembleDebug :comp:assembleDebug
-          wait; tail -15 /tmp/fl.log; for m in probe nat comp; do cp zoo/$m/build/outputs/apk/debug/$m-debug.apk zooout/$m.apk; done; ls -la zooout; [ -f zooout/flutter.apk ]
+          for m in probe nat comp; do cp zoo/$m/build/outputs/apk/debug/$m-debug.apk zooout/$m.apk; done; ls -la zooout; [ -f zooout/flutter.apk ]
       - uses: actions/upload-artifact@v4
         with: { name: zooout, path: zooout, retention-days: 5 }
   look:
     needs: pages
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { api: ["34", "36", "37.2"], kit: [native, compose, flutter] } }
+    strategy: { fail-fast: false, matrix: { api: ["36"], kit: [native, compose] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: zooout, path: zooout }
       - run: |
           git fetch -q --depth 1 origin idara; git checkout -q FETCH_HEAD -- lab/emu.sh; bash lab/emu.sh ${{ matrix.api }}
-      - env: { API: "${{ matrix.api }}", KIT: "${{ matrix.kit }}" }
+      - env: { API: "${{ matrix.api }}", KIT: "${{ matrix.kit }}", FEW: "1" }
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"; python3 -u .github/probe.py
       - if: always()

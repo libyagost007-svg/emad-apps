@@ -47,7 +47,7 @@ for reader in ((False, True) if os.environ['KIT'] == 'flutter' else (True,)):
     if reader:
         sh("settings put secure enabled_accessibility_services " + RD); sh("settings put secure accessibility_enabled 1"); time.sleep(3)
     for kit in [os.environ['KIT']]:
-        for i in P: one(kit, i, reader)
+        for i in (list(P) if not os.environ.get('FEW') else list(P)[:8]): one(kit, i, reader)
         json.dump(out, open('probe-out/probe.json', 'w'), ensure_ascii=False, indent=0)
         print(reader, kit, round(time.time() - t0), "s", flush=True)
 json.dump(out, open("probe-out/probe.json", "w"), ensure_ascii=False, indent=0)
