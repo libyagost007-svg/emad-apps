@@ -49,6 +49,13 @@ public final class ImeEditor implements Editor {
 
     @Override public boolean tookSome() { return selS > 0; }
 
+    @Override public boolean surelyEmpty() {
+        InputConnection ic = ic();
+        if (ic == null) return false;
+        CharSequence b = ic.getTextBeforeCursor(1, 0), a = ic.getTextAfterCursor(1, 0);
+        return b != null && a != null && b.length() + a.length() == 0;
+    }
+
     private static CharSequence nz(CharSequence s) { return s == null ? "" : s; }
 
     @Override public CharSequence before(int n) {

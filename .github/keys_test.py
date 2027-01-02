@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """3.1.18 «المحفوظات» على المحاكي: يحفظ رقمين وكلمة مرور مخترعة، يختار «مصرف المثال»، ويجرّب الشريط والكتابة بالتأثير.
-   keys_test.py Midad.apk <lab dir> [base|fx1|fx2]      النجاح = سطر «ALL TESTS PASSED». كل الأرقام والأسماء مخترعة."""
+   keys_test.py Midad.apk <lab dir> [base|fx1|fx2|code1|code2]      النجاح = سطر «ALL TESTS PASSED». كل الأرقام والأسماء مخترعة."""
 import os
 import re
 import subprocess
@@ -167,7 +167,7 @@ def leaks(where, text):
 
 # ------------------------------------------------------------------ setup
 def setup():
-    for a in (APK, LAB + "/bank.apk", LAB + "/flutter.apk", LAB + "/compose-new.apk"):
+    for a in (APK, LAB + "/bank.apk", LAB + "/flutter.apk", LAB + "/compose-new.apk", LAB + "/codebank.apk", LAB + "/codeflutter.apk", LAB + "/codecompose.apk"):
         if os.path.exists(a):
             print(a, ui.run(["install", "-r", "-g", a], timeout=180).strip()[-40:])
     sh("settings put global midad_test 1")
@@ -439,8 +439,410 @@ def finish():
 
 
 
+# ------------------------------------------------------------------ 3.1.22 «رمز العمليات»: his words «نبي يكتب تلقاي باسورد»، «رمز جوا تطبيق»
+CB, CC, CF = "ly.emad.codebank", "ly.emad.codecompose", "ly.emad.codeflutter"
+CODE, NAME = "482913", "رمز العمليات"
+
+
+def pay(mode, pkg=CB):
+    if pkg == CF:
+        app(CF, "--es route /" + mode, ".MainActivity")
+        time.sleep(2.5)
+    else:
+        app(pkg, "--es mode " + mode, ".Pay")
+    return bool(wait(ui.ime_shown, 12)) if mode not in ("amount", "phone", "login", "buy") else True
+
+
+def code():
+    return ([l[5:] for l in sh("logcat -d -v raw TestBank:I flutter:I '*:S'").splitlines() if l.startswith("code=")] or [""])[-1]
+
+
+def codes():
+    return [l[5:] for l in sh("logcat -d -v raw TestBank:I flutter:I '*:S'").splitlines() if l.startswith("code=")]
+
+
+def said(w):
+    return w in sh("logcat -d -v raw TestBank:I flutter:I '*:S'").splitlines()
+
+
+def mark():
+    v = (kb.state().get("code") or "").split(" ")
+    return v[5:] if len(v) > 4 and v[4] == "mark" else []
+
+
+def names():
+    return [n for n, _, _ in chips()]
+
+
+def press(text):
+    n = ui.wait("text:" + text, 8)
+    if n:
+        ui.tap_xy(*n.center)
+        time.sleep(0.6)
+    return bool(n)
+
+
+def digits(t):
+    """His own fingers on مِداد's number keys."""
+    for c in t:
+        kb.press(c, 0.25)
+
+
+def nowait(on):
+    """The minute between two automatic typings, taken off for the cases that are about something else."""
+    sh("settings put global midad_code_no_wait %d" % (1 if on else 0))
+
+
+def auto(mode, pkg=CB):
+    ok = pay(mode, pkg) and wait(lambda: code() == CODE, 7)
+    time.sleep(0.6)
+    return bool(ok)
+
+
+def stays(mode, pkg=CB, t=3.0):
+    """The page opens and nothing is typed."""
+    pay(mode, pkg)
+    time.sleep(t)
+    return code() == ""
+
+
+def vault(*steps):
+    page()
+    time.sleep(1.5)
+    pin()
+    ui.wait("desc:إضافة تطبيق", 10)
+    for s in steps:
+        s() if callable(s) else ui.tap(s, scrolls=6)
+        time.sleep(0.8)
+    time.sleep(0.3)
+
+
+def place(label="مصرف التجربة"):
+    """The app's page, then «خانة الرمز»; what its sheet says."""
+    vault("desc:" + label, "desc:خانة الرمز")
+    return "\n".join(m.text or m.desc for m in ui.nodes(ui.dump()) if m.visible)
+
+
+def forget():
+    place()
+    ui.tap("desc:انسَ هذه الخانة")
+    time.sleep(0.6)
+    sh("input keyevent 3")
+
+
+def teach(mode="one", pkg=CB):
+    pay(mode, pkg)
+    pick(NAME)
+    return bool(wait(lambda: code() == CODE, 7))
+
+
+def code_setup():
+    page()
+    time.sleep(1.5)
+    pin()
+    ui.tap("desc:إضافة رقم")
+    typein("رقم الهاتف", N1)
+    ui.tap("desc:حفظ الرقم")
+    ui.wait("desc:إضافة تطبيق", 8)
+    ui.tap("desc:إضافة تطبيق")
+    time.sleep(2)
+    ui.tap("desc:مصرف التجربة", scrolls=8)
+    check("صفحة التطبيق", bool(ui.wait("desc:إضافة رمز العمليات", 8)), ui.dump())
+
+
+def code_save(shots=False):
+    """From the app's page: the code, and the warning before it is kept."""
+    sh("settings put secure disable_secure_windows %d" % (1 if shots else 0))
+    ui.tap("desc:إضافة رمز العمليات")
+    time.sleep(0.8)
+    typein("الرمز، من 4 إلى 8 أرقام", "48a")
+    ui.tap("desc:حفظ الرمز")
+    time.sleep(0.5)
+    check("رمز أقصر من 4 أرقام يُرفض", bool(ui.find("text:الرمز أرقام فقط، من 4 إلى 8")), ui.dump())
+    e = ui.find("desc:الرمز، من 4 إلى 8 أرقام")
+    if e:
+        ui.tap_xy(*e.center)
+        time.sleep(0.5)
+        for _ in range(4):
+            sh("input keyevent 67")
+        sh("input keyevent 4") if ui.ime_shown() else None
+    typein("الرمز، من 4 إلى 8 أرقام", CODE)
+    shot("k1-new") if shots else None
+    ui.tap("desc:حفظ الرمز")
+    check("التحذير قبل حفظ الرمز", bool(ui.wait("desc:احفظه واكتبه تلقائيًا", 8)), ui.dump())
+    shot("k2-warn") if shots else None
+    ui.tap("desc:احفظه واكتبه تلقائيًا")
+    check("رجع إلى صفحة التطبيق", bool(ui.wait("desc:خانة الرمز", 8)), ui.dump())
+    check("الرمز لا يظهر في الصفحة", CODE not in ui.dump())
+    shot("k3-app") if shots else None
+
+
+def code1():
+    """One field behind six boxes, and every odd case."""
+    code_setup()
+    sh("input keyevent 3")
+    # the fault in his picture of 2 Jan, on the invented page: his phone numbers in the boxes of a code
+    pay("one")
+    check("قبل الحفظ: المربعات تظهر فيها أرقام الهاتف (سبب العيب)", wait(lambda: names() == [N1], 8), kb.state().raw)
+    check("والخانة تقول «أرقام» فقط", (kb.state().get("keep") or "").startswith("1 "), kb.state().get("keep"))
+    shot("k0-before")
+    vault("desc:مصرف التجربة")
+    code_save(True)
+    sh("settings put secure disable_secure_windows 0")
+    sh("input keyevent 3")
+    # the first time: nothing by itself, one tap
+    check("أول مرة لا يُكتب وحده", stays("one"), codes())
+    check("واسم الرمز أول الشريط", names()[:1] == [NAME], names())
+    shot("k4-first")
+    record("code-first", 12, lambda: pick(NAME))
+    check("بلمسة: الرمز كامل", wait(lambda: code() == CODE, 6), codes())
+    check("رقمًا رقمًا", codes() == [CODE[:i] for i in range(1, 7)], codes())
+    check("لا يُضغط تأكيد", not said("pressed"))
+    check("عُرفت الخانة", "code" in mark(), kb.state().raw)
+    # again within the minute: not by itself, and the phone numbers are gone
+    check("قبل مرور دقيقة لا يُكتب مرة أخرى", stays("one"), codes())
+    check("واختفت أرقام الهاتف من الخانة", names() == [NAME], names())
+    shot("k5-known")
+    time.sleep(62)
+    record("code-auto", 14, lambda: auto("one"))
+    check("بعد الدقيقة يُكتب تلقائيًا بلا لمسة", code() == CODE, codes())
+    check("مرة واحدة", codes() == [CODE[:i] for i in range(1, 7)], codes())
+    check("وزر التأكيد لم يُضغط", not said("pressed"))
+    shot("k6-auto")
+    # the keyboard goes down and comes back on the filled field
+    sh("input keyevent 4")
+    time.sleep(1)
+    n = ui.find("text:أدخل رمز العمليات")
+    ui.tap_xy(n.center[0], n.center[1] + ui.dp(96)) if n else None
+    wait(ui.ime_shown, 5)
+    time.sleep(2)
+    check("الخانة تفقد التركيز وتعود: لا يُكتب من جديد", code() == CODE and len(codes()) == 6, codes())
+    check("تأكيد بيده يعمل", press("تأكيد") and wait(lambda: said("pressed"), 4))
+    nowait(True)
+    # a cold start of the keyboard
+    sh("am force-stop ly.emad.midad")
+    sh("ime set ly.emad.midad/.MidadIME")
+    check("بعد إعادة تشغيل لوحة المفاتيح", auto("one"), codes())
+    nowait(False)
+    # the code is refused and the boxes are emptied
+    nowait(True)
+    auto("wrong")
+    nowait(False)
+    time.sleep(3.2)
+    press("تأكيد")
+    time.sleep(4)
+    check("رمز مرفوض: لا يُكتب مرة أخرى وحده", code() == "" and len([c for c in codes() if c == CODE]) == 1, codes())
+    check("ويبقى بلمسة", names() == [NAME], names())
+    shot("k7-wrong")
+    # he types another one by hand: the saved one may be old
+    digits("555777")
+    check("يكتب رمزًا آخر بيده", code() == "555777", codes())
+    sh("input keyevent 3")
+    time.sleep(1.5)
+    nowait(True)
+    check("رمز تغيّر: تتوقف الكتابة التلقائية", stays("one") and "old" in mark(), (codes(), mark()))
+    check("والصفحة تقول السبب", "قد يكون رمزك تغيّر" in place(), ui.dump())
+    ui.tap("desc:حسنًا")
+    sh("input keyevent 3")
+    check("بلمسة على الاسم تعود", teach() and auto("one"), (codes(), mark()))
+    # a page that sends itself at the sixth digit
+    auto("self")
+    time.sleep(2)
+    check("صفحة ترسل وحدها: تتوقف الكتابة التلقائية بعدها", "self" in (mark() or []) or stays("self"), (codes(), mark()))
+    check("ولا تُكتب في المرة القادمة", stays("self"), codes())
+    t = place()
+    check("والصفحة تقول السبب وتسأله", "بلا زر تأكيد" in t and "اسمح بالكتابة التلقائية" in t, t)
+    sh("settings put secure disable_secure_windows 1")
+    time.sleep(0.8)
+    shot("k8-self")
+    sh("settings put secure disable_secure_windows 0")
+    ui.tap("desc:اسمح بالكتابة التلقائية")
+    sh("input keyevent 3")
+    check("وبعد سماحه تعود (صفحة فيها زر تُغلق الخانة)", auto("close") and not said("pressed"), codes())
+    # an amount in a field that looks the same: seen before the code
+    forget()
+    pay("amount")
+    field(0, CB)
+    digits("50")
+    press("متابعة")
+    wait(ui.ime_shown, 6)
+    time.sleep(3)
+    check("مبلغ بالشكل نفسه: لا يُكتب الرمز وحده", code() == "", codes())
+    pick(NAME)
+    check("وبلمسة يُكتب كاملًا", wait(lambda: code() == CODE, 6), codes())
+    check("ويعرف أن الشكل مشترك", "other" in mark() and "code" in mark(), mark())
+    check("فلا يُكتب في خانة المبلغ", stays("amount") and (field(0, CB), time.sleep(2.5), got(1))[2] == "", got(1))
+    check("ولا في الرمز وحده", stays("one"), codes())
+    t = place()
+    check("والصفحة تشرح الخانة المشتركة", "تشبه هذه داخل التطبيق" in t and "اسمح بالكتابة التلقائية" in t, t)
+    ui.tap("desc:حسنًا")
+    sh("input keyevent 3")
+    # the same look, an amount that comes after: wiped once, and never again
+    forget()
+    teach()
+    pay("amount")
+    field(0, CB)
+    wait(lambda: got(1) == CODE, 5)
+    went = got(1) == CODE
+    print("NOTE code went into the same-looking amount:", went)
+    for _ in range(6):
+        kb.press("حذف", 0.15)
+    digits("50")
+    press("متابعة")
+    time.sleep(3)
+    check("كُتب في مبلغ فمسحه: لا يتكرر", "other" in mark() and code() == "", (mark(), codes()))
+    # a saved number tapped in a field that looks the same
+    forget()
+    pay("phone")
+    field(0, CB)
+    pick(N1)
+    check("رقم الهاتف في خانة بالشكل نفسه", wait(lambda: got(1) == N1, 6), trail(1))
+    pay("phone")
+    field(0, CB)
+    check("والرقم يصير أول الشريط فيها", wait(lambda: names()[:1] == [N1], 6) and NAME in names(), names())
+    forget()
+    return code_sms()
+
+
+def code_sms():
+    teach()
+    # a field that says it is for a code from a message, and the sign-in page
+    check("خانة رمز التحقق: لا يظهر الرمز فيها", stays("said") and NAME not in names(), names())
+    pay("login")
+    field(0, CB)
+    check("صفحة الدخول: رقم الهاتف كما كان", wait(lambda: names() == [N1], 6), names())
+    field(1, CB)
+    time.sleep(2)
+    check("وخانة كلمة المرور لا يُكتب فيها وحده", got(2) == "", trail(2))
+    # a code from رسائلي that has just come, for boxes that look the same
+    if os.path.exists("Rasaili.apk"):
+        import json
+        ui.run(["install", "-r", "-g", "Rasaili.apk"], timeout=120)
+        for c in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "otp-joint.json")))["setup"]:
+            sh(c)
+        sh("am start -W -n $(cmd package resolve-activity --brief ly.emad.rasaili | tail -1)")
+        time.sleep(3)
+        ui.run(["emu", "sms", "send", "19564", "Your verification code is 739164"], timeout=20)
+        time.sleep(5)
+        check("وصل رمز رسالة: لا يُكتب رمزه المحفوظ وحده", stays("sms", t=4), codes())
+        st = kb.state()
+        c = (st.all("otp_chip") + st.all("code_chip") + [""])[0].split()
+        check("ورمز الرسالة أول الشريط", bool(c), st.raw)
+        if c:
+            ui.tap_xy(int(c[1]), int(c[2]))
+            check("ولمسته تكتب رمز الرسالة", wait(lambda: code() == "739164", 6), codes())
+            check("فلا يُكتب المحفوظ في خانة مشتركة", "other" in mark() and stays("sms"), (mark(), codes()))
+        sh("pm uninstall ly.emad.rasaili")
+    forget()
+    # his switch, and the fingerprint choice
+    teach()
+    vault("desc:" + NAME, "desc:الكتابة التلقائية", "desc:حفظ الرمز")
+    sh("input keyevent 3")
+    check("مفتاحه موقوف: لا يُكتب وحده", stays("one") and names() == [NAME], (codes(), names()))
+    pick(NAME)
+    check("وبلمسة يُكتب", wait(lambda: code() == CODE, 6), codes())
+    vault("desc:" + NAME, "desc:الكتابة التلقائية", "desc:حفظ الرمز")
+    sh("input keyevent 3")
+    check("وبعد تشغيله يعود", auto("one"), codes())
+    vault("desc:اطلب البصمة قبل كلمة المرور")
+    sh("input keyevent 3")
+    check("مع خيار البصمة لا يُكتب وحده", stays("one"), codes())
+    vault("desc:اطلب البصمة قبل كلمة المرور")
+    sh("input keyevent 3")
+    ui.run(["root"])
+    time.sleep(2.5)
+    leaks("الرمز ليس في السجل ولا في ملفات مِداد", CODE)
+
+
+def code2():
+    """Six separate boxes, Flutter and Compose, the dark look, the lock, another app and a look-alike."""
+    code_setup()
+    code_save()
+    sh("input keyevent 3")
+    nowait(True)
+    six = ["4", "48", "482", "4829", "48291", "482913"]
+    check("ست خانات: بلمسة", teach("six") and codes()[-6:] == six, codes())
+    check("لا يُضغط تأكيد", not said("pressed"))
+    shot("m1-six")
+    check("ست خانات: تلقائيًا", auto("six") and codes() == six, codes())
+    pay("six") if nowait(False) is None else None
+    digits("555777") if code() == "" else None
+    time.sleep(0.5)
+    check("يملؤها بيده: لا يتدخل مِداد", code() == "555777", codes())
+    sh("input keyevent 3")
+    nowait(True)
+    # the phone tells the keyboard about each box 400 ms late (seen on Android 17)
+    check("الكتابة بيده لا تُبطل التلقائية", "other" not in mark(), mark())
+    sh("settings put global midad_late_start 1")
+    time.sleep(3.2)
+    teach("six")
+    check("مربعات بطيئة: كاملة", auto("six") or teach("six"), codes())
+    sh("settings put global midad_late_start 0")
+    # a first digit of his own, then the rest is his too
+    time.sleep(3.2)
+    sh("settings put global animator_duration_scale 0")
+    check("بلا حركة: يُكتب كاملًا", teach("six") and auto("six"), codes())
+    sh("settings put global animator_duration_scale 1")
+    sh("cmd uimode night yes")
+    time.sleep(1)
+    check("في الوضع الداكن", auto("six"), codes())
+    shot("m2-dark")
+    sh("cmd uimode night no")
+    # an app he didn't pick
+    pay("one", CF)
+    time.sleep(1)
+    check("تطبيق لم يختره: لا شيء", not chips() and code() == "", names())
+    page()
+    time.sleep(1.5)
+    pin()
+    ui.wait("desc:إضافة تطبيق", 10)
+    for name in ("codeflutter", "مصرف التجربة Compose"):
+        ui.tap("desc:إضافة تطبيق")
+        time.sleep(2)
+        if ui.tap("~" + name, scrolls=8):
+            ui.wait("desc:إزالة التطبيق", 8)
+            ui.tap("desc:" + NAME, scrolls=4)
+            time.sleep(0.6)
+        sh("input keyevent 4")
+        time.sleep(1)
+    sh("input keyevent 3")
+    for pkg, t in ((CF, "Flutter"), (CC, "Compose")):
+        for mode, w in (("one", "خانة واحدة"), ("six", "ست خانات")):
+            if mode == "one":
+                check("%s %s: أول مرة لا يُكتب وحده" % (t, w), stays(mode, pkg), codes())
+                check("%s: اسم الرمز أول الشريط" % t, names()[:1] == [NAME], names())
+            check("%s %s: بلمسة" % (t, w), teach(mode, pkg), (codes(), kb.state().get("code")))
+            shot("m3-%s-%s" % (t, mode))
+            check("%s %s: تلقائيًا" % (t, w), auto(mode, pkg), (codes(), kb.state().get("code")))
+            check("%s %s: مرة واحدة ولا تأكيد" % (t, w), len([c for c in codes() if c == CODE]) == 1 and not said("pressed"), codes())
+    record("code-flutter", 14, lambda: auto("one", CF))
+    # in Flutter an amount and a code look the same to any keyboard: after the taught code meets an amount it stays one tap
+    pay("buy", CF)
+    w, _ = ui.screen_size()
+    ui.tap_xy(w / 2, ui.dp(180))
+    wait(ui.ime_shown, 6)
+    time.sleep(3)
+    print("NOTE Flutter amount got:", got(1), mark())
+    # without the phone's lock, and a look-alike with another signature
+    sh("locksettings clear --old 1357")
+    time.sleep(1.5)
+    check("بلا قفل شاشة: لا يُكتب ولا يظهر", stays("one") and NAME not in names(), (codes(), names()))
+    sh("locksettings set-pin 1357")
+    time.sleep(1.5)
+    check("وبعد القفل يعود", teach("one"), codes())
+    ui.run(["uninstall", CB])
+    ui.run(["install", LAB + "/codebank-fake.apk"], timeout=120)
+    check("تطبيق يقلّده بتوقيع آخر: لا شيء", stays("one") and not chips(), (codes(), names()))
+    ui.run(["root"])
+    time.sleep(2.5)
+    leaks("الرمز ليس في السجل ولا في ملفات مِداد", CODE)
+
+
 def main():
     setup()
+    if PART.startswith("code"):
+        (code1 if PART == "code1" else code2)()
+        return finish()
     # 0. his picture of 27 Dec: the dots under the last ي of the welcome line were cut. The line's own ink must end inside its box
     sh("am start -W -n ly.emad.midad/.app.MainActivity")
     n = ui.wait("text:أهلًا بك في مِداد", 12) or ui.wait("desc:أهلًا بك في مِداد", 3)

@@ -57,6 +57,63 @@ public final class KeyRules {
                 || has(name == null ? null : name.substring(name.lastIndexOf('/') + 1), PASS_AR, PASS_EN);
     }
 
+    // ------------------------------------------------------------------ 3.1.22 «رمز العمليات»: the code the app itself asks for
+    private static final String[] TX_AR = {"رمز العمليات", "رمز المعاملات", "رمز العمليات المالية", "الرمز المالي", "رمز التحويل"};
+    private static final String[] TX_EN = {"transaction pin", "transaction code", "txn pin", "tpin", "mpin"};
+    /** A code sent to him, not one he keeps. */
+    private static final String[] SMS_AR = {"التحقق", "تحقق", "التفعيل", "تفعيل", "المرسل", "رسالة", "مؤقت"};
+    private static final String[] SMS_EN = {"otp", "sms", "verification", "verify", "one time", "2fa", "mfa", "token"};
+    private static final String[] PLAIN_AR = {"مبلغ", "القيمة", "قيمة", "الكمية", "العدد", "العمر", "الرقم الوطني", "البطاقة", "الحساب", "بطاقة", "حساب"};
+    private static final String[] PLAIN_EN = {"amount", "price", "quantity", "qty", "age", "total", "sum", "year", "card", "iban", "account", "cvv"};
+
+    public static final int NOT = 0, MAY = 1, LAST = 2;
+
+    /** Can this field be the one that asks for his transaction code? MAY: a whole-number field that says nothing against it.
+     *  LAST: a password or phone field (his sign-in password or his number comes before the code there). */
+    public static int codeField(int type, CharSequence hint, CharSequence label, String name) {
+        int cls = type & 0xf, var = type & 0xff0;
+        String n = name == null ? null : name.substring(name.lastIndexOf('/') + 1);
+        boolean tx = has(hint, TX_AR, TX_EN) || has(label, TX_AR, TX_EN) || has(n, TX_AR, TX_EN);
+        boolean no = has(hint, SMS_AR, SMS_EN) || has(label, SMS_AR, SMS_EN) || has(n, SMS_AR, SMS_EN)
+                || has(hint, PLAIN_AR, PLAIN_EN) || has(label, PLAIN_AR, PLAIN_EN) || has(n, PLAIN_AR, PLAIN_EN)
+                || has(hint, PHONE_AR, PHONE_EN) || has(label, PHONE_AR, PHONE_EN) || has(n, PHONE_AR, PHONE_EN);
+        if (no && !tx) return NOT;
+        if (cls == 0x2) return (type & 0x3000) != 0 ? NOT : var == 0x10 && !tx ? LAST : MAY;
+        if (cls == 0x3) return tx ? MAY : LAST;
+        if (cls == 0x1 && (var == 0x80 || var == 0xe0)) return tx ? MAY : LAST;
+        return NOT;
+    }
+
+    /** What a field looks like to the keyboard, the same each time the app opens it: its type, its button and its own words.
+     *  Six boxes named otp1 … otp6 look the same. Some apps give every number field the same look: that is what CodeMark is for. */
+    public static String look(int type, int ime, CharSequence hint, CharSequence label, String name) {
+        String n = name == null ? "" : name.substring(name.lastIndexOf('/') + 1).replaceAll("[0-9]+$", "");
+        return (type & 0xfff) + "|" + (ime & 0xff) + "|" + cut(hint) + "|" + cut(label) + "|" + cut(n);
+    }
+
+    private static String cut(CharSequence s) { String t = s == null ? "" : s.toString().trim().replace('|', ' '); return t.length() > 60 ? t.substring(0, 60) : t; }
+
+    public static final int CODE_MIN = 4, CODE_MAX = 8;
+    /** A transaction code: 4 to 8 digits. */
+    public static boolean validCode(String s) {
+        if (s == null || s.length() < CODE_MIN || s.length() > CODE_MAX) return false;
+        for (int i = 0; i < s.length(); i++) if (s.charAt(i) < '0' || s.charAt(i) > '9') return false;
+        return true;
+    }
+
+    /** Digits a code field holds, shown or as dots. */
+    static int digits(String f) {
+        int n = 0;
+        for (int i = 0; i < f.length(); i++) { char c = f.charAt(i); if (Character.isDigit(c) || "•●∙*".indexOf(c) >= 0) n++; }
+        return n;
+    }
+
+    /** What the field shows is this part of the code, or dots as many. */
+    static boolean agrees(String f, String part) {
+        String d = number(f);
+        return d.isEmpty() ? digits(f) == part.length() : d.equals(part);
+    }
+
     private static boolean empty(CharSequence s) { return s == null || s.toString().trim().isEmpty(); }
 
     private static boolean has(CharSequence s, String[] ar, String[] en) {

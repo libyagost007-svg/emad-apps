@@ -227,7 +227,9 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (typer.busy()) {
             if (info != null && java.util.Objects.equals(info.packageName, keepPkg) && info.inputType == keepType) typer.restarted(); else typer.stop();
         }
+        codeLeft();
         keepField();
+        codeField(info);
         // 3.1.11: when this field opened, and the code already there then (that one is only offered in the bar)
         fieldAt = System.currentTimeMillis();
         fieldOtpId = otp == null ? null : otp.id;
@@ -250,7 +252,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         otpNextBox();
         // the fingerprint he chose to ask for was given: the password goes into the field he came back to
         // (taken only when it is used: Android can start the field twice on the way back, and the first start's yes was lost)
-        if (keepKind == ly.emad.midad.keys.KeyRules.PASS && ly.emad.midad.keys.KeyVault.hasGrant(info.packageName)) {
+        if ((keepKind == ly.emad.midad.keys.KeyRules.PASS || codeLook != null) && ly.emad.midad.keys.KeyVault.hasGrant(info.packageName)) {
             final int seq = startSeq;
             final String pkg = info.packageName;
             h.postDelayed(() -> {
@@ -307,7 +309,11 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         kv.cancelAll();
         // the clipboard locks again once he leaves the field (the unlock sheet opens it after this)
         typer.stop();
-        endFx();
+        codeLeft();
+        codeTyper.away();
+        codeGoneBy();
+        h.removeCallbacks(codeAuto);
+        if (!codeTyper.busy()) endFx();              // six boxes: the keyboard is told «finished» between one box and the next
         if (!live) ly.emad.midad.clip.ClipTabs.relock();
         hideLens();
         closeSearch(false);
@@ -380,6 +386,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     public void destroy() {
         destroyed = true;
         typer.stop();
+        codeTyper.stop();
         endFx();
         ly.emad.midad.keys.KeyVault.unlisten(keepRefresh);
         kv.cancelAll();
@@ -549,6 +556,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     /** Types the code (no Enter, no send). A field that kept only the first character (one-digit boxes) gets the rest as the
      *  app moves the focus on. Then the code is gone, here and in رسائلي. */
     private void fillOtp() {
+        codeOther(false);
         ly.emad.midad.otp.Otp o = otp;
         if (o == null || !o.fresh(System.currentTimeMillis())) { otp = null; requestSuggestions(); return; }
         codeGone(o.code);
@@ -564,7 +572,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private int keepType;
     /** Test lines: how the last tap ended (0 done, 1 stopped, 2 lost), never what was typed. */
     private int keepEnd = -1;
-    private final Runnable keepRefresh = () -> { if (!destroyed) { keepField(); updateSuggestions(); } };
+    private final Runnable keepRefresh = () -> { if (!destroyed) { refreshKeep(); updateSuggestions(); } };
     private final ly.emad.midad.keys.KeyTyper typer = new ly.emad.midad.keys.KeyTyper(new ly.emad.midad.keys.KeyTyper.Host() {
         @Override public Editor editor() { return appEditor; }
         @Override public void post(Runnable r, long ms) { h.postDelayed(r, ms); }
@@ -588,6 +596,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     private void keepField() {
         keepKind = ly.emad.midad.keys.KeyRules.NONE;
         keepApp = null;
+        codeKind = ly.emad.midad.keys.KeyRules.NOT;
+        codeLook = null;
         if (live || info == null) return;
         ly.emad.midad.keys.KeyVault v = ly.emad.midad.keys.KeyVault.now(ctx);
         if (v == null || v.apps.isEmpty()) return;
@@ -595,6 +605,12 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (a == null) return;
         keepApp = a;
         keepKind = ly.emad.midad.keys.KeyRules.kind(info.inputType, info.hintText, info.label, info.fieldName, otpKind == ly.emad.midad.otp.Otp.CODE);
+        // 3.1.22: an app he saved a transaction code for, and a field that may be the one asking for it
+        codeKind = v.codes(a).isEmpty() ? ly.emad.midad.keys.KeyRules.NOT
+                : ly.emad.midad.keys.KeyRules.codeField(info.inputType, info.hintText, info.label, info.fieldName);
+        codeLook = codeKind == ly.emad.midad.keys.KeyRules.NOT ? null
+                : ly.emad.midad.keys.KeyRules.look(info.inputType, info.imeOptions, info.hintText, info.label, info.fieldName);
+        if (codeLook != null) { noLearn = true; teaches = false; }
         // what goes in these fields teaches nothing, whatever their type says
         if (keepKind != ly.emad.midad.keys.KeyRules.NONE && keepKind != ly.emad.midad.keys.KeyRules.MAYBE) { noLearn = true; teaches = false; }
     }
@@ -613,12 +629,206 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         return s != 0 || src.b(Prefs.KEEP_FX_ALWAYS, false);
     }
 
+    // ------------------------------------------------------------------ 3.1.22 «رمز العمليات»: typed by itself in its own field
+    /** KeyRules.NOT / MAY / LAST, and what the field looks like (null where no code of his can go). */
+    private int codeKind;
+    private String codeLook;
+    /** When the code was last in such a field (uptime), by app and look: not typed again by itself within a minute of that. */
+    private static final java.util.HashMap<String, Long> codeLast = new java.util.HashMap<>();
+    private String codeInLook;
+    private int boxKeys;
+    private long boxHandAt;
+    private String codeIn;                      // the field the code is being typed into, or was typed into last in this opening
+    private ly.emad.midad.keys.KeyVault.App codeApp;
+    private long codeSentAt;
+    private boolean codeByItself;
+    private int handKeys, handIn, handMost;     // his own digits in the code's field: how many, never which
+    private String codeLine = "- -";
+
+    private final ly.emad.midad.keys.CodeTyper codeTyper = new ly.emad.midad.keys.CodeTyper(new ly.emad.midad.keys.CodeTyper.Host() {
+        @Override public Editor editor() { return appEditor; }
+        @Override public void post(Runnable r, long ms) { h.postDelayed(r, ms); }
+        @Override public void cancel(Runnable r) { h.removeCallbacks(r); }
+        @Override public void progress(String id, float p) {
+            bar.keep(id, false);
+            if (keepRun != null) keepRun.p = p;
+            if (p >= 1) codeSentAt = SystemClock.uptimeMillis();
+        }
+        @Override public void ended(String id, int result) {
+            keepEnd = result;
+            boolean ok = result == ly.emad.midad.keys.KeyTyper.DONE;
+            bar.keep(ok ? id : null, ok);
+            if (ok && keepRun != null) {
+                keepRun.done = SystemClock.uptimeMillis();
+                h.postDelayed(keepOver, keepRun.left(keepRun.done) + 30);
+            } else cutFx();
+            if (result == ly.emad.midad.keys.KeyTyper.LOST) say("لم تأخذ الخانات الرمز كاملًا، راجعها قبل المتابعة");
+            if (!destroyed) afterEdit();
+        }
+    });
+
+    /** The saved file was just read (the first field after the keyboard started) or changed. */
+    private void refreshKeep() {
+        boolean had = codeLook != null;
+        keepField();
+        if (!had && codeLook != null && !codeTyper.busy() && autoCode() != null) { h.removeCallbacks(codeAuto); h.postDelayed(codeAuto, 120); }
+    }
+
+    private String codeKey() { return info == null || codeLook == null ? null : info.packageName + " " + codeLook; }
+
+    private long sinceCode(String key) {
+        Long t = codeLast.get(key); return t == null ? Long.MAX_VALUE : SystemClock.uptimeMillis() - t; }
+
+    /** A field starts: the next box of a code being typed, or a field that gets its code by itself. */
+    private void codeField(EditorInfo info) {
+        handKeys = handIn = handMost = 0;
+        h.removeCallbacks(codeAuto);
+        if (codeTyper.busy()) {
+            codeTyper.field(info != null && codeLook != null && java.util.Objects.equals(info.packageName, keepPkg));
+            return;
+        }
+        if (codeLook != null && autoCode() != null) h.postDelayed(codeAuto, CODE_WAIT_MS);
+    }
+
+    /** Time for the field to settle and for رسائلي to hand over a code that just came (it goes first, and then nothing is typed). */
+    static final long CODE_WAIT_MS = 420;
+
+    private final Runnable codeAuto = this::codeAutoNow;
+
+    private void codeAutoNow() {
+        ly.emad.midad.keys.KeyVault.Pass p = autoCode();
+        if (p == null || typer.busy() || codeTyper.busy() || handKeys > 0 || !appEditor.surelyEmpty()) return;
+        codeByItself = true;
+        typeCode(new Suggester.Sug(p.name, Suggester.Sug.KEEP, p.id, null, 1));
+    }
+
+    /** The code that types itself here now: his switch on, no fingerprint asked for, the field he once put it in, nothing else
+     *  ever in such a field, no code from an SMS waiting, the phone unlocked, and not a minute after the last time. */
+    private ly.emad.midad.keys.KeyVault.Pass autoCode() {
+        if (destroyed || live || codeLook == null || keepApp == null || info == null || searching() || screenLocked()) return null;
+        ly.emad.midad.keys.KeyVault v = ly.emad.midad.keys.KeyVault.now(ctx);
+        ly.emad.midad.keys.CodeMark m = v == null || v.ask ? null : v.mark(keepApp, codeLook);
+        if (m == null || m.code == null || otp != null && otp.fresh(System.currentTimeMillis()) || secretCode != null) return null;
+        if (SystemClock.uptimeMillis() - boxHandAt < 10_000 && boxHandAt > 0) return null;       // he is filling the boxes himself
+        long since = ly.emad.midad.core.TestMode.flag(ctx, "code_no_wait") ? Long.MAX_VALUE : sinceCode(codeKey());   // (test mode only)
+        for (ly.emad.midad.keys.KeyVault.Pass p : v.codes(keepApp)) if (m.auto(p.id, p.auto, since)) return p;
+        return null;
+    }
+
+    /** Types the code; the field is now known as the code's own. */
+    private void typeCode(Suggester.Sug s) {
+        ly.emad.midad.keys.KeyVault v = ly.emad.midad.keys.KeyVault.now(ctx);
+        ly.emad.midad.keys.KeyVault.Pass p = v == null ? null : v.pass(s.data);
+        String value = p == null || info == null ? null : v.take(s.data, info.packageName);
+        boolean self = codeByItself;
+        codeByItself = false;
+        if (value == null) { if (!self) say("تعذّر فتح الرمز. اكتبه من جديد في «المحفوظات»"); return; }
+        smartUndo = null;
+        otpLeft = null;
+        keepPkg = info.packageName;
+        keepType = info.inputType;
+        codeIn = codeKey();
+        codeInLook = codeLook;
+        boxKeys = 0;
+        codeApp = keepApp;
+        codeSentAt = 0;
+        handKeys = handIn = handMost = 0;
+        codeLast.put(codeIn, SystemClock.uptimeMillis());
+        codeLine = (self ? "auto " : "tap ") + value.length();
+        if (!self) {
+            // his own tap says: this is the field. A look he shares with other fields stays one tap, and he is told once
+            ly.emad.midad.keys.CodeMark was = v.mark(keepApp, codeLook);
+            boolean first = was == null || !s.data.equals(was.code);
+            v.note(keepApp, codeLook, m -> { m.code = s.data; m.old = false; });
+            ly.emad.midad.keys.CodeMark m = v.mark(keepApp, codeLook);
+            if (first && p.auto && !v.ask && m != null)
+                say(m.held() ? "خانة أخرى في هذا التطبيق تشبه هذه، فيُكتب الرمز بلمسة" : "عُرفت الخانة، وسيُكتب الرمز فيها تلقائيًا من المرة القادمة");
+        }
+        endFx();
+        keepEnd = -1;
+        if (fxMoves()) showFx(s, value, true, ly.emad.midad.keys.KeyRules.effect(src.s(Prefs.KEEP_FX, "1")));
+        codeTyper.start(s.data, value);
+    }
+
+    /** He leaves the field: his own digits there tell whether it was the code's field and whether the saved code is old. */
+    private void codeLeft() {
+        String look = codeLook, key = codeKey();
+        if (look == null || keepApp == null || codeTyper.busy()) return;
+        boolean typed = key != null && key.equals(codeIn) && sinceCode(key) < ly.emad.midad.keys.CodeMark.AGAIN_MS * 5;
+        if (key != null && key.equals(codeIn) && codeLast.containsKey(key)) codeLast.put(key, SystemClock.uptimeMillis());
+        if (handKeys == 0) return;
+        ly.emad.midad.keys.KeyVault v = ly.emad.midad.keys.KeyVault.now(ctx);
+        if (v == null) return;
+        ly.emad.midad.keys.CodeMark m = v.mark(keepApp, look);
+        int len = 0;
+        for (ly.emad.midad.keys.KeyVault.Pass p : v.codes(keepApp)) if (len == 0 || m != null && p.id.equals(m.code)) len = p.len;
+        int k = handKeys;
+        String at = look;
+        if (handMost <= 1) {
+            // one of six boxes: what counts is how many he filled by hand after the saved code went in
+            boxHandAt = SystemClock.uptimeMillis();
+            k = boxKeys += handKeys;
+            typed = codeIn != null && codeIn.startsWith(info.packageName + " ") && sinceCode(codeIn) < ly.emad.midad.keys.CodeMark.AGAIN_MS * 5;
+            if (typed) at = codeInLook;
+        }
+        final int keys = k, in = handIn, most = handMost, l = len;
+        final boolean after = typed;
+        handKeys = handIn = handMost = 0;
+        v.note(keepApp, at, x -> x.hand(keys, in, most, l, after));
+    }
+
+    /** The page closed the field by itself the moment the last digit went in: it may also send the form by itself. */
+    private void codeGoneBy() {
+        final ly.emad.midad.keys.KeyVault.App a = codeApp;
+        final String look = codeInLook;
+        if (a == null || look == null || codeSentAt == 0 || SystemClock.uptimeMillis() - codeSentAt > SELF_MS) return;
+        codeSentAt = 0;
+        final int seq = startSeq;
+        h.postDelayed(() -> {
+            if (destroyed || seq != startSeq) return;            // the next box or field started: the page is still here
+            ly.emad.midad.keys.KeyVault v = ly.emad.midad.keys.KeyVault.now(ctx);
+            ly.emad.midad.keys.CodeMark m = v == null ? null : v.mark(a, look);
+            if (m == null || m.self) return;
+            v.note(a, look, x -> x.self = true);
+            if (!m.allow) say("أغلقت الصفحة الخانة وحدها بعد آخر رقم، فيبقى الرمز بلمسة. غيّر ذلك من «المحفوظات»");
+        }, 900);
+    }
+
+    /** Faster than he can lift his finger from the bar and press a confirm button. */
+    static final long SELF_MS = 700;
+
+    /** Something that isn't his code went into this field: a code from an SMS, a saved number or password. */
+    private void codeOther(boolean saved) {
+        if (codeLook == null || keepApp == null) return;
+        ly.emad.midad.keys.KeyVault v = ly.emad.midad.keys.KeyVault.now(ctx);
+        if (v != null) v.note(keepApp, codeLook, m -> { if (saved) m.saved = true; else m.other = true; });
+    }
+
+    /** His own key in a field that may be the code's. */
+    private void codeHand(String text) {
+        if (codeLook == null) return;
+        h.removeCallbacks(codeAuto);
+        for (int i = 0; i < text.length(); i++) if (Character.isDigit(text.charAt(i))) handKeys++;
+        codeSize();
+    }
+
+    private void codeSize() {
+        if (codeLook == null || handKeys == 0) return;
+        handIn = editor.before(24).length() + editor.after(24).length();
+        handMost = Math.max(handMost, handIn);
+    }
+
     private void typeKeep(Suggester.Sug s, String value) {
         boolean secret = s.n == 1;
         endFx();
         keepEnd = -1;
         if (!fxMoves()) { typer.start(s.data, value, secret, ly.emad.midad.keys.KeyRules.atOnce(value)); return; }
-        int fx = ly.emad.midad.keys.KeyRules.effect(src.s(Prefs.KEEP_FX, "1"));
+        typer.start(s.data, value, secret, showFx(s, value, secret, ly.emad.midad.keys.KeyRules.effect(src.s(Prefs.KEEP_FX, "1"))));
+        if (keepRun != null && keepRun.fx == 2 && live) h.post(caretLive);
+    }
+
+    /** The chosen effect, over the keys; the typing itself is started by the caller. */
+    private ly.emad.midad.keys.KeyRules.Plan showFx(Suggester.Sug s, String value, boolean secret, int fx) {
         ly.emad.midad.keys.KeyRules.Plan plan = ly.emad.midad.keys.KeyRules.plan(fx, value, secret);
         // a password only as a fixed row of dots, whatever its length
         KeepFx.Run r = new KeepFx.Run(fx, SystemClock.uptimeMillis(), secret ? KeepFx.DOTS : s.text, s, plan);
@@ -638,8 +848,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         bar.keepRun(r);
         popups.keepFx(r, bar);
         if (fx == 2) { caretAt(appEditor.caret()); appEditor.watchCaret(true); }
-        typer.start(s.data, value, secret, plan);
-        if (fx == 2 && live) h.post(caretLive);
+        return plan;
     }
 
     /** From the field's app, only while a value flies to it. */
@@ -700,9 +909,13 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             l.add(new Suggester.Sug("كلمة المرور", Suggester.Sug.KEEP, "try-pass", null, 1));
             return l;
         }
-        if (keepKind == ly.emad.midad.keys.KeyRules.NONE || keepApp == null) return null;
+        if (keepKind == ly.emad.midad.keys.KeyRules.NONE && codeLook == null || keepApp == null) return null;
         ly.emad.midad.keys.KeyVault v = ly.emad.midad.keys.KeyVault.now(ctx);
         if (v == null) return null;
+        List<Suggester.Sug> codes = codeItems(v);
+        ly.emad.midad.keys.CodeMark mark = codes == null ? null : v.mark(keepApp, codeLook);
+        // the code's own field: the code alone, his phone numbers gone from there
+        if (mark != null && mark.code != null && !mark.saved) return codes;
         if (keepKind == ly.emad.midad.keys.KeyRules.MAYBE && !typer.busy() && keepRun == null && editor.before(1).length() + editor.after(1).length() > 0) return null;
         List<Suggester.Sug> l = new ArrayList<>();
         for (Object o : v.items(keepApp, keepKind)) {
@@ -714,12 +927,21 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
                 l.add(new Suggester.Sug(p.name, Suggester.Sug.KEEP, p.id, null, 1));
             }
         }
+        if (codes != null) l.addAll(codeKind == ly.emad.midad.keys.KeyRules.LAST || mark != null && mark.saved && mark.code == null ? l.size() : 0, codes);
+        return l.isEmpty() ? null : l;
+    }
+
+    private List<Suggester.Sug> codeItems(ly.emad.midad.keys.KeyVault v) {
+        if (codeLook == null || !ly.emad.midad.keys.KeyVault.secure(ctx) || screenLocked()) return null;
+        List<Suggester.Sug> l = new ArrayList<>();
+        for (ly.emad.midad.keys.KeyVault.Pass p : v.codes(keepApp)) l.add(new Suggester.Sug(p.name, Suggester.Sug.KEEP, p.id, null, 1));
         return l.isEmpty() ? null : l;
     }
 
     private void useKeep(Suggester.Sug s, boolean allowed) {
         if (tryKeep) { if (!typer.busy()) playKeep(s.n == 1); return; }
-        if (typer.busy() || info == null || keepApp == null) return;
+        if (typer.busy() || codeTyper.busy() || info == null || keepApp == null) return;
+        h.removeCallbacks(codeAuto);
         ly.emad.midad.keys.KeyVault v = ly.emad.midad.keys.KeyVault.now(ctx);
         if (v == null) return;
         if (s.n == 1 && v.ask && !allowed) {
@@ -729,6 +951,9 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
             } catch (Throwable ignored) { }
             return;
         }
+        ly.emad.midad.keys.KeyVault.Pass code = s.n == 1 ? v.pass(s.data) : null;
+        if (code != null && code.code) { typeCode(s); return; }
+        codeOther(true);
         String value = v.take(s.data, info.packageName);
         if (value == null) { say(s.n == 1 ? "تعذّر فتح كلمة المرور. اكتبها من جديد في «المحفوظات»" : "تعذّر فتح الرقم"); return; }
         smartUndo = null;
@@ -823,7 +1048,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
      *  Seen on Android 17: the next box's start can come more than 220 ms after the focus moved, so the check of the box just
      *  filled read the new, empty box, took it for a box that kept nothing and dropped the rest of the code («5» in six
      *  boxes). Counting the field here makes that check stand aside, and the rest waits for the next box. */
-    public void inputMoved() { startSeq++; typer.stop(); }
+    public void inputMoved() { startSeq++; typer.stop(); codeTyper.away(); }
 
     /** Test mode only: the field starts and the code carry, in order (for the six-box check). */
     private String otpTrace = "";
@@ -1013,6 +1238,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (c == null) { updateSuggestions(); return; }
         ChipClosed.close(ctx, secretAt > 0 ? secretAt : System.currentTimeMillis());   // used: nothing older takes its place
         codeGone(c);
+        codeOther(false);
         smartUndo = null;
         typeCodePart(c);
         afterEdit();
@@ -1100,6 +1326,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
 
     @Override public void onText(KeyDef k, String text) {
         typer.rush();
+        codeTyper.stop();
         cutFx();
         smartUndo = null;
         if (otpLeft != null) trace("U text");
@@ -1116,6 +1343,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         } else if (Character.isLetter(text.codePointAt(0))) typing = true;
         actsFor = null;                         // he writes: the words have the bar again, the pill stays
         editor.commit(text);
+        codeHand(text);
         if (shift == 1 && "en".equals(page)) { shift = 0; updateKv(); }
         afterEdit();
     }
@@ -1123,6 +1351,8 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
     @Override public void onCommand(KeyDef k, String cmd, boolean longPress) {
         if (cmd == null) return;
         typer.rush();
+        codeTyper.stop();
+        h.removeCallbacks(codeAuto);
         cutFx();
         if (otpLeft != null) trace("U cmd");
         otpLeft = null;
@@ -1130,7 +1360,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (longPress) fb.longPress();
         switch (cmd) {
             case Cmd.SHIFT: doShift(); break;
-            case Cmd.DELETE: doDelete(); break;
+            case Cmd.DELETE: doDelete(); codeSize(); break;
             case Cmd.ENTER: sentByEnter(); editor.enter(); afterEdit(); break;
             case Cmd.SPACE: doSpace(); break;
             case Cmd.LANG: switchLang(1, -1); break;
@@ -1620,6 +1850,7 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         if (s == null || s.text == null) return;
         fb.key(null);
         if (s.kind == Suggester.Sug.KEEP) { useKeep(s, false); return; }
+        codeTyper.stop();
         typer.rush();
         cutFx();
         if (s.kind == Suggester.Sug.EMOJI_X) { multiplyEmoji(s); return; }
@@ -2220,6 +2451,10 @@ public final class Keyboard implements KeyboardView.Listener, SugBar.Listener, P
         s.append("otp_field ").append(otpKind).append('\n');
         if (otp != null) s.append("otp ").append(otp.money ? "money" : "plain").append('\n');   // never the code itself
         s.append("keep ").append(keepKind).append(' ').append(keepEnd).append(' ').append(typer.busy() ? 1 : 0).append('\n');
+        ly.emad.midad.keys.KeyVault kvt = ly.emad.midad.keys.KeyVault.now(ctx);
+        ly.emad.midad.keys.CodeMark km = kvt == null || keepApp == null ? null : kvt.mark(keepApp, codeLook);
+        s.append("code ").append(codeKind).append(' ').append(codeTyper.busy() ? 1 : 0).append(' ').append(codeLine).append(km == null ? " none" : " mark"
+                + (km.code != null ? " code" : "") + (km.other ? " other" : "") + (km.saved ? " saved" : "") + (km.self ? " self" : "") + (km.old ? " old" : "") + (km.allow ? " allow" : "")).append('\n');
         s.append("keep_fx ").append(keepRun != null ? keepRun.fx + " " + keepRun.frames + " " + (keepRun.caret == null ? 0 : 1) + " on" : fxLast + " off").append('\n');
         s.append("lang ").append(lang).append('\n');
         s.append("page ").append(page).append('\n');

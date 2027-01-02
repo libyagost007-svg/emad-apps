@@ -51,6 +51,7 @@ public class KeysActivity extends Activity {
     private boolean open, asking;
     private int screen = HOME;
     private String appPkg;                   // the app whose page is open
+    private boolean code;                    // the password page is for a transaction code
     private Object editing;                  // the Phone or Pass being changed, null = a new one
     private FrameLayout root;
     private EditText f1, f2;
@@ -245,32 +246,33 @@ public class KeysActivity extends Activity {
             card(b, l.toArray(new View[0]));
         }
         if (!v.passes.isEmpty()) {
-            b.addView(Ui.section(this, "كلمات المرور"));
+            b.addView(Ui.section(this, "كلمات المرور والرموز"));
             List<View> l = new ArrayList<>();
-            for (KeyVault.Pass p : v.passes) l.add(Ui.navRow(this, p.name, "•••••••• · مشفّرة", x -> { editing = p; appPkg = null; go(PASS); }));
+            for (KeyVault.Pass p : v.passes) l.add(Ui.navRow(this, p.name, p.code ? (p.auto ? "رمز عمليات · يُكتب تلقائيًا" : "رمز عمليات · بلمسة") : "•••••••• · مشفّرة", x -> { editing = p; code = p.code; appPkg = null; go(PASS); }));
             card(b, l.toArray(new View[0]));
             b.addView(Ui.section(this, "الأمان"));
-            card(b, Ui.switchRow(this, "اطلب البصمة قبل كلمة المرور", v.ask ? "تُطلب بصمتك قبل كل كتابة" : "من يمسك هاتفك وهو مفتوح يستطيع كتابتها", v.ask, on -> { v.ask = on; store(); }));
+            card(b, Ui.switchRow(this, "اطلب البصمة قبل كلمة المرور", v.ask ? "تُطلب بصمتك قبل كل كتابة، فلا يُكتب رمز تلقائيًا" : "من يمسك هاتفك وهو مفتوح يستطيع كتابتها", v.ask, on -> { v.ask = on; store(); }));
         }
         page("المحفوظات", b, pair(Ui.secondary(this, "إضافة رقم", x -> { editing = null; appPkg = null; go(PHONE); }),
-                Ui.secondary(this, "إضافة كلمة مرور", x -> newPass(null))), Ui.primary(this, "إضافة تطبيق", x -> go(PICK)));
+                Ui.secondary(this, "إضافة كلمة مرور", x -> newPass(null, false))), Ui.primary(this, "إضافة تطبيق", x -> go(PICK)));
     }
 
-    private void newPass(String pkg) {
+    private void newPass(String pkg, boolean code) {
         if (!KeyVault.secure(this)) { toast("فعّل قفل الشاشة في هاتفك أولًا"); return; }
         if (pkg != null && KeyVault.browser(this, pkg)) { toast("المتصفح يفتح كل المواقع، فلا تظهر فيه كلمات المرور"); return; }
-        editing = null; appPkg = pkg; go(PASS);
+        editing = null; appPkg = pkg; this.code = code; go(PASS);
     }
 
     private View gap(View n) { n.setPadding(Ui.dp(this, 24), Ui.dp(this, 2), Ui.dp(this, 24), Ui.dp(this, 6)); return n; }
 
     private String counts(KeyVault.App a) {
-        int p = 0, w = 0;
+        int p = 0, w = 0, r = 0;
         for (KeyVault.Phone x : v.phones) if (a.ids.contains(x.id)) p++;
-        for (KeyVault.Pass x : v.passes) if (a.ids.contains(x.id)) w++;
-        if (p + w == 0) return "لا يظهر فيه شيء بعد";
+        for (KeyVault.Pass x : v.passes) if (a.ids.contains(x.id)) { if (x.code) r++; else w++; }
+        if (p + w + r == 0) return "لا يظهر فيه شيء بعد";
         String s = p == 0 ? "" : p == 1 ? "رقم واحد" : p == 2 ? "رقمان" : p + " أرقام", t = w == 0 ? "" : w == 1 ? "كلمة مرور واحدة" : w == 2 ? "كلمتا مرور" : w + " كلمات مرور";
-        return s + (s.isEmpty() || t.isEmpty() ? "" : " · ") + t;
+        String o = s + (s.isEmpty() || t.isEmpty() ? "" : " · ") + t;
+        return r == 0 ? o : o + (o.isEmpty() ? "" : " · ") + "رمز العمليات";
     }
 
     private Drawable icon(String pkg) { try { return getPackageManager().getApplicationIcon(pkg); } catch (PackageManager.NameNotFoundException | RuntimeException e) { return null; } }
@@ -298,17 +300,55 @@ public class KeysActivity extends Activity {
         if (l.isEmpty()) b.addView(gap(Ui.note(this, "لا يوجد رقم محفوظ. أضف رقمك من الأسفل."))); else card(b, l.toArray(new View[0]));
         b.addView(Ui.section(this, "كلمات المرور"));
         l.clear();
-        if (!web) for (KeyVault.Pass p : v.passes) l.add(Ui.switchRow(this, p.name, null, a.ids.contains(p.id), on -> mark(a, p.id, on)));
+        if (!web) for (KeyVault.Pass p : v.passes) if (!p.code) l.add(Ui.switchRow(this, p.name, null, a.ids.contains(p.id), on -> mark(a, p.id, on)));
         if (web) b.addView(gap(Ui.note(this, "هذا متصفح يفتح كل المواقع، ومنها ما يقلّد غيره، فلا تظهر فيه كلمات المرور.")));
         else if (l.isEmpty()) b.addView(gap(Ui.note(this, "لا توجد كلمة مرور محفوظة. أضفها من الأسفل."))); else card(b, l.toArray(new View[0]));
-        page(a.label, b, Ui.danger(this, "إزالة التطبيق", x -> confirm("إزالة «" + a.label + "»؟", "لا يظهر فيه شيء بعد ذلك. الأرقام وكلمات المرور تبقى محفوظة.", "أزله", () -> { v.apps.remove(a); store(); appPkg = null; go(HOME); })),
-                pair(Ui.primary(this, "إضافة رقم", x -> { editing = null; go(PHONE); }), Ui.primary(this, "إضافة كلمة مرور", x -> newPass(a.pkg))));
+        if (!web) {
+            b.addView(Ui.section(this, "رمز العمليات داخل التطبيق"));
+            l.clear();
+            for (KeyVault.Pass p : v.passes) if (p.code) {
+                boolean on = a.ids.contains(p.id);
+                l.add(Ui.switchRow(this, p.name, null, on, x -> { mark(a, p.id, x); show(); }));
+                if (on) l.add(Ui.navRow(this, "خانة الرمز", placeLine(a, p), x -> placeSheet(a, p)));
+            }
+            if (l.isEmpty()) b.addView(gap(Ui.note(this, "الرمز الذي يطلبه التطبيق قبل إتمام العملية. يُكتب في خانته، ويبقى زر التأكيد لك.")));
+            else card(b, l.toArray(new View[0]));
+        }
+        page(a.label, b, web ? null : Ui.secondary(this, "إضافة رمز العمليات", x -> newPass(a.pkg, true)), Ui.danger(this, "إزالة التطبيق", x -> confirm("إزالة «" + a.label + "»؟", "لا يظهر فيه شيء بعد ذلك. الأرقام وكلمات المرور تبقى محفوظة.", "أزله", () -> { v.apps.remove(a); store(); appPkg = null; go(HOME); })),
+                pair(Ui.primary(this, "إضافة رقم", x -> { editing = null; go(PHONE); }), Ui.primary(this, "إضافة كلمة مرور", x -> newPass(a.pkg, false))));
     }
 
     private void mark(KeyVault.App a, String id, boolean on) {
         a.ids.remove(id);
         if (on) a.ids.add(id);
         store();
+    }
+
+    // ------------------------------------------------------------------ 3.1.22 where a transaction code goes in an app
+    private String placeLine(KeyVault.App a, KeyVault.Pass p) {
+        ly.emad.midad.keys.CodeMark m = v.place(a, p.id);
+        if (m == null) return "لم تُعرف بعد. اضغط الرمز في خانته مرة واحدة";
+        if (m.old) return "كتبت غيره بيدك، فتوقفت الكتابة التلقائية";
+        if (!p.auto || v.ask) return "معروفة · بلمسة";
+        return m.held() ? "معروفة · بلمسة، اضغط لتعرف السبب" : "معروفة · يُكتب تلقائيًا";
+    }
+
+    private void placeSheet(KeyVault.App a, KeyVault.Pass p) {
+        ly.emad.midad.keys.CodeMark m = v.place(a, p.id);
+        String t;
+        boolean canAllow = false;
+        if (m == null) t = "افتح صفحة الرمز في «" + a.label + "»، ثم اضغط اسم الرمز في الشريط مرة واحدة. بعدها تُعرف الخانة وتختفي منها أرقام الهاتف.";
+        else if (m.old) t = "كتبت بيدك رمزًا غير المحفوظ، وقد يكون رمزك تغيّر. اكتب الرمز الجديد في صفحته، أو اضغط اسمه في الشريط إن كان صحيحًا، فتعود الكتابة التلقائية.";
+        else if (v.ask) t = "اخترت أن تُطلب البصمة، فيُكتب الرمز بعد لمستك وبصمتك.";
+        else if (!p.auto) t = "الكتابة التلقائية موقوفة في صفحة هذا الرمز، فيُكتب بلمسة.";
+        else if (!m.allow && m.self) { t = "أغلقت الصفحة الخانة وحدها بعد آخر رقم، فقد تُتم العملية بلا زر تأكيد. اسمح بالكتابة التلقائية فقط إن كان في الصفحة زر تضغطه أنت."; canAllow = true; }
+        else if (!m.allow && m.shared()) { t = "كُتب شيء آخر في خانة تشبه هذه داخل التطبيق، مثل مبلغ أو رقم هاتف، ولا فرق بينهما أمام لوحة المفاتيح. إن سمحت فقد يُكتب الرمز ظاهرًا في تلك الخانة."; canAllow = true; }
+        else t = "يُكتب الرمز تلقائيًا عند فتح خانته وهي فارغة، مرة واحدة كل دقيقة على الأكثر. ولا يُضغط زر التأكيد عنك.";
+        LinearLayout b = sheetBody("خانة الرمز", t);
+        if (canAllow) b.addView(Ui.secondary(this, "اسمح بالكتابة التلقائية", x -> { sheet.dismiss(); m.allow = true; store(); show(); }), Ui.lpm(Ui.MATCH, Ui.WRAP, this, 0, 16, 0, 0));
+        if (m != null) b.addView(Ui.secondary(this, "انسَ هذه الخانة", x -> { sheet.dismiss(); v.forget(a, p.id); store(); show(); }), Ui.lpm(Ui.MATCH, Ui.WRAP, this, 0, 10, 0, 0));
+        b.addView(Ui.primary(this, "حسنًا", x -> sheet.dismiss()), Ui.lpm(Ui.MATCH, Ui.WRAP, this, 0, 10, 0, 0));
+        openSheet(b);
     }
 
     // ------------------------------------------------------------------ picking an app
@@ -396,6 +436,7 @@ public class KeysActivity extends Activity {
     // ------------------------------------------------------------------ a password
     private void passPage() {
         KeyVault.Pass old = editing instanceof KeyVault.Pass ? (KeyVault.Pass) editing : null;
+        if (code) { codePage(old); return; }
         LinearLayout b = Ui.vbox(this);
         EditText name = field("اسم يدل عليها، مثل حسابي", InputType.TYPE_CLASS_TEXT);
         EditText val = field(old == null ? "كلمة المرور" : "كلمة مرور جديدة (اتركها فارغة لتبقى)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
@@ -404,7 +445,13 @@ public class KeysActivity extends Activity {
         b.addView(name, Ui.lpm(Ui.MATCH, Ui.WRAP, this, 14, 6, 14, 6));
         b.addView(val, Ui.lpm(Ui.MATCH, Ui.WRAP, this, 14, 6, 14, 6));
         b.addView(err);
-        card(b, noteRow("يظهر في الشريط الاسم فقط، ولا تظهر كلمة المرور فيه ولا في هذه الصفحة بعد حفظها.", Ui.TEXT2));
+        card(b, noteRow("يظهر في الشريط الاسم فقط، ولا تظهر كلمة المرور فيه ولا في هذه الصفحة بعد حفظها.", Ui.TEXT2),
+                old == null ? null : Ui.navRow(this, "هذه رمز عمليات داخل التطبيق", "لتُكتب في خانة الرمز لا في صفحة الدخول", x -> {
+                    if (!v.canBeCode(old)) { err.setText("رمز العمليات أرقام فقط، من 4 إلى 8"); return; }
+                    code = true;
+                    old.code = true;
+                    warnCode(auto -> { old.auto = auto; store(); show(); }, () -> { old.code = false; code = false; });
+                }));
         val.addTextChangedListener(new After(() -> err.setText("")));
         name.addTextChangedListener(new After(() -> err.setText("")));
         page(old == null ? "كلمة مرور جديدة" : "تعديل كلمة المرور", b, old == null ? null : Ui.danger(this, "حذف كلمة المرور", x -> confirm("حذف كلمة المرور؟", "تُحذف من كل التطبيقات ولا يمكن استرجاعها.", "احذف", () -> { v.drop(old.id); store(); onBackPressed(); })),
@@ -419,8 +466,57 @@ public class KeysActivity extends Activity {
         name.requestFocus();
     }
 
-    private void savePass(KeyVault.Pass old, String name, String value) {
+    // ------------------------------------------------------------------ 3.1.22 a transaction code
+    private interface OnAuto { void on(boolean auto); }
+
+    private void codePage(KeyVault.Pass old) {
+        LinearLayout b = Ui.vbox(this);
+        EditText name = field("اسم الرمز", InputType.TYPE_CLASS_TEXT);
+        EditText val = field(old == null ? "الرمز، من 4 إلى 8 أرقام" : "رمز جديد (اتركه فارغًا ليبقى)", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        val.setTextDirection(View.TEXT_DIRECTION_LTR);
+        val.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        TextView err = err();
+        name.setText(old != null ? old.name : "رمز العمليات");
+        b.addView(val, Ui.lpm(Ui.MATCH, Ui.WRAP, this, 14, 6, 14, 6));
+        b.addView(name, Ui.lpm(Ui.MATCH, Ui.WRAP, this, 14, 6, 14, 6));
+        b.addView(err);
+        boolean[] auto = {old == null || old.auto};
+        card(b, old == null ? null : Ui.switchRow(this, "الكتابة التلقائية", "يُكتب عند فتح خانته بلا لمسة", auto[0], on -> auto[0] = on),
+                noteRow("هذا الرمز الذي يطلبه التطبيق نفسه قبل إتمام العملية، وليس كلمة مرور الدخول ولا رمزًا يصلك في رسالة. في أول مرة تضغط اسمه في خانته، ثم يُكتب فيها تلقائيًا. ولا يُضغط زر التأكيد عنك أبدًا.", Ui.TEXT2));
+        val.addTextChangedListener(new After(() -> err.setText("")));
+        page(old == null ? "رمز عمليات جديد" : "تعديل رمز العمليات", b, old == null ? null : Ui.danger(this, "حذف الرمز", x -> confirm("حذف الرمز؟", "يُحذف من كل التطبيقات ولا يمكن استرجاعه.", "احذف", () -> { v.drop(old.id); store(); onBackPressed(); })),
+                Ui.primary(this, "حفظ الرمز", x -> {
+                    String nm = name.getText().toString().trim(), s = KeyRules.number(val.getText());
+                    if (nm.isEmpty()) { err.setText("اكتب اسمًا يدل عليه"); return; }
+                    if (nm.equals(s)) { err.setText("الاسم يظهر في الشريط، فلا تجعله الرمز نفسه"); return; }
+                    if ((old == null || !s.isEmpty()) && !KeyRules.validCode(s)) { err.setText("الرمز أرقام فقط، من 4 إلى 8"); return; }
+                    if (old == null) warnCode(a -> saveCode(null, nm, s, a), null); else saveCode(old, nm, s, auto[0]);
+                }));
+        f2 = val;
+        val.requestFocus();
+    }
+
+    private void saveCode(KeyVault.Pass old, String name, String value, boolean auto) {
         KeyVault.Pass p = old == null ? new KeyVault.Pass() : old;
+        p.code = true;
+        p.auto = auto;
+        if (old != null && !value.isEmpty()) v.renewed(old.id);
+        savePass(old == null ? null : p, name, value, p);
+    }
+
+    /** Said for each new code, before it is kept: what typing it by itself means for whoever holds the open phone. */
+    private void warnCode(OnAuto go, Runnable no) {
+        hideKeys();
+        LinearLayout b = sheetBody("قبل الحفظ", "هذا الرمز يوافق على الدفع. مع الكتابة التلقائية يُكتب في خانته لكل من يمسك هاتفك وهو مفتوح، ولا يبقى أمامه إلا زر التأكيد. ويمكنك إيقافها في أي وقت من صفحة الرمز.");
+        b.addView(Ui.secondary(this, "احفظه واكتبه بلمسة فقط", x -> { sheet.setOnDismissListener(null); sheet.dismiss(); go.on(false); }), Ui.lpm(Ui.MATCH, Ui.WRAP, this, 0, 16, 0, 0));
+        b.addView(Ui.primary(this, "احفظه واكتبه تلقائيًا", x -> { sheet.setOnDismissListener(null); sheet.dismiss(); go.on(true); }), Ui.lpm(Ui.MATCH, Ui.WRAP, this, 0, 10, 0, 0));
+        openSheet(b);
+        if (no != null) sheet.setOnDismissListener(d -> no.run());
+    }
+
+    private void savePass(KeyVault.Pass old, String name, String value) { savePass(old, name, value, old == null ? new KeyVault.Pass() : old); }
+
+    private void savePass(KeyVault.Pass old, String name, String value, KeyVault.Pass p) {
         try { if (!value.isEmpty()) v.set(p, value); } catch (java.security.GeneralSecurityException | RuntimeException e) { toast("تعذّر التشفير في هذا الهاتف، فلم تُحفظ"); return; }
         p.name = name;
         if (old == null) {
@@ -430,7 +526,7 @@ public class KeysActivity extends Activity {
             if (a != null) a.ids.add(p.id);
         }
         if (f2 != null) f2.setText("");
-        if (store()) toast(old == null && appPkg == null ? "حُفظت. اختر من صفحة التطبيق أين تظهر" : "حُفظت كلمة المرور");
+        if (store()) toast(old == null && appPkg == null ? "حُفظ. اختر من صفحة التطبيق أين يظهر" : p.code ? "حُفظ الرمز" : "حُفظت كلمة المرور");
         onBackPressed();
     }
 
