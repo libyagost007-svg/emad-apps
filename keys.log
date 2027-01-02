@@ -1,0 +1,47 @@
+Midad-3.1.22.apk Performing Streamed Install
+Success
+codeout/codebank.apk Performing Streamed Install
+Success
+codeout/codeflutter.apk Performing Streamed Install
+Success
+codeout/codecompose.apk Performing Streamed Install
+Success
+PASS صفحة التطبيق
+PASS رمز أقصر من 4 أرقام يُرفض
+PASS التحذير قبل حفظ الرمز
+PASS رجع إلى صفحة التطبيق
+PASS الرمز لا يظهر في الصفحة
+PASS ست خانات: بلمسة
+PASS لا يُضغط تأكيد
+PASS ست خانات: تلقائيًا
+PASS يملؤها بيده: لا يتدخل مِداد
+PASS الكتابة بيده لا تُبطل التلقائية
+PASS مربعات بطيئة: كاملة
+PASS بلا حركة: يُكتب كاملًا
+PASS في الوضع الداكن
+PASS تطبيق لم يختره: لا شيء
+PASS Flutter خانة واحدة: أول مرة لا يُكتب وحده
+PASS Flutter: اسم الرمز أول الشريط
+PASS Flutter خانة واحدة: بلمسة
+PASS Flutter خانة واحدة: تلقائيًا
+PASS Flutter خانة واحدة: مرة واحدة ولا تأكيد
+PASS Flutter ست خانات: بلمسة
+PASS Flutter ست خانات: تلقائيًا
+PASS Flutter ست خانات: مرة واحدة ولا تأكيد
+PASS Compose خانة واحدة: أول مرة لا يُكتب وحده
+PASS Compose: اسم الرمز أول الشريط
+PASS Compose خانة واحدة: بلمسة
+PASS Compose خانة واحدة: تلقائيًا
+PASS Compose خانة واحدة: مرة واحدة ولا تأكيد
+PASS Compose ست خانات: بلمسة
+PASS Compose ست خانات: تلقائيًا
+PASS Compose ست خانات: مرة واحدة ولا تأكيد
+NOTE Flutter amount got: 482913 ['code']
+PASS Flutter: مبلغ بالشكل نفسه، بعد مسحه يبقى الرمز بلمسة
+PASS بلا قفل شاشة: لا يُكتب ولا يظهر
+PASS وبعد القفل يعود
+PASS تطبيق يقلّده بتوقيع آخر: لا شيء
+PASS الرمز ليس في السجل ولا في ملفات مِداد
+PASS لا انهيار
+36 passed, 0 failed
+ALL TESTS PASSED
