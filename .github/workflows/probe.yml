@@ -25,18 +25,18 @@ jobs:
     needs: pages
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { api: ["34", "36", "37.2"] } }
+    strategy: { fail-fast: false, matrix: { api: ["34", "36", "37.2"], kit: [native, compose, flutter] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: zooout, path: zooout }
       - run: |
           git fetch -q --depth 1 origin idara; git checkout -q FETCH_HEAD -- lab/emu.sh; bash lab/emu.sh ${{ matrix.api }}
-      - env: { API: "${{ matrix.api }}" }
+      - env: { API: "${{ matrix.api }}", KIT: "${{ matrix.kit }}" }
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"; python3 -u .github/probe.py
       - if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           cd probe-out; git init -q -b out; git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-          git add -A; git commit -qm "probe ${{ matrix.api }}"; git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" out:midad-out-words${{ matrix.api }}
+          git add -A; git commit -qm "probe ${{ matrix.api }}"; git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" out:midad-out-words${{ matrix.api }}-${{ matrix.kit }}

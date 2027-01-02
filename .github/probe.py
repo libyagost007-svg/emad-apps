@@ -22,8 +22,11 @@ def one(kit, i, reader):
         sh("am force-stop " + pkg); sh("logcat -c")
         sh("am start -W -n %s/%s %s" % (pkg, cls, ("--es route /z/" + k) if kit == "flutter" else "--es k " + k))
         f = r = None
-        for _ in range(16):
+        for n in range(16):
             time.sleep(0.5)
+            # Flutter's own first focus can come before its window has the focus, and then no keyboard opens: a finger on the field does it
+            if kit == "flutter" and not f and n in (4, 9):
+                for y in (range(760, 1300, 90) if P[i][1].get("b") else range(300, 640, 60)): sh("input tap 540 %d" % y if P[i][1].get("q") != "six" else "input tap 230 %d" % y)
             for l in sh("logcat -d -s PROBE:I -v raw").splitlines():
                 try: o = json.loads(l)
                 except Exception: continue
@@ -38,11 +41,12 @@ def one(kit, i, reader):
             with open("probe-out/%s-%s.png" % (kit, i), "wb") as g: g.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
 os.makedirs("probe-out", exist_ok=True)
 t0 = time.time()
-for reader in (True,):
+for reader in ((False, True) if os.environ['KIT'] == 'flutter' else (True,)):
     if reader:
         sh("settings put secure enabled_accessibility_services " + RD); sh("settings put secure accessibility_enabled 1"); time.sleep(3)
-    for kit in APPS:
+    for kit in [os.environ['KIT']]:
         for i in P: one(kit, i, reader)
+        json.dump(out, open('probe-out/probe.json', 'w'), ensure_ascii=False, indent=0)
         print(reader, kit, round(time.time() - t0), "s", flush=True)
 json.dump(out, open("probe-out/probe.json", "w"), ensure_ascii=False, indent=0)
 print("missing", [(o["kit"], o["page"], o["reader"]) for o in out if not o["field"] or (o["reader"] and not o["read"])])
